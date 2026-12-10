@@ -1,0 +1,367 @@
+# Galaxy Sim: Plan
+
+A procedural, physically grounded Milky Way for a third-person space sandbox,
+built in Rust with Godot as the front end.
+
+---
+
+## 1. Goal
+
+### What we are building
+A deterministic galaxy generator that:
+
+1. **Is more accurate than Elite Dangerous's Stellar Forge, and can prove it.**
+   - Its stellar population matches modern data: about 70–75% M dwarfs, white dwarfs at
+     about 5–8% of stars with roughly 10 white dwarfs per neutron star, brown dwarfs at about
+     1 per 4–5 stars, and O and Wolf-Rayet stars as rare as they really are.
+   - Its planet population includes sub-Neptunes, super-Earths, rogue planets, lava worlds,
+     and other classes Elite leaves out.
+   - It has the post-2014 structure: a bar, spiral arms with young clusters, the warp, and a halo.
+2. **Is beautiful because it is accurate, not in spite of it.**
+   - Rare bright stars dominate the sky. Brightness is rendered physically, with eye-like
+     exposure adaptation.
+   - Hot stars cluster in the arms and nebulae, giving regions distinct character: quiet red
+     gaps between arms, brilliant arms, an old golden core.
+3. **Produces coherent, occasionally remarkable systems.**
+   - Systems have a recognisable structure ("peas in a pod" spacing and sizing) and a history
+     that explains them.
+   - Unusual bodies and star configurations (contact binaries, unstable triples, iron planets,
+     ocean moons, pulsar planets) emerge from physics at realistic rarity, not from hand-placed
+     randomness.
+   - Each body's appearance follows from its properties: derived values drive the Godot shaders.
+4. **Supplies the gravity data the drive system needs.**
+   - Each point in space has two values: **g** (gravity strength) and **T** (tidal shear).
+   - The jump drive, grav engine, moat, planetary exclusion zones and fast lane all come from
+     these two values, with ship mass changing the thresholds (see §2).
+
+### Design pillars
+- **Deterministic:** the same seed produces the same galaxy on every machine. Only player
+  changes are stored.
+- **Derived, not chosen:** labels and rarities come out of the physics.
+- **Measurable:** every claim about realism is backed by a statistics report against
+  published targets.
+- **Engine-independent:** all generation logic lives in Rust crates that don't depend on
+  Godot. Godot only renders and handles input.
+
+### Out of scope for this plan
+Gameplay systems (ship builder, economy, factions, combat), networking, and art production.
+This plan covers the galaxy, its systems, and a flight sandbox for playtesting the drives
+through the CLI and Godot.
+
+---
+
+## 2. The drive model (reference)
+
+```
+g = Σ G·Mᵢ / rᵢ²          strength
+T = Σ 2G·Mᵢ / rᵢ³         tidal shear
+L = L₀·(m / m₀)^k         drive field size, which grows with ship mass
+
+Jump drive:   works where g < g_jump(m),  g_jump(m) = g₀·(m₀/m)^a
+Conventional: a = F / m, works everywhere, the only drive available in combat
+Grav engine:  cap = E_max · S(g) · C(T·L)
+              S(g)   = clamp(log(g/g_min(m)) / log(g_full/g_min(m)), 0, 1)
+              C(T·L) = clamp(1 − T·L/τ, 0, 1)
+
+Moat:              g ≥ g_jump(m) and g < g_min(m)
+Planet exclusion:  r_ex = (2G·M_planet·L / τ)^(1/3)
+```
+
+The well unlocks part of the throttle and never multiplies speed. Above the cap, the ship
+slows at a rate set by its design.
+
+---
+
+## 3. Architecture
+
+A Cargo workspace that mirrors Ad Astra Factoria's layout:
+
+```
+Galaxy_Sim/
+  crates/
+    gx_core     coordinates (64-bit, galaxy-centred), stable hashing, per-stage RNG streams,
+                units, deterministic maths (libm / fixed-point)
+    gx_astro    physical relations: IMF, mass–radius, T_eq, atmospheric escape, tides,
+                Roche/Hill limits, triple stability, simplified binary evolution
+    gx_galaxy   density model, sector octree, stellar sampling, stellar evolution lookup,
+                clusters, bright-star catalogue for each large sector, aggregate light
+    gx_system   multiple-star tree → system type → history events → derivation →
+                classification → interest score
+    gx_field    g/T field queries, drive thresholds, moat and exclusion radii
+    gx_sim      flight state, pilot commands, cockpit instruments, fixed-tick dynamics and replays
+    gx_cli      persistent headless pilot session for interactive and scripted playtests
+    gx_stats    headless runner: bulk generation, reports against targets, plots
+    gx_gd       Godot extension (gdext 0.5.5): galaxy map, system view, sky, flight controls and overlays
+  data/         isochrone tables (MIST/PARSEC), later Gaia and exoplanet catalogues
+  targets/      validation targets (RON), each with a source citation
+  godot/        Godot project
+  reports/      generated statistics reports and plots (gitignored except baselines)
+  PLAN.md
+```
+
+### Determinism rules
+- Seeds are hashed, never taken from a shared generator:
+  `hash(galaxy_seed, level, x, y, z)` for sectors and `hash(system_seed, STAGE_ID, index)`
+  for each stage. Retuning one stage must not change the output of the others.
+- Canonical outputs (positions, masses, IDs, orbits) use only basic f64 arithmetic, `libm`,
+  or fixed-point maths. Never use platform `sin`/`exp`/`pow` for these.
+- Visual-only values may use whatever is fastest.
+
+### Headless flight interface
+Both front ends submit pilot inputs to `gx_sim` and read its cockpit state. The simulation
+owns acceleration, braking, drive transitions, jump outcomes and collisions. A terminal
+flight runs without Godot, a display, or a real-time clock.
+
+- **Start a session.** Provide a documented entry point such as `cargo run -p gx_cli -- play`.
+  Its help lists scenarios, ship presets, commands, units and an example departure.
+  Load or reset a named scenario with its seed, ship configuration, initial position,
+  velocity, heading and simulation time. Report the resolved starting state.
+- **Fly and observe.** Use one JSON request per line on stdin and one flushed JSON reply
+  per request on stdout. List visible targets, select one, point toward or away from it,
+  set throttle, select a drive, request a jump and read the instruments. Replies give the
+  tick, outcome and any events. Rejected actions give a stable reason code and the message
+  shown to the pilot. Command errors leave the session available for the next input.
+- **Read the cockpit.** Expose position, target distance and relative velocity, active
+  drive, requested throttle, applied cap and jump readiness. Provide a separate debug query
+  for local g, T and ship-specific thresholds so a failed flight can be diagnosed afterward.
+- **Control time.** Advance one tick, a simulated duration, or until an event such as
+  jump readiness, closest approach or collision. Event waits require a tick limit and
+  return the stop reason and elapsed ticks. Pause between commands so the pilot can
+  inspect the outcome and choose the next action.
+- **Reproduce a flight.** Record the resolved scenario and ship settings, seed, generator
+  and simulation versions, drive constants and tick-stamped inputs. Load the recording
+  in either front end. In Godot, replay to a chosen tick and take the controls there.
+
+---
+
+## 4. Phases
+
+Each phase ends with a **review gate** (§5). A phase is finished only when its gate passes and
+you've signed off.
+
+### Phase 0: Workspace setup
+- Workspace, `gx_core` (hashing, RNG streams, coordinates, units), CI running tests on Linux
+  and Windows, a `justfile`.
+- **Output:** a seed produces a sector ID and RNG streams with stable hashes.
+
+### Phase 0a: First playable flight
+- Implement the headless interface above and a minimal Godot flight scene backed by the
+  same simulation. Use two hand-authored fixtures: a star with a planet and a reachable
+  outbound jump target, and an equal-mass binary with a route through its midpoint.
+  Choose provisional ship and drive settings that give the departure a traversable moat.
+- **Gate:** starting near the planet, an autonomous pilot can use the cockpit readouts
+  to explain a blocked jump, fly through the moat, recognise jump readiness and jump.
+  Replay that flight in Godot, match the CLI state at the jump tick and take over before
+  the jump. Run the binary route to inspect the cap and readiness between the stars.
+
+### Phase 1: Stellar population (in a small region)
+- The Python galaxy prototype is the first simulation milestone. Run its tests and
+  generate the visual and census reports using [the prototype guide](prototype/galaxy_lab/README.md).
+  The flight sandbox follows the galaxy work.
+- `gx_astro`: Kroupa/Chabrier IMF down to 0.01 M☉, lookup in MIST/PARSEC isochrone tables,
+  final states (white dwarf, neutron star, black hole).
+- `gx_galaxy`: thin disc, thick disc, halo, and bulge/bar densities with age and metallicity
+  distributions. Poisson sampling for each sector.
+- **Output:** a generated region of about 100 pc around the Sun. Check the number
+  of individual stars and brown dwarfs by mass against population estimates that
+  account for missed objects and include individual companions. Use RECONS for the
+  nearby-star census and the Gaia colour–brightness diagram to check stellar colours
+  and brightness.
+
+### Phase 2: Galaxy structure and scale
+- Use Model 9 as the structural baseline. Test the long bar against its measured
+  extent and keep the simulated density profile alongside the nearby-star checks.
+- Check stellar surface density along and across the inner bar against published
+  Milky Way profiles. Reserve validation radii and check the solar mass column
+  against a separate estimate.
+- Compare equal 100-pc spheres in the inner disc, solar neighbourhood and outer
+  disc using the same birth-mass bands and count scale across model versions.
+  Use the solar neighbourhood as the control for age and iron-abundance changes.
+- Check disc thickness by age and the share of old stellar mass in those three
+  regions. Use the resulting flared disc as the smooth background for spiral
+  arms, the warp, clusters and associations. Preserve the measured mass per
+  area as structure is added, and track the remaining outer-disc age bias.
+- Model 16 uses finite spiral-arm fits from young Cepheids and compares them
+  with measured maser positions. Use a separate radial star-formation profile
+  for the youngest thin-disc population, and generate its clusters and
+  associations through the same path used for the map and the local catalogue.
+  Check the mean density around each ring, the thin-disc warp and the local
+  rate of compact young groups. Treat the far-side arm connections and the
+  spread of dispersed young stars as provisional.
+- Model 17 extends the spiral pattern through the poorly mapped side of the
+  disc. Blend the inferred ridges into the fitted arm segments and anchor the
+  far-side Scutum–Centaurus path to its measured maser position.
+- Model 18 uses the paired main arms to fill gaps in angular coverage while
+  retaining uneven branches. Check the resulting young-group density in equal
+  wedges on opposite sides and preserve its average at each radius.
+- Model 19 redistributes diffuse thin-disc stars into two broad arms attached
+  to the bar, preserving the mass per ring and the calibrated volume at Sol.
+  Check stellar-mass contrast and sample generated arm and interarm sectors.
+- Validate named arm segments in the full 3D model. Record which survey or
+  tracer constrains each feature, where it looked, what it could detect or
+  measure, and how uncertain the distances are. Use published corrections
+  within their stated range. For direct catalogue comparisons, apply the
+  survey footprint, distance, dust extinction, crowding and sample cuts to a
+  simulated catalogue wherever they affect that sample. Apply these effects
+  only for validation.
+- Use named maser positions with their distance uncertainties to anchor young
+  arm segments. Use infrared constraints for broad stellar arms, and check
+  arm connections against independent tracers where available. Use counts or
+  apparent gaps to constrain density only where coverage and completeness
+  support that inference. Treat regions with little coverage as uncertain and
+  test plausible continuations against the measured landmarks, the radial mass
+  and star-formation budgets, and the neighbouring segments. Keep the same
+  segments and metrics in successive reports.
+- Nebula placement.
+- Sector octree, aggregate light for each sector, bright-star catalogue.
+- A navigable Godot galaxy map with a point cloud, density glow, pan and zoom,
+  coordinate lookup, and sector selection. At local scales, query the stellar
+  generator for selectable objects, type filters, and exact counts by type
+  within the inspected volume. Inspect groups at galaxy scale and plot
+  destinations to individual objects. Show saved flagship builds at known
+  system locations. Use an orbit camera at both scales, with face-on and
+  edge-on presets, a movable focus with a range grid, and neighbourhood queries
+  at an explicit height. Allow any selected object to become the journey start
+  and show the next leg's lateral, signed vertical, and direct distances.
+  Exercise navigation, catalogue inspection, and camera controls headlessly.
+- **Output:** a whole-galaxy map, density profiles, and the age and type distribution of
+  each region.
+
+### Phase 3: Multiple-star systems
+- `SysNode` hierarchy tree. Companion fraction, period, mass ratio and eccentricity from
+  Raghavan 2010 and Moe & Di Stefano 2017.
+- Mardling–Aarseth stability test. Unstable young triples are kept and flagged. Unstable old
+  ones decay into runaway stars or mergers.
+- Simplified binary evolution (Hurley 2002 rules): contact binaries, Algol-type systems,
+  cataclysmic variables, X-ray binaries, blue stragglers, Sirius-like pairs.
+- **Output:** a multiplicity report, and rarity counts for each exotic configuration.
+
+### Phase 4: Planetary systems
+- Starting conditions: disc mass, snow line, S-type and P-type stable zones.
+- System type sampling (compact multi-planet, Solar System-like, hot Jupiter, eccentric
+  giants, sparse), plus peas-in-a-pod sizing and spacing.
+- History events: migration, scattering (which produces rogue planets), resonance capture,
+  giant impacts, moon capture, tidal disruption (which produces rings), atmosphere
+  stripping, Kozai–Lidov cycles, and consequences of stellar evolution.
+- Derivation: mass→radius (Chen & Kipping), composition, T_eq, cosmic shoreline atmosphere
+  retention, tidal locking, radiogenic and tidal heating, greenhouse, phase of water.
+- Classification from derived properties. Event log saved for each system.
+- **Output:** a planet population report against occurrence rates, plus a sample of
+  "postcards".
+
+### Phase 5: Interest tuning
+- Interest scoring for each body and system (rarity, extremes, unusual combinations).
+- Tune uncertain event rates within the bounds the literature allows.
+- **Output:** interest-score histograms by region, and how many notable finds a player
+  meets per 100 jumps.
+
+### Phase 6: Gravity fields and drives
+- `gx_field`: g/T queries, analytic Kepler positions for stable systems, a deterministic
+  fixed-timestep simulation for flagged unstable systems, moat and exclusion radii.
+- Extend the Phase 0a CLI and Godot scene to fly the three drives through seeded,
+  generated systems. Repeat the fixture departure and binary playtests on generated routes.
+- **Output:** field heatmaps for each system and ship mass, and a test flight build.
+
+### Phase 7: Rendering
+- Physical star brightness, exposure adaptation, layered sky (nearby points / bright-star
+  catalogue / volumetric galaxy with dust).
+- Derived properties drive body shaders (temperature, volcanism, ice, atmosphere, rings),
+  plus visuals for contact binaries and accretion.
+- **Output:** screenshots of the same set of systems at each iteration.
+
+### Phase 8: Real data merge
+- Gaia DR3 stars filled according to catalogue completeness (procedural stars only below the
+  Gaia detection limit), known exoplanets, catalogues of clusters and nebulae. Licence and
+  attribution checked.
+- **Output:** the solar neighbourhood shows real stars with no duplicates and no gaps at the
+  boundary.
+
+---
+
+## 5. How output is reviewed
+
+Each gate uses the checks applicable to its deliverables. I run the automated checks and
+prepare the reports, and you review the results at each gate.
+
+### 5.1 Determinism (automated, every commit)
+- Golden-hash tests: fixed seeds → hashes of sectors, systems and fields stored in the repo.
+  Any change fails CI unless the baseline is deliberately updated.
+- Hashes must match across platforms (Linux and Windows in CI).
+- Independence between stages: changing parameters in stage N must leave the hashes of
+  earlier stages unchanged.
+
+### 5.2 Statistics (`gx_stats`, every phase)
+- Generate a large sample (10⁵–10⁷ objects depending on the phase) and compare it against
+  `targets/*.ron`. Each target has a value, a tolerance and a citation.
+- The report shows pass, warn or fail for each metric, plus plots (colour–brightness diagram,
+  mass function, period and mass-ratio histograms, planet radius against period, density
+  maps).
+- Starting targets:
+
+| Metric | Target | Source |
+|---|---|---|
+| M-dwarf share of stars (not counting brown dwarfs) | ~70–75% | RECONS, Gaia census |
+| White dwarf share | ~5–8% | 20-pc white dwarf census |
+| White dwarf : neutron star ratio | ~10 : 1 | Population estimates |
+| Brown dwarfs : stars | ~1 : 4–5 | Kirkpatrick et al. 2021 |
+| Multiplicity of Sun-like stars | 56 / 33 / 8 / 3 % (single / binary / triple / higher) | Raghavan et al. 2010 |
+| Multiplicity of M dwarfs | ~25% | Duchêne & Kraus 2013 |
+| Contact binaries among Sun-like stars | ~1 in 500 | W UMa surveys |
+| Hot Jupiters around FGK stars | ~0.5–1% | Kepler and RV surveys |
+| Radius gap at 1.5–2 R⊕ | Present | Fulton et al. 2017 |
+| Planets ≥ 1 per M dwarf on average | Yes | Kepler and TESS M-dwarf studies |
+
+- An **Elite comparison table** goes in every stellar report: our share for each type
+  against Elite's (from EDAstro) against reality. This is how the "more accurate" claim is
+  backed up.
+
+### 5.3 Visual review (from Phase 2 onwards)
+- A fixed set of review seeds: about 20 hand-picked locations covering the core, arms,
+  gaps between arms, halo and solar neighbourhood. They are re-rendered every iteration so
+  changes can be compared directly.
+- Godot debug overlays: star type colours, g/T heatmaps, moat shells, stability flags.
+
+### 5.4 Interest review (from Phase 4 onwards)
+- **Postcards:** 50 randomly sampled systems summarised in a single report (stars, bodies,
+  event log, interest score, thumbnail). Read through them like a player would: are they
+  coherent, varied, and occasionally surprising?
+- Distribution of notable finds over simulated player routes, so we can confirm that
+  exploration pays off at a reasonable rate.
+
+### 5.5 Performance (from Phase 1 onwards)
+Criterion benchmarks with starting budgets, to be revised once measured:
+- One planetary system (stars, planets, history, derivation): ≤ 1 ms
+- One sector at map level of detail: ≤ 5 ms
+- A g/T field query: ≤ 1 µs
+- Galaxy map overview: interactive frame rate on mid-range hardware
+
+### 5.6 Autonomous flight playtests (from Phase 0a)
+- Run a scripted departure in CI. Check that a rejected jump leaves the ship in place,
+  advancing a batch of ticks matches individual steps with the same inputs, and replay
+  reproduces drive transitions and the final state hash.
+- On changes affecting flight, use the CLI interactively to try departures, approaches
+  and braking with different ship masses, headings and starting velocities. Fly first
+  using cockpit information. Inspect debug fields afterward to investigate surprising
+  results, including confusing feedback and excessive travel time.
+- For each issue, capture the expected and observed behaviour, first relevant tick,
+  cockpit readout, shortest reproducing input sequence found and a replay command with
+  its recording. Use Godot to assess camera movement, visual legibility and sense of speed.
+
+### Gate checklist (each phase)
+- [ ] Determinism tests pass, and baselines were only updated deliberately
+- [ ] Statistics report: no fails, and every warn explained
+- [ ] Visual review seeds checked
+- [ ] Performance within budget, or the budget revised with a reason
+- [ ] For flight changes, the CLI regression flight passes and exploratory findings have reproducible replays
+- [ ] You've signed off
+
+---
+
+## 6. Open questions
+- Galaxy seed strategy: a single canonical galaxy, or one per server or save?
+- Multiplayer: is canonical generation server-authoritative, or must every client
+  regenerate identically? This decides how strict the fixed-point rules need to be.
+- Starting playable region: the whole galaxy at launch, or an expanding frontier?
+- Licence check for Gaia, MIST/PARSEC, and catalogue redistribution in a commercial game.
+- Final values for the drive constants (g₀, g_min, g_full, τ, L₀, k, a), to be tuned in
+  Phase 6.

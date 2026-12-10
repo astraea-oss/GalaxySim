@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outer-disc density experiment</title>
+<style>
+  :root {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color-scheme: light dark;
+    color: var(--foreground, CanvasText);
+    --current-line: var(--chart-1, light-dark(#18658d, #72d6e5));
+    --trial-line: var(--chart-2, light-dark(#8855a5, #cfaaf6));
+    --estimate-line: var(--chart-3, light-dark(#a65316, #f6b680));
+    --line: var(--border, light-dark(#d6dce3, #3c4858));
+  }
+  body { margin: 0 auto; max-width: 56rem; }
+  h1 { font-size: 1.35rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.4em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.5; }
+  select { font: inherit; max-width: 100%; }
+  figure { margin: .8em 0; }
+  svg { width: 100%; height: 280px; display: block; }
+  svg text { fill: currentColor; font: 13px var(--font-sans, system-ui, sans-serif); }
+  svg .model-label { font-weight: 650; stroke: var(--background, Canvas); stroke-width: 3px; paint-order: stroke; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .88rem; }
+  .legend span::before { display: inline-block; width: 1rem; margin-right: .35rem; content: ""; border-top: 3px solid; vertical-align: middle; }
+  .current::before { color: var(--current-line); }
+  .trial::before { color: var(--trial-line); border-top-style: dashed !important; }
+  .estimate::before { color: var(--estimate-line); border-top-style: dotted !important; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; }
+  td, th { text-align: right; padding: .4em .45em; border-bottom: 1px solid var(--line); }
+  td:first-child, th:first-child { text-align: left; }
+  a { color: var(--primary, LinkText); }
+  details { margin-top: .9em; }
+  summary { cursor: pointer; }
+  .small { font-size: .88rem; }
+</style>
+<main>
+  <h1>Outer-disc density experiment</h1>
+  <p id="trial-note"></p>
+  <p>
+    <label for="study">Published estimate</label>
+    <select id="study">
+      <option value="chiu">Chiu · Living stars</option>
+      <option value="lian">Lian · Stars and remnants</option>
+      <option value="imig">Imig · Stars and remnants</option>
+    </select>
+    <label for="trial">Trial</label>
+    <select id="trial">
+      <option value="3">Lower-density bend</option>
+      <option value="2">Gentle bend</option>
+      <option value="1">Chiu fit</option>
+    </select>
+  </p>
+  <figure>
+    <figcaption class="legend"><span class="current" id="live-legend"></span><span class="trial" data-trial-name></span><span class="estimate" id="estimate"></span></figcaption>
+    <svg id="plot" role="img"></svg>
+    <p class="small" id="score" aria-live="polite"></p>
+    <p class="small" id="decline"></p>
+  </figure>
+  <h2>Stellar mass at 12 kpc</h2>
+  <p class="small">Solar masses per square parsec, averaged around the galaxy at that radius.</p>
+  <table>
+    <thead><tr><th>Estimate</th><th>Reference</th><th data-live-model></th><th data-trial-name></th></tr></thead>
+    <tbody id="mass"></tbody>
+  </table>
+  <p class="small">Chiu and Lian values at 12 kpc are interpolated between 11.5 and 12.5 kpc.</p>
+  <h2>Living stars in equal-sized regions</h2>
+  <p class="small" id="sample-note"></p>
+  <table>
+    <thead><tr><th>From centre</th><th data-live-model></th><th data-trial-name></th><th>Change</th></tr></thead>
+    <tbody id="counts"></tbody>
+  </table>
+  <h2>Gaia red-clump giant counts</h2>
+  <p class="small">Count error in reserved directions and radii. The comparison applies survey coverage and distance scatter, and scales both models to the observed count at 9–10 kpc. <a id="giant-source">Survey and completeness model</a></p>
+  <table>
+    <thead><tr><th>Survey window</th><th data-live-model></th><th data-trial-name></th></tr></thead>
+    <tbody id="giants"></tbody>
+  </table>
+  <details>
+    <summary>Outer-disc directions at 12 kpc</summary>
+    <p class="small">Stellar mass measured in two directions through the outer disc, beyond the end of the bar. <a id="bar-source">Portail et al.</a></p>
+    <table>
+      <thead><tr><th>Direction</th><th>Estimate</th><th data-live-model></th><th data-trial-name></th></tr></thead>
+      <tbody id="bar"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Separate trial near the bar end</summary>
+    <p class="small">The bar-end trial reduces the dip in the disc density near the bar. These results use solar masses per square parsec.</p>
+    <table>
+      <thead><tr><th>Direction and radius</th><th>Portail</th><th data-live-model></th><th>Bar-end trial</th></tr></thead>
+      <tbody id="bar-end"></tbody>
+    </table>
+    <p class="small">Full-ring mass at 5.5 kpc checks the same trial beyond the two directions.</p>
+    <table>
+      <thead><tr><th>Estimate</th><th>Reference</th><th data-live-model></th><th>Bar-end trial</th></tr></thead>
+      <tbody id="bar-end-ring"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Projected densities beyond the chart</summary>
+    <p class="small">Ring averages for stars and remnants in solar masses per square parsec. These radii are outside the range used for this comparison.</p>
+    <table>
+      <thead><tr><th>From centre</th><th data-live-model></th><th data-trial-name></th><th>Change</th></tr></thead>
+      <tbody id="beyond"></tbody>
+    </table>
+  </details>
+</main>
+<script id="data" type="application/json">{"model_version": 25, "profiles": [{"slope": 0.12, "break_pc": 11000.0, "far_slope": null, "break_width_pc": 250.0, "bar_end_dip_scale": 1.0, "rejoin_outer_disc": false}, {"slope": -0.3056, "break_pc": 11000.0, "far_slope": 0.44800000000000006, "break_width_pc": 250.0, "bar_end_dip_scale": 1.0, "rejoin_outer_disc": false}, {"slope": -0.10480000000000002, "break_pc": 11000.0, "far_slope": 0.5104651926344733, "break_width_pc": 1500, "bar_end_dip_scale": 1.0, "rejoin_outer_disc": false}, {"slope": 0.0412, "break_pc": 11000.0, "far_slope": 0.6564651926344733, "break_width_pc": 1500, "bar_end_dip_scale": 1.0, "rejoin_outer_disc": true}], "fit_radii_pc": [9500, 11500, 13500], "mass": {"chiu": {"source": "https://arxiv.org/html/2612.00209v1#S4.SS3", "points": [{"radius_pc": 8500, "reference": 26.99, "fit_radius": false, "simulation": [21.391266410291983, 21.470387815258416, 21.433018898596174, 21.40589211931014]}, {"radius_pc": 9500, "reference": 18.71, "fit_radius": true, "simulation": [14.787311533961972, 16.759023689714088, 15.795491712752973, 15.132545673122207]}, {"radius_pc": 10500, "reference": 13.25, "fit_radius": false, "simulation": [10.188063340503534, 13.262572469070074, 11.701696848479703, 10.692703959092567]}, {"radius_pc": 11500, "reference": 9.36, "fit_radius": true, "simulation": [7.055436900252227, 9.78151882954529, 8.556508071697094, 7.473423406638091]}, {"radius_pc": 12500, "reference": 6.22, "fit_radius": false, "simulation": [4.898786627065554, 6.1069132446538275, 5.77921835755373, 4.847259158801484]}, {"radius_pc": 13500, "reference": 3.86, "fit_radius": true, "simulation": [3.4275754463729067, 3.836683139407424, 3.75418311509572, 3.0449084957097354]}, {"radius_pc": 14500, "reference": 2.33, "fit_radius": false, "simulation": [2.4266567632015708, 2.46100376640383, 2.4266567632015708, 1.9211314505479595]}], "median_error": [0.20992552875807452, 0.03720297141259693, 0.09385914193332118, 0.1999494565607559], "at_twelve_kpc": {"reference": 7.630150719350175, "interpolated": true, "simulation": [5.8753609347986915, 7.742988088589671, 7.087384628409993, 6.061701583533514]}}, "lian": {"source": "https://arxiv.org/html/2508.13665v1#S3.F2", "points": [{"radius_pc": 8500, "reference": 28.18726, "fit_radius": false, "simulation": [26.012394401405434, 26.106743983416425, 26.06218314608312, 26.0298352573328]}, {"radius_pc": 9500, "reference": 14.28517, "fit_radius": true, "simulation": [17.815327729729734, 20.14106993775987, 19.004730099682472, 18.222667342179903]}, {"radius_pc": 10500, "reference": 10.12333, "fit_radius": false, "simulation": [12.2117489613708, 15.811315643262665, 13.98433000610564, 12.80282971792898]}, {"radius_pc": 11500, "reference": 6.60801, "fit_radius": true, "simulation": [8.441024273886347, 11.615942272359842, 10.18957360480847, 8.92801682120582]}, {"radius_pc": 12500, "reference": 4.09066, "fit_radius": false, "simulation": [5.880457738429955, 7.285956917827615, 6.904781081503757, 5.820498772941717]}, {"radius_pc": 13500, "reference": 2.50534, "fit_radius": true, "simulation": [4.143458960034348, 4.619920219132563, 4.523843184520992, 3.6977240617447813]}, {"radius_pc": 14500, "reference": 1.77335, "fit_radius": false, "simulation": [2.959547126751068, 2.9995813555974093, 2.959547126751068, 2.370230098828922]}], "median_error": [0.32191519110943945, 0.6266731909149045, 0.5251490541421776, 0.30063448137721815], "at_twelve_kpc": {"reference": 5.199146294017893, "interpolated": true, "simulation": [7.036293695085345, 9.209143151347504, 8.446543107522, 7.25315010114886]}}, "imig": {"source": "https://arxiv.org/html/2507.17629v2", "points": [{"radius_pc": 8500, "reference": 20.838, "fit_radius": false, "simulation": [26.012394401405434, 26.106743983416425, 26.06218314608312, 26.0298352573328]}, {"radius_pc": 9500, "reference": 13.42, "fit_radius": true, "simulation": [17.815327729729734, 20.14106993775987, 19.004730099682472, 18.222667342179903]}, {"radius_pc": 10500, "reference": 10.081, "fit_radius": false, "simulation": [12.2117489613708, 15.811315643262665, 13.98433000610564, 12.80282971792898]}, {"radius_pc": 11500, "reference": 7.969, "fit_radius": true, "simulation": [8.441024273886347, 11.615942272359842, 10.18957360480847, 8.92801682120582]}, {"radius_pc": 12000, "reference": 6.846, "fit_radius": false, "simulation": [7.036293695085345, 9.209143151347504, 8.446543107522, 7.25315010114886]}, {"radius_pc": 12500, "reference": 5.512, "fit_radius": false, "simulation": [5.880457738429955, 7.285956917827615, 6.904781081503757, 5.820498772941717]}, {"radius_pc": 13500, "reference": 3.329, "fit_radius": true, "simulation": [4.143458960034348, 4.619920219132563, 4.523843184520992, 3.6977240617447813]}, {"radius_pc": 14500, "reference": 2.128, "fit_radius": false, "simulation": [2.959547126751068, 2.9995813555974093, 2.959547126751068, 2.370230098828922]}], "median_error": [0.2298390828168715, 0.36570656985877725, 0.31993916292088576, 0.18149110795048007], "at_twelve_kpc": {"reference": 6.846, "interpolated": false, "simulation": [7.036293695085345, 9.209143151347504, 8.446543107522, 7.25315010114886]}}}, "living_mass_decline_per_kpc": {"reference": [0.29742775662240106, 0.3709381360799603], "simulation": [[0.30907781379988775, 0.29936018471504205], [0.23053512077079974, 0.36870067104287185], [0.26367241201776603, 0.3429920934938491], [0.2958550236847448, 0.364162948816095]]}, "outer_extrapolation": [{"radius_pc": 16000, "total_mass": [1.8438398913257577, 1.66179375631635, 1.6290888281520914, 1.3996260261904163]}, {"radius_pc": 18000, "total_mass": [1.0487520600460363, 0.8589131129323133, 0.8329007296111608, 0.8811956479233862]}, {"radius_pc": 20000, "total_mass": [0.6494822552205474, 0.5193589356524471, 0.5033681237647979, 0.6183371203087331]}], "bar_directions_at_twelve_kpc": {"source": "https://arxiv.org/html/1608.07954#S9.F21", "reference": {"radius_pc": 12000, "along": 13.38, "across": 12.96, "held_out": false}, "simulation": [[8.205080701474664, 5.900954413896344], [10.802186189355375, 7.665791459820021], [9.890488513096097, 7.046580501479011], [8.464195240859503, 6.077170636797204]]}, "bar_end_trial": {"dip_scale": 0.31, "source": "https://arxiv.org/html/1608.07954#S9.F21", "directions": [{"radius_pc": 5100, "reference": [193.38, 150.5], "simulation": [[196.165961235225, 144.63763977232358], [206.21192212010163, 154.6743850958963]]}, {"radius_pc": 5400, "reference": [177.89, 148.49], "simulation": [[153.90332202649776, 122.52175168056496], [176.65184876978498, 145.02252194764046]]}], "ring": {"radius_pc": 5500, "studies": {"chiu": {"source": "https://arxiv.org/html/2612.00209v1#S4.SS3", "reference": 81.45, "simulation": [96.21661539006517, 116.60190146664141]}, "lian": {"source": "https://arxiv.org/html/2508.13665v1#S3.F2", "reference": 79.42, "simulation": [119.00857878332441, 143.78235315945585]}}}}, "red_clump": {"survey": "https://arxiv.org/html/2410.22036v3", "windows": [{"window": "Main", "scores": [{"sectors": 12, "fraction_low": 0.5833333333333334, "median_ratio": 0.9659084636111276, "sector_log_rms": 0.10257797036050158, "direction_log_rms": 0.10422308743111568, "vertical_log_rms": 0.4344446431982632}, {"sectors": 12, "fraction_low": 0.3333333333333333, "median_ratio": 1.065105417714425, "sector_log_rms": 0.15517505415815755, "direction_log_rms": 0.10410611643600926, "vertical_log_rms": 0.43678557123166245}, {"sectors": 12, "fraction_low": 0.25, "median_ratio": 1.067862520895322, "sector_log_rms": 0.11706046434456424, "direction_log_rms": 0.10385963755554771, "vertical_log_rms": 0.4360410787895352}, {"sectors": 12, "fraction_low": 0.6666666666666666, "median_ratio": 0.9116633708575952, "sector_log_rms": 0.15854535103573714, "direction_log_rms": 0.1036508483192056, "vertical_log_rms": 0.4326777654070969}]}, {"window": "Stricter", "scores": [{"sectors": 12, "fraction_low": 0.6666666666666666, "median_ratio": 0.9351616868030945, "sector_log_rms": 0.12282421354135993, "direction_log_rms": 0.12838320590753785, "vertical_log_rms": 0.3539032197211393}, {"sectors": 12, "fraction_low": 0.3333333333333333, "median_ratio": 1.0637234580795178, "sector_log_rms": 0.14299797081223925, "direction_log_rms": 0.13869633671062284, "vertical_log_rms": 0.3574403670062617}, {"sectors": 12, "fraction_low": 0.4166666666666667, "median_ratio": 1.0181892998180366, "sector_log_rms": 0.12007974840920974, "direction_log_rms": 0.1366097255031777, "vertical_log_rms": 0.3554249704042695}, {"sectors": 12, "fraction_low": 0.6666666666666666, "median_ratio": 0.901870037962926, "sector_log_rms": 0.14923113028927115, "direction_log_rms": 0.1405684685645122, "vertical_log_rms": 0.3533744101262947}]}, {"window": "Alternate completeness", "scores": [{"sectors": 12, "fraction_low": 0.5833333333333334, "median_ratio": 0.9619347301093922, "sector_log_rms": 0.10439459799714784, "direction_log_rms": 0.10422304994680316, "vertical_log_rms": 0.4344429585540315}, {"sectors": 12, "fraction_low": 0.3333333333333333, "median_ratio": 1.0609159234533094, "sector_log_rms": 0.15342083225532405, "direction_log_rms": 0.10410608466915414, "vertical_log_rms": 0.4367840505494346}, {"sectors": 12, "fraction_low": 0.25, "median_ratio": 1.063571205964637, "sector_log_rms": 0.11555295004365351, "direction_log_rms": 0.10385960421436219, "vertical_log_rms": 0.4360395392994543}, {"sectors": 12, "fraction_low": 0.6666666666666666, "median_ratio": 0.9079433134178524, "sector_log_rms": 0.16082833970605448, "direction_log_rms": 0.10365081133152572, "vertical_log_rms": 0.4326759522676142}]}]}, "sampling": {"sphere_radius_pc": 40, "seeds": [42, 43, 44], "rows": [{"radius_pc": 8178.0, "neighbourhoods": 3, "counts": [[22151, 21912, 22206], [22151, 21912, 22206], [22151, 21912, 22206], [22151, 21912, 22206]], "mean_count": [22089.666666666668, 22089.666666666668, 22089.666666666668, 22089.666666666668]}, {"radius_pc": 9500, "neighbourhoods": 12, "counts": [[10159, 13429, 10347, 13553, 10674, 13511, 10434, 13475, 10255, 13944, 10436, 13516], [11698, 15248, 11683, 15429, 12073, 15327, 11941, 15370, 11717, 15867, 11737, 15491], [10939, 14398, 10935, 14499, 11348, 14502, 11070, 14366, 11030, 14928, 11210, 14496], [10477, 13742, 10431, 13920, 10922, 13915, 10603, 13713, 10412, 14299, 10613, 13888]], "mean_count": [11977.75, 13631.75, 12810.083333333334, 12244.583333333334]}, {"radius_pc": 12000, "neighbourhoods": 12, "counts": [[3315, 1624, 3233, 1560, 3305, 1580, 3303, 1577, 3342, 1597, 3301, 1634], [4490, 2169, 4440, 2069, 4516, 2176, 4455, 2112, 4450, 2143, 4399, 2175], [4129, 1980, 4012, 1925, 4058, 1940, 4037, 1933, 4076, 1960, 3991, 1963], [3439, 1706, 3356, 1625, 3410, 1650, 3458, 1636, 3429, 1668, 3467, 1671]], "mean_count": [2447.5833333333335, 3299.5, 3000.3333333333335, 2542.9166666666665]}, {"radius_pc": 14500, "neighbourhoods": 12, "counts": [[964, 344, 967, 331, 988, 313, 917, 322, 900, 317, 966, 297], [968, 347, 978, 337, 998, 318, 950, 329, 908, 317, 978, 299], [965, 342, 965, 330, 987, 313, 917, 323, 902, 317, 960, 295], [729, 250, 750, 241, 729, 245, 724, 243, 671, 251, 706, 237]], "mean_count": [635.5, 643.9166666666666, 634.6666666666666, 481.3333333333333]}]}}</script>
+<script>
+  const data = JSON.parse(document.querySelector('#data').textContent);
+  const selection = document.querySelector('#study');
+  const trialSelection = document.querySelector('#trial');
+  const svg = document.querySelector('#plot');
+  const liveModel = `Model ${data.model_version}`;
+  const liveLabel = `${liveModel} · Live map`;
+  document.querySelector('#live-legend').textContent = liveLabel;
+  for (const element of document.querySelectorAll('[data-live-model]')) element.textContent = liveModel;
+  const names = {chiu: 'Chiu', lian: 'Lian', imig: 'Imig'};
+  const formats = {chiu: 'Living stars', lian: 'Stars and remnants', imig: 'Stars and remnants'};
+  const trialNotes = {
+    1: 'The Chiu fit targets the living-star mass at 9.5, 11.5, and 13.5 kpc.',
+    2: 'The gentle trial fits the bend in Chiu’s curve while anchoring the density near the Sun and at 14.5 kpc.',
+    3: `The lower-density trial keeps the gentle bend and fits living-star and total mass together. It rejoins ${liveModel} smoothly between 14.5 and 22 kpc.`
+  };
+  const pct = value => (100 * value).toFixed(0) + '%';
+  const decimal = value => value.toFixed(2);
+  const count = value => Math.round(value).toLocaleString('en-GB');
+  function changePct(current, trial) {
+    const change = Math.round(100 * (trial / current - 1));
+    return (change > 0 ? '+' : '') + change + '%';
+  }
+  const trialName = () => trialSelection.selectedOptions[0].textContent;
+
+  function draw() {
+    const key = selection.value;
+    const trial = Number(trialSelection.value);
+    const study = data.mass[key];
+    const width = Math.max(300, svg.clientWidth);
+    const axis = {left: 48, right: width - 17, top: 28, bottom: 236};
+    const x = pc => axis.left + (pc - 8500) / 6000 * (axis.right - axis.left);
+    const y = mass => axis.bottom - Math.log(mass / 1.5) / Math.log(36 / 1.5) * (axis.bottom - axis.top);
+    const text = (value, px, py, anchor = 'middle') =>
+      `<text x="${px}" y="${py}" text-anchor="${anchor}">${value}</text>`;
+    const line = (x1, y1, x2, y2) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" />`;
+    const xs = [8500, 9500, 10500, 11500, 12500, 13500, 14500];
+    const ys = [2, 4, 8, 16, 32];
+    const series = [
+      ['--current-line', '', point => point.simulation[0]],
+      ['--trial-line', '7 4', point => point.simulation[trial]],
+      ['--estimate-line', '2 4', point => point.reference]
+    ];
+    const modelPoint = study.points.find(point => point.radius_pc === 10500);
+    const modelX = x(modelPoint.radius_pc);
+    const modelY = y(modelPoint.simulation[0]);
+    svg.setAttribute('viewBox', `0 0 ${width} 280`);
+    svg.setAttribute('aria-label', `${formats[key]} by distance from galactic centre for ${liveModel}, ${trialName()}, and ${names[key]}`);
+    svg.innerHTML = [
+      text('Solar masses per pc² · Log scale', axis.left, 16, 'start'),
+      ...ys.flatMap(value => [line(axis.left, y(value), axis.right, y(value)), text(value, axis.left - 8, y(value) + 4, 'end')]),
+      ...xs.flatMap(pc => [line(x(pc), axis.top, x(pc), axis.bottom), text(pc / 1000, x(pc), axis.bottom + 18)]),
+      text('Distance from galactic centre (kpc)', (axis.left + axis.right) / 2, 275),
+      ...series.map(([color, dash, mass]) => {
+        const coords = study.points.map(point => `${x(point.radius_pc)},${y(mass(point))}`).join(' ');
+        return `<polyline points="${coords}" fill="none" stroke="var(${color})"
+                         stroke-width="2.5" stroke-dasharray="${dash}" stroke-linecap="round" />`;
+      }),
+      ...study.points.map(point => `<circle cx="${x(point.radius_pc)}" cy="${y(point.reference)}"
+                                             r="2.8" fill="var(--estimate-line)" />`),
+      `<line x1="${modelX}" y1="${modelY + 3}" x2="${modelX}" y2="${modelY + 24}"
+             stroke="var(--current-line)" stroke-width="1.25" />`,
+      `<text x="${modelX}" y="${modelY + 39}" text-anchor="middle" class="model-label">${liveLabel}</text>`
+    ].join('');
+    document.querySelector('#estimate').textContent = `${names[key]} estimate`;
+    document.querySelector('#score').textContent =
+      `Median gap at 8.5, 10.5, 12.5, and 14.5 kpc. ${liveModel} ${pct(study.median_error[0])} · ${trialName()} ${pct(study.median_error[trial])}.`;
+    const decline = data.living_mass_decline_per_kpc;
+    const rates = values => values.map(pct).join(' / ');
+    document.querySelector('#decline').textContent = key !== 'chiu' ? '' :
+      `Density lost per kpc from 8.5–11.5 and 11.5–14.5 kpc. ${liveModel} ${rates(decline.simulation[0])} · ${trialName()} ${rates(decline.simulation[trial])} · Chiu ${rates(decline.reference)}.`;
+  }
+
+  function appendRow(id, first, values) {
+    const row = document.querySelector('#' + id).insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.append(first);
+    row.append(label);
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  const sample = data.sampling;
+  document.querySelector('#sample-note').textContent =
+    `Mean living-star count within ${sample.sphere_radius_pc} pc. The outer samples cover four directions and ${sample.seeds.length} galaxy seeds. The solar sample is centred on the Sun.`;
+  document.querySelector('#giant-source').href = data.red_clump.survey;
+  const bar = data.bar_directions_at_twelve_kpc;
+  document.querySelector('#bar-source').href = bar.source;
+
+  function showTrial() {
+    const trial = Number(trialSelection.value);
+    const compared = values => [values[0], values[trial]];
+    for (const element of document.querySelectorAll('[data-trial-name]')) element.textContent = trialName();
+    document.querySelector('#trial-note').textContent = trialNotes[trial];
+    for (const body of document.querySelectorAll('tbody')) body.replaceChildren();
+    for (const [key, study] of Object.entries(data.mass)) {
+      const label = document.createElement('a');
+      label.href = study.source;
+      label.textContent = `${names[key]} · ${formats[key]}`;
+      const {reference, simulation} = study.at_twelve_kpc;
+      appendRow('mass', label, [reference, ...compared(simulation)].map(decimal));
+    }
+    for (const row of sample.rows) {
+      const [current, variant] = compared(row.mean_count);
+      const label = row.neighbourhoods === sample.seeds.length ? 'Solar neighbourhood' : (row.radius_pc / 1000) + ' kpc';
+      appendRow('counts', label, [count(current), count(variant), changePct(current, variant)]);
+    }
+    for (const row of data.red_clump.windows) {
+      appendRow('giants', row.window, compared(row.scores).map(score => pct(Math.expm1(score.sector_log_rms))));
+    }
+    for (const [index, direction] of ['along', 'across'].entries()) {
+      appendRow('bar', direction === 'along' ? 'Along the bar' : 'Across the bar',
+        [bar.reference[direction], ...compared(bar.simulation).map(pair => pair[index])].map(decimal));
+    }
+    for (const row of data.outer_extrapolation) {
+      const [current, variant] = compared(row.total_mass);
+      appendRow('beyond', (row.radius_pc / 1000) + ' kpc', [decimal(current), decimal(variant), changePct(current, variant)]);
+    }
+    for (const row of data.bar_end_trial.directions) {
+      for (const [index, name] of ['Along', 'Across'].entries()) {
+        const label = `${name} · ${row.radius_pc / 1000} kpc`;
+        appendRow('bar-end', label, [row.reference[index], ...row.simulation.map(pair => pair[index])].map(decimal));
+      }
+    }
+    for (const [key, study] of Object.entries(data.bar_end_trial.ring.studies)) {
+      const label = document.createElement('a');
+      label.href = study.source;
+      label.textContent = `${names[key]} · ${formats[key]}`;
+      appendRow('bar-end-ring', label, [study.reference, ...study.simulation].map(decimal));
+    }
+    draw();
+  }
+  selection.addEventListener('change', draw);
+  trialSelection.addEventListener('change', showTrial);
+  new ResizeObserver(draw).observe(svg);
+  showTrial();
+</script>
+</html>

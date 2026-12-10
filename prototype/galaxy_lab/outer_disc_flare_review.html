@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flare and warp validation</title>
+<style>
+  :root {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--foreground, CanvasText);
+    color-scheme: light dark;
+    --estimate: var(--chart-3, light-dark(#a65316, #f6b680));
+    --live: var(--chart-1, light-dark(#18658d, #72d6e5));
+    --trial: var(--chart-2, light-dark(#8855a5, #cfaaf6));
+    --rule: var(--border, light-dark(#d6dce3, #3c4858));
+  }
+  body { margin: 0 auto; max-width: 56rem; }
+  h1 { font-size: 1.3rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.25em 0 .35em; }
+  h3 { font-size: .9rem; margin: 1em 0 .3em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  figure { margin: 0; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 5rem 1fr 4.2rem;
+    align-items: center;
+    gap: .4em;
+    margin: .25em 0;
+    font-size: .88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .track { height: .65rem; background: var(--secondary, var(--rule)); }
+  .bar { height: 100%; display: block; }
+  .bar-value { text-align: right; }
+  a { color: var(--primary, LinkText); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em; border-bottom: 1px solid var(--rule); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  select { font: inherit; max-width: 100%; }
+  .small { font-size: .88rem; }
+</style>
+<main>
+  <h1>Flare and warp validation</h1>
+  <h2>Disc height by stellar age</h2>
+  <p class="small">Height enclosing half the stellar mass in each age group, measured from the midplane. <a id="age-source">Imig et al.</a></p>
+  <label for="region">Region</label>
+  <select id="region"></select>
+  <figure id="age-chart" aria-label="Half-mass height by stellar age"></figure>
+  <p class="small" id="age-error"></p>
+  <h2>Warp-only test</h2>
+  <p class="small">The warp strength is fitted to the difference in giant counts between the half-kiloparsec bins just above and below the same reference midplane. The table scores reserved regions. <a id="survey">GaiaUnlimited survey method</a></p>
+  <p class="small">The three survey windows use the same catalogue with different cuts or completeness models.</p>
+  <label for="base">Starting flare</label>
+  <select id="base">
+    <option value="0">Live map</option>
+    <option value="1">Flare trial</option>
+  </select>
+  <p class="small" id="strength"></p>
+  <table>
+    <thead><tr><th>Survey window</th><th>Near-plane error</th><th>Height error</th><th>Regional error</th></tr></thead>
+    <tbody id="warp"></tbody>
+  </table>
+  <p class="small" id="signed"></p>
+</main>
+<script id="data" type="application/json"><!-- REVIEW_DATA --></script>
+<script>
+  const data = JSON.parse(document.querySelector('#data').textContent);
+  const pct = value => (100 * value).toFixed(1) + '%';
+  const error = value => pct(Math.expm1(value));
+  const region = document.querySelector('#region');
+  const chart = document.querySelector('#age-chart');
+  const base = document.querySelector('#base');
+  document.querySelector('#age-source').href = data.age.source;
+  document.querySelector('#survey').href = data.survey;
+  const highest = Math.max(...data.age.regions.flatMap(r => r.bands.flatMap(b => [b.reference, ...b.models])));
+  const maxHeight = Math.ceil(highest / 100) * 100;
+  for (const [index, r] of data.age.regions.entries()) {
+    region.append(new Option(`${r.name} · ${r.radius_pc / 1000} kpc`, index));
+  }
+  region.value = String(data.age.regions.length - 1);
+
+  function node(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+  function showAge() {
+    chart.replaceChildren();
+    const selected = data.age.regions[Number(region.value)];
+    for (const b of selected.bands) {
+      chart.append(node('h3', `${b.ages[0]}–${b.ages[1]} billion years`));
+      const bars = [['Estimate', 'estimate', b.reference], ['Live map', 'live', b.models[0]],
+                    ['Flare trial', 'trial', b.models[1]]];
+      for (const [name, color, value] of bars) {
+        const row = node('div', '');
+        row.className = 'bar-row';
+        const track = node('span', '');
+        track.className = 'track';
+        const bar = node('span', '');
+        bar.className = 'bar';
+        bar.style.width = (100 * value / maxHeight) + '%';
+        bar.style.background = 'var(--' + color + ')';
+        track.append(bar);
+        const text = node('span', Math.round(value) + ' pc');
+        text.className = 'bar-value';
+        row.append(node('span', name), track, text);
+        chart.append(row);
+      }
+    }
+    document.querySelector('#age-error').textContent =
+      `Median height error here: ${pct(selected.median_error[0])} live → ${pct(selected.median_error[1])} with the flare trial.`;
+  }
+  function showWarp() {
+    const selected = data.warp[Number(base.value)];
+    document.querySelector('#strength').textContent =
+      `Fitted warp amplitude: ${pct(selected.warp_strength)} of the live amplitude. Values below are errors before → after changing the warp.`;
+    const body = document.querySelector('#warp');
+    body.replaceChildren();
+    for (const w of selected.windows) {
+      const tr = body.insertRow();
+      const heading = node('th', w.window);
+      heading.scope = 'row';
+      tr.append(heading);
+      for (const pair of [w.near_plane.map(p => p.rms), w.scores.map(s => s.vertical_log_rms),
+                          w.scores.map(s => s.sector_log_rms)]) {
+        tr.insertCell().textContent = pair.map(error).join(' → ');
+      }
+    }
+    const signed = selected.windows[0].near_plane.map(p => error(p.signed_mean));
+    document.querySelector('#signed').textContent =
+      `In the main window, the average excess below the midplane relative to above fell from ${signed[0]} to ${signed[1]}.`;
+  }
+  region.addEventListener('change', showAge);
+  base.addEventListener('change', showWarp);
+  showAge();
+  showWarp();
+</script>
+</html>

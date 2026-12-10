@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+config/name="Milky Way Navigation"
+run/main_scene="res://galaxy_map.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/size/window_width_override=1280
+window/size/window_height_override=800
+window/size/min_width=760
+window/size/min_height=620
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.03, 0.06, 0.09, 1)

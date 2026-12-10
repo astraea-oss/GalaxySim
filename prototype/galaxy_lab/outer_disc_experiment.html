@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outer-disc density experiment</title>
+<style>
+  :root {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color-scheme: light dark;
+    color: var(--foreground, CanvasText);
+    --current-line: var(--chart-1, light-dark(#18658d, #72d6e5));
+    --trial-line: var(--chart-2, light-dark(#8855a5, #cfaaf6));
+    --estimate-line: var(--chart-3, light-dark(#a65316, #f6b680));
+    --line: var(--border, light-dark(#d6dce3, #3c4858));
+  }
+  body { margin: 0 auto; max-width: 56rem; }
+  h1 { font-size: 1.35rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.4em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.5; }
+  select { font: inherit; max-width: 100%; }
+  figure { margin: .8em 0; }
+  svg { width: 100%; height: 280px; display: block; }
+  svg text { fill: currentColor; font: 13px var(--font-sans, system-ui, sans-serif); }
+  svg .model-label { font-weight: 650; stroke: var(--background, Canvas); stroke-width: 3px; paint-order: stroke; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .88rem; }
+  .legend span::before { display: inline-block; width: 1rem; margin-right: .35rem; content: ""; border-top: 3px solid; vertical-align: middle; }
+  .current::before { color: var(--current-line); }
+  .trial::before { color: var(--trial-line); border-top-style: dashed !important; }
+  .estimate::before { color: var(--estimate-line); border-top-style: dotted !important; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; }
+  td, th { text-align: right; padding: .4em .45em; border-bottom: 1px solid var(--line); }
+  td:first-child, th:first-child { text-align: left; }
+  a { color: var(--primary, LinkText); }
+  details { margin-top: .9em; }
+  summary { cursor: pointer; }
+  .small { font-size: .88rem; }
+</style>
+<main>
+  <h1>Outer-disc density experiment</h1>
+  <p id="trial-note"></p>
+  <p>
+    <label for="study">Published estimate</label>
+    <select id="study">
+      <option value="chiu">Chiu · Living stars</option>
+      <option value="lian">Lian · Stars and remnants</option>
+      <option value="imig">Imig · Stars and remnants</option>
+    </select>
+    <label for="trial">Trial</label>
+    <select id="trial">
+      <option value="3">Lower-density bend</option>
+      <option value="2">Gentle bend</option>
+      <option value="1">Chiu fit</option>
+    </select>
+  </p>
+  <figure>
+    <figcaption class="legend"><span class="current" id="live-legend"></span><span class="trial" data-trial-name></span><span class="estimate" id="estimate"></span></figcaption>
+    <svg id="plot" role="img"></svg>
+    <p class="small" id="score" aria-live="polite"></p>
+    <p class="small" id="decline"></p>
+  </figure>
+  <h2>Stellar mass at 12 kpc</h2>
+  <p class="small">Solar masses per square parsec, averaged around the galaxy at that radius.</p>
+  <table>
+    <thead><tr><th>Estimate</th><th>Reference</th><th data-live-model></th><th data-trial-name></th></tr></thead>
+    <tbody id="mass"></tbody>
+  </table>
+  <p class="small">Chiu and Lian values at 12 kpc are interpolated between 11.5 and 12.5 kpc.</p>
+  <h2>Living stars in equal-sized regions</h2>
+  <p class="small" id="sample-note"></p>
+  <table>
+    <thead><tr><th>From centre</th><th data-live-model></th><th data-trial-name></th><th>Change</th></tr></thead>
+    <tbody id="counts"></tbody>
+  </table>
+  <h2>Gaia red-clump giant counts</h2>
+  <p class="small">Count error in reserved directions and radii. The comparison applies survey coverage and distance scatter, and scales both models to the observed count at 9–10 kpc. <a id="giant-source">Survey and completeness model</a></p>
+  <table>
+    <thead><tr><th>Survey window</th><th data-live-model></th><th data-trial-name></th></tr></thead>
+    <tbody id="giants"></tbody>
+  </table>
+  <details>
+    <summary>Outer-disc directions at 12 kpc</summary>
+    <p class="small">Stellar mass measured in two directions through the outer disc, beyond the end of the bar. <a id="bar-source">Portail et al.</a></p>
+    <table>
+      <thead><tr><th>Direction</th><th>Estimate</th><th data-live-model></th><th data-trial-name></th></tr></thead>
+      <tbody id="bar"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Separate trial near the bar end</summary>
+    <p class="small">The bar-end trial reduces the dip in the disc density near the bar. These results use solar masses per square parsec.</p>
+    <table>
+      <thead><tr><th>Direction and radius</th><th>Portail</th><th data-live-model></th><th>Bar-end trial</th></tr></thead>
+      <tbody id="bar-end"></tbody>
+    </table>
+    <p class="small">Full-ring mass at 5.5 kpc checks the same trial beyond the two directions.</p>
+    <table>
+      <thead><tr><th>Estimate</th><th>Reference</th><th data-live-model></th><th>Bar-end trial</th></tr></thead>
+      <tbody id="bar-end-ring"></tbody>
+    </table>
+  </details>
+  <details>
+    <summary>Projected densities beyond the chart</summary>
+    <p class="small">Ring averages for stars and remnants in solar masses per square parsec. These radii are outside the range used for this comparison.</p>
+    <table>
+      <thead><tr><th>From centre</th><th data-live-model></th><th data-trial-name></th><th>Change</th></tr></thead>
+      <tbody id="beyond"></tbody>
+    </table>
+  </details>
+</main>
+<script id="data" type="application/json"><!-- EXPERIMENT_DATA --></script>
+<script>
+  const data = JSON.parse(document.querySelector('#data').textContent);
+  const selection = document.querySelector('#study');
+  const trialSelection = document.querySelector('#trial');
+  const svg = document.querySelector('#plot');
+  const liveModel = `Model ${data.model_version}`;
+  const liveLabel = `${liveModel} · Live map`;
+  document.querySelector('#live-legend').textContent = liveLabel;
+  for (const element of document.querySelectorAll('[data-live-model]')) element.textContent = liveModel;
+  const names = {chiu: 'Chiu', lian: 'Lian', imig: 'Imig'};
+  const formats = {chiu: 'Living stars', lian: 'Stars and remnants', imig: 'Stars and remnants'};
+  const trialNotes = {
+    1: 'The Chiu fit targets the living-star mass at 9.5, 11.5, and 13.5 kpc.',
+    2: 'The gentle trial fits the bend in Chiu’s curve while anchoring the density near the Sun and at 14.5 kpc.',
+    3: `The lower-density trial keeps the gentle bend and fits living-star and total mass together. It rejoins ${liveModel} smoothly between 14.5 and 22 kpc.`
+  };
+  const pct = value => (100 * value).toFixed(0) + '%';
+  const decimal = value => value.toFixed(2);
+  const count = value => Math.round(value).toLocaleString('en-GB');
+  function changePct(current, trial) {
+    const change = Math.round(100 * (trial / current - 1));
+    return (change > 0 ? '+' : '') + change + '%';
+  }
+  const trialName = () => trialSelection.selectedOptions[0].textContent;
+
+  function draw() {
+    const key = selection.value;
+    const trial = Number(trialSelection.value);
+    const study = data.mass[key];
+    const width = Math.max(300, svg.clientWidth);
+    const axis = {left: 48, right: width - 17, top: 28, bottom: 236};
+    const x = pc => axis.left + (pc - 8500) / 6000 * (axis.right - axis.left);
+    const y = mass => axis.bottom - Math.log(mass / 1.5) / Math.log(36 / 1.5) * (axis.bottom - axis.top);
+    const text = (value, px, py, anchor = 'middle') =>
+      `<text x="${px}" y="${py}" text-anchor="${anchor}">${value}</text>`;
+    const line = (x1, y1, x2, y2) =>
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" />`;
+    const xs = [8500, 9500, 10500, 11500, 12500, 13500, 14500];
+    const ys = [2, 4, 8, 16, 32];
+    const series = [
+      ['--current-line', '', point => point.simulation[0]],
+      ['--trial-line', '7 4', point => point.simulation[trial]],
+      ['--estimate-line', '2 4', point => point.reference]
+    ];
+    const modelPoint = study.points.find(point => point.radius_pc === 10500);
+    const modelX = x(modelPoint.radius_pc);
+    const modelY = y(modelPoint.simulation[0]);
+    svg.setAttribute('viewBox', `0 0 ${width} 280`);
+    svg.setAttribute('aria-label', `${formats[key]} by distance from galactic centre for ${liveModel}, ${trialName()}, and ${names[key]}`);
+    svg.innerHTML = [
+      text('Solar masses per pc² · Log scale', axis.left, 16, 'start'),
+      ...ys.flatMap(value => [line(axis.left, y(value), axis.right, y(value)), text(value, axis.left - 8, y(value) + 4, 'end')]),
+      ...xs.flatMap(pc => [line(x(pc), axis.top, x(pc), axis.bottom), text(pc / 1000, x(pc), axis.bottom + 18)]),
+      text('Distance from galactic centre (kpc)', (axis.left + axis.right) / 2, 275),
+      ...series.map(([color, dash, mass]) => {
+        const coords = study.points.map(point => `${x(point.radius_pc)},${y(mass(point))}`).join(' ');
+        return `<polyline points="${coords}" fill="none" stroke="var(${color})"
+                         stroke-width="2.5" stroke-dasharray="${dash}" stroke-linecap="round" />`;
+      }),
+      ...study.points.map(point => `<circle cx="${x(point.radius_pc)}" cy="${y(point.reference)}"
+                                             r="2.8" fill="var(--estimate-line)" />`),
+      `<line x1="${modelX}" y1="${modelY + 3}" x2="${modelX}" y2="${modelY + 24}"
+             stroke="var(--current-line)" stroke-width="1.25" />`,
+      `<text x="${modelX}" y="${modelY + 39}" text-anchor="middle" class="model-label">${liveLabel}</text>`
+    ].join('');
+    document.querySelector('#estimate').textContent = `${names[key]} estimate`;
+    document.querySelector('#score').textContent =
+      `Median gap at 8.5, 10.5, 12.5, and 14.5 kpc. ${liveModel} ${pct(study.median_error[0])} · ${trialName()} ${pct(study.median_error[trial])}.`;
+    const decline = data.living_mass_decline_per_kpc;
+    const rates = values => values.map(pct).join(' / ');
+    document.querySelector('#decline').textContent = key !== 'chiu' ? '' :
+      `Density lost per kpc from 8.5–11.5 and 11.5–14.5 kpc. ${liveModel} ${rates(decline.simulation[0])} · ${trialName()} ${rates(decline.simulation[trial])} · Chiu ${rates(decline.reference)}.`;
+  }
+
+  function appendRow(id, first, values) {
+    const row = document.querySelector('#' + id).insertRow();
+    const label = document.createElement('th');
+    label.scope = 'row';
+    label.append(first);
+    row.append(label);
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  const sample = data.sampling;
+  document.querySelector('#sample-note').textContent =
+    `Mean living-star count within ${sample.sphere_radius_pc} pc. The outer samples cover four directions and ${sample.seeds.length} galaxy seeds. The solar sample is centred on the Sun.`;
+  document.querySelector('#giant-source').href = data.red_clump.survey;
+  const bar = data.bar_directions_at_twelve_kpc;
+  document.querySelector('#bar-source').href = bar.source;
+
+  function showTrial() {
+    const trial = Number(trialSelection.value);
+    const compared = values => [values[0], values[trial]];
+    for (const element of document.querySelectorAll('[data-trial-name]')) element.textContent = trialName();
+    document.querySelector('#trial-note').textContent = trialNotes[trial];
+    for (const body of document.querySelectorAll('tbody')) body.replaceChildren();
+    for (const [key, study] of Object.entries(data.mass)) {
+      const label = document.createElement('a');
+      label.href = study.source;
+      label.textContent = `${names[key]} · ${formats[key]}`;
+      const {reference, simulation} = study.at_twelve_kpc;
+      appendRow('mass', label, [reference, ...compared(simulation)].map(decimal));
+    }
+    for (const row of sample.rows) {
+      const [current, variant] = compared(row.mean_count);
+      const label = row.neighbourhoods === sample.seeds.length ? 'Solar neighbourhood' : (row.radius_pc / 1000) + ' kpc';
+      appendRow('counts', label, [count(current), count(variant), changePct(current, variant)]);
+    }
+    for (const row of data.red_clump.windows) {
+      appendRow('giants', row.window, compared(row.scores).map(score => pct(Math.expm1(score.sector_log_rms))));
+    }
+    for (const [index, direction] of ['along', 'across'].entries()) {
+      appendRow('bar', direction === 'along' ? 'Along the bar' : 'Across the bar',
+        [bar.reference[direction], ...compared(bar.simulation).map(pair => pair[index])].map(decimal));
+    }
+    for (const row of data.outer_extrapolation) {
+      const [current, variant] = compared(row.total_mass);
+      appendRow('beyond', (row.radius_pc / 1000) + ' kpc', [decimal(current), decimal(variant), changePct(current, variant)]);
+    }
+    for (const row of data.bar_end_trial.directions) {
+      for (const [index, name] of ['Along', 'Across'].entries()) {
+        const label = `${name} · ${row.radius_pc / 1000} kpc`;
+        appendRow('bar-end', label, [row.reference[index], ...row.simulation.map(pair => pair[index])].map(decimal));
+      }
+    }
+    for (const [key, study] of Object.entries(data.bar_end_trial.ring.studies)) {
+      const label = document.createElement('a');
+      label.href = study.source;
+      label.textContent = `${names[key]} · ${formats[key]}`;
+      appendRow('bar-end-ring', label, [study.reference, ...study.simulation].map(decimal));
+    }
+    draw();
+  }
+  selection.addEventListener('change', draw);
+  trialSelection.addEventListener('change', showTrial);
+  new ResizeObserver(draw).observe(svg);
+  showTrial();
+</script>
+</html>

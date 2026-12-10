@@ -1,0 +1,188 @@
+{
+  "version": 25,
+  "source": "https://doi.org/10.3847/1538-4357/adf723",
+  "source_data": "https://github.com/astrojimig/mw_density_imig2025/blob/main/results/mw_density_params.fits",
+  "regions": [
+    {
+      "name": "Inner disc",
+      "radius_pc": 5000,
+      "bands": [
+        {
+          "age_gyr": [
+            2,
+            4
+          ],
+          "reference_half_mass_height_pc": 130.26,
+          "simulated_half_mass_height_pc": 120.07486426262446,
+          "reference_column_msun_pc2": 4.055747,
+          "simulated_column_msun_pc2": 20.169174037777196
+        },
+        {
+          "age_gyr": [
+            4,
+            6
+          ],
+          "reference_half_mass_height_pc": 184.6,
+          "simulated_half_mass_height_pc": 178.38244633151126,
+          "reference_column_msun_pc2": 9.767094,
+          "simulated_column_msun_pc2": 13.953531224721283
+        },
+        {
+          "age_gyr": [
+            6,
+            8
+          ],
+          "reference_half_mass_height_pc": 235.81,
+          "simulated_half_mass_height_pc": 251.25723450187107,
+          "reference_column_msun_pc2": 14.265182,
+          "simulated_column_msun_pc2": 14.142407297023976
+        },
+        {
+          "age_gyr": [
+            8,
+            10
+          ],
+          "reference_half_mass_height_pc": 372.53,
+          "simulated_half_mass_height_pc": 393.82662575505964,
+          "reference_column_msun_pc2": 26.22627,
+          "simulated_column_msun_pc2": 46.81801637396602
+        },
+        {
+          "age_gyr": [
+            10,
+            14
+          ],
+          "reference_half_mass_height_pc": 429.91,
+          "simulated_half_mass_height_pc": 513.226747645543,
+          "reference_column_msun_pc2": 30.348238,
+          "simulated_column_msun_pc2": 31.186520794272894
+        }
+      ],
+      "old_mass_share": {
+        "simulation": 0.6177615708637625,
+        "reference": 0.6682354913296886
+      }
+    },
+    {
+      "name": "Solar neighbourhood",
+      "radius_pc": 8178,
+      "bands": [
+        {
+          "age_gyr": [
+            2,
+            4
+          ],
+          "reference_half_mass_height_pc": 200.52,
+          "simulated_half_mass_height_pc": 166.2406627280925,
+          "reference_column_msun_pc2": 3.138008,
+          "simulated_column_msun_pc2": 5.2867328679265935
+        },
+        {
+          "age_gyr": [
+            4,
+            6
+          ],
+          "reference_half_mass_height_pc": 277.88,
+          "simulated_half_mass_height_pc": 248.6283307816477,
+          "reference_column_msun_pc2": 3.901998,
+          "simulated_column_msun_pc2": 3.449054211902603
+        },
+        {
+          "age_gyr": [
+            6,
+            8
+          ],
+          "reference_half_mass_height_pc": 328.92,
+          "simulated_half_mass_height_pc": 351.4023805570463,
+          "reference_column_msun_pc2": 3.424654,
+          "simulated_column_msun_pc2": 3.306492772555471
+        },
+        {
+          "age_gyr": [
+            8,
+            10
+          ],
+          "reference_half_mass_height_pc": 493.84,
+          "simulated_half_mass_height_pc": 459.346735897623,
+          "reference_column_msun_pc2": 7.214921,
+          "simulated_column_msun_pc2": 6.731912945267471
+        },
+        {
+          "age_gyr": [
+            10,
+            14
+          ],
+          "reference_half_mass_height_pc": 575.2,
+          "simulated_half_mass_height_pc": 623.8321315411932,
+          "reference_column_msun_pc2": 4.75876,
+          "simulated_column_msun_pc2": 3.327007154733337
+        }
+      ],
+      "old_mass_share": {
+        "simulation": 0.45513004369317545,
+        "reference": 0.5336259485494047
+      }
+    },
+    {
+      "name": "Outer disc",
+      "radius_pc": 12000,
+      "bands": [
+        {
+          "age_gyr": [
+            2,
+            4
+          ],
+          "reference_half_mass_height_pc": 381.77,
+          "simulated_half_mass_height_pc": 310.0283275932065,
+          "reference_column_msun_pc2": 2.908269,
+          "simulated_column_msun_pc2": 1.6514266484535511
+        },
+        {
+          "age_gyr": [
+            4,
+            6
+          ],
+          "reference_half_mass_height_pc": 500.4,
+          "simulated_half_mass_height_pc": 476.1035241778275,
+          "reference_column_msun_pc2": 2.017083,
+          "simulated_column_msun_pc2": 0.8901280155002449
+        },
+        {
+          "age_gyr": [
+            6,
+            8
+          ],
+          "reference_half_mass_height_pc": 538.52,
+          "simulated_half_mass_height_pc": 682.2170986336473,
+          "reference_column_msun_pc2": 0.580628,
+          "simulated_column_msun_pc2": 0.6973562261122718
+        },
+        {
+          "age_gyr": [
+            8,
+            10
+          ],
+          "reference_half_mass_height_pc": 683.19,
+          "simulated_half_mass_height_pc": 723.8147413259982,
+          "reference_column_msun_pc2": 0.474094,
+          "simulated_column_msun_pc2": 0.7546960895875039
+        },
+        {
+          "age_gyr": [
+            10,
+            14
+          ],
+          "reference_half_mass_height_pc": 803.42,
+          "simulated_half_mass_height_pc": 758.4451277284561,
+          "reference_column_msun_pc2": 0.416427,
+          "simulated_column_msun_pc2": 0.198498920932195
+        }
+      ],
+      "old_mass_share": {
+        "simulation": 0.22737856178359142,
+        "reference": 0.13922002044555296
+      }
+    }
+  ],
+  "median_height_error": 0.06984704378417506
+}

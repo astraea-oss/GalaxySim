@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outer-disc tail test</title>
+<style>
+  :root {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--foreground, CanvasText);
+    color-scheme: light dark;
+    --estimate: var(--chart-3, light-dark(#a65316, #f6b680));
+    --live: var(--chart-1, light-dark(#18658d, #72d6e5));
+    --fit: var(--chart-2, light-dark(#8855a5, #cfaaf6));
+    --rule: var(--border, light-dark(#d6dce3, #3c4858));
+  }
+  body { margin: 0 auto; max-width: 56rem; }
+  h1 { font-size: 1.25rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.3em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  figure { margin: 0; }
+  figure h2 { margin-top: 1em; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: minmax(6.3rem, 24%) 1fr 3.2rem;
+    align-items: center;
+    gap: .4em;
+    margin: .25em 0;
+    font-size: .88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .track { height: .65rem; background: var(--secondary, var(--rule)); }
+  .bar { height: 100%; display: block; }
+  .bar-value { text-align: right; }
+  .scale { margin-top: .3em; padding-top: .3em; border-top: 1px solid var(--rule); }
+  .ticks { display: flex; justify-content: space-between; }
+  .ticks > span:last-child { transform: translateX(50%); }
+  a { color: var(--primary, LinkText); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em; border-bottom: 1px solid var(--rule); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  details { margin: .8em 0; }
+  summary { cursor: pointer; }
+  .small { font-size: .88rem; }
+</style>
+<main>
+  <h1>How much density is lost between 13.5 and 14.5 kpc?</h1>
+  <p class="small">Each curve is scaled to its own density at 8.5 kpc. The fit gives each study equal weight, with double weight at 13.5 kpc. The 14.5 kpc point is reserved for checking.</p>
+  <figure id="tail-chart" aria-label="Percentage loss in stellar density between 13.5 and 14.5 kiloparsecs"></figure>
+  <h2>Density remaining at 14.5 kpc</h2>
+  <p class="small">Density as a percentage of the value at 8.5 kpc.</p>
+  <table>
+    <thead><tr><th>Study</th><th>Estimate</th><th>Live map</th><th>Shape-fit trial</th></tr></thead>
+    <tbody id="retained"></tbody>
+  </table>
+  <h2>Gaia red-clump giant counts</h2>
+  <p class="small">Count error in reserved regions, after accounting for survey coverage and distance scatter. <a id="giant-source">Survey and completeness model</a></p>
+  <table>
+    <thead><tr><th>Survey window</th><th>Live map</th><th>Shape-fit trial</th></tr></thead>
+    <tbody id="giants"></tbody>
+  </table>
+  <h2>Other checks</h2>
+  <p class="small" id="directions"></p>
+  <p class="small" id="solar"></p>
+  <details>
+    <summary>Density from 16 to 20 kpc</summary>
+    <p class="small">Mass in stars and remnants, in solar masses per square parsec. The table shows the model’s continuation beyond the fitted range.</p>
+    <table>
+      <thead><tr><th>From centre</th><th>Live map</th><th>Shape-fit trial</th></tr></thead>
+      <tbody id="far"></tbody>
+    </table>
+  </details>
+</main>
+<script id="data" type="application/json">{"model_version": 25, "profile": {"slope": 0.20400000000000001, "break_pc": 12670, "far_slope": 0.904, "break_width_pc": 250.0, "bar_end_dip_scale": 1.0, "rejoin_outer_disc": false}, "fit_radii_pc": [9500, 10500, 11500, 12500, 13500], "anchor_pc": 8500, "held_out_pc": 14500, "weights": {"9500": 1, "10500": 1, "11500": 1, "12500": 1, "13500": 2}, "tail": [{"study": "Chiu", "mass": "living_mass", "source": "https://arxiv.org/html/2612.00209v1#S4.SS3", "reference": {"retained": 0.08632826972952946, "drop": 0.3963730569948186, "density": 2.33}, "models": [{"retained": 0.1134414726392278, "drop": 0.29201944605785923, "density": 2.4266567632015708}, {"retained": 0.07437635031295096, "drop": 0.4123003182393935, "density": 1.5898456118780908}]}, {"study": "Lian", "mass": "total_mass", "source": "https://arxiv.org/html/2508.13665v1#S3.F2", "reference": {"retained": 0.06291317424964328, "drop": 0.2921719207772199, "density": 1.77335}, "models": [{"retained": 0.11377449845951765, "drop": 0.28573031486559375, "density": 2.959547126751068}, {"retained": 0.07632285087380125, "drop": 0.39916888837528564, "density": 1.9839221893481411}]}, {"study": "Imig", "mass": "total_mass", "source": "https://arxiv.org/html/2507.17629v2", "reference": {"retained": 0.10212112486802956, "drop": 0.3607689996996095, "density": 2.128}, "models": [{"retained": 0.11377449845951765, "drop": 0.28573031486559375, "density": 2.959547126751068}, {"retained": 0.07632285087380125, "drop": 0.39916888837528564, "density": 1.9839221893481411}]}], "red_clump": {"survey": "https://arxiv.org/html/2410.22036v3", "windows": [{"window": "Main", "scores": [{"sectors": 12, "fraction_low": 0.5833333333333334, "median_ratio": 0.9659084636111276, "sector_log_rms": 0.10257797036050158, "direction_log_rms": 0.10422308743111568, "vertical_log_rms": 0.4344446431982632}, {"sectors": 12, "fraction_low": 0.9166666666666666, "median_ratio": 0.8487825939619622, "sector_log_rms": 0.21026710500034573, "direction_log_rms": 0.10302486886378116, "vertical_log_rms": 0.42991629408720855}]}, {"window": "Stricter", "scores": [{"sectors": 12, "fraction_low": 0.6666666666666666, "median_ratio": 0.9351616868030945, "sector_log_rms": 0.12282421354135993, "direction_log_rms": 0.12838320590753785, "vertical_log_rms": 0.3539032197211393}, {"sectors": 12, "fraction_low": 0.8333333333333334, "median_ratio": 0.8361916847443179, "sector_log_rms": 0.20080413891236842, "direction_log_rms": 0.14866328074111296, "vertical_log_rms": 0.35133755882238876}]}, {"window": "Alternate completeness", "scores": [{"sectors": 12, "fraction_low": 0.5833333333333334, "median_ratio": 0.9619347301093922, "sector_log_rms": 0.10439459799714784, "direction_log_rms": 0.10422304994680316, "vertical_log_rms": 0.4344429585540315}, {"sectors": 12, "fraction_low": 0.9166666666666666, "median_ratio": 0.8452604925028351, "sector_log_rms": 0.21353502596541074, "direction_log_rms": 0.10302483069071403, "vertical_log_rms": 0.4299143304608994}]}]}, "directions": {"source": "https://arxiv.org/html/1608.07954#S9.F21", "reference": 1.0324074074074074, "models": [1.3904667153761194, 1.3836120045069442]}, "far": [{"radius_pc": 16000, "total": [1.8438398913257577, 1.0481266039783534]}, {"radius_pc": 16500, "total": [1.5896664853265396, 0.8791319630126648]}, {"radius_pc": 17000, "total": [1.3765462512136255, 0.7505012884696494]}, {"radius_pc": 17500, "total": [1.198546313983956, 0.6518119517589288]}, {"radius_pc": 18000, "total": [1.0487520600460363, 0.5749347863157389]}, {"radius_pc": 18500, "total": [0.9227215540235277, 0.5143219701508503]}, {"radius_pc": 19000, "total": [0.8162844183470285, 0.46581376319784373]}, {"radius_pc": 19500, "total": [0.7260040732702445, 0.42638379418795497]}, {"radius_pc": 20000, "total": [0.6494822552205474, 0.393885780411496]}], "solar": [{"seed": 42, "objects": 29453, "identical": true}, {"seed": 43, "objects": 29245, "identical": true}, {"seed": 44, "objects": 29707, "identical": true}]}</script>
+<script>
+  const data = JSON.parse(document.querySelector('#data').textContent);
+  const pct = value => (100 * value).toFixed(1) + '%';
+  const label = (tag, content) => {
+    const node = document.createElement(tag);
+    node.textContent = content;
+    return node;
+  };
+  const link = (title, url) => {
+    const node = label('a', title);
+    node.href = url;
+    return node;
+  };
+
+  function appendRow(id, name, values) {
+    const row = document.querySelector('#' + id).insertRow();
+    const heading = label('th', name);
+    heading.scope = 'row';
+    row.append(heading);
+    for (const v of values) row.insertCell().textContent = v;
+  }
+
+  const chart = document.querySelector('#tail-chart');
+  const highest = Math.max(...data.tail.flatMap(row => [row.reference.drop, ...row.models.map(p => p.drop)]));
+  const maxDrop = Math.max(0.5, Math.ceil(highest * 10) / 10);
+  for (const row of data.tail) {
+    const heading = document.createElement('h2');
+    const mass = row.mass === 'living_mass' ? 'Living stars' : 'Stars and remnants';
+    heading.append(link(row.study, row.source), ' · ' + mass);
+    chart.append(heading);
+    const values = [
+      ['Estimate', 'estimate', row.reference.drop],
+      ['Live map', 'live', row.models[0].drop],
+      ['Shape-fit trial', 'fit', row.models[1].drop]
+    ];
+    for (const [name, color, value] of values) {
+      const barRow = label('div', '');
+      barRow.className = 'bar-row';
+      const track = label('span', '');
+      track.className = 'track';
+      const bar = label('span', '');
+      bar.className = 'bar';
+      bar.style.width = (100 * value / maxDrop) + '%';
+      bar.style.background = 'var(--' + color + ')';
+      track.append(bar);
+      const valueLabel = label('span', pct(value));
+      valueLabel.className = 'bar-value';
+      barRow.append(label('span', name), track, valueLabel);
+      chart.append(barRow);
+    }
+    appendRow('retained', row.study, [row.reference.retained, ...row.models.map(p => p.retained)].map(pct));
+  }
+  const scale = label('div', '');
+  scale.className = 'bar-row';
+  const ticks = label('div', '');
+  ticks.className = 'ticks scale';
+  ticks.append(label('span', '0%'), label('span', pct(maxDrop)));
+  scale.append(label('span', ''), ticks, label('span', ''));
+  chart.append(scale);
+
+  document.querySelector('#giant-source').href = data.red_clump.survey;
+  for (const window of data.red_clump.windows) {
+    appendRow('giants', window.window, window.scores.map(score => pct(Math.expm1(score.sector_log_rms))));
+  }
+  const port = data.directions;
+  const [live, fit] = port.models.map(value => value.toFixed(2));
+  document.querySelector('#directions').append(
+    `At 12 kpc the along/across ratio is ${live} in the live map, ${fit} in the trial, and ${port.reference.toFixed(2)} in `,
+    link('Portail’s model', port.source), '.');
+  const identical = data.solar.filter(row => row.identical).length;
+  document.querySelector('#solar').textContent =
+    `Identical generated objects in the solar neighbourhood for ${identical} of ${data.solar.length} matched seeds.`;
+  for (const row of data.far.filter(row => row.radius_pc % 1000 === 0)) {
+    appendRow('far', (row.radius_pc / 1000) + ' kpc', row.total.map(value => value.toFixed(2)));
+  }
+</script>
+</html>

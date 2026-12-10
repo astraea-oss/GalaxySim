@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outer-disc flare trial</title>
+<style>
+  :root {
+    font-family: var(--font-sans, system-ui, sans-serif);
+    color: var(--foreground, CanvasText);
+    color-scheme: light dark;
+    --live: var(--chart-1, light-dark(#18658d, #72d6e5));
+    --trial: var(--chart-2, light-dark(#8855a5, #cfaaf6));
+    --rule: var(--border, light-dark(#d6dce3, #3c4858));
+  }
+  body { margin: 0 auto; max-width: 56rem; }
+  h1 { font-size: 1.3rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.25em 0 .35em; }
+  h3 { font-size: .9rem; margin: 1em 0 .3em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  figure { margin: 0; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 5rem 1fr 3.2rem;
+    align-items: center;
+    gap: .4em;
+    margin: .25em 0;
+    font-size: .88rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .track { height: .65rem; background: var(--secondary, var(--rule)); }
+  .bar { height: 100%; display: block; }
+  .bar-value { text-align: right; }
+  a { color: var(--primary, LinkText); }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em; border-bottom: 1px solid var(--rule); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  details { margin: .8em 0; }
+  summary { cursor: pointer; }
+  select { font: inherit; max-width: 100%; }
+  .small { font-size: .88rem; }
+</style>
+<main>
+  <h1>Outer-disc flare trial</h1>
+  <p id="slope-note"></p>
+  <h2>Giant-count error by height</h2>
+  <p class="small">Compares how giants are distributed above and below the warped midplane, after accounting for the total in each region. Lower is better. <a id="survey">GaiaUnlimited survey method</a></p>
+  <figure id="height-chart" aria-label="Vertical giant-count errors in the three Gaia survey windows"></figure>
+  <h2>Giant-count error by region</h2>
+  <table>
+    <thead><tr><th>Survey window</th><th>Live map</th><th>Flare trial</th></tr></thead>
+    <tbody id="regions"></tbody>
+  </table>
+  <h2>Validation</h2>
+  <p class="small" id="robustness"></p>
+  <p class="small" id="invariants"></p>
+  <details>
+    <summary>Latitude, completeness, and height checks</summary>
+    <p><label for="window">Survey window</label> <select id="window"></select></p>
+    <p class="small">Low and high latitude are split at 10° from the galactic plane as seen from the Sun. The height profiles use the same warped midplane for both models.</p>
+    <table>
+      <thead><tr><th>Survey slice</th><th>Live map</th><th>Flare trial</th><th>Bins</th></tr></thead>
+      <tbody id="slices"></tbody>
+    </table>
+    <p class="small">Signed count differences by height, after accounting for each region’s total. Negative values mean too few giants at that height.</p>
+    <table>
+      <thead><tr><th>Height (kpc)</th><th>Live map</th><th>Flare trial</th><th>Bins</th></tr></thead>
+      <tbody id="profile"></tbody>
+    </table>
+  </details>
+</main>
+<script id="data" type="application/json"><!-- FLARE_DATA --></script>
+<script>
+  const data = JSON.parse(document.querySelector('#data').textContent);
+  const pct = ratio => (100 * ratio).toFixed(1) + '%';
+  const score = value => pct(Math.expm1(value));
+  function node(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+  function row(id, name, values) {
+    const tr = document.querySelector('#' + id).insertRow();
+    const th = node('th', name);
+    th.scope = 'row';
+    tr.append(th);
+    for (const value of values) tr.insertCell().textContent = value;
+  }
+  const [live, fit] = data.slopes;
+  document.querySelector('#slope-note').textContent =
+    `The fit changed the thin-disc flare from ${live.toFixed(3)} to ${fit.toFixed(3)} per kpc. The warp, radial profile, and 13 kpc cap are fixed.`;
+  document.querySelector('#survey').href = data.survey;
+  const chart = document.querySelector('#height-chart');
+  const largest = Math.max(...data.windows.flatMap(w => w.scores.map(s => Math.expm1(s.vertical_log_rms))));
+  const barLimit = Math.ceil(largest * 10) / 10;
+  const selector = document.querySelector('#window');
+  for (const [i, window] of data.windows.entries()) {
+    chart.append(node('h3', window.window));
+    for (const [j, s] of window.scores.entries()) {
+      const barRow = node('div', '');
+      barRow.className = 'bar-row';
+      const track = node('span', '');
+      track.className = 'track';
+      const bar = node('span', '');
+      bar.className = 'bar';
+      bar.style.width = (100 * Math.expm1(s.vertical_log_rms) / barLimit) + '%';
+      bar.style.background = j === 0 ? 'var(--live)' : 'var(--trial)';
+      track.append(bar);
+      const value = node('span', score(s.vertical_log_rms));
+      value.className = 'bar-value';
+      barRow.append(node('span', j === 0 ? 'Live map' : 'Flare trial'), track, value);
+      chart.append(barRow);
+    }
+    row('regions', window.window, window.scores.map(s => score(s.sector_log_rms)));
+    selector.append(new Option(window.window, i));
+  }
+  const checks = data.windows.map(window => {
+    const improved = window.jackknife.filter(row => row.vertical_log_rms[1] < row.vertical_log_rms[0]).length;
+    return `${window.window} ${improved}/${window.jackknife.length}`;
+  });
+  document.querySelector('#robustness').textContent =
+    'Height error improved when omitting one sector at a time in ' + checks.join(' · ') + '.';
+  const local = data.solar.filter(row => row.identical).length;
+  const fixed = data.integrated_checks;
+  document.querySelector('#invariants').textContent =
+    `Same solar stars in ${local}/${data.solar.length} seeds. Inner sample ${data.inner_match ? 'identical' : 'changed'}. ` +
+    `Tail decline ${pct(fixed.last_kpc_drop[0])} → ${pct(fixed.last_kpc_drop[1])}. Along/across ratio ${fixed.along_across[0].toFixed(2)} → ${fixed.along_across[1].toFixed(2)}.`;
+
+  function diagnostics() {
+    const window = data.windows[Number(selector.value)];
+    document.querySelector('#slices').replaceChildren();
+    document.querySelector('#profile').replaceChildren();
+    const before = Object.fromEntries(window.splits[0].map(r => [r.label, r]));
+    const after = Object.fromEntries(window.splits[1].map(r => [r.label, r]));
+    const labels = ['Low latitude', 'High latitude', 'Below 80% completeness', 'At least 80% completeness'];
+    for (const item of labels) {
+      row('slices', item, [before[item] ? score(before[item].rms) : '—',
+                           after[item] ? score(after[item].rms) : '—', before[item]?.bins ?? 0]);
+    }
+    const [oldProfile, newProfile] = window.height_profiles;
+    const heights = Object.keys(oldProfile).map(Number).sort((a, b) => a - b);
+    const signed = r => (r.mean_log_ratio > 0 ? '+' : '') + score(r.mean_log_ratio);
+    for (const h of heights) {
+      row('profile', `${(h / 2).toFixed(1)} to ${((h + 1) / 2).toFixed(1)}`,
+          [signed(oldProfile[h]), signed(newProfile[h]), oldProfile[h].bins]);
+    }
+  }
+  selector.addEventListener('change', diagnostics);
+  diagnostics();
+</script>
+</html>

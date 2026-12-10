@@ -1,0 +1,52 @@
+{
+  "white_dwarf_shell": {
+    "radius_range_pc": [
+      20,
+      40
+    ],
+    "mass_range": [
+      0.649,
+      0.899
+    ],
+    "census": {
+      "confirmed": 935,
+      "total": 912,
+      "in_range": 338,
+      "above_range": 56
+    },
+    "census_uncorrected": {
+      "total": 912,
+      "in_range": 280,
+      "above_range": 53
+    }
+  },
+  "mass_density_100pc": {
+    "living_above_0p2": {
+      "estimate": 0.0284,
+      "range": [
+        0.0224,
+        0.0404
+      ]
+    },
+    "white_dwarfs": {
+      "estimate": 0.00269,
+      "range": [
+        0.0026,
+        0.00278
+      ]
+    }
+  },
+  "hot_white_dwarfs_40_100pc": {
+    "radius_range_pc": [
+      40,
+      100
+    ],
+    "temperature_min_k": 6000,
+    "galactic_latitude_min_deg": 30,
+    "census": {
+      "total": 671,
+      "in_range": 195,
+      "above_range": 63
+    }
+  }
+}

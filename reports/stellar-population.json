@@ -1,0 +1,4206 @@
+{
+  "version": 25,
+  "seed": "42",
+  "radius_pc": 200.0,
+  "trials": 128,
+  "total": 3155454,
+  "objects_per_pc3": 0.09416364408733004,
+  "catalogue_sha256": "36cd3c6927b0457a901acb034a8cfebb4a51dd1067f7c7b1078e5e559ba2cb9e",
+  "sun_pc": [
+    8178.0,
+    0.0,
+    20.0
+  ],
+  "kinds": {
+    "O": 1,
+    "B": 1911,
+    "A": 10021,
+    "F": 89148,
+    "G": 111173,
+    "K": 372736,
+    "M": 1513881,
+    "L": 27136,
+    "Pre-main sequence": 215759,
+    "Evolved": 15563,
+    "Wolf–Rayet": 0,
+    "White dwarf": 134379,
+    "Brown dwarf": 652332,
+    "Neutron star": 9066,
+    "Black hole": 2348
+  },
+  "components": {
+    "Thin disc": 2750018,
+    "Thick disc": 387919,
+    "Stellar halo": 17517
+  },
+  "census_10pc": {
+    "stars": 370,
+    "m_fraction": 0.7324324324324324,
+    "main_sequence_magnitude_m_fraction": 0.6324324324324324,
+    "strict_main_sequence_m_fraction": 0.5864864864864865,
+    "wd_fraction": 0.07837837837837838,
+    "bd_per_star": 0.2891891891891892
+  },
+  "census_25pc": {
+    "stars": 5706,
+    "m_fraction": 0.7413249211356467,
+    "main_sequence_magnitude_m_fraction": 0.6454609183315808,
+    "strict_main_sequence_m_fraction": 0.5907816333683842,
+    "wd_fraction": 0.05012267788293025,
+    "bd_per_star": 0.26270592358920436,
+    "reference_stars": 5230,
+    "reference_gaia_magnitude_m_fraction": 0.7189292543021033,
+    "reference_wd_fraction": 0.05047801147227533,
+    "baseline_v1_wd_fraction": 0.08690568978955573
+  },
+  "census_40pc": {
+    "white_dwarfs": 1153,
+    "white_dwarfs_per_pc3": 0.00430091365745989,
+    "confirmed_gaia_white_dwarfs": 1076,
+    "possible_white_dwarfs": 1124
+  },
+  "comparison": [
+    {
+      "key": "stars",
+      "label": "Stars within 10 pc",
+      "observed": 378,
+      "source": "RECONS 10-pc census",
+      "mean": 366.4296875,
+      "low": 333.175,
+      "high": 402.65,
+      "percent": false,
+      "inside": true
+    },
+    {
+      "key": "m_fraction",
+      "label": "M-dwarf share (photometric proxy)",
+      "observed": 0.7486772486772487,
+      "source": "RECONS 10-pc census",
+      "mean": 0.7482845909798627,
+      "low": 0.7108288770053475,
+      "high": 0.7875593151433561,
+      "percent": true,
+      "inside": true
+    },
+    {
+      "key": "wd_fraction",
+      "label": "White dwarf share",
+      "observed": 0.05555555555555555,
+      "source": "RECONS 10-pc census",
+      "mean": 0.048833520003352324,
+      "low": 0.027532883477580556,
+      "high": 0.0692777751238077,
+      "percent": true,
+      "inside": true
+    }
+  ],
+  "population_20pc": {
+    "radius_pc": 20,
+    "trials": 8,
+    "by_mass": [
+      {
+        "range": [
+          0.025,
+          0.05
+        ],
+        "kirkpatrick": 280.5,
+        "model": 278.75
+      },
+      {
+        "range": [
+          0.05,
+          0.075
+        ],
+        "kirkpatrick": 212.6,
+        "model": 214.0
+      },
+      {
+        "range": [
+          0.075,
+          0.1
+        ],
+        "kirkpatrick": 206.6,
+        "model": 203.375
+      },
+      {
+        "range": [
+          0.1,
+          0.2
+        ],
+        "kirkpatrick": 761.0,
+        "model": 698.5
+      },
+      {
+        "range": [
+          0.2,
+          0.3
+        ],
+        "kirkpatrick": 511.6,
+        "model": 542.0
+      },
+      {
+        "range": [
+          0.3,
+          0.4
+        ],
+        "kirkpatrick": 351.7,
+        "model": 354.5
+      },
+      {
+        "range": [
+          0.4,
+          0.5
+        ],
+        "kirkpatrick": 265.6,
+        "model": 247.875
+      },
+      {
+        "range": [
+          0.5,
+          0.6
+        ],
+        "kirkpatrick": 214.3,
+        "model": 190.25
+      },
+      {
+        "range": [
+          0.6,
+          0.8
+        ],
+        "kirkpatrick": 221.5,
+        "kirkpatrick_living": 220,
+        "model": 235.125,
+        "living": 235.125
+      },
+      {
+        "range": [
+          0.8,
+          1.0
+        ],
+        "kirkpatrick": 153.8,
+        "kirkpatrick_living": 152,
+        "model": 157.875,
+        "living": 153.375
+      },
+      {
+        "range": [
+          1.0,
+          1.5
+        ],
+        "kirkpatrick": 179.3,
+        "kirkpatrick_living": 144,
+        "model": 184.25,
+        "living": 135.25
+      },
+      {
+        "range": [
+          1.5,
+          2.0
+        ],
+        "kirkpatrick": 52.0,
+        "kirkpatrick_living": 24,
+        "model": 47.375,
+        "living": 15.75
+      },
+      {
+        "range": [
+          2.0,
+          4.0
+        ],
+        "kirkpatrick": 62.3,
+        "kirkpatrick_living": 11,
+        "model": 47.0,
+        "living": 6.75
+      },
+      {
+        "range": [
+          4.0,
+          8.0
+        ],
+        "kirkpatrick": 23.2,
+        "kirkpatrick_living": 0,
+        "model": 19.625,
+        "living": 0.25
+      }
+    ],
+    "below_reference_mass": 278.625,
+    "brown_dwarfs": {
+      "range": [
+        0.025,
+        0.075
+      ],
+      "model": 492.75,
+      "kirkpatrick": 493.1
+    },
+    "low_mass_stars": {
+      "range": [
+        0.075,
+        0.6
+      ],
+      "model": 2236.5,
+      "kirkpatrick": 2310.8
+    },
+    "living_near_solar_mass": {
+      "range": [
+        0.8,
+        1.5
+      ],
+      "model": 288.625,
+      "kirkpatrick": 296
+    }
+  },
+  "photometry": {
+    "radius_pc": 20.0,
+    "optical_holdout": [
+      {
+        "ks_range": [
+          4.5,
+          5.0
+        ],
+        "model_count": 120,
+        "holdout_count": 25,
+        "raw_g": -0.11318473916535243,
+        "calibrated_g": 0.07537848645939293,
+        "raw_bp_rp": -0.18829705434220245,
+        "calibrated_bp_rp": 0.0422794507734483
+      },
+      {
+        "ks_range": [
+          5.0,
+          5.5
+        ],
+        "model_count": 116,
+        "holdout_count": 20,
+        "raw_g": -0.1971757190484933,
+        "calibrated_g": 0.0047926454720848,
+        "raw_bp_rp": -0.28343278789034154,
+        "calibrated_bp_rp": -0.0070344600426262005
+      },
+      {
+        "ks_range": [
+          5.5,
+          6.0
+        ],
+        "model_count": 157,
+        "holdout_count": 27,
+        "raw_g": -0.25366588417183245,
+        "calibrated_g": 0.0017197783921707455,
+        "raw_bp_rp": -0.39642586981498806,
+        "calibrated_bp_rp": -0.009390343736976892
+      },
+      {
+        "ks_range": [
+          6.0,
+          6.5
+        ],
+        "model_count": 212,
+        "holdout_count": 45,
+        "raw_g": -0.2108662870163327,
+        "calibrated_g": 0.07555736559529658,
+        "raw_bp_rp": -0.3691514220993679,
+        "calibrated_bp_rp": 0.07483049119351559
+      },
+      {
+        "ks_range": [
+          6.5,
+          7.0
+        ],
+        "model_count": 262,
+        "holdout_count": 46,
+        "raw_g": -0.2892551923557787,
+        "calibrated_g": -0.020308046266263258,
+        "raw_bp_rp": -0.4912553286689558,
+        "calibrated_bp_rp": -0.018897207875862243
+      },
+      {
+        "ks_range": [
+          7.0,
+          7.5
+        ],
+        "model_count": 275,
+        "holdout_count": 45,
+        "raw_g": -0.2746876520450803,
+        "calibrated_g": -0.05176745583772302,
+        "raw_bp_rp": -0.48537739006228175,
+        "calibrated_bp_rp": -0.040009306259828126
+      },
+      {
+        "ks_range": [
+          7.5,
+          8.0
+        ],
+        "model_count": 322,
+        "holdout_count": 45,
+        "raw_g": -0.20791680780589505,
+        "calibrated_g": 0.019768073767308714,
+        "raw_bp_rp": -0.467876632732215,
+        "calibrated_bp_rp": 0.007637977226256698
+      },
+      {
+        "ks_range": [
+          8.0,
+          8.5
+        ],
+        "model_count": 240,
+        "holdout_count": 38,
+        "raw_g": -0.23644979745758832,
+        "calibrated_g": 0.007347176568421432,
+        "raw_bp_rp": -0.4770020698112889,
+        "calibrated_bp_rp": 0.04306575532655765
+      },
+      {
+        "ks_range": [
+          8.5,
+          9.0
+        ],
+        "model_count": 155,
+        "holdout_count": 27,
+        "raw_g": -0.1784898302404212,
+        "calibrated_g": 0.04317879424842275,
+        "raw_bp_rp": -0.4379756118428144,
+        "calibrated_bp_rp": 0.1045575108374095
+      },
+      {
+        "ks_range": [
+          9.0,
+          9.5
+        ],
+        "model_count": 74,
+        "holdout_count": 21,
+        "raw_g": -0.36388081394839844,
+        "calibrated_g": -0.06756395646011804,
+        "raw_bp_rp": -0.7268193915514853,
+        "calibrated_bp_rp": -0.09666965784282988
+      }
+    ],
+    "dynamical_ks": [
+      {
+        "mass_range": [
+          0.1,
+          0.15
+        ],
+        "count": 293,
+        "median_ks_offset": -0.07389679154551665
+      },
+      {
+        "mass_range": [
+          0.15,
+          0.2
+        ],
+        "count": 310,
+        "median_ks_offset": -0.012642590214324123
+      },
+      {
+        "mass_range": [
+          0.2,
+          0.3
+        ],
+        "count": 479,
+        "median_ks_offset": 0.045280736129953425
+      },
+      {
+        "mass_range": [
+          0.3,
+          0.4
+        ],
+        "count": 331,
+        "median_ks_offset": 0.06451135630650828
+      },
+      {
+        "mass_range": [
+          0.4,
+          0.5
+        ],
+        "count": 235,
+        "median_ks_offset": 0.04778027018515374
+      },
+      {
+        "mass_range": [
+          0.5,
+          0.6
+        ],
+        "count": 160,
+        "median_ks_offset": 0.06286513738674193
+      },
+      {
+        "mass_range": [
+          0.6,
+          0.67
+        ],
+        "count": 82,
+        "median_ks_offset": 0.08112435709720334
+      }
+    ],
+    "sequence_width": [
+      {
+        "g_range": [
+          9,
+          9.5
+        ],
+        "ridge_only": {
+          "count": 150,
+          "median": 2.2605927558696277,
+          "iqr": 0.17242828078977857
+        },
+        "calibrated": {
+          "count": 152,
+          "median": 2.2585292629865226,
+          "iqr": 0.17260338529842656
+        },
+        "holdout": {
+          "count": 26,
+          "median": 2.251,
+          "iqr": 0.16774999999999984
+        }
+      },
+      {
+        "g_range": [
+          10,
+          10.5
+        ],
+        "ridge_only": {
+          "count": 226,
+          "median": 2.5639800510298065,
+          "iqr": 0.20012740920271233
+        },
+        "calibrated": {
+          "count": 211,
+          "median": 2.568656600454678,
+          "iqr": 0.1313948317233229
+        },
+        "holdout": {
+          "count": 41,
+          "median": 2.602,
+          "iqr": 0.20900000000000007
+        }
+      },
+      {
+        "g_range": [
+          11,
+          11.5
+        ],
+        "ridge_only": {
+          "count": 233,
+          "median": 2.8232656420744333,
+          "iqr": 0.34047180116203846
+        },
+        "calibrated": {
+          "count": 230,
+          "median": 2.8467304759538816,
+          "iqr": 0.1906947843118294
+        },
+        "holdout": {
+          "count": 36,
+          "median": 2.865,
+          "iqr": 0.09499999999999975
+        }
+      },
+      {
+        "g_range": [
+          12,
+          12.5
+        ],
+        "ridge_only": {
+          "count": 194,
+          "median": 3.2603320547364287,
+          "iqr": 0.4087468880709668
+        },
+        "calibrated": {
+          "count": 205,
+          "median": 3.2181296645161304,
+          "iqr": 0.19805337662772793
+        },
+        "holdout": {
+          "count": 27,
+          "median": 3.159,
+          "iqr": 0.11699999999999999
+        }
+      },
+      {
+        "g_range": [
+          13,
+          13.5
+        ],
+        "ridge_only": {
+          "count": 127,
+          "median": 3.6604419081813493,
+          "iqr": 0.37853127449115487
+        },
+        "calibrated": {
+          "count": 99,
+          "median": 3.6949948793918663,
+          "iqr": 0.18975557173089008
+        },
+        "holdout": {
+          "count": 9,
+          "median": 3.652,
+          "iqr": 0.11299999999999999
+        }
+      },
+      {
+        "g_range": [
+          14,
+          14.5
+        ],
+        "ridge_only": {
+          "count": 91,
+          "median": 3.9899860175211073,
+          "iqr": 0.4934018260201398
+        },
+        "calibrated": {
+          "count": 53,
+          "median": 4.284772474598904,
+          "iqr": 0.1836083570083673
+        },
+        "holdout": {
+          "count": 8,
+          "median": 4.394,
+          "iqr": 0.11974999999999891
+        }
+      },
+      {
+        "g_range": [
+          15,
+          15.5
+        ],
+        "ridge_only": {
+          "count": 18,
+          "median": 4.643199310395485,
+          "iqr": 0.1283336321066928
+        },
+        "calibrated": {
+          "count": 30,
+          "median": 4.779617575951251,
+          "iqr": 0.07907472581817299
+        },
+        "holdout": {
+          "count": 6,
+          "median": 4.9005,
+          "iqr": 0.17100000000000026
+        }
+      }
+    ],
+    "metallicity_response": {
+      "apogee_fit": {
+        "count": 46,
+        "feh_stdev": 0.19728115741870475,
+        "slopes": [
+          0.9011811232134952,
+          0.8400831288070794
+        ]
+      },
+      "apogee_nearby_check": {
+        "count": 33,
+        "feh_stdev": 0.21421898311604584,
+        "slopes": [
+          0.780110994470266,
+          0.7028887405331549
+        ]
+      },
+      "mann_check": {
+        "count": 26,
+        "feh_stdev": 0.19403132181726188,
+        "slopes": [
+          0.8026457331210018,
+          0.7433380037742905
+        ]
+      }
+    },
+    "marked_regions": {
+      "previous_model": {
+        "upper_wing": 51,
+        "lower_wing": 44,
+        "tail_14_15": 114,
+        "tail_15_16": 24,
+        "tail_16_18": 1
+      },
+      "model": {
+        "upper_wing": 10,
+        "lower_wing": 3,
+        "tail_14_15": 74,
+        "tail_15_16": 59,
+        "tail_16_18": 106
+      },
+      "v5_model": {
+        "upper_wing": 13,
+        "lower_wing": 3,
+        "tail_14_15": 93,
+        "tail_15_16": 66,
+        "tail_16_18": 113
+      },
+      "intrinsic_model": {
+        "upper_wing": 13,
+        "lower_wing": 2,
+        "tail_14_15": 97,
+        "tail_15_16": 68,
+        "tail_16_18": 116
+      },
+      "catalogue": {
+        "upper_wing": 5,
+        "lower_wing": 1,
+        "tail_14_15": 68,
+        "tail_15_16": 53,
+        "tail_16_18": 74
+      },
+      "catalogue_holdout": {
+        "upper_wing": 1,
+        "lower_wing": 1,
+        "tail_14_15": 20,
+        "tail_15_16": 14,
+        "tail_16_18": 26
+      }
+    },
+    "subdwarf_validation": {
+      "coefficients": [
+        [
+          2.887893767449815,
+          0.03198891653235322,
+          0.11712360484263518,
+          0.35453782604156225,
+          0.07195334869183012
+        ],
+        [
+          1.8871410920214011,
+          -0.009722970339583886,
+          0.1759743235676453,
+          0.23872509295220495,
+          0.17507010729600408
+        ]
+      ],
+      "train": 68,
+      "holdout": 43,
+      "median_absolute_error": [
+        0.08863840496242315,
+        0.09550919528934676
+      ]
+    }
+  },
+  "luminosity": {
+    "trials": 8,
+    "missing_ks_near_0p1_msun": {
+      "estimated_mass": 165,
+      "see_general_notes": 117
+    },
+    "initial_mass_20pc": [
+      {
+        "range": [
+          0.025,
+          0.05
+        ],
+        "kirkpatrick": 280.5,
+        "model": 278.75
+      },
+      {
+        "range": [
+          0.05,
+          0.075
+        ],
+        "kirkpatrick": 212.6,
+        "model": 214.0
+      },
+      {
+        "range": [
+          0.075,
+          0.1
+        ],
+        "kirkpatrick": 206.6,
+        "model": 203.375
+      },
+      {
+        "range": [
+          0.1,
+          0.2
+        ],
+        "kirkpatrick": 761.0,
+        "model": 698.5
+      },
+      {
+        "range": [
+          0.2,
+          0.3
+        ],
+        "kirkpatrick": 511.6,
+        "model": 542.0
+      },
+      {
+        "range": [
+          0.3,
+          0.4
+        ],
+        "kirkpatrick": 351.7,
+        "model": 354.5
+      },
+      {
+        "range": [
+          0.4,
+          0.5
+        ],
+        "kirkpatrick": 265.6,
+        "model": 247.875
+      },
+      {
+        "range": [
+          0.5,
+          0.6
+        ],
+        "kirkpatrick": 214.3,
+        "model": 190.25
+      },
+      {
+        "range": [
+          0.6,
+          0.8
+        ],
+        "kirkpatrick": 221.5,
+        "kirkpatrick_living": 220,
+        "model": 235.125,
+        "living": 235.125
+      },
+      {
+        "range": [
+          0.8,
+          1.0
+        ],
+        "kirkpatrick": 153.8,
+        "kirkpatrick_living": 152,
+        "model": 157.875,
+        "living": 153.375
+      },
+      {
+        "range": [
+          1.0,
+          1.5
+        ],
+        "kirkpatrick": 179.3,
+        "kirkpatrick_living": 144,
+        "model": 184.25,
+        "living": 135.25
+      },
+      {
+        "range": [
+          1.5,
+          2.0
+        ],
+        "kirkpatrick": 52.0,
+        "kirkpatrick_living": 24,
+        "model": 47.375,
+        "living": 15.75
+      },
+      {
+        "range": [
+          2.0,
+          4.0
+        ],
+        "kirkpatrick": 62.3,
+        "kirkpatrick_living": 11,
+        "model": 47.0,
+        "living": 6.75
+      },
+      {
+        "range": [
+          4.0,
+          8.0
+        ],
+        "kirkpatrick": 23.2,
+        "kirkpatrick_living": 0,
+        "model": 19.625,
+        "living": 0.25
+      }
+    ],
+    "g_20pc": [
+      {
+        "range": [
+          10,
+          11
+        ],
+        "before": 481.75,
+        "model": 481.75,
+        "cns5": 417
+      },
+      {
+        "range": [
+          11,
+          12
+        ],
+        "before": 468.5,
+        "model": 468.5,
+        "cns5": 381
+      },
+      {
+        "range": [
+          12,
+          13
+        ],
+        "before": 329.75,
+        "model": 329.75,
+        "cns5": 264
+      },
+      {
+        "range": [
+          13,
+          14
+        ],
+        "before": 187.0,
+        "model": 187.0,
+        "cns5": 152
+      },
+      {
+        "range": [
+          14,
+          15
+        ],
+        "before": 124.125,
+        "model": 127.5,
+        "cns5": 85
+      },
+      {
+        "range": [
+          15,
+          16
+        ],
+        "before": 68.375,
+        "model": 74.375,
+        "cns5": 55
+      },
+      {
+        "range": [
+          16,
+          17
+        ],
+        "before": 69.375,
+        "model": 70.375,
+        "cns5": 50
+      },
+      {
+        "range": [
+          17,
+          18
+        ],
+        "before": 40.0,
+        "model": 29.625,
+        "cns5": 29
+      },
+      {
+        "range": [
+          18,
+          19
+        ],
+        "before": 23.75,
+        "model": 23.75,
+        "cns5": 27
+      },
+      {
+        "range": [
+          19,
+          19.7
+        ],
+        "before": 32.625,
+        "model": 32.625,
+        "cns5": 18
+      }
+    ],
+    "g_25pc": [
+      {
+        "range": [
+          10,
+          11
+        ],
+        "before": 926.75,
+        "model": 926.75,
+        "cns5": 848
+      },
+      {
+        "range": [
+          11,
+          12
+        ],
+        "before": 915.375,
+        "model": 915.375,
+        "cns5": 723
+      },
+      {
+        "range": [
+          12,
+          13
+        ],
+        "before": 649.5,
+        "model": 649.5,
+        "cns5": 535
+      },
+      {
+        "range": [
+          13,
+          14
+        ],
+        "before": 372.625,
+        "model": 372.625,
+        "cns5": 315
+      },
+      {
+        "range": [
+          14,
+          15
+        ],
+        "before": 229.375,
+        "model": 237.375,
+        "cns5": 166
+      },
+      {
+        "range": [
+          15,
+          16
+        ],
+        "before": 138.25,
+        "model": 145.375,
+        "cns5": 116
+      },
+      {
+        "range": [
+          16,
+          17
+        ],
+        "before": 135.875,
+        "model": 139.875,
+        "cns5": 97
+      },
+      {
+        "range": [
+          17,
+          18
+        ],
+        "before": 78.375,
+        "model": 59.25,
+        "cns5": 54
+      },
+      {
+        "range": [
+          18,
+          19
+        ],
+        "before": 51.75,
+        "model": 51.75,
+        "cns5": 63
+      },
+      {
+        "range": [
+          19,
+          19.7
+        ],
+        "before": 59.875,
+        "model": 59.875,
+        "cns5": 23
+      }
+    ],
+    "ks_20pc": [
+      {
+        "range": [
+          7.5,
+          8.5
+        ],
+        "before": 589.125,
+        "model": 589.125,
+        "cns5": 409,
+        "kirkpatrick": 356
+      },
+      {
+        "range": [
+          8.5,
+          9.5
+        ],
+        "before": 316.5,
+        "model": 316.625,
+        "cns5": 249,
+        "kirkpatrick": 226
+      },
+      {
+        "range": [
+          9.5,
+          10.5
+        ],
+        "before": 154.75,
+        "model": 163.25,
+        "cns5": 103,
+        "kirkpatrick": 95
+      },
+      {
+        "range": [
+          10.5,
+          11.5
+        ],
+        "before": 88.375,
+        "model": 79.75,
+        "cns5": 76,
+        "kirkpatrick": 64
+      },
+      {
+        "range": [
+          11.5,
+          12.5
+        ],
+        "before": 48.5,
+        "model": 48.5,
+        "cns5": 42,
+        "kirkpatrick": 33
+      },
+      {
+        "range": [
+          12.5,
+          13.5
+        ],
+        "before": 56.875,
+        "model": 56.875,
+        "cns5": 47,
+        "kirkpatrick": 43
+      }
+    ]
+  },
+  "expanded_population": {
+    "bands": [
+      [
+        0.6,
+        0.8
+      ],
+      [
+        0.8,
+        1.0
+      ],
+      [
+        1.0,
+        1.5
+      ],
+      [
+        1.5,
+        2.0
+      ],
+      [
+        2.0,
+        4.0
+      ],
+      [
+        4.0,
+        8.0
+      ]
+    ],
+    "regions": [
+      {
+        "radius_pc": 40,
+        "counts": [
+          1812,
+          1230,
+          1488,
+          402,
+          363,
+          159
+        ]
+      },
+      {
+        "radius_pc": 100,
+        "counts": [
+          27098,
+          18077,
+          21471,
+          5698,
+          5870,
+          2326
+        ]
+      },
+      {
+        "radius_pc": 200.0,
+        "counts": [
+          195665,
+          130765,
+          155919,
+          41455,
+          42634,
+          17453
+        ]
+      }
+    ],
+    "white_dwarf_shell": {
+      "radius_range_pc": [
+        20,
+        40
+      ],
+      "mass_range": [
+        0.649,
+        0.899
+      ],
+      "census": {
+        "confirmed": 935,
+        "total": 912,
+        "in_range": 338,
+        "above_range": 56
+      },
+      "census_uncorrected": {
+        "total": 912,
+        "in_range": 280,
+        "above_range": 53
+      },
+      "model": {
+        "total": 1005,
+        "in_range": 367,
+        "above_range": 59
+      },
+      "previous": {
+        "total": 1005,
+        "in_range": 266,
+        "above_range": 135
+      }
+    },
+    "hot_white_dwarfs_40_100pc": {
+      "radius_range_pc": [
+        40,
+        100
+      ],
+      "temperature_min_k": 6000,
+      "galactic_latitude_min_deg": 30,
+      "census": {
+        "total": 671,
+        "in_range": 195,
+        "above_range": 63
+      },
+      "model": {
+        "total": 1883,
+        "in_range": 767,
+        "above_range": 150
+      },
+      "previous": {
+        "total": 1900,
+        "in_range": 603,
+        "above_range": 301
+      }
+    },
+    "mass_density_100pc": {
+      "living_above_0p2": {
+        "estimate": 0.0284,
+        "range": [
+          0.0224,
+          0.0404
+        ],
+        "model": 0.027049770389316493
+      },
+      "white_dwarfs": {
+        "estimate": 0.00269,
+        "range": [
+          0.0026,
+          0.00278
+        ],
+        "model": 0.00282869551018654
+      }
+    },
+    "white_dwarf_benchmark": {
+      "seed": 42,
+      "trials": 24,
+      "radius_range_pc": [
+        20,
+        40
+      ],
+      "mass_range": [
+        0.649,
+        0.899
+      ],
+      "census": {
+        "confirmed": 935,
+        "total": 912,
+        "in_range": 338,
+        "above_range": 56
+      },
+      "versions": [
+        {
+          "version": 7,
+          "shares": {
+            "in_range": 0.29190689816091536,
+            "above_range": 0.1292000168603927
+          }
+        },
+        {
+          "version": 8,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 9,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 10,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 11,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 12,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 13,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 14,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 15,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 16,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 17,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        },
+        {
+          "version": 18,
+          "shares": {
+            "in_range": 0.36817277988783803,
+            "above_range": 0.06139857632001985
+          }
+        }
+      ]
+    }
+  },
+  "regional_comparison": {
+    "comparison": {
+      "seed": 42,
+      "radius_pc": 100,
+      "mass_scale_max": 120000,
+      "mass_bands": [
+        [
+          0.6,
+          0.8
+        ],
+        [
+          0.8,
+          1.0
+        ],
+        [
+          1.0,
+          1.5
+        ],
+        [
+          1.5,
+          2.0
+        ],
+        [
+          2.0,
+          4.0
+        ],
+        [
+          4.0,
+          8.0
+        ]
+      ],
+      "regions": [
+        {
+          "name": "Inner disc",
+          "center_pc": [
+            5000.0,
+            0.0,
+            20.0
+          ]
+        },
+        {
+          "name": "Solar neighbourhood",
+          "center_pc": [
+            8178.0,
+            0.0,
+            20.0
+          ]
+        },
+        {
+          "name": "Outer disc",
+          "center_pc": [
+            12000.0,
+            0.0,
+            20.0
+          ]
+        }
+      ]
+    },
+    "versions": [
+      {
+        "version": 8,
+        "regions": [
+          {
+            "total": 1438818,
+            "living_stars": 1080433,
+            "white_dwarfs": 55415,
+            "birth_mass_counts": [
+              89393,
+              58810,
+              70156,
+              18701,
+              19443,
+              7990
+            ],
+            "thin_disc_mean_age_gyr": 3.216073758399164,
+            "thin_disc_mean_feh": -0.04934912209950731,
+            "thin_disc_iron_ratio": 0.8925876588980106
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 106370,
+            "living_stars": 79358,
+            "white_dwarfs": 4589,
+            "birth_mass_counts": [
+              6513,
+              4309,
+              5344,
+              1355,
+              1386,
+              614
+            ],
+            "thin_disc_mean_age_gyr": 3.220397590637441,
+            "thin_disc_mean_feh": -0.04921003619530093,
+            "thin_disc_iron_ratio": 0.8928735622384771
+          }
+        ]
+      },
+      {
+        "version": 9,
+        "regions": [
+          {
+            "total": 1438818,
+            "living_stars": 1081337,
+            "white_dwarfs": 54510,
+            "birth_mass_counts": [
+              89393,
+              58810,
+              70156,
+              18701,
+              19443,
+              7990
+            ],
+            "thin_disc_mean_age_gyr": 3.4716287430647887,
+            "thin_disc_mean_feh": 0.12406644054044459,
+            "thin_disc_iron_ratio": 1.3306579731146062
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 106370,
+            "living_stars": 79218,
+            "white_dwarfs": 4729,
+            "birth_mass_counts": [
+              6513,
+              4309,
+              5344,
+              1355,
+              1386,
+              614
+            ],
+            "thin_disc_mean_age_gyr": 2.9393226830517576,
+            "thin_disc_mean_feh": -0.30273337593044586,
+            "thin_disc_iron_ratio": 0.4980427518423172
+          }
+        ]
+      },
+      {
+        "version": 10,
+        "regions": [
+          {
+            "total": 1439191,
+            "living_stars": 1081588,
+            "white_dwarfs": 54546,
+            "birth_mass_counts": [
+              89416,
+              58824,
+              70185,
+              18703,
+              19448,
+              7990
+            ],
+            "thin_disc_mean_age_gyr": 3.4716287430647887,
+            "thin_disc_mean_feh": 0.12406644054044459,
+            "thin_disc_iron_ratio": 1.3306579731146062
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 106370,
+            "living_stars": 79218,
+            "white_dwarfs": 4729,
+            "birth_mass_counts": [
+              6513,
+              4309,
+              5344,
+              1355,
+              1386,
+              614
+            ],
+            "thin_disc_mean_age_gyr": 2.9393226830517576,
+            "thin_disc_mean_feh": -0.30273337593044586,
+            "thin_disc_iron_ratio": 0.4980427518423172
+          }
+        ]
+      },
+      {
+        "version": 11,
+        "regions": [
+          {
+            "total": 2630468,
+            "living_stars": 1979350,
+            "white_dwarfs": 97753,
+            "birth_mass_counts": [
+              163436,
+              108116,
+              128521,
+              34291,
+              35695,
+              14653
+            ],
+            "thin_disc_mean_age_gyr": 3.4701857550003132,
+            "thin_disc_mean_feh": 0.12427418715802793,
+            "thin_disc_iron_ratio": 1.3312946512977137
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 106370,
+            "living_stars": 79218,
+            "white_dwarfs": 4729,
+            "birth_mass_counts": [
+              6513,
+              4309,
+              5344,
+              1355,
+              1386,
+              614
+            ],
+            "thin_disc_mean_age_gyr": 2.9393226830517576,
+            "thin_disc_mean_feh": -0.30273337593044586,
+            "thin_disc_iron_ratio": 0.4980427518423172
+          }
+        ]
+      },
+      {
+        "version": 12,
+        "regions": [
+          {
+            "total": 2630468,
+            "living_stars": 1979350,
+            "white_dwarfs": 97753,
+            "birth_mass_counts": [
+              163436,
+              108116,
+              128521,
+              34291,
+              35695,
+              14653
+            ],
+            "thin_disc_mean_age_gyr": 3.4701857550003132,
+            "thin_disc_mean_feh": 0.12427418715802793,
+            "thin_disc_iron_ratio": 1.3312946512977137
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 56785,
+            "living_stars": 42198,
+            "white_dwarfs": 2694,
+            "birth_mass_counts": [
+              3520,
+              2325,
+              2881,
+              743,
+              758,
+              332
+            ],
+            "thin_disc_mean_age_gyr": 2.9397012893550407,
+            "thin_disc_mean_feh": -0.3029480268039922,
+            "thin_disc_iron_ratio": 0.4977966540872797
+          }
+        ]
+      },
+      {
+        "version": 13,
+        "regions": [
+          {
+            "total": 3349786,
+            "living_stars": 2520424,
+            "white_dwarfs": 124699,
+            "birth_mass_counts": [
+              208162,
+              137534,
+              164232,
+              43478,
+              45181,
+              18532
+            ],
+            "thin_disc_mean_age_gyr": 3.546572031515552,
+            "thin_disc_mean_feh": 0.12429518983929924,
+            "thin_disc_iron_ratio": 1.3313590348773192
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 38633,
+            "living_stars": 28595,
+            "white_dwarfs": 1936,
+            "birth_mass_counts": [
+              2360,
+              1640,
+              1971,
+              507,
+              516,
+              216
+            ],
+            "thin_disc_mean_age_gyr": 2.824891713358816,
+            "thin_disc_mean_feh": -0.3029275501272633,
+            "thin_disc_iron_ratio": 0.4978201253997015
+          }
+        ]
+      },
+      {
+        "version": 14,
+        "regions": [
+          {
+            "total": 2710683,
+            "living_stars": 2014186,
+            "white_dwarfs": 126184,
+            "birth_mass_counts": [
+              168292,
+              111629,
+              132408,
+              35221,
+              36576,
+              15087
+            ],
+            "thin_disc_mean_age_gyr": 3.544250983698742,
+            "thin_disc_mean_feh": 0.12431759593805691,
+            "thin_disc_iron_ratio": 1.3314277240566252
+          },
+          {
+            "total": 436767,
+            "living_stars": 327372,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27162,
+              18127,
+              21500,
+              5712,
+              5889,
+              2329
+            ],
+            "thin_disc_mean_age_gyr": 3.216473955556273,
+            "thin_disc_mean_feh": -0.04919846707911407,
+            "thin_disc_iron_ratio": 0.8928973477020277
+          },
+          {
+            "total": 45508,
+            "living_stars": 34381,
+            "white_dwarfs": 1598,
+            "birth_mass_counts": [
+              2829,
+              1878,
+              2303,
+              604,
+              602,
+              268
+            ],
+            "thin_disc_mean_age_gyr": 2.4100247227172242,
+            "thin_disc_mean_feh": -0.30246436076231925,
+            "thin_disc_iron_ratio": 0.49835135018914983
+          }
+        ]
+      },
+      {
+        "version": 15,
+        "regions": [
+          {
+            "total": 5366814,
+            "living_stars": 4026657,
+            "white_dwarfs": 212254,
+            "birth_mass_counts": [
+              332699,
+              220895,
+              263434,
+              70250,
+              73274,
+              30086
+            ],
+            "thin_disc_mean_age_gyr": 3.5232212471130273,
+            "thin_disc_mean_feh": 0.12485840305891398,
+            "thin_disc_iron_ratio": 1.3330867230313417
+          },
+          {
+            "total": 442440,
+            "living_stars": 331893,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27488,
+              18365,
+              21824,
+              5912,
+              6112,
+              2420
+            ],
+            "thin_disc_mean_age_gyr": 3.167702603918472,
+            "thin_disc_mean_feh": -0.04536684009812539,
+            "thin_disc_iron_ratio": 0.9008099195475835
+          },
+          {
+            "total": 39662,
+            "living_stars": 29909,
+            "white_dwarfs": 1478,
+            "birth_mass_counts": [
+              2422,
+              1686,
+              2005,
+              522,
+              515,
+              226
+            ],
+            "thin_disc_mean_age_gyr": 2.71087844785213,
+            "thin_disc_mean_feh": -0.30253217693023693,
+            "thin_disc_iron_ratio": 0.4982735374567637
+          }
+        ]
+      },
+      {
+        "version": 16,
+        "regions": [
+          {
+            "total": 2691640,
+            "living_stars": 1999679,
+            "white_dwarfs": 125582,
+            "birth_mass_counts": [
+              167123,
+              110581,
+              131581,
+              34891,
+              36369,
+              14951
+            ],
+            "thin_disc_mean_age_gyr": 3.539345540355266,
+            "thin_disc_mean_feh": 0.12395726222377197,
+            "thin_disc_iron_ratio": 1.3303234979044911
+          },
+          {
+            "total": 435856,
+            "living_stars": 326645,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27108,
+              18092,
+              21485,
+              5706,
+              5877,
+              2330
+            ],
+            "thin_disc_mean_age_gyr": 3.224477477757326,
+            "thin_disc_mean_feh": -0.04934883404165947,
+            "thin_disc_iron_ratio": 0.892588250931702
+          },
+          {
+            "total": 40281,
+            "living_stars": 30349,
+            "white_dwarfs": 1522,
+            "birth_mass_counts": [
+              2445,
+              1698,
+              2057,
+              532,
+              531,
+              231
+            ],
+            "thin_disc_mean_age_gyr": 2.719094220274841,
+            "thin_disc_mean_feh": -0.30307385579174184,
+            "thin_disc_iron_ratio": 0.497652447382915
+          }
+        ]
+      },
+      {
+        "version": 17,
+        "regions": [
+          {
+            "total": 2690135,
+            "living_stars": 1998326,
+            "white_dwarfs": 125391,
+            "birth_mass_counts": [
+              166809,
+              110775,
+              131458,
+              34887,
+              36318,
+              14907
+            ],
+            "thin_disc_mean_age_gyr": 3.539590109301156,
+            "thin_disc_mean_feh": 0.12396699491491162,
+            "thin_disc_iron_ratio": 1.3303533112531334
+          },
+          {
+            "total": 435730,
+            "living_stars": 326548,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27112,
+              18083,
+              21479,
+              5699,
+              5871,
+              2328
+            ],
+            "thin_disc_mean_age_gyr": 3.2255640546978497,
+            "thin_disc_mean_feh": -0.04936975444715796,
+            "thin_disc_iron_ratio": 0.8925452550862979
+          },
+          {
+            "total": 41052,
+            "living_stars": 30936,
+            "white_dwarfs": 1549,
+            "birth_mass_counts": [
+              2474,
+              1729,
+              2091,
+              539,
+              549,
+              233
+            ],
+            "thin_disc_mean_age_gyr": 2.7198341088968268,
+            "thin_disc_mean_feh": -0.30304906995073017,
+            "thin_disc_iron_ratio": 0.4976808499690439
+          }
+        ]
+      },
+      {
+        "version": 18,
+        "regions": [
+          {
+            "total": 2637077,
+            "living_stars": 1957930,
+            "white_dwarfs": 123825,
+            "birth_mass_counts": [
+              163813,
+              108301,
+              128892,
+              34224,
+              35666,
+              14604
+            ],
+            "thin_disc_mean_age_gyr": 3.538858627182789,
+            "thin_disc_mean_feh": 0.12415484980309704,
+            "thin_disc_iron_ratio": 1.3309288825325079
+          },
+          {
+            "total": 435530,
+            "living_stars": 326403,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27099,
+              18078,
+              21472,
+              5699,
+              5872,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.2271652188459754,
+            "thin_disc_mean_feh": -0.04904325569312668,
+            "thin_disc_iron_ratio": 0.8932165150144903
+          },
+          {
+            "total": 39660,
+            "living_stars": 29894,
+            "white_dwarfs": 1489,
+            "birth_mass_counts": [
+              2447,
+              1689,
+              2008,
+              515,
+              518,
+              229
+            ],
+            "thin_disc_mean_age_gyr": 2.717519477527472,
+            "thin_disc_mean_feh": -0.30244873118307636,
+            "thin_disc_iron_ratio": 0.4983692853976367
+          }
+        ]
+      },
+      {
+        "version": 19,
+        "regions": [
+          {
+            "total": 2713437,
+            "living_stars": 2016177,
+            "white_dwarfs": 126227,
+            "birth_mass_counts": [
+              168455,
+              111759,
+              132543,
+              35204,
+              36615,
+              15104
+            ],
+            "thin_disc_mean_age_gyr": 3.539927196017366,
+            "thin_disc_mean_feh": 0.12424497971600634,
+            "thin_disc_iron_ratio": 1.3312051212542175
+          },
+          {
+            "total": 435530,
+            "living_stars": 326403,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27099,
+              18078,
+              21472,
+              5699,
+              5872,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.2271652188459754,
+            "thin_disc_mean_feh": -0.04904325569312668,
+            "thin_disc_iron_ratio": 0.8932165150144903
+          },
+          {
+            "total": 41604,
+            "living_stars": 31349,
+            "white_dwarfs": 1566,
+            "birth_mass_counts": [
+              2528,
+              1763,
+              2120,
+              549,
+              560,
+              233
+            ],
+            "thin_disc_mean_age_gyr": 2.7134212937388207,
+            "thin_disc_mean_feh": -0.3027873039391756,
+            "thin_disc_iron_ratio": 0.4979809118063538
+          }
+        ]
+      },
+      {
+        "version": 20,
+        "regions": [
+          {
+            "total": 2713437,
+            "living_stars": 2016177,
+            "white_dwarfs": 126227,
+            "birth_mass_counts": [
+              168455,
+              111759,
+              132543,
+              35204,
+              36615,
+              15104
+            ],
+            "thin_disc_mean_age_gyr": 3.539927196017366,
+            "thin_disc_mean_feh": 0.12424497971600634,
+            "thin_disc_iron_ratio": 1.3312051212542175
+          },
+          {
+            "total": 435516,
+            "living_stars": 326389,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27098,
+              18077,
+              21471,
+              5698,
+              5870,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.227320354778561,
+            "thin_disc_mean_feh": -0.049235960383447845,
+            "thin_disc_iron_ratio": 0.8928202658408861
+          },
+          {
+            "total": 41604,
+            "living_stars": 31349,
+            "white_dwarfs": 1566,
+            "birth_mass_counts": [
+              2528,
+              1763,
+              2120,
+              549,
+              560,
+              233
+            ],
+            "thin_disc_mean_age_gyr": 2.7134212937388207,
+            "thin_disc_mean_feh": -0.3027873039391756,
+            "thin_disc_iron_ratio": 0.4979809118063538
+          }
+        ]
+      },
+      {
+        "version": 21,
+        "regions": [
+          {
+            "total": 2713281,
+            "living_stars": 2016065,
+            "white_dwarfs": 126227,
+            "birth_mass_counts": [
+              168448,
+              111756,
+              132533,
+              35200,
+              36612,
+              15103
+            ],
+            "thin_disc_mean_age_gyr": 3.5401745403870857,
+            "thin_disc_mean_feh": 0.12424299240448951,
+            "thin_disc_iron_ratio": 1.3311990297349234
+          },
+          {
+            "total": 435516,
+            "living_stars": 326389,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27098,
+              18077,
+              21471,
+              5698,
+              5870,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.227320354778561,
+            "thin_disc_mean_feh": -0.049235960383447845,
+            "thin_disc_iron_ratio": 0.8928202658408861
+          },
+          {
+            "total": 41604,
+            "living_stars": 31349,
+            "white_dwarfs": 1566,
+            "birth_mass_counts": [
+              2528,
+              1763,
+              2120,
+              549,
+              560,
+              233
+            ],
+            "thin_disc_mean_age_gyr": 2.7134212937388207,
+            "thin_disc_mean_feh": -0.3027873039391756,
+            "thin_disc_iron_ratio": 0.4979809118063538
+          }
+        ]
+      },
+      {
+        "version": 22,
+        "regions": [
+          {
+            "total": 2713281,
+            "living_stars": 2016065,
+            "white_dwarfs": 126227,
+            "birth_mass_counts": [
+              168448,
+              111756,
+              132533,
+              35200,
+              36612,
+              15103
+            ],
+            "thin_disc_mean_age_gyr": 3.5401745403870857,
+            "thin_disc_mean_feh": 0.12424299240448951,
+            "thin_disc_iron_ratio": 1.3311990297349234
+          },
+          {
+            "total": 435516,
+            "living_stars": 326389,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27098,
+              18077,
+              21471,
+              5698,
+              5870,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.227320354778561,
+            "thin_disc_mean_feh": -0.049235960383447845,
+            "thin_disc_iron_ratio": 0.8928202658408861
+          },
+          {
+            "total": 41604,
+            "living_stars": 31349,
+            "white_dwarfs": 1566,
+            "birth_mass_counts": [
+              2528,
+              1763,
+              2120,
+              549,
+              560,
+              233
+            ],
+            "thin_disc_mean_age_gyr": 2.7134212937388207,
+            "thin_disc_mean_feh": -0.3027873039391756,
+            "thin_disc_iron_ratio": 0.4979809118063538
+          }
+        ]
+      },
+      {
+        "version": 23,
+        "regions": [
+          {
+            "total": 2568034,
+            "living_stars": 1907547,
+            "white_dwarfs": 120065,
+            "birth_mass_counts": [
+              159280,
+              105740,
+              125630,
+              33367,
+              34679,
+              14240
+            ],
+            "thin_disc_mean_age_gyr": 3.538719109793222,
+            "thin_disc_mean_feh": 0.12410539236831462,
+            "thin_disc_iron_ratio": 1.330777325045003
+          },
+          {
+            "total": 435516,
+            "living_stars": 326389,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27098,
+              18077,
+              21471,
+              5698,
+              5870,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.227320354778561,
+            "thin_disc_mean_feh": -0.049235960383447845,
+            "thin_disc_iron_ratio": 0.8928202658408861
+          },
+          {
+            "total": 41604,
+            "living_stars": 31349,
+            "white_dwarfs": 1566,
+            "birth_mass_counts": [
+              2528,
+              1763,
+              2120,
+              549,
+              560,
+              233
+            ],
+            "thin_disc_mean_age_gyr": 2.7134212937388207,
+            "thin_disc_mean_feh": -0.3027873039391756,
+            "thin_disc_iron_ratio": 0.4979809118063538
+          }
+        ]
+      },
+      {
+        "version": 24,
+        "regions": [
+          {
+            "total": 2568034,
+            "living_stars": 1907547,
+            "white_dwarfs": 120065,
+            "birth_mass_counts": [
+              159280,
+              105740,
+              125630,
+              33367,
+              34679,
+              14240
+            ],
+            "thin_disc_mean_age_gyr": 3.538719109793222,
+            "thin_disc_mean_feh": 0.12410539236831462,
+            "thin_disc_iron_ratio": 1.330777325045003
+          },
+          {
+            "total": 435516,
+            "living_stars": 326389,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27098,
+              18077,
+              21471,
+              5698,
+              5870,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.227320354778561,
+            "thin_disc_mean_feh": -0.049235960383447845,
+            "thin_disc_iron_ratio": 0.8928202658408861
+          },
+          {
+            "total": 58099,
+            "living_stars": 43804,
+            "white_dwarfs": 2161,
+            "birth_mass_counts": [
+              3592,
+              2410,
+              2951,
+              748,
+              744,
+              364
+            ],
+            "thin_disc_mean_age_gyr": 2.7246152704403346,
+            "thin_disc_mean_feh": -0.3024217899042205,
+            "thin_disc_iron_ratio": 0.4984002024894242
+          }
+        ]
+      },
+      {
+        "version": 25,
+        "regions": [
+          {
+            "total": 2568034,
+            "living_stars": 1907547,
+            "white_dwarfs": 120065,
+            "birth_mass_counts": [
+              159280,
+              105740,
+              125630,
+              33367,
+              34679,
+              14240
+            ],
+            "thin_disc_mean_age_gyr": 3.538719109793222,
+            "thin_disc_mean_feh": 0.12410539236831462,
+            "thin_disc_iron_ratio": 1.330777325045003
+          },
+          {
+            "total": 435516,
+            "living_stars": 326389,
+            "white_dwarfs": 17750,
+            "birth_mass_counts": [
+              27098,
+              18077,
+              21471,
+              5698,
+              5870,
+              2326
+            ],
+            "thin_disc_mean_age_gyr": 3.227320354778561,
+            "thin_disc_mean_feh": -0.049235960383447845,
+            "thin_disc_iron_ratio": 0.8928202658408861
+          },
+          {
+            "total": 65748,
+            "living_stars": 49524,
+            "white_dwarfs": 2380,
+            "birth_mass_counts": [
+              4013,
+              2732,
+              3278,
+              876,
+              857,
+              387
+            ],
+            "thin_disc_mean_age_gyr": 2.715826460248031,
+            "thin_disc_mean_feh": -0.3026681785760868,
+            "thin_disc_iron_ratio": 0.498117524855955
+          }
+        ]
+      }
+    ]
+  },
+  "structure_comparison": {
+    "baseline_version": 9,
+    "experiment_version": 10,
+    "bar_half_length_pc": 5000.0,
+    "bulge_mass_msun": 6113054741.014875,
+    "long_bar_mass_msun": 5401175801.99611,
+    "surface_density_check": {
+      "radius_pc": 2000,
+      "model_ratio": 4.838990323894113,
+      "reference_ratio_approx": 4
+    },
+    "probes": [
+      {
+        "radius_pc": 2000,
+        "height_pc": 0,
+        "baseline": [
+          2.4495041476333097,
+          1.2326688198432731
+        ],
+        "experiment": [
+          8.381794851045852,
+          1.2326688198432731
+        ]
+      },
+      {
+        "radius_pc": 3000,
+        "height_pc": 0,
+        "baseline": [
+          1.2331426547508584,
+          0.8271615239173455
+        ],
+        "experiment": [
+          8.18340001398069,
+          0.8271615239173455
+        ]
+      },
+      {
+        "radius_pc": 4000,
+        "height_pc": 0,
+        "baseline": [
+          0.6512335007102388,
+          0.5655370011028026
+        ],
+        "experiment": [
+          4.243938880841643,
+          0.5655370011028026
+        ]
+      },
+      {
+        "radius_pc": 4000,
+        "height_pc": 300,
+        "baseline": [
+          0.292874045756349,
+          0.22425365322162938
+        ],
+        "experiment": [
+          0.9714484402464197,
+          0.22425365322162938
+        ]
+      },
+      {
+        "radius_pc": 5000,
+        "height_pc": 0,
+        "baseline": [
+          0.3991724908297611,
+          0.3875747304113653
+        ],
+        "experiment": [
+          0.3991724908297611,
+          0.3875747304113653
+        ]
+      }
+    ],
+    "model_10_surface_density": [
+      {
+        "radius_pc": 900,
+        "along": 1504.214675941351,
+        "across": 801.0597393681666
+      },
+      {
+        "radius_pc": 1200,
+        "along": 1465.3748414081106,
+        "across": 545.2266336321027
+      },
+      {
+        "radius_pc": 1500,
+        "along": 1431.422520222617,
+        "across": 395.8214176316519
+      },
+      {
+        "radius_pc": 1800,
+        "along": 1396.4146038801032,
+        "across": 316.78750546774285
+      },
+      {
+        "radius_pc": 2100,
+        "along": 1352.8249540721995,
+        "across": 271.10546707470854
+      },
+      {
+        "radius_pc": 2400,
+        "along": 1293.644183126899,
+        "across": 238.94616419877707
+      },
+      {
+        "radius_pc": 2700,
+        "along": 1212.5775250376953,
+        "across": 212.69990009888045
+      },
+      {
+        "radius_pc": 3000,
+        "along": 1104.9076558380038,
+        "across": 189.80835647487896
+      },
+      {
+        "radius_pc": 3300,
+        "along": 968.876771113594,
+        "across": 169.5565595583311
+      },
+      {
+        "radius_pc": 3600,
+        "along": 806.344314220497,
+        "across": 151.62052364060517
+      },
+      {
+        "radius_pc": 3900,
+        "along": 623.785970363344,
+        "across": 135.66673710106113
+      },
+      {
+        "radius_pc": 4200,
+        "along": 433.96234308946134,
+        "across": 121.3847889387883
+      },
+      {
+        "radius_pc": 4500,
+        "along": 258.4209607192549,
+        "across": 108.69646158336533
+      },
+      {
+        "radius_pc": 4800,
+        "along": 130.28307047857882,
+        "across": 97.39059475708366
+      },
+      {
+        "radius_pc": 5100,
+        "along": 90.4989508990689,
+        "across": 87.26768005100374
+      },
+      {
+        "radius_pc": 5400,
+        "along": 79.87835586010384,
+        "across": 78.27375424438405
+      },
+      {
+        "radius_pc": 5700,
+        "along": 70.98162858598812,
+        "across": 70.21605082626066
+      },
+      {
+        "radius_pc": 6000,
+        "along": 63.39256832266316,
+        "across": 63.0416228754825
+      },
+      {
+        "radius_pc": 6300,
+        "along": 56.76394420395663,
+        "across": 56.60937672001351
+      },
+      {
+        "radius_pc": 6600,
+        "along": 50.91840190441903,
+        "across": 50.852994806055044
+      },
+      {
+        "radius_pc": 6900,
+        "along": 45.71175238837129,
+        "across": 45.68515984664482
+      },
+      {
+        "radius_pc": 7200,
+        "along": 41.064001038937185,
+        "across": 41.053613251925896
+      },
+      {
+        "radius_pc": 7500,
+        "along": 36.92774464593438,
+        "across": 36.92384599417654
+      },
+      {
+        "radius_pc": 8100,
+        "along": 29.9111865769064,
+        "across": 29.910699517515003
+      },
+      {
+        "radius_pc": 9000,
+        "along": 21.863642786633957,
+        "across": 21.863626853735305
+      },
+      {
+        "radius_pc": 9900,
+        "along": 16.05046391410768,
+        "across": 16.050463550476053
+      },
+      {
+        "radius_pc": 11100,
+        "along": 10.695004044630625,
+        "across": 10.695004043285966
+      },
+      {
+        "radius_pc": 12000,
+        "along": 7.938581878823375,
+        "across": 7.938581878810126
+      }
+    ],
+    "surface_density_profile": {
+      "version": 25,
+      "fit_limit_pc": 6300.0,
+      "source": "https://arxiv.org/html/1608.07954#S9.F21",
+      "method": "Digitized fiducial solid curves from the vector figure and averaged opposite sides in log density. Radii are in parsecs. Held-out points within 6.3 kpc are excluded from the fit. Points outside 6.3 kpc diagnose the disc.",
+      "points": [
+        {
+          "radius_pc": 900,
+          "held_out": false,
+          "reference": {
+            "along": 2136.35,
+            "across": 1069.8
+          },
+          "simulation": {
+            "along": 1841.007169087239,
+            "across": 1081.4654782837795
+          }
+        },
+        {
+          "radius_pc": 1200,
+          "held_out": true,
+          "reference": {
+            "along": 1636.08,
+            "across": 590.52
+          },
+          "simulation": {
+            "along": 1541.220738822911,
+            "across": 661.7862644533587
+          }
+        },
+        {
+          "radius_pc": 1500,
+          "held_out": false,
+          "reference": {
+            "along": 1260.27,
+            "across": 347.76
+          },
+          "simulation": {
+            "along": 1283.3273780952472,
+            "across": 405.0562510792693
+          }
+        },
+        {
+          "radius_pc": 1800,
+          "held_out": false,
+          "reference": {
+            "along": 987.86,
+            "across": 255.43
+          },
+          "simulation": {
+            "along": 1074.1166226187058,
+            "across": 270.21488328901995
+          }
+        },
+        {
+          "radius_pc": 2100,
+          "held_out": true,
+          "reference": {
+            "along": 878.08,
+            "across": 221.33
+          },
+          "simulation": {
+            "along": 906.9500923973931,
+            "across": 207.70905271840599
+          }
+        },
+        {
+          "radius_pc": 2400,
+          "held_out": false,
+          "reference": {
+            "along": 878.48,
+            "across": 206.2
+          },
+          "simulation": {
+            "along": 771.6352392180429,
+            "across": 181.4293099432652
+          }
+        },
+        {
+          "radius_pc": 2700,
+          "held_out": false,
+          "reference": {
+            "along": 807.31,
+            "across": 191.06
+          },
+          "simulation": {
+            "along": 659.4969653201405,
+            "across": 170.94577848095744
+          }
+        },
+        {
+          "radius_pc": 3000,
+          "held_out": true,
+          "reference": {
+            "along": 628.28,
+            "across": 177.23
+          },
+          "simulation": {
+            "along": 564.7718786653284,
+            "across": 166.5515981611656
+          }
+        },
+        {
+          "radius_pc": 3300,
+          "held_out": false,
+          "reference": {
+            "along": 468.36,
+            "across": 165.56
+          },
+          "simulation": {
+            "along": 484.24457886201003,
+            "across": 164.373213812025
+          }
+        },
+        {
+          "radius_pc": 3600,
+          "held_out": false,
+          "reference": {
+            "along": 389.95,
+            "across": 162.51
+          },
+          "simulation": {
+            "along": 416.02967855291547,
+            "across": 163.04804024742717
+          }
+        },
+        {
+          "radius_pc": 3900,
+          "held_out": true,
+          "reference": {
+            "along": 367.08,
+            "across": 155.13
+          },
+          "simulation": {
+            "along": 358.643588621082,
+            "across": 162.07728658440777
+          }
+        },
+        {
+          "radius_pc": 4200,
+          "held_out": false,
+          "reference": {
+            "along": 307.45,
+            "across": 148.64
+          },
+          "simulation": {
+            "along": 310.6505492490354,
+            "across": 161.23429338585336
+          }
+        },
+        {
+          "radius_pc": 4500,
+          "held_out": false,
+          "reference": {
+            "along": 237.19,
+            "across": 146.38
+          },
+          "simulation": {
+            "along": 270.81591859035876,
+            "across": 160.56090976943733
+          }
+        },
+        {
+          "radius_pc": 4800,
+          "held_out": true,
+          "reference": {
+            "along": 208.52,
+            "across": 149.87
+          },
+          "simulation": {
+            "along": 237.90133418585157,
+            "across": 160.001065184295
+          }
+        },
+        {
+          "radius_pc": 5100,
+          "held_out": false,
+          "reference": {
+            "along": 193.38,
+            "across": 150.5
+          },
+          "simulation": {
+            "along": 196.165961235225,
+            "across": 144.63763977232358
+          }
+        },
+        {
+          "radius_pc": 5400,
+          "held_out": false,
+          "reference": {
+            "along": 177.89,
+            "across": 148.49
+          },
+          "simulation": {
+            "along": 153.90332202649776,
+            "across": 122.52175168056496
+          }
+        },
+        {
+          "radius_pc": 5700,
+          "held_out": true,
+          "reference": {
+            "along": 155.84,
+            "across": 139.79
+          },
+          "simulation": {
+            "along": 119.99140722250918,
+            "across": 103.75624110723744
+          }
+        },
+        {
+          "radius_pc": 6000,
+          "held_out": false,
+          "reference": {
+            "along": 132.21,
+            "across": 127.49
+          },
+          "simulation": {
+            "along": 96.93904337347725,
+            "across": 91.63116492106292
+          }
+        },
+        {
+          "radius_pc": 6300,
+          "held_out": false,
+          "reference": {
+            "along": 115.85,
+            "across": 114.39
+          },
+          "simulation": {
+            "along": 82.86153930325965,
+            "across": 83.50636433684045
+          }
+        },
+        {
+          "radius_pc": 6600,
+          "held_out": true,
+          "reference": {
+            "along": 100.88,
+            "across": 102.61
+          },
+          "simulation": {
+            "along": 71.28204184984669,
+            "across": 75.61477435958028
+          }
+        },
+        {
+          "radius_pc": 6900,
+          "held_out": false,
+          "reference": {
+            "along": 86.15,
+            "across": 93.9
+          },
+          "simulation": {
+            "along": 57.6285574306364,
+            "across": 65.34854653045153
+          }
+        },
+        {
+          "radius_pc": 7200,
+          "held_out": false,
+          "reference": {
+            "along": 75.99,
+            "across": 83.85
+          },
+          "simulation": {
+            "along": 44.42672563102304,
+            "across": 53.9200282864187
+          }
+        },
+        {
+          "radius_pc": 7500,
+          "held_out": true,
+          "reference": {
+            "along": 66.76,
+            "across": 74.23
+          },
+          "simulation": {
+            "along": 34.86969865440759,
+            "across": 44.73647814110591
+          }
+        },
+        {
+          "radius_pc": 8100,
+          "held_out": false,
+          "reference": {
+            "along": 51.76,
+            "across": 59.21
+          },
+          "simulation": {
+            "along": 25.835880868379924,
+            "across": 33.87179298714731
+          }
+        },
+        {
+          "radius_pc": 9000,
+          "held_out": false,
+          "reference": {
+            "along": 37.01,
+            "across": 41.95
+          },
+          "simulation": {
+            "along": 20.03791210416596,
+            "across": 23.074612986373428
+          }
+        },
+        {
+          "radius_pc": 9900,
+          "held_out": true,
+          "reference": {
+            "along": 26.77,
+            "across": 31.01
+          },
+          "simulation": {
+            "along": 15.737600289794123,
+            "across": 14.886493553700296
+          }
+        },
+        {
+          "radius_pc": 11100,
+          "held_out": false,
+          "reference": {
+            "along": 18.39,
+            "across": 20.6
+          },
+          "simulation": {
+            "along": 11.121963072676227,
+            "across": 8.451637209375178
+          }
+        },
+        {
+          "radius_pc": 12000,
+          "held_out": false,
+          "reference": {
+            "along": 13.38,
+            "across": 12.96
+          },
+          "simulation": {
+            "along": 8.205080701474664,
+            "across": 5.900954413896344
+          }
+        }
+      ],
+      "held_out_median_error": 0.0645701858361209,
+      "outer_median_error": 0.4137394631029931,
+      "two_kpc_ratio": 4.297311738936527,
+      "long_bar_mass_msun": 5400757711.620032,
+      "solar_column": {
+        "simulation": 29.10050835219684,
+        "reference": 32.378,
+        "systematic_uncertainty": 2.813,
+        "source": "https://iopscience.iop.org/article/10.3847/2041-8213/ae6e40/pdf#page=2"
+      }
+    },
+    "outer_disk_profile": {
+      "version": 25,
+      "source": "https://arxiv.org/html/2508.13665v1#S3.F2",
+      "method": "Digitized total stellar mass curve in Figure 2. Includes living stars and remnants. Scaled by 32.378/43.218 using the published correction and the APOGEE normalization. Alternate radii are reserved for checking.",
+      "erratum": "https://iopscience.iop.org/article/10.3847/2041-8213/ae6e40/pdf#page=2",
+      "points": [
+        {
+          "radius_pc": 8500,
+          "reference": 28.18726,
+          "held_out": true,
+          "baseline": 26.009989105593725,
+          "simulation": 26.012394401405434
+        },
+        {
+          "radius_pc": 9500,
+          "reference": 14.28517,
+          "held_out": false,
+          "baseline": 18.41282767645143,
+          "simulation": 17.815327729729734
+        },
+        {
+          "radius_pc": 10500,
+          "reference": 10.12333,
+          "held_out": true,
+          "baseline": 13.085998242504886,
+          "simulation": 12.2117489613708
+        },
+        {
+          "radius_pc": 11500,
+          "reference": 6.60801,
+          "held_out": false,
+          "baseline": 9.362415274958936,
+          "simulation": 8.441024273886347
+        },
+        {
+          "radius_pc": 12500,
+          "reference": 4.09066,
+          "held_out": true,
+          "baseline": 6.744275247057844,
+          "simulation": 5.880457738429955
+        },
+        {
+          "radius_pc": 13500,
+          "reference": 2.50534,
+          "held_out": false,
+          "baseline": 4.898616322152154,
+          "simulation": 4.143458960034348
+        },
+        {
+          "radius_pc": 14500,
+          "reference": 1.77335,
+          "held_out": true,
+          "baseline": 3.5911726724462003,
+          "simulation": 2.959547126751068
+        }
+      ],
+      "held_out_median_error": 0.32191519110943945,
+      "imig": {
+        "source": "https://arxiv.org/html/2507.17629v2",
+        "data": "https://doi.org/10.5281/zenodo.16423243",
+        "method": "Summed fitted population columns from the released density FITS table. Normalized each radial broken exponential and the |Z| <= 5 kpc integral of its linear flaring model to SMD_0 at R=8.122 kpc. Converted initial mass to present-day living and remnant mass using Equation 13 at each population log-age.",
+        "points": [
+          {
+            "radius_pc": 8500,
+            "reference": 20.838,
+            "held_out": true,
+            "simulation": 26.012394401405434
+          },
+          {
+            "radius_pc": 9500,
+            "reference": 13.42,
+            "held_out": false,
+            "simulation": 17.815327729729734
+          },
+          {
+            "radius_pc": 10500,
+            "reference": 10.081,
+            "held_out": true,
+            "simulation": 12.2117489613708
+          },
+          {
+            "radius_pc": 11500,
+            "reference": 7.969,
+            "held_out": false,
+            "simulation": 8.441024273886347
+          },
+          {
+            "radius_pc": 12000,
+            "reference": 6.846,
+            "held_out": true,
+            "simulation": 7.036293695085345
+          },
+          {
+            "radius_pc": 12500,
+            "reference": 5.512,
+            "held_out": true,
+            "simulation": 5.880457738429955
+          },
+          {
+            "radius_pc": 13500,
+            "reference": 3.329,
+            "held_out": false,
+            "simulation": 4.143458960034348
+          },
+          {
+            "radius_pc": 14500,
+            "reference": 2.128,
+            "held_out": true,
+            "simulation": 2.959547126751068
+          }
+        ]
+      },
+      "at_twelve_kpc": {
+        "simulation": 7.036293695085345,
+        "older_estimate": 13.170000000000002,
+        "gaia_normalized_estimate": 5.199146294017893,
+        "imig_estimate": 6.846
+      }
+    },
+    "disc_transition": {
+      "lian": {
+        "source": "https://arxiv.org/html/2508.13665v1#S3.F2",
+        "erratum": "https://iopscience.iop.org/article/10.3847/2041-8213/ae6e40/pdf#page=2",
+        "normalization": 32.378,
+        "points": [
+          {
+            "radius_pc": 5500,
+            "reference": 79.42,
+            "fit": false,
+            "simulation": 119.00857878332441
+          },
+          {
+            "radius_pc": 6500,
+            "reference": 53.91,
+            "fit": true,
+            "simulation": 77.01805924179828
+          },
+          {
+            "radius_pc": 7500,
+            "reference": 45.33,
+            "fit": false,
+            "simulation": 39.84827582522994
+          },
+          {
+            "radius_pc": 8500,
+            "reference": 28.19,
+            "fit": false,
+            "simulation": 26.012394401405434
+          },
+          {
+            "radius_pc": 9500,
+            "reference": 14.29,
+            "fit": true,
+            "simulation": 17.815327729729734
+          },
+          {
+            "radius_pc": 10500,
+            "reference": 10.12,
+            "fit": false,
+            "simulation": 12.2117489613708
+          },
+          {
+            "radius_pc": 11500,
+            "reference": 6.61,
+            "fit": true,
+            "simulation": 8.441024273886347
+          },
+          {
+            "radius_pc": 12500,
+            "reference": 4.09,
+            "fit": false,
+            "simulation": 5.880457738429955
+          },
+          {
+            "radius_pc": 13500,
+            "reference": 2.51,
+            "fit": true,
+            "simulation": 4.143458960034348
+          },
+          {
+            "radius_pc": 14500,
+            "reference": 1.77,
+            "fit": false,
+            "simulation": 2.959547126751068
+          }
+        ]
+      },
+      "chiu": {
+        "source": "https://arxiv.org/html/2612.00209v1#S4.SS3",
+        "method": "Digitized total population curve, Figure 11 bottom left. Present-day living stars only. Uses a 0.1 solar mass initial cutoff. Graph does not provide pointwise uncertainty.",
+        "points": [
+          {
+            "radius_pc": 5500,
+            "reference": 81.45,
+            "fit": false,
+            "simulation": 96.21661539006517
+          },
+          {
+            "radius_pc": 6000,
+            "reference": 74.01,
+            "fit": true,
+            "simulation": 75.61647991163801
+          },
+          {
+            "radius_pc": 6500,
+            "reference": 63.1,
+            "fit": false,
+            "simulation": 62.98268936158166
+          },
+          {
+            "radius_pc": 7000,
+            "reference": 51.18,
+            "fit": true,
+            "simulation": 46.9766724412423
+          },
+          {
+            "radius_pc": 7500,
+            "reference": 40.81,
+            "fit": false,
+            "simulation": 32.70737822804411
+          },
+          {
+            "radius_pc": 8000,
+            "reference": 32.89,
+            "fit": false,
+            "simulation": 25.506497155863514
+          },
+          {
+            "radius_pc": 8500,
+            "reference": 26.99,
+            "fit": false,
+            "simulation": 21.391266410291983
+          },
+          {
+            "radius_pc": 9500,
+            "reference": 18.71,
+            "fit": true,
+            "simulation": 14.787311533961972
+          },
+          {
+            "radius_pc": 10500,
+            "reference": 13.25,
+            "fit": false,
+            "simulation": 10.188063340503534
+          },
+          {
+            "radius_pc": 11500,
+            "reference": 9.36,
+            "fit": true,
+            "simulation": 7.055436900252227
+          },
+          {
+            "radius_pc": 12500,
+            "reference": 6.22,
+            "fit": false,
+            "simulation": 4.898786627065554
+          },
+          {
+            "radius_pc": 13500,
+            "reference": 3.86,
+            "fit": true,
+            "simulation": 3.4275754463729067
+          },
+          {
+            "radius_pc": 14500,
+            "reference": 2.33,
+            "fit": false,
+            "simulation": 2.4266567632015708
+          }
+        ]
+      },
+      "wu": {
+        "source": "https://arxiv.org/html/2604.24456v1#S5.SS3",
+        "points": [
+          {
+            "radius_pc": 5125,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 0.9536710884557951,
+            "reference": 1.0429987734132842,
+            "plotted_error_interval": [
+              0.7397084076160477,
+              1.4706422559769952
+            ],
+            "reference_without_midplane": 1.0942837066046343
+          },
+          {
+            "radius_pc": 5125,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 0.8570640760111666,
+            "reference": 1.030660645470772,
+            "plotted_error_interval": [
+              0.8044802562159062,
+              1.320431866306908
+            ],
+            "reference_without_midplane": 1.1937504622048063
+          },
+          {
+            "radius_pc": 5125,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 0.984652473516239,
+            "reference": 1.0583382612871295,
+            "plotted_error_interval": [
+              0.8531288350350381,
+              1.312908237661739
+            ],
+            "reference_without_midplane": 1.0691885539730823
+          },
+          {
+            "radius_pc": 5375,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 0.9652006561416377,
+            "reference": 1.2012948299220265,
+            "plotted_error_interval": [
+              0.8311544174194151,
+              1.7362709481566438
+            ],
+            "reference_without_midplane": 1.1974568305403772
+          },
+          {
+            "radius_pc": 5375,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 0.8947812929070016,
+            "reference": 1.0256227612043813,
+            "plotted_error_interval": [
+              0.8326402590680773,
+              1.2633331584012386
+            ],
+            "reference_without_midplane": 1.3245860559181388
+          },
+          {
+            "radius_pc": 5375,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 0.9897974272804495,
+            "reference": 0.9552329896852648,
+            "plotted_error_interval": [
+              0.7769291641103342,
+              1.1744572178956927
+            ],
+            "reference_without_midplane": 0.9637725077811296
+          },
+          {
+            "radius_pc": 5625,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 0.9780951474806423,
+            "reference": 1.1728069756589317,
+            "plotted_error_interval": [
+              0.8213636388609215,
+              1.6746251441831286
+            ],
+            "reference_without_midplane": 1.2166485641076874
+          },
+          {
+            "radius_pc": 5625,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 0.9310841445635728,
+            "reference": 1.3558112721480888,
+            "plotted_error_interval": [
+              1.0413028416708223,
+              1.7653118114364277
+            ],
+            "reference_without_midplane": 1.3763017355107838
+          },
+          {
+            "radius_pc": 5625,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 0.9941016409899216,
+            "reference": 0.9674418105706045,
+            "plotted_error_interval": [
+              0.7959087621354045,
+              1.1759434012624947
+            ],
+            "reference_without_midplane": 1.0416437559600233
+          },
+          {
+            "radius_pc": 5875,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.0013144084492072,
+            "reference": 1.1942280579024598,
+            "plotted_error_interval": [
+              0.8812425678767588,
+              1.6183746748839885
+            ],
+            "reference_without_midplane": 1.1887472244176565
+          },
+          {
+            "radius_pc": 5875,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 0.9746800367209606,
+            "reference": 1.4657982871996098,
+            "plotted_error_interval": [
+              1.1771365521228274,
+              1.8252467098083278
+            ],
+            "reference_without_midplane": 1.4050880923476217
+          },
+          {
+            "radius_pc": 5875,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.000323430442631,
+            "reference": 1.0273678027634896,
+            "plotted_error_interval": [
+              0.8506118053812248,
+              1.2408534603890622
+            ],
+            "reference_without_midplane": 1.0827455595294382
+          },
+          {
+            "radius_pc": 6125,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.037354864478889,
+            "reference": 1.2242152175924599,
+            "plotted_error_interval": [
+              0.8906917544360273,
+              1.682628015271018
+            ],
+            "reference_without_midplane": 1.1927958437333441
+          },
+          {
+            "radius_pc": 6125,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.0207094392344087,
+            "reference": 1.4644796622113825,
+            "plotted_error_interval": [
+              1.1849216494446575,
+              1.8099936667001837
+            ],
+            "reference_without_midplane": 1.2926572714025375
+          },
+          {
+            "radius_pc": 6125,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0093861783562468,
+            "reference": 1.049590407531445,
+            "plotted_error_interval": [
+              0.8766627225945167,
+              1.2566292545457838
+            ],
+            "reference_without_midplane": 1.0926435114985944
+          },
+          {
+            "radius_pc": 6375,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.0877561495921861,
+            "reference": 1.4029820401431397,
+            "plotted_error_interval": [
+              1.059289309625769,
+              1.8581879256948206
+            ],
+            "reference_without_midplane": 1.3253810460248725
+          },
+          {
+            "radius_pc": 6375,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.0610088016526558,
+            "reference": 1.484532636762175,
+            "plotted_error_interval": [
+              1.2360854802533356,
+              1.78291646072922
+            ],
+            "reference_without_midplane": 1.2564622075594662
+          },
+          {
+            "radius_pc": 6375,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0217149046773584,
+            "reference": 1.0750852921853309,
+            "plotted_error_interval": [
+              0.9070910232841419,
+              1.274192286997384
+            ],
+            "reference_without_midplane": 1.089806328305129
+          },
+          {
+            "radius_pc": 6625,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.1450751334915503,
+            "reference": 1.2198159662128,
+            "plotted_error_interval": [
+              0.9863953451909901,
+              1.508473249272647
+            ],
+            "reference_without_midplane": 1.2388704040985157
+          },
+          {
+            "radius_pc": 6625,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.1013204747185912,
+            "reference": 1.3503988591021376,
+            "plotted_error_interval": [
+              1.0815808950312624,
+              1.6860292993726056
+            ],
+            "reference_without_midplane": 1.2220136122400447
+          },
+          {
+            "radius_pc": 6625,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0356628544502227,
+            "reference": 1.1061660196304461,
+            "plotted_error_interval": [
+              0.9393593478296952,
+              1.3025933747421468
+            ],
+            "reference_without_midplane": 1.0875201363574092
+          },
+          {
+            "radius_pc": 6875,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.2128270195198787,
+            "reference": 0.9926273125874264,
+            "plotted_error_interval": [
+              0.8322142898635329,
+              1.1839606621704466
+            ],
+            "reference_without_midplane": 1.0448778618776924
+          },
+          {
+            "radius_pc": 6875,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.1487474620706717,
+            "reference": 1.1438502682561271,
+            "plotted_error_interval": [
+              0.9656382529759004,
+              1.3549519524080698
+            ],
+            "reference_without_midplane": 1.086215894895166
+          },
+          {
+            "radius_pc": 6875,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.051655403584122,
+            "reference": 1.0874113897811923,
+            "plotted_error_interval": [
+              0.9336319759642645,
+              1.2665199576145663
+            ],
+            "reference_without_midplane": 1.1120442631197525
+          },
+          {
+            "radius_pc": 7125,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.2677834926581641,
+            "reference": 1.1436215210779568,
+            "plotted_error_interval": [
+              0.8841746220721239,
+              1.4791989623130957
+            ],
+            "reference_without_midplane": 1.1280607409657641
+          },
+          {
+            "radius_pc": 7125,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.1895254175798613,
+            "reference": 1.0660923987615054,
+            "plotted_error_interval": [
+              0.919142453114375,
+              1.2365362940706555
+            ],
+            "reference_without_midplane": 1.093299294320666
+          },
+          {
+            "radius_pc": 7125,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0654657092295476,
+            "reference": 1.0172470419433695,
+            "plotted_error_interval": [
+              0.8795783020500791,
+              1.1764632460017406
+            ],
+            "reference_without_midplane": 1.0146056349513985
+          },
+          {
+            "radius_pc": 7375,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.3098478740051427,
+            "reference": 1.190055565820363,
+            "plotted_error_interval": [
+              0.9432124212169016,
+              1.501498726991793
+            ],
+            "reference_without_midplane": 1.1288506599238206
+          },
+          {
+            "radius_pc": 7375,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.2245521611795909,
+            "reference": 0.955806301455408,
+            "plotted_error_interval": [
+              0.8342289910551031,
+              1.0951018194014344
+            ],
+            "reference_without_midplane": 0.9452555166946355
+          },
+          {
+            "radius_pc": 7375,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0775657100609237,
+            "reference": 1.046865017014838,
+            "plotted_error_interval": [
+              0.915383186744024,
+              1.1972323500365312
+            ],
+            "reference_without_midplane": 1.0656660470780221
+          },
+          {
+            "radius_pc": 7625,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.3132257496270472,
+            "reference": 1.0927527813131426,
+            "plotted_error_interval": [
+              0.8819492706080865,
+              1.3539425462014325
+            ],
+            "reference_without_midplane": 0.9671516215579615
+          },
+          {
+            "radius_pc": 7625,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.2344050749974,
+            "reference": 0.8867430703670398,
+            "plotted_error_interval": [
+              0.7774609204201528,
+              1.0113862345891653
+            ],
+            "reference_without_midplane": 0.9151200684186921
+          },
+          {
+            "radius_pc": 7625,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0815699758431934,
+            "reference": 0.975114869550825,
+            "plotted_error_interval": [
+              0.8325570200929067,
+              1.142082747333048
+            ],
+            "reference_without_midplane": 1.0147071005880908
+          },
+          {
+            "radius_pc": 7875,
+            "negative_sector_deg": [
+              -60,
+              -30
+            ],
+            "positive_sector_deg": [
+              30,
+              60
+            ],
+            "simulation": 1.2721186649864038,
+            "reference": 1.340979074797577,
+            "plotted_error_interval": [
+              1.1027285717909767,
+              1.63070489424647
+            ],
+            "reference_without_midplane": 0.9533244328988673
+          },
+          {
+            "radius_pc": 7875,
+            "negative_sector_deg": [
+              -30,
+              -15
+            ],
+            "positive_sector_deg": [
+              15,
+              30
+            ],
+            "simulation": 1.2106676614877319,
+            "reference": 0.8243995300639665,
+            "plotted_error_interval": [
+              0.7322757698127853,
+              0.928112895696993
+            ],
+            "reference_without_midplane": 0.8317694333035128
+          },
+          {
+            "radius_pc": 7875,
+            "negative_sector_deg": [
+              -15,
+              0
+            ],
+            "positive_sector_deg": [
+              0,
+              15
+            ],
+            "simulation": 1.0720496593397053,
+            "reference": 0.9104648370000842,
+            "plotted_error_interval": [
+              0.744705148550367,
+              1.113120032844147
+            ],
+            "reference_without_midplane": 0.9424239995439151
+          }
+        ],
+        "sectors_deg": [
+          [
+            -60,
+            -30
+          ],
+          [
+            -30,
+            -15
+          ],
+          [
+            -15,
+            0
+          ],
+          [
+            0,
+            15
+          ],
+          [
+            15,
+            30
+          ],
+          [
+            30,
+            60
+          ]
+        ]
+      }
+    }
+  },
+  "vertical_comparison": {
+    "version": 25,
+    "source": "https://doi.org/10.3847/1538-4357/adf723",
+    "source_data": "https://github.com/astrojimig/mw_density_imig2025/blob/main/results/mw_density_params.fits",
+    "regions": [
+      {
+        "name": "Inner disc",
+        "radius_pc": 5000,
+        "bands": [
+          {
+            "age_gyr": [
+              2,
+              4
+            ],
+            "reference_half_mass_height_pc": 130.26,
+            "simulated_half_mass_height_pc": 120.07486426262446,
+            "reference_column_msun_pc2": 4.055747,
+            "simulated_column_msun_pc2": 20.169174037777196
+          },
+          {
+            "age_gyr": [
+              4,
+              6
+            ],
+            "reference_half_mass_height_pc": 184.6,
+            "simulated_half_mass_height_pc": 178.38244633151126,
+            "reference_column_msun_pc2": 9.767094,
+            "simulated_column_msun_pc2": 13.953531224721283
+          },
+          {
+            "age_gyr": [
+              6,
+              8
+            ],
+            "reference_half_mass_height_pc": 235.81,
+            "simulated_half_mass_height_pc": 251.25723450187107,
+            "reference_column_msun_pc2": 14.265182,
+            "simulated_column_msun_pc2": 14.142407297023976
+          },
+          {
+            "age_gyr": [
+              8,
+              10
+            ],
+            "reference_half_mass_height_pc": 372.53,
+            "simulated_half_mass_height_pc": 393.82662575505964,
+            "reference_column_msun_pc2": 26.22627,
+            "simulated_column_msun_pc2": 46.81801637396602
+          },
+          {
+            "age_gyr": [
+              10,
+              14
+            ],
+            "reference_half_mass_height_pc": 429.91,
+            "simulated_half_mass_height_pc": 513.226747645543,
+            "reference_column_msun_pc2": 30.348238,
+            "simulated_column_msun_pc2": 31.186520794272894
+          }
+        ],
+        "old_mass_share": {
+          "simulation": 0.6177615708637625,
+          "reference": 0.6682354913296886
+        }
+      },
+      {
+        "name": "Solar neighbourhood",
+        "radius_pc": 8178,
+        "bands": [
+          {
+            "age_gyr": [
+              2,
+              4
+            ],
+            "reference_half_mass_height_pc": 200.52,
+            "simulated_half_mass_height_pc": 166.2406627280925,
+            "reference_column_msun_pc2": 3.138008,
+            "simulated_column_msun_pc2": 5.2867328679265935
+          },
+          {
+            "age_gyr": [
+              4,
+              6
+            ],
+            "reference_half_mass_height_pc": 277.88,
+            "simulated_half_mass_height_pc": 248.6283307816477,
+            "reference_column_msun_pc2": 3.901998,
+            "simulated_column_msun_pc2": 3.449054211902603
+          },
+          {
+            "age_gyr": [
+              6,
+              8
+            ],
+            "reference_half_mass_height_pc": 328.92,
+            "simulated_half_mass_height_pc": 351.4023805570463,
+            "reference_column_msun_pc2": 3.424654,
+            "simulated_column_msun_pc2": 3.306492772555471
+          },
+          {
+            "age_gyr": [
+              8,
+              10
+            ],
+            "reference_half_mass_height_pc": 493.84,
+            "simulated_half_mass_height_pc": 459.346735897623,
+            "reference_column_msun_pc2": 7.214921,
+            "simulated_column_msun_pc2": 6.731912945267471
+          },
+          {
+            "age_gyr": [
+              10,
+              14
+            ],
+            "reference_half_mass_height_pc": 575.2,
+            "simulated_half_mass_height_pc": 623.8321315411932,
+            "reference_column_msun_pc2": 4.75876,
+            "simulated_column_msun_pc2": 3.327007154733337
+          }
+        ],
+        "old_mass_share": {
+          "simulation": 0.45513004369317545,
+          "reference": 0.5336259485494047
+        }
+      },
+      {
+        "name": "Outer disc",
+        "radius_pc": 12000,
+        "bands": [
+          {
+            "age_gyr": [
+              2,
+              4
+            ],
+            "reference_half_mass_height_pc": 381.77,
+            "simulated_half_mass_height_pc": 310.0283275932065,
+            "reference_column_msun_pc2": 2.908269,
+            "simulated_column_msun_pc2": 1.6514266484535511
+          },
+          {
+            "age_gyr": [
+              4,
+              6
+            ],
+            "reference_half_mass_height_pc": 500.4,
+            "simulated_half_mass_height_pc": 476.1035241778275,
+            "reference_column_msun_pc2": 2.017083,
+            "simulated_column_msun_pc2": 0.8901280155002449
+          },
+          {
+            "age_gyr": [
+              6,
+              8
+            ],
+            "reference_half_mass_height_pc": 538.52,
+            "simulated_half_mass_height_pc": 682.2170986336473,
+            "reference_column_msun_pc2": 0.580628,
+            "simulated_column_msun_pc2": 0.6973562261122718
+          },
+          {
+            "age_gyr": [
+              8,
+              10
+            ],
+            "reference_half_mass_height_pc": 683.19,
+            "simulated_half_mass_height_pc": 723.8147413259982,
+            "reference_column_msun_pc2": 0.474094,
+            "simulated_column_msun_pc2": 0.7546960895875039
+          },
+          {
+            "age_gyr": [
+              10,
+              14
+            ],
+            "reference_half_mass_height_pc": 803.42,
+            "simulated_half_mass_height_pc": 758.4451277284561,
+            "reference_column_msun_pc2": 0.416427,
+            "simulated_column_msun_pc2": 0.198498920932195
+          }
+        ],
+        "old_mass_share": {
+          "simulation": 0.22737856178359142,
+          "reference": 0.13922002044555296
+        }
+      }
+    ],
+    "median_height_error": 0.06984704378417506
+  },
+  "morphology": {
+    "rings": [
+      {
+        "radius_pc": 5000,
+        "mean_arm_factor": 1.0,
+        "peak_to_trough": 1.0000114963663471,
+        "warp_peak_pc": 0.0
+      },
+      {
+        "radius_pc": 8178,
+        "mean_arm_factor": 1.0000021609804932,
+        "peak_to_trough": 1.5017843134629292,
+        "warp_peak_pc": 0.0
+      },
+      {
+        "radius_pc": 12000,
+        "mean_arm_factor": 0.9999999795075383,
+        "peak_to_trough": 1.4999766570825401,
+        "warp_peak_pc": 405.52
+      },
+      {
+        "radius_pc": 14000,
+        "mean_arm_factor": 0.9999999248914393,
+        "peak_to_trough": 1.3670187739702913,
+        "warp_peak_pc": 701.52
+      },
+      {
+        "radius_pc": 16000,
+        "mean_arm_factor": 1.000000331161646,
+        "peak_to_trough": 1.1418881797835745,
+        "warp_peak_pc": 997.52
+      }
+    ],
+    "compact_cluster_rate": 2.73215985641087,
+    "compact_cluster_rate_reference": [
+      2,
+      4
+    ],
+    "arm_alignment": {
+      "masers": {
+        "count": 131,
+        "median_widths": 0.6012444001280407,
+        "fraction_in_one_width": 0.7175572519083969
+      },
+      "groups": {
+        "count": 5927,
+        "median_widths": 0.6572959635401668,
+        "fraction_in_one_width": 0.6730217648051291
+      }
+    },
+    "perseus_geometry": {
+      "source": "https://doi.org/10.3847/1538-4357/ab4a11",
+      "bands": [
+        {
+          "longitude_deg": [
+            30,
+            50
+          ],
+          "targets": 3,
+          "distance_pc": 529.7680096947249
+        },
+        {
+          "longitude_deg": [
+            50,
+            80
+          ],
+          "targets": 2,
+          "distance_pc": 418.14004784882405
+        },
+        {
+          "longitude_deg": [
+            80,
+            150
+          ],
+          "targets": 13,
+          "distance_pc": 200.21465612485116
+        },
+        {
+          "longitude_deg": [
+            150,
+            245
+          ],
+          "targets": 10,
+          "distance_pc": 261.22146217645957
+        }
+      ]
+    },
+    "formation_rate": {
+      "total_msun_per_year": 2.3903419681474065,
+      "inner_dip_fraction": 0.20102203715502512,
+      "reference_total_msun_per_year": [
+        2.0,
+        0.7
+      ]
+    },
+    "far_side": {
+      "groups": 6898,
+      "total": 13824
+    },
+    "arm_balance": [
+      {
+        "radius_pc": [
+          0,
+          4000
+        ],
+        "far_fraction": 0.49558752033440584,
+        "sector_fractions": [
+          0.10351331412099235,
+          0.03995478458453766,
+          0.07063158935126612,
+          0.10197719645064576,
+          0.12724627244731734,
+          0.07406641090313693,
+          0.06256362132261342,
+          0.06295005815094139,
+          0.06678396105975097,
+          0.07895597790275459,
+          0.09785605170341714,
+          0.11350076200262639
+        ]
+      },
+      {
+        "radius_pc": [
+          4000,
+          8000
+        ],
+        "far_fraction": 0.5046562618565212,
+        "sector_fractions": [
+          0.08027087779170719,
+          0.08792542012294942,
+          0.08982393898959457,
+          0.09728872533139464,
+          0.08477121126973415,
+          0.0673812177269918,
+          0.07099048860517394,
+          0.08374818214974318,
+          0.1004764367734835,
+          0.08360406714513853,
+          0.07563419124477143,
+          0.07808524284931764
+        ]
+      },
+      {
+        "radius_pc": [
+          8000,
+          12000
+        ],
+        "far_fraction": 0.48658431780163924,
+        "sector_fractions": [
+          0.10453715940319161,
+          0.09236023001453873,
+          0.08971129647719507,
+          0.06571077847954239,
+          0.06479876537378892,
+          0.07318629701230725,
+          0.09756659805204644,
+          0.09047184497563854,
+          0.09485003390831567,
+          0.059771357040170364,
+          0.07776866082057741,
+          0.08926697844268759
+        ]
+      },
+      {
+        "radius_pc": [
+          12000,
+          16000
+        ],
+        "far_fraction": 0.5207635319901736,
+        "sector_fractions": [
+          0.10163458677494921,
+          0.0607529637693083,
+          0.04156154495576114,
+          0.08662270126717074,
+          0.10600065531627631,
+          0.10211394416269153,
+          0.06814884375877564,
+          0.06849642204457748,
+          0.08938096544068187,
+          0.04144940320792012,
+          0.1151578098129061,
+          0.1186801594889816
+        ]
+      }
+    ]
+  }
+}
