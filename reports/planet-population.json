@@ -31,7 +31,7 @@
     {
       "key": "hot_jupiters",
       "label": "Hot Jupiters around FGK stars",
-      "value": 0.0076596822181426855,
+      "value": 0.005000949547382415,
       "accepted": [
         0.005,
         0.012
@@ -44,7 +44,7 @@
     {
       "key": "small_per_m_dwarf",
       "label": "Small planets (1\u20134 R\u2295, P < 200 d) per M dwarf",
-      "value": 2.20547703180212,
+      "value": 2.2553508329126704,
       "accepted": [
         2.3,
         2.7
@@ -57,7 +57,7 @@
     {
       "key": "giants_2_8",
       "label": "Giants per 100 Sun-like stars, 2\u20138 au (calibrated)",
-      "value": 15.092913385826773,
+      "value": 13.964034401876466,
       "accepted": [
         12.3,
         16.1
@@ -70,20 +70,20 @@
     {
       "key": "giants_8_32",
       "label": "Giants per 100 Sun-like stars, 8\u201332 au (not fitted)",
-      "value": 6.822047244094488,
+      "value": 6.067240031274433,
       "accepted": [
         6.5,
         11.9
       ],
       "unit": "number",
       "source": "https://arxiv.org/abs/2105.11584",
-      "note": "Held out: only the 2\u20138 au band sets the normalisation.",
-      "inside": true
+      "note": "Held out: only the 2\u20138 au band sets the normalisation. F, G, K hosts of 0.8\u20131.5 M\u2609, M sin i.",
+      "inside": false
     },
     {
       "key": "m_dwarf_habitable",
       "label": "Habitable-zone planets of 1\u20132 R\u2295 per M dwarf",
-      "value": 0.30040383644623925,
+      "value": 0.30403836446239274,
       "accepted": [
         0.16,
         0.55
@@ -96,7 +96,7 @@
     {
       "key": "m_dwarf_giants",
       "label": "M dwarfs with a giant at 10\u2013100 d",
-      "value": 0.005754669358909641,
+      "value": 0.0041140837960625945,
       "accepted": [
         0.01,
         0.05
@@ -109,20 +109,20 @@
     {
       "key": "giant_metallicity_slope",
       "label": "Giant-host fraction vs [Fe/H] (log slope)",
-      "value": 1.0879773739667251,
+      "value": 0.9678090659916907,
       "accepted": [
         0.9,
         1.5
       ],
       "unit": "number",
       "source": "https://arxiv.org/abs/1005.3084",
-      "note": "Fraction of hosts with a giant inside 5 au; published f \u221d 10^(1.2 [Fe/H]).",
+      "note": "F, G, K hosts of 0.8\u20131.5 M\u2609 with a giant (M sin i \u2265 0.3 M_J) inside 2.5 au, as in Johnson et al.; published f \u221d 10^(1.2 [Fe/H]).",
       "inside": true
     },
     {
       "key": "radius_valley",
       "label": "Occurrence at 1.5\u20132.0 R\u2295 relative to neighbours, P < 100 d",
-      "value": 0.3895918550069531,
+      "value": 0.3890494508770947,
       "accepted": [
         0.0,
         0.5
@@ -148,7 +148,7 @@
     {
       "key": "hill_median",
       "label": "Median spacing of adjacent small planets around FGK stars (mutual Hill radii)",
-      "value": 14.177019891702054,
+      "value": 14.457258389848743,
       "accepted": [
         15.0,
         30.0
@@ -161,7 +161,7 @@
     {
       "key": "size_correlation",
       "label": "Correlation of adjacent planet sizes around FGK stars (log R)",
-      "value": 0.49707626961725865,
+      "value": 0.4975538811087095,
       "accepted": [
         0.2,
         1.0
@@ -174,7 +174,7 @@
     {
       "key": "outer_larger",
       "label": "Adjacent pairs around FGK stars where the outer planet is larger",
-      "value": 0.5599240585422124,
+      "value": 0.5624186001640056,
       "accepted": [
         0.55,
         0.75
@@ -213,18 +213,18 @@
   ],
   "population": {
     "hosts": 88275,
-    "small_planets": 225608,
-    "giants": 18520,
+    "small_planets": 227405,
+    "giants": 6272,
     "white_dwarfs": 3336,
-    "white_dwarfs_with_planets": 1349,
+    "white_dwarfs_with_planets": 1211,
     "pruning": {
-      "cleared_by_giants": 13046,
-      "stability_drops": 2189,
-      "spacing_drops": 485041,
-      "giant_drops": 3700,
+      "stability_drops": 1458,
+      "spacing_drops": 385934,
       "suppressed_systems": 18965,
-      "engulfed": 399
+      "cleared_by_giants": 4943,
+      "giant_drops": 715,
+      "engulfed": 352
     }
   },
-  "calibration_giant_rate": 1.1426282827773921
+  "calibration_giant_rate": 0.5778193675255372
 }

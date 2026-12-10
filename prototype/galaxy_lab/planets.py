@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 from hashlib import blake2b
 import json
-from math import acos, cos, exp, isfinite, log, pi, sqrt
+from math import acos, cos, exp, isfinite, log, pi, sin, sqrt
 from random import Random
 from statistics import NormalDist
 from struct import pack
@@ -17,7 +17,7 @@ from struct import pack
 from .photometry import DATA
 
 # Version of the planet stream. Planets never change stars, so this is separate from MODEL_VERSION.
-PLANET_MODEL_VERSION = 1
+PLANET_MODEL_VERSION = 2  # 2: M sin i projection; microlensing giants replace part of the M-dwarf giants
 EARTH_PER_JUPITER = 317.83
 EARTH_PER_SUN = 332946.0
 DAYS_PER_YEAR = 365.25
@@ -99,7 +99,8 @@ class Planet:
 
     @property
     def minimum_mass_earth(self):
-        return self.mass_earth * abs(cos(self.inclination_deg * pi / 180))
+        """Radial-velocity M sin i; inclination is to the line of sight (isotropic, cos i uniform)."""
+        return self.mass_earth * abs(sin(self.inclination_deg * pi / 180))
 
 
 # --- Mass–radius ---------------------------------------------------------------------
@@ -534,6 +535,26 @@ def draw_giants(rng, host_mass, feh, giant_rate=None):
     return giants
 
 
+# Around M dwarfs, giants between the small-planet period limit and 10 formation snow lines
+# (2.7 au M★/M☉) come from the microlensing mass-ratio function in outer.py instead. Between
+# 0.6 and 0.8 M☉ a 4a giant there is kept with probability m_to_fgk(M★).
+MICROLENSING_OUTER_SNOW = 10.0
+
+
+def microlensing_range_au(host_mass):
+    inner = (host_mass * (small_period_limit(host_mass) / DAYS_PER_YEAR) ** 2) ** (1 / 3)
+    return inner, MICROLENSING_OUTER_SNOW * 2.7 * host_mass
+
+
+def keep_rv_giants(seed, host, giants):
+    keep = m_to_fgk(host.initial_mass)
+    if keep >= 1:
+        return giants
+    low, high = microlensing_range_au(host.initial_mass)
+    rng = Random(blake2b(host_key(seed, host.id), person=b"rv giants", digest_size=16).digest())
+    return [(mass, a) for mass, a in giants if not (low <= a < high) or rng.random() < keep]
+
+
 def beta_sample(rng, a, b):
     return rng.betavariate(a, b)
 
@@ -556,7 +577,7 @@ def planets_for_host(seed, host, members, star, grid=None, *, table=None, giant_
     suppressed = rng.random() >= keep_fraction
 
     small = draw_small(rng, host_mass, table, record)
-    giants = draw_giants(rng, host_mass, host.feh, giant_rate)
+    giants = keep_rv_giants(seed, host, draw_giants(rng, host_mass, host.feh, giant_rate))
     if suppressed:
         if record is not None:
             record["suppressed_systems"] = record.get("suppressed_systems", 0) + 1

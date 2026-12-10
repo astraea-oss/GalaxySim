@@ -25,21 +25,26 @@ from random import Random
 from struct import pack
 
 from . import planets as p4a
-from .belts import (DEFAULT_SCENARIO, build_belt, chaotic_zone, draw_main_belt, sample_initial_mass, sculpt,
+from .belts import (DEFAULT_SCENARIO, belt_key, build_belt, chaotic_zone, draw_main_belt, sample_initial_mass, sculpt,
                     snow_line_au)
 from .planets import (DAYS_PER_YEAR, EARTH_PER_SUN, EVOLVED_KINDS, GIANT_A_RANGE, GIANT_CLEARANCE_HILL,
+                      GIANT_METALLICITY_SLOPE,
                       GIANT_ECCENTRICITY_BETA, MAX_PLACEMENT_ATTEMPTS, MIN_HILL_SPACING, MIN_PERIOD_RATIO,
                       MUTUAL_INCLINATION_SIGMA_DEG, NO_PLANET_KINDS, SMALL_ECCENTRICITY_SIGMA, Planet,
                       calibration, draw_giants, draw_small, giant_density, giant_host_weight, giant_radius,
-                      holman_wiegert_s_type, host_suppressed, mass_loss_history, mutual_hill_spacing, poisson,
-                      sample_giant_mass, small_period_limit, stability_limits)
+                      holman_wiegert_s_type, host_suppressed, m_to_fgk, mass_loss_history, microlensing_range_au,
+                      mutual_hill_spacing, poisson, sample_giant_mass, small_period_limit, stability_limits)
 
 OUTER_MODEL_VERSION = 1
 
 # Suzuki et al. (2016), Table 4, combined fit with the break fixed: planets per star per dex².
 SUZUKI = {"A": 0.61, "q_break": 1.7e-4, "n": -0.93, "p": 0.6, "m": 0.49}
 COLD_Q_MIN = 3e-6  # about 1 M⊕ around the Sun; below q = 1e-5 the rate is an extrapolation
-COLD_MAX_EARTH = 30.0  # giants own M ≥ 30 M⊕
+COLD_MAX_EARTH = 30.0  # cold planets are below 30 M⊕; above it they are giants
+# Around M dwarfs the same function continues above 30 M⊕ as giants, up to a generation cut at
+# q = 0.02 (Poleski's counting window reaches 0.033 ≈ 17 M_J; Zhang 2025 finds a deficit near
+# q ≈ 0.02–0.05). Weighted by 1 − m_to_fgk(M★): all of it at ≤ 0.6 M☉, none at ≥ 0.8 M☉.
+MICROLENSING_GIANT_Q_MAX = 0.02
 COLD_OUTER_SNOW = 10.0  # baseline outer limit in formation snow-line units (provisional)
 COLD_ECCENTRICITY_SIGMA = 0.05  # provisional
 EINSTEIN_REF_AU = 3.5  # R_E for 1 M☉, D_L = 5.5 kpc, D_S = 8 kpc
@@ -244,6 +249,24 @@ def cold_candidates(rng, host_mass, a_low, a_high, record=None):
     return bodies
 
 
+def microlensing_giant_candidates(rng, host_mass, a_low, a_high, weight, feh=0.0):
+    """Suzuki giants above 30 M⊕, with the Johnson et al. (2010) metallicity factor 10^(1.2 [Fe/H]).
+
+    The factor averages close to 1 over local stars, so the microlensing normalisation is kept.
+    """
+    q_low = COLD_MAX_EARTH / (host_mass * EARTH_PER_SUN)
+    if weight <= 0 or q_low >= MICROLENSING_GIANT_Q_MAX:
+        return []
+    bodies = []
+    rate = weight * 10 ** (GIANT_METALLICITY_SLOPE * feh) * cold_rate(host_mass, a_low, a_high, q_low,
+                                                                       MICROLENSING_GIANT_Q_MAX)
+    for _ in range(poisson(rate, rng)):
+        mass = sample_q(rng, q_low, MICROLENSING_GIANT_Q_MAX) * host_mass * EARTH_PER_SUN
+        bodies.append(Body("giant", mass, giant_radius(mass, rng), sample_power_a(rng, a_low, a_high),
+                           rng.betavariate(*GIANT_ECCENTRICITY_BETA)))
+    return bodies
+
+
 def wide_candidates(rng, host_mass, feh, a_high):
     low, high = WIDE_GIANT_RANGE[0], min(WIDE_GIANT_RANGE[1], a_high)
     if high <= low:
@@ -258,14 +281,22 @@ def wide_candidates(rng, host_mass, feh, a_high):
     return bodies, (low, high)
 
 
-def add_outer_planets(rng, placed, host_mass, feh, primary_mass, allowed, cold_outer, record, prefix=""):
-    """Wide giants first (rarer, more massive), then cold planets, around frozen bodies."""
+def add_outer_planets(rng, placed, host_mass, feh, primary_mass, allowed, cold_outer, record, prefix="",
+                      microlensing_giants=False):
+    """Wide giants first (rarer, more massive), then microlensing giants, then cold planets."""
     snow = snow_line_au(host_mass)
     wide, (w_low, w_high) = wide_candidates(rng, host_mass, feh, allowed[1])
     place(rng, wide, placed, host_mass, allowed, lambda r: sample_wide_a(r, w_low, w_high), record,
           prefix + "wide_giant")
     a_low = max(period_axis(host_mass, small_period_limit(primary_mass)), allowed[0])
     a_high = min(cold_outer * snow, allowed[1])
+    if microlensing_giants:
+        g_low, g_high = microlensing_range_au(host_mass)
+        g_low, g_high = max(g_low, allowed[0]), min(g_high, allowed[1])
+        if g_high > g_low:
+            weight = 1 - m_to_fgk(host_mass)
+            place(rng, microlensing_giant_candidates(rng, host_mass, g_low, g_high, weight, feh), placed, host_mass,
+                  allowed, lambda r: sample_power_a(r, g_low, g_high), record, prefix + "microlensing_giant")
     if a_high > a_low:
         place(rng, cold_candidates(rng, host_mass, a_low, a_high, record), placed, host_mass, allowed,
               lambda r: sample_power_a(r, a_low, a_high), record, prefix + "cold")
@@ -376,7 +407,7 @@ def system_bodies(seed, members, grid, *, scenario=DEFAULT_SCENARIO, cold_outer=
         rng = Random(outer_key(seed, birth.id, b"outer planets"))
         if not host_suppressed(seed, birth, ordered):
             add_outer_planets(rng, placed, birth.initial_mass, birth.feh, birth.initial_mass, host.allowed,
-                              cold_outer, record)
+                              cold_outer, record, microlensing_giants=True)
         new = [body for body in placed if not body.frozen]
         widening, floor = 1.0, 0.0
         if star.kind in EVOLVED_KINDS:
@@ -486,7 +517,7 @@ def _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, inn
         if host.shared:
             taken.add(host.components)
         _count(record, "belts_kept")
-        result[host.components].belts.append(_belt(host, "main", low, high, initial * fraction, stars, ordered,
+        result[host.components].belts.append(_belt(seed, host, "main", low, high, initial * fraction, stars, ordered,
                                                    age_myr, scenario))
     if inner_belts:
         for host in hosts:
@@ -497,10 +528,11 @@ def _host_luminosity(host, stars):
     return sum(stars[c].luminosity or 0.0 for c in host.components)
 
 
-def _belt(host, kind, low, high, initial, stars, ordered, age_myr, scenario):
+def _belt(seed, host, kind, low, high, initial, stars, ordered, age_myr, scenario):
+    rng = Random(belt_key(seed, (*host.lead.id, *host.components, kind), b"large bodies"))
     return build_belt(host.components, kind, low, high, initial, birth_mass=host.birth_mass,
                       luminosity=_host_luminosity(host, stars), age_myr=age_myr, scenario=scenario,
-                      snow=snow_line_au(host.birth_mass), widening=host.widening)
+                      snow=snow_line_au(host.birth_mass), widening=host.widening, rng=rng)
 
 
 def _inner_belt(seed, host, birth_frame, result, stars, ordered, age_myr, scenario, belt_mass_index, record):
@@ -525,5 +557,6 @@ def _inner_belt(seed, host, birth_frame, result, stars, ordered, age_myr, scenar
     rng = Random(outer_key(seed, host.lead.id + host.components, b"inner belts"))
     low, high, fraction = shaped
     initial = sample_initial_mass(rng, scenario) * host.birth_mass ** belt_mass_index * fraction
-    result[host.components].belts.append(_belt(host, "inner", low, high, initial, stars, ordered, age_myr, scenario))
+    result[host.components].belts.append(_belt(seed, host, "inner", low, high, initial, stars, ordered, age_myr,
+                                               scenario))
     _count(record, "inner_belts_kept")

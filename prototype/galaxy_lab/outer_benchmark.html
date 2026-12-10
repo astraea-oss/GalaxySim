@@ -49,8 +49,8 @@
   <div class="tiles" id="tiles"></div>
 
   <h2>Gameplay targets</h2>
-  <p class="small">Share of star systems with each feature. A belt counts if its grinding mass (bodies up to the
-    largest colliding size, 100 km by default) is at least 10⁻⁴ Earth masses. An asteroid belt is a counted belt
+  <p class="small">Share of star systems with each feature. A belt counts if its mass (the grinding cascade up to
+    100 km plus the large bodies that survive) is at least 10⁻⁴ Earth masses, a quarter of the asteroid belt. An asteroid belt is a counted belt
     with part of it inside the snow line where the system formed; an outer object is a planet beyond the snow line or
     a counted belt centred beyond it. The joint columns need two different objects.</p>
   <div class="scroll"><table>
@@ -60,11 +60,21 @@
   </table></div>
 
   <h2>How the belt threshold changes the answer</h2>
-  <p class="small">The threshold is a game-design choice. The asteroid belt holds about 4×10⁻⁴ Earth masses, mostly
-    in a few bodies larger than 100 km; its part below 100 km is roughly 4×10⁻⁵ (rough estimate).</p>
+  <p class="small">The threshold is a game-design choice. The asteroid belt holds about 4×10⁻⁴ Earth masses.</p>
   <div class="scroll"><table>
-    <thead><tr><th>Grinding mass at least</th><th>Any belt</th><th>Asteroid belt</th><th>Asteroid belt and outer object</th></tr></thead>
+    <thead><tr><th>Belt mass at least</th><th>Any belt</th><th>Asteroid belt</th><th>Asteroid belt and outer object</th></tr></thead>
     <tbody id="thresholds"></tbody>
+  </table></div>
+
+  <h2>Large bodies in Sun-like systems</h2>
+  <p class="small">Belts around G stars of 0.9–1.1 M☉ aged 3.6–5.6 billion years, in the generated systems. The asteroid
+    belt today holds about 4×10⁻⁴ Earth masses, a few hundred bodies above 100 km, and Ceres is about 40% of it; the
+    Kuiper belt holds about 0.02. Both were depleted by the giant planets' migration, which is not modelled yet.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Belt radius</th><th>Belts</th><th>Median total mass (M⊕)</th><th>Median grinding mass (M⊕)</th>
+      <th>Median bodies above 100 km</th><th>Largest body's share</th><th>Large bodies grinding each other</th>
+      <th>Below the Solar System's belt</th></tr></thead>
+    <tbody id="analogues"></tbody>
   </table></div>
 
   <h2>Checks against published surveys</h2>
@@ -102,6 +112,7 @@ const tiles = [
   [(pop.planets.cold / pop.systems).toFixed(2), "cold planets per system"],
   [((pop.planets.giant || 0) / pop.systems).toFixed(2), "giant planets per system"],
   [(pop.belts / pop.systems).toFixed(2), "belts per system"],
+  [`${(100 * pop.belts_with_dwarf_planets / pop.belts).toFixed(0)}%`, "of belts hold a body of 400 km or more"],
   [pop.circumbinary_planets.toLocaleString(), "planets orbiting both stars of a pair"],
 ];
 document.getElementById("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
@@ -124,10 +135,15 @@ document.getElementById("checks").innerHTML = data.checks.map((c) => `
   <td>${range(c)}</td>
   <td class="${c.inside === true ? "in" : c.inside === false ? "out" : ""}">${fmt(c.value, c.unit)} ${c.inside === true ? "✓" : c.inside === false ? "✕" : ""}</td>
   <td class="status">${c.status}</td></tr>`).join("");
+const sci = (v) => v == null ? "–" : v.toExponential(1);
+document.getElementById("analogues").innerHTML = (data.solar_analogues || []).map((r) => `<tr><td>${r.radius}</td>
+  <td>${r.belts}</td><td>${sci(r.total_median)}</td><td>${sci(r.cascade_median)}</td>
+  <td>${r.large_bodies_median == null ? "–" : Math.round(r.large_bodies_median).toLocaleString()}</td>
+  <td>${pct(r.largest_fraction_median, 0)}</td><td>${pct(r.self_limited, 0)}</td><td>${pct(r.percentile_of_solar, 0)}</td></tr>`).join("");
 if (data.variants) {
   document.getElementById("variant-intro").textContent =
-    "Each row reruns three seeds with one assumption changed. The size of the largest grinding bodies is left free by " +
-    "the debris-disc fit; changing it rescales belt masses while keeping the fit's predictions for dust.";
+    "Each row reruns three seeds with one assumption changed. The cascade top size is left free by the debris-disc fit; " +
+    "the large bodies above it follow an assumed birth size distribution and a strength that rises with size.";
   document.getElementById("variants").innerHTML = data.variants.map((v) => `<tr><td>${v.variant}</td>
     <td>${pct(v.game_belt)}</td><td>${pct(v.asteroid)}</td><td>${pct(v.outer)}</td><td>${pct(v.belt_and_outer)}</td>
     <td>${pct(v.debris_detectable)}</td></tr>`).join("");

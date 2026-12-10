@@ -12,12 +12,12 @@ import json
 from math import dist, erf, exp, log, log10, sqrt
 from pathlib import Path
 from random import Random
-from statistics import NormalDist, mean
+from statistics import mean, median
 
-from .belts import (DEFAULT_SCENARIO, GAME_BELT_EARTH, MASS_SIGMA_DEX, Scenario, collision_time_myr, evolved_mass,
+from .belts import (DEFAULT_SCENARIO, GAME_BELT_EARTH, MASS_SIGMA_DEX, Scenario, body_mass_earth, build_belt,
                     planck_ratio, sample_radius, snow_line_au)
 from .model import MODEL_VERSION, SUN, neighbourhood
-from .outer import (CIRCUMBINARY_MAX_AU, COLD_OUTER_SNOW, OUTER_MODEL_VERSION, SUZUKI, draw_projected_separation,
+from .outer import (COLD_MAX_EARTH, OUTER_MODEL_VERSION, SUZUKI, _power_integral, draw_projected_separation,
                     projection_factor, system_bodies)
 from .planets import EARTH_PER_JUPITER, EARTH_PER_SUN, PLANET_MODEL_VERSION
 from .photometry import DATA
@@ -49,6 +49,8 @@ SOURCES = {
     "lestrade": "https://orca.cardiff.ac.uk/id/eprint/176897/",
     "matra": "https://arxiv.org/abs/1804.01094",
     "koester": "https://arxiv.org/abs/1404.2617",
+    "fulton": "https://arxiv.org/abs/2105.11584",
+    "bonfils": "https://arxiv.org/abs/1111.5019",
     "wyatt": "https://arxiv.org/abs/astro-ph/0703608",
     "solar": "https://arxiv.org/abs/1811.05191",
     "bottke": "https://doi.org/10.1016/j.icarus.2004.10.026",
@@ -196,9 +198,25 @@ def microlensing(systems):
                     seam["below"] += 1
                 elif 30 <= p.mass_earth < 45:
                     seam["above"] += 1
+    observed = (seam["above"] / log10(45 / 30)) / (seam["below"] / log10(30 / 20)) if seam["below"] else None
     return {"hosts": count, "cassan": cassan, "poleski": poleski / count,
             "slope_above_break": power_law_index(slope_q, SUZUKI["q_break"], 0.03),
-            "seam_ratio": (seam["above"] / log10(45 / 30)) / (seam["below"] / log10(30 / 20)) if seam["below"] else None}
+            "seam_ratio": observed / expected_seam_ratio([b for b, _, _ in hosts]) if observed else None}
+
+
+def expected_seam_ratio(hosts):
+    """Suzuki's broken law over the host mix: per-dex density at 30–45 over 20–30 M⊕."""
+    def q_density(low, high, mass):
+        q_break = SUZUKI["q_break"]
+        lo, hi = low / (mass * EARTH_PER_SUN), high / (mass * EARTH_PER_SUN)
+        total = 0.0
+        for a, b, k in ((lo, min(hi, q_break), SUZUKI["p"]), (max(lo, q_break), hi, SUZUKI["n"])):
+            if b > a:
+                total += _power_integral(a / q_break, b / q_break, k)
+        return total
+    above = sum(q_density(30, 45, b.initial_mass) for b in hosts) / log10(45 / 30)
+    below = sum(q_density(20, 30, b.initial_mass) for b in hosts) / log10(30 / 20)
+    return above / below
 
 
 def power_law_index(values, low, high):
@@ -231,6 +249,23 @@ def imaging(systems):
     window = lambda p: 2 * EARTH_PER_JUPITER <= p.mass_earth < 13 * EARTH_PER_JUPITER and 3 <= p.semimajor_au < 100
     wide = lambda p: 2 * EARTH_PER_JUPITER <= p.mass_earth < 13 * EARTH_PER_JUPITER and 10 <= p.semimajor_au < 100
     return {"shine_fgk": share(window, fgk), "shine_fgk_wide": share(wide, fgk), "gpies_below_1_5": share(window, below)}
+
+
+def radial_velocity(systems):
+    """Assembled catalogue against RV surveys (M sin i, isotropic inclinations)."""
+    def per_host(hosts, test):
+        return sum(sum(1 for p in e.planets if test(p)) for *_, e in hosts) / len(hosts)
+
+    fgk = [h for s in systems for h in stellar_hosts(s) if h[1].kind in FGK and 0.8 <= h[0].initial_mass < 1.5]
+    mixed = [h for s in systems for h in stellar_hosts(s) if h[1].kind in FGK | {"M"} and 0.5 <= h[0].initial_mass < 1.5]
+    m_dwarfs = [h for s in systems for h in stellar_hosts(s) if h[1].kind == "M"]
+    fulton = lambda low, high: lambda p: low <= p.semimajor_au < high and 30 <= p.minimum_mass_earth <= 6000
+    bonfils = lambda low, high: lambda p: low <= p.period_days < high and 100 <= p.minimum_mass_earth <= 1000
+    share = lambda hosts, test: sum(1 for *_, e in hosts if any(test(p) for p in e.planets)) / len(hosts)
+    return {"fulton_2_8": 100 * per_host(fgk, fulton(2, 8)), "fulton_8_32": 100 * per_host(fgk, fulton(8, 32)),
+            "fulton_2_8_mixed": 100 * per_host(mixed, fulton(2, 8)),
+            "bonfils_100_1000": share(m_dwarfs, bonfils(100, 1000)),
+            "bonfils_1000_10000": share(m_dwarfs, bonfils(1000, 10000))}
 
 
 def circumbinary(systems):
@@ -368,32 +403,66 @@ def white_dwarf_reservoirs(systems):
              if star.kind == "White dwarf"]
     with_reservoir = sum(1 for *_, e in hosts if e.belts or e.planets)
     with_belt = sum(1 for *_, e in hosts if e.belts)
-    return {"white_dwarfs": len(hosts), "reservoir": with_reservoir / len(hosts) if hosts else None,
-            "belt": with_belt / len(hosts) if hosts else None}
+    # 10^6 g/s for 100 Myr is 5.3e-7 M⊕; 10^8 g/s is 5.3e-5 M⊕ (Koester et al. infer 10^5–10^8 g/s).
+    typical = sum(1 for *_, e in hosts if any(b.mass_earth >= 5.3e-7 for b in e.belts))
+    high = sum(1 for *_, e in hosts if any(b.mass_earth >= 5.3e-5 for b in e.belts))
+    n = len(hosts) or 1
+    return {"white_dwarfs": len(hosts), "reservoir": with_reservoir / n, "belt": with_belt / n,
+            "belt_1e6": typical / n, "belt_1e8": high / n}
 
 
 # --- Solar System percentiles --------------------------------------------------------
 
-def solar_percentiles(scenario=DEFAULT_SCENARIO, samples=200_000):
-    """Where the asteroid and Kuiper belts sit among Sun-like belts at 4.6 Gyr, at similar radii.
+def solar_percentiles(scenario=DEFAULT_SCENARIO, samples=100_000):
+    """Where the asteroid and Kuiper belts sit among isolated Sun-like belts at 4.6 Gyr.
 
-    Uses the population draws alone (1 M☉, 4.6 Gyr, no planets or companions).
+    Population draws alone (1 M☉, 4.6 Gyr, no planets or companions), cascade plus large bodies.
     """
     rng = Random("solar percentiles")
     asteroid, kuiper = [], []
     for _ in range(samples):
         radius = sample_radius(rng.random())
+        if not (2.0 <= radius < 3.5 or 30.0 <= radius < 50.0):
+            rng.gauss(0, 1)
+            continue
         mass = scenario.m_mid * 10 ** (MASS_SIGMA_DEX * rng.gauss(0, 1))
-        now = evolved_mass(mass, radius, 0.5, 1.0, 4600.0, scenario)
-        if 2.0 <= radius < 3.5:
-            asteroid.append(now)
-        elif 30.0 <= radius < 50.0:
-            kuiper.append(now)
-    pct = lambda value, values: sum(v < value for v in values) / len(values)
-    return {"asteroid_percentile": pct(ASTEROID_BELT_EARTH, asteroid),
-            "asteroid_cascade_percentile": pct(ASTEROID_CASCADE_EARTH, asteroid),
-            "kuiper_percentile": pct(KUIPER_BELT_EARTH, kuiper),
-            "asteroid_ceiling": max(asteroid), "kuiper_median": sorted(kuiper)[len(kuiper) // 2]}
+        belt = build_belt((0,), "main", 0.75 * radius, 1.25 * radius, mass, birth_mass=1.0, luminosity=1.0,
+                          age_myr=4600.0, scenario=scenario, snow=2.7, rng=rng)
+        (asteroid if radius < 3.5 else kuiper).append(belt)
+    return {"asteroid_percentile": pct([b.mass_earth for b in asteroid], ASTEROID_BELT_EARTH),
+            "asteroid_cascade_percentile": pct([b.cascade_mass_earth for b in asteroid], ASTEROID_CASCADE_EARTH),
+            "kuiper_percentile": pct([b.mass_earth for b in kuiper], KUIPER_BELT_EARTH),
+            "asteroid_median": median(b.mass_earth for b in asteroid),
+            "asteroid_large_bodies_median": median(b.large_bodies for b in asteroid),
+            "kuiper_median": median(b.mass_earth for b in kuiper)}
+
+
+def pct(values, value):
+    return sum(v < value for v in values) / len(values) if values else None
+
+
+def solar_analogues(systems):
+    """Belts of G stars (0.9–1.1 M☉, 3.6–5.6 Gyr) in the assembled, sculpted systems."""
+    groups = {"2–3.5 au": (2.0, 3.5), "30–50 au": (30.0, 50.0)}
+    rows = []
+    for name, (low, high) in groups.items():
+        belts = [b for s in systems for (c, b) in all_belts(s)
+                 if len(c) == 1 and s["stars"][c[0]].kind == "G" and 0.9 <= s["members"][c[0]].initial_mass < 1.1
+                 and 3.6 <= s["members"][0].age_gyr < 5.6 and low <= b.radius_au < high]
+        if not belts:
+            rows.append({"radius": name, "belts": 0})
+            continue
+        rows.append({"radius": name, "belts": len(belts),
+                     "total_median": median(b.mass_earth for b in belts),
+                     "cascade_median": median(b.cascade_mass_earth for b in belts),
+                     "large_bodies_median": median(b.large_bodies for b in belts),
+                     "largest_fraction_median": median(body_mass_earth(b.largest_body_km) / b.mass_earth
+                                                       for b in belts if b.large_bodies and b.mass_earth > 0)
+                     if any(b.large_bodies for b in belts) else None,
+                     "self_limited": sum(b.self_limited for b in belts) / len(belts),
+                     "percentile_of_solar": pct([b.mass_earth for b in belts],
+                                                ASTEROID_BELT_EARTH if high < 10 else KUIPER_BELT_EARTH)})
+    return rows
 
 
 # --- Report --------------------------------------------------------------------------
@@ -422,6 +491,7 @@ def benchmark(seeds=SEEDS, variants=True):
     m_debris = m_dwarf_forward(systems)
     binaries = yelverton(systems)
     wd = white_dwarf_reservoirs(systems)
+    rv = radial_velocity(systems)
     solar = solar_percentiles()
     totals = {kind: sum(d[kind] for d in debris.values()) for kind in ("stars", "observed", "expected")}
     checks = [
@@ -434,13 +504,26 @@ def benchmark(seeds=SEEDS, variants=True):
               [0.08, 0.23], "number", "cassan", "0.17 (+0.06/−0.09). Tests the Phase 4a giants around low-mass hosts.",
               "held out"),
         check("poleski", "Wide-orbit planets, 2–6 Einstein radii, mass ratio 10⁻⁴–0.033, per star", lens["poleski"],
-              [0.8, 2.3], "number", "poleski", "1.4 (+0.9/−0.6) from five planets; projected with a random lens geometry.",
-              "held out"),
+              [0.8, 2.3], "number", "poleski", "1.4 (+0.9/−0.6) from five planets; projected with a random lens geometry. "
+              "Poleski et al. give 0.4 (+0.4/−0.2) for the Suzuki extrapolation into this window.", "held out"),
+        check("fulton_2_8", "Giants per 100 Sun-like stars at 2–8 au, every planet counted (M sin i 30–6000 M⊕)",
+              rv["fulton_2_8"], [12.3, 16.1], "number", "fulton", "14.1 (+2.0/−1.8). F, G, K stars of 0.8–1.5 M☉, "
+              f"the calibration sample. With 0.5–1.5 M☉ F–M hosts the assembled rate is {rv['fulton_2_8_mixed']:.1f}.",
+              "calibration diagnostic"),
+        check("fulton_8_32", "Giants per 100 Sun-like stars at 8–32 au, every planet counted", rv["fulton_8_32"],
+              [6.5, 11.9], "number", "fulton", "8.9 (+3.0/−2.4).", "held out"),
+        check("bonfils_100_1000", "M dwarfs with a 100–1000 M⊕ (M sin i) planet at 100–1000 days",
+              rv["bonfils_100_1000"], [0.0, 0.037], "percent", "bonfils", "0 detections in 81.5 effective stars.",
+              "held out (tests the microlensing giants)"),
+        check("bonfils_1000_10000", "M dwarfs with a 100–1000 M⊕ (M sin i) planet at 1000–10,000 days",
+              rv["bonfils_1000_10000"], [0.03, 0.09], "percent", "bonfils", "4% (+5/−1), 2 detections in 53.8 stars.",
+              "held out (tests the microlensing giants)"),
         check("suzuki_slope", "Mass-ratio slope above the break (0.5–2 Einstein radii)", lens["slope_above_break"],
               [-1.06, -0.80], "number", "suzuki", "−0.93 ± 0.13. Above the break most planets come from the Phase 4a "
               "giant mass function, so this tests the seam between the two populations.", "seam check"),
-        check("seam_ratio", "Planets just above vs just below 30 M⊕ (per dex, 0.5–10 au)", lens["seam_ratio"], [0.5, 2.0],
-              "number", "suzuki", "1 means no jump where Phase 4a giants take over from cold planets.", "seam check"),
+        check("seam_ratio", "Planets just above vs just below 30 M⊕ (per dex, 0.5–10 au), relative to Suzuki's law",
+              lens["seam_ratio"], [0.7, 1.4], "number", "suzuki", "1 means the 30–45 vs 20–30 M⊕ ratio matches the "
+              "broken power law integrated over the same hosts.", "seam check"),
         check("shine", "F, G, K stars with a 2–13 Jupiter-mass planet at 10–100 au", image["shine_fgk_wide"],
               [0.002, 0.019], "percent", "vigan", "SHINE 0.7% (0.3–2.9%) at 3–100 au under its uniform-in-log comparison "
               f"model, which puts two thirds of it (0.46%, 0.2–1.9%) at 10–100 au, where SHINE is most complete. "
@@ -476,15 +559,19 @@ def benchmark(seeds=SEEDS, variants=True):
         check("white_dwarf_reservoir", "White dwarfs keeping a belt or planet", wd["reservoir"], [0.27, 1.0], "percent",
               "koester", "At least 27% of young DA white dwarfs are accreting; a surviving reservoir is a prerequisite.",
               "held out (one-sided)"),
-        check("asteroid_percentile", "Asteroid belt's place among Sun-like belts at 2–3.5 au, 4.6 Gyr",
+        check("white_dwarf_feed", "White dwarfs with a belt able to feed 10⁶ g/s for 100 Myr (5×10⁻⁷ M⊕)",
+              wd["belt_1e6"], [0.27, 1.0], "percent", "koester", "Delivery efficiency and duty cycle not modelled; "
+              f"{100 * wd['belt_1e8']:.0f}% could feed 10⁸ g/s.", "held out (one-sided)"),
+        check("asteroid_percentile", "Asteroid belt's place among isolated Sun-like belts at 2–3.5 au, 4.6 Gyr",
               solar["asteroid_percentile"], [0.05, 0.95], "percent", "solar",
-              "Total mass 4×10⁻⁴ M⊕ against model belts of bodies up to 100 km; the real belt's mass is mostly in "
-              "bodies larger than that.", "sanity"),
-        check("asteroid_cascade_percentile", "Asteroid belt below 100 km (about 4×10⁻⁵ M⊕, rough) among the same belts",
+              "Total mass 4×10⁻⁴ M⊕, cascade plus large bodies. The real belt also lost most of its mass to "
+              "Jupiter's resonances and migration, which is not modelled yet.", "sanity"),
+        check("asteroid_cascade_percentile", "Asteroid belt below 100 km (about 4×10⁻⁵ M⊕, rough) against the cascade",
               solar["asteroid_cascade_percentile"], [0.05, 0.95], "percent", "solar",
               "Like-for-like comparison with the modelled cascade; the 10% share is a rough estimate.", "diagnostic"),
-        check("kuiper_percentile", "Kuiper belt's place among Sun-like belts at 30–50 au, 4.6 Gyr",
-              solar["kuiper_percentile"], [0.05, 0.95], "percent", "solar", "About 0.02 M⊕.", "sanity"),
+        check("kuiper_percentile", "Kuiper belt's place among isolated Sun-like belts at 30–50 au, 4.6 Gyr",
+              solar["kuiper_percentile"], [0.05, 0.95], "percent", "solar",
+              "About 0.02 M⊕; the Kuiper belt was also depleted dynamically.", "sanity"),
     ]
     play = gameplay(systems)
     result = {
@@ -493,6 +580,7 @@ def benchmark(seeds=SEEDS, variants=True):
         "scenario": {"d_c_km": DEFAULT_SCENARIO.d_c_km, "eccentricity": DEFAULT_SCENARIO.eccentricity,
                      "m_mid": DEFAULT_SCENARIO.m_mid, "q_d": DEFAULT_SCENARIO.q_d},
         "checks": checks, "gameplay": play, "thresholds": threshold_table(systems), "solar": solar,
+        "solar_analogues": solar_analogues(systems),
         "population": population_summary(systems, record),
     }
     if variants:
@@ -505,16 +593,22 @@ def population_summary(systems, record):
     belts = [b for s in systems for _, b in all_belts(s)]
     return {"systems": len(systems), "planets": dict(planets), "belts": len(belts),
             "game_belts": sum(b.mass_earth >= GAME_BELT_EARTH for b in belts),
+            "belts_with_large_bodies": sum(b.large_bodies > 0 for b in belts),
+            "belts_with_dwarf_planets": sum(b.has_dwarf_planets for b in belts),
+            "belts_over_budget": sum(b.over_budget for b in belts),
+            "belts_self_limited": sum(b.self_limited for b in belts),
             "circumbinary_planets": sum(len(e.planets) for s in systems for k, e in s["bodies"].items() if len(k) > 1),
             "placement": dict(record)}
 
 
 def variant_rows():
     rows = []
-    baseline = None
-    for name, options in (("Baseline (largest grinding bodies 100 km)", {}),
-                          ("Largest grinding bodies 10 km", {"scenario": Scenario(10.0)}),
-                          ("Largest grinding bodies 1000 km", {"scenario": Scenario(1000.0)}),
+    for name, options in (("Baseline", {}),
+                          ("Cascade only, no large bodies", {"scenario": Scenario(large_slope=None)}),
+                          ("Large bodies with constant strength", {"scenario": Scenario(strength_index=0.0)}),
+                          ("Steep main-belt-like large bodies", {"scenario": Scenario(large_slope=5.5)}),
+                          ("Cascade top 10 km", {"scenario": Scenario(10.0)}),
+                          ("Cascade top 1000 km", {"scenario": Scenario(1000.0)}),
                           ("Plus inner belts inside giants", {"inner_belts": True}),
                           ("Belt birth mass ∝ star mass", {"belt_mass_index": 1.0}),
                           ("Cold planets out to 30 snow lines", {"cold_outer": 30.0})):

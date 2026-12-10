@@ -485,7 +485,7 @@
         },
         {
           "version": 27,
-          "value": 0.0076596822181426855,
+          "value": 0.005000949547382415,
           "inside": true,
           "measured_on": null
         }
@@ -518,7 +518,7 @@
         },
         {
           "version": 27,
-          "value": 2.20547703180212,
+          "value": 2.2553508329126704,
           "inside": false,
           "measured_on": null
         }
@@ -551,7 +551,7 @@
         },
         {
           "version": 27,
-          "value": 15.092913385826773,
+          "value": 13.964034401876466,
           "inside": true,
           "measured_on": null
         }
@@ -568,7 +568,7 @@
         11.9
       ],
       "source": "https://arxiv.org/abs/2105.11584",
-      "note": "Held out: only the 2\u20138 au band sets the normalisation.",
+      "note": "Held out: only the 2\u20138 au band sets the normalisation. F, G, K hosts of 0.8\u20131.5 M\u2609, M sin i.",
       "cells": [
         {
           "version": 25,
@@ -584,8 +584,8 @@
         },
         {
           "version": 27,
-          "value": 6.822047244094488,
-          "inside": true,
+          "value": 6.067240031274433,
+          "inside": false,
           "measured_on": null
         }
       ]
@@ -617,7 +617,7 @@
         },
         {
           "version": 27,
-          "value": 0.30040383644623925,
+          "value": 0.30403836446239274,
           "inside": true,
           "measured_on": null
         }
@@ -650,7 +650,7 @@
         },
         {
           "version": 27,
-          "value": 0.005754669358909641,
+          "value": 0.0041140837960625945,
           "inside": false,
           "measured_on": null
         }
@@ -667,7 +667,7 @@
         1.5
       ],
       "source": "https://arxiv.org/abs/1005.3084",
-      "note": "Fraction of hosts with a giant inside 5 au; published f \u221d 10^(1.2 [Fe/H]).",
+      "note": "F, G, K hosts of 0.8\u20131.5 M\u2609 with a giant (M sin i \u2265 0.3 M_J) inside 2.5 au, as in Johnson et al.; published f \u221d 10^(1.2 [Fe/H]).",
       "cells": [
         {
           "version": 25,
@@ -683,7 +683,7 @@
         },
         {
           "version": 27,
-          "value": 1.0879773739667251,
+          "value": 0.9678090659916907,
           "inside": true,
           "measured_on": null
         }
@@ -716,7 +716,7 @@
         },
         {
           "version": 27,
-          "value": 0.3895918550069531,
+          "value": 0.3890494508770947,
           "inside": true,
           "measured_on": null
         }
@@ -749,7 +749,7 @@
         },
         {
           "version": 27,
-          "value": 14.177019891702054,
+          "value": 14.457258389848743,
           "inside": false,
           "measured_on": null
         }
@@ -782,7 +782,7 @@
         },
         {
           "version": 27,
-          "value": 0.5599240585422124,
+          "value": 0.5624186001640056,
           "inside": true,
           "measured_on": null
         }
@@ -881,8 +881,8 @@
         },
         {
           "version": 27,
-          "value": 0.12678251641573257,
-          "inside": true,
+          "value": 0.05587981693970949,
+          "inside": false,
           "measured_on": null
         }
       ]
@@ -898,7 +898,7 @@
         2.3
       ],
       "source": "https://arxiv.org/abs/2104.02079",
-      "note": "1.4 (+0.9/\u22120.6) from five planets; projected with a random lens geometry.",
+      "note": "1.4 (+0.9/\u22120.6) from five planets; projected with a random lens geometry. Poleski et al. give 0.4 (+0.4/\u22120.2) for the Suzuki extrapolation into this window.",
       "cells": [
         {
           "version": 25,
@@ -914,7 +914,7 @@
         },
         {
           "version": 27,
-          "value": 0.08323937122769781,
+          "value": 0.0850633415135637,
           "inside": false,
           "measured_on": null
         }
@@ -923,15 +923,15 @@
     {
       "key": "outer_seam_ratio",
       "group": "Outer systems",
-      "label": "Planets just above vs just below 30 M\u2295 (per dex, 0.5\u201310 au)",
+      "label": "Planets just above vs just below 30 M\u2295 (per dex, 0.5\u201310 au), relative to Suzuki's law",
       "unit": "ratio",
       "reference": null,
       "accepted": [
-        0.5,
-        2.0
+        0.7,
+        1.4
       ],
       "source": "https://arxiv.org/abs/1612.03939",
-      "note": "1 means no jump where Phase 4a giants take over from cold planets.",
+      "note": "1 means the 30\u201345 vs 20\u201330 M\u2295 ratio matches the broken power law integrated over the same hosts.",
       "cells": [
         {
           "version": 25,
@@ -947,8 +947,8 @@
         },
         {
           "version": 27,
-          "value": 0.31997607655502397,
-          "inside": false,
+          "value": 0.780838403628333,
+          "inside": true,
           "measured_on": null
         }
       ]
@@ -964,7 +964,7 @@
         0.019
       ],
       "source": "https://arxiv.org/abs/2007.06573",
-      "note": "SHINE 0.7% (0.3\u20132.9%) at 3\u2013100 au under its uniform-in-log comparison model, which puts two thirds of it (0.46%, 0.2\u20131.9%) at 10\u2013100 au, where SHINE is most complete. Intrinsic model rate; at 3\u2013100 au the model has 5.8%.",
+      "note": "SHINE 0.7% (0.3\u20132.9%) at 3\u2013100 au under its uniform-in-log comparison model, which puts two thirds of it (0.46%, 0.2\u20131.9%) at 10\u2013100 au, where SHINE is most complete. Intrinsic model rate; at 3\u2013100 au the model has 3.1%.",
       "cells": [
         {
           "version": 25,
@@ -980,8 +980,8 @@
         },
         {
           "version": 27,
-          "value": 0.02316127812440915,
-          "inside": false,
+          "value": 0.01370769521648705,
+          "inside": true,
           "measured_on": null
         }
       ]
@@ -1013,7 +1013,7 @@
         },
         {
           "version": 27,
-          "value": 0.03316920080082247,
+          "value": 0.014501379795465614,
           "inside": true,
           "measured_on": null
         }
@@ -1046,7 +1046,7 @@
         },
         {
           "version": 27,
-          "value": 0.007204610951008645,
+          "value": 0.001440922190201729,
           "inside": false,
           "measured_on": null
         }
@@ -1079,7 +1079,7 @@
         },
         {
           "version": 27,
-          "value": 0.14468975694957947,
+          "value": 0.15054561902867042,
           "inside": true,
           "measured_on": null
         }
@@ -1112,7 +1112,7 @@
         },
         {
           "version": 27,
-          "value": 0.07286347546045155,
+          "value": 0.08323521167366192,
           "inside": false,
           "measured_on": null
         }
@@ -1145,7 +1145,7 @@
         },
         {
           "version": 27,
-          "value": 0.06444603285811258,
+          "value": 0.06480210867411426,
           "inside": false,
           "measured_on": null
         }
@@ -1178,7 +1178,7 @@
         },
         {
           "version": 27,
-          "value": 0.712704736609119,
+          "value": 0.7109340416113324,
           "inside": true,
           "measured_on": null
         }
@@ -1187,7 +1187,7 @@
     {
       "key": "outer_kuiper_percentile",
       "group": "Outer systems",
-      "label": "Kuiper belt's place among Sun-like belts at 30\u201350 au, 4.6 Gyr",
+      "label": "Kuiper belt's place among isolated Sun-like belts at 30\u201350 au, 4.6 Gyr",
       "unit": "percent",
       "reference": null,
       "accepted": [
@@ -1195,7 +1195,7 @@
         0.95
       ],
       "source": "https://arxiv.org/abs/1811.05191",
-      "note": "About 0.02 M\u2295.",
+      "note": "About 0.02 M\u2295; the Kuiper belt was also depleted dynamically.",
       "cells": [
         {
           "version": 25,
@@ -1211,8 +1211,8 @@
         },
         {
           "version": 27,
-          "value": 0.06831421006178287,
-          "inside": true,
+          "value": 0.02857142857142857,
+          "inside": false,
           "measured_on": null
         }
       ]
@@ -1244,7 +1244,7 @@
         },
         {
           "version": 27,
-          "value": 0.5219692959237692,
+          "value": 0.7496586888077791,
           "inside": true,
           "measured_on": null
         }
@@ -1277,7 +1277,7 @@
         },
         {
           "version": 27,
-          "value": 0.7403527346688585,
+          "value": 0.8086428352511772,
           "inside": true,
           "measured_on": null
         }
@@ -1310,7 +1310,7 @@
         },
         {
           "version": 27,
-          "value": 0.2729375052241509,
+          "value": 0.3788136301579783,
           "inside": false,
           "measured_on": null
         }

@@ -4,12 +4,14 @@ Small planets: per-period-bin weights are iterated on generated M dwarfs and on 
 F, G and K stars, companions included, until the surviving planets in each bin match the
 SAG13 (scaled) target averaged over the same hosts. Survey rates count every target star,
 so single stars end up with a higher rate than stars whose companions suppress planets. Giants: one rate is iterated on generated solar-neighbourhood hosts so that the mean
-number of giants with M sin i ≥ 30 M⊕ at 2–8 au matches Fulton et al. (2021).
+number of giants with 30 ≤ M sin i ≤ 6000 M⊕ at 2–8 au matches Fulton et al. (2021), counting
+the fixed microlensing giants that replace part of the giants on hosts below 0.8 M☉.
 Calibration uses seeds disjoint from the benchmark seeds.
 """
 from bisect import bisect_right
 import json
-from math import cos, pi
+from math import acos, pi, sin
+from random import Random
 
 from .model import neighbourhood
 from .planets import (CALIBRATION_MASSES, CALIBRATION_PATH, GIANT_TARGET, PERIOD_WEIGHT_EDGES, calibration,
@@ -17,8 +19,11 @@ from .planets import (CALIBRATION_MASSES, CALIBRATION_PATH, GIANT_TARGET, PERIOD
 from .stellar import load_grid
 
 GIANT_HOST_SEEDS = tuple(range(9000, 9008))
-SURVEY_HOST_MASS = (0.5, 1.5)
-SURVEY_KINDS = frozenset(("F", "G", "K", "M"))
+# Fulton et al. (2021) use the California Legacy Survey, mostly F, G and K stars. Calibrating on
+# 0.8–1.5 M☉ FGK hosts keeps the fit on the stars it describes and away from the low-mass hosts
+# whose outer giants come from microlensing (which would otherwise dominate an IMF-weighted mix).
+SURVEY_HOST_MASS = (0.8, 1.5)
+SURVEY_KINDS = frozenset(("F", "G", "K"))
 
 
 def bin_index(period):
@@ -74,13 +79,44 @@ def survey_hosts(hosts):
 
 
 def measure_giants(hosts, table, giant_rate):
+    """Phase 4a giants per survey host at 2–8 au with 30 ≤ M sin i ≤ 6000 M⊕."""
     low, high, _ = GIANT_TARGET
     total = 0
     for seed, birth, members, star in hosts:
         for planet in planets_for_host(seed, birth, members, star, table=table, giant_rate=giant_rate):
             if (planet.population == "giant" and low <= planet.semimajor_au < high
-                    and planet.mass_earth * abs(cos(planet.inclination_deg * pi / 180)) >= 30.0):
+                    and 30.0 <= planet.minimum_mass_earth <= 6000.0):
                 total += 1
+    return total / len(hosts)
+
+
+def microlensing_giants(hosts, samples=64):
+    """Expected microlensing giants per survey host at 2–8 au with 30 ≤ M sin i ≤ 6000 M⊕.
+
+    These replace part of the 4a giants on low-mass hosts and do not depend on the giant rate,
+    so they are a fixed part of the assembled count (placement losses of about 3% ignored).
+    """
+    from .outer import COLD_MAX_EARTH, MICROLENSING_GIANT_Q_MAX, cold_rate, sample_q
+    from .planets import EARTH_PER_SUN, m_to_fgk, microlensing_range_au
+
+    low, high, _ = GIANT_TARGET
+    rng = Random("calibration microlensing giants")
+    total = 0.0
+    for _, birth, _, _ in hosts:
+        mass = birth.initial_mass
+        weight = 1 - m_to_fgk(mass)
+        g_low, g_high = microlensing_range_au(mass)
+        a_low, a_high = max(low, g_low), min(high, g_high)
+        q_low = COLD_MAX_EARTH / (mass * EARTH_PER_SUN)
+        if weight <= 0 or a_high <= a_low or q_low >= MICROLENSING_GIANT_Q_MAX:
+            continue
+        expected = weight * cold_rate(mass, a_low, a_high, q_low, MICROLENSING_GIANT_Q_MAX)
+        passing = 0
+        for _ in range(samples):
+            m = sample_q(rng, q_low, MICROLENSING_GIANT_Q_MAX) * mass * EARTH_PER_SUN
+            projected = m * sin(acos(1 - 2 * rng.random()))
+            passing += 30.0 <= projected <= 6000.0
+        total += expected * passing / samples
     return total / len(hosts)
 
 
@@ -95,15 +131,18 @@ def calibrate(rounds=6, fresh=True):
     every = generated_hosts(grid)
     hosts = survey_hosts(every)
     classes = [(key, class_hosts(every, kinds, masses)) for key, kinds, masses in SMALL_CLASSES]
+    fixed = microlensing_giants(hosts)
     history = []
     for round_index in range(rounds):
         for key, members in classes:
             measured, targets = measure_small(members, table, giant_rate)
             table[key] = [w * (t / m if m > 0 and t > 0 else 1.0) for w, t, m in zip(table[key], targets, measured)]
         measured_giants = measure_giants(hosts, table, giant_rate)
-        giant_rate *= GIANT_TARGET[2] / measured_giants
-        history.append({"round": round_index, "giants_2_8_au": measured_giants, "giant_rate": giant_rate})
+        giant_rate *= (GIANT_TARGET[2] - fixed) / measured_giants
+        history.append({"round": round_index, "giants_2_8_au": measured_giants + fixed,
+                        "phase_4a_giants": measured_giants, "giant_rate": giant_rate})
     result = {"period_weights": table, "giant_rate": giant_rate, "survey_hosts": len(hosts),
+              "microlensing_giants_2_8_au": fixed,
               "class_hosts": {key: len(members) for key, members in classes}, "seeds": list(GIANT_HOST_SEEDS),
               "history": history}
     CALIBRATION_PATH.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")

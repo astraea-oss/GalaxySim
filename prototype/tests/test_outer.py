@@ -1,8 +1,8 @@
 import unittest
 from collections import defaultdict
 
-from prototype.galaxy_lab.belts import (Scenario, chaotic_zone, collision_time_myr, evolved_mass, sample_radius,
-                                        sculpt, x_c)
+from prototype.galaxy_lab.belts import (Scenario, body_mass_earth, chaotic_zone, collision_time_myr, evolved_mass,
+                                        hazard_ratio, large_birth_bins, sample_radius, sculpt, x_c)
 from prototype.galaxy_lab.model import neighbourhood
 from prototype.galaxy_lab.outer import (GIANT_A_RANGE, dynamical_hosts, holman_wiegert_p_type, system_bodies,
                                         wide_giant_ratio)
@@ -28,6 +28,21 @@ class CollisionalModelTests(unittest.TestCase):
         t_c = collision_time_myr(1.0, 10, 0.5, 1.0, scenario)
         self.assertAlmostEqual(t_c, 52.5, delta=0.1)
         self.assertAlmostEqual(evolved_mass(1.0, 10, 0.5, 1.0, t_c, scenario), 0.5, places=6)
+
+    def test_large_body_survival_cutoffs(self):
+        # Wyatt kernel (D + d)², anchored at D_c = 100 km with X_c = 0.1683 at 10 au: the largest body a
+        # 100 km projectile can destroy is 594 km at constant strength and 341 km with Q_D* ∝ D^1.36.
+        for strength, cutoff in ((0.0, 594), (1.36, 341)):
+            scenario = Scenario(strength_index=strength)
+            x = x_c(10, 1.0, scenario)
+            self.assertAlmostEqual(hazard_ratio(100.0, x, scenario), 1.0)
+            self.assertGreater(hazard_ratio(cutoff - 3, x, scenario), 0.0)
+            self.assertEqual(hazard_ratio(cutoff + 3, x, scenario), 0.0)
+
+    def test_large_body_birth_mass(self):
+        self.assertAlmostEqual(sum(share for _, share in large_birth_bins(Scenario())), 2.162, places=3)
+        self.assertAlmostEqual(body_mass_earth(1000.0), 2.37e-4, delta=0.01e-4)
+        self.assertEqual(large_birth_bins(Scenario(large_slope=None)), [])
 
     def test_sibthorpe_radius_distribution(self):
         # dN/dr ∝ r^-1.7 over 1–1000 au puts 54.1% of birth belts inside 3 au.

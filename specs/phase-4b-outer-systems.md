@@ -291,3 +291,115 @@ each of F, G and K inside its interval; binaries closer than 25 au with a detect
 - The asteroid belt's total mass (4×10⁻⁴ M⊕) is above every modelled belt at its radius and
   age, because the model holds only the grinding cascade; most of the real belt's mass is in
   bodies above 100 km.
+
+## Phase 4b.2 draft: surviving large bodies and M-dwarf giants (for review)
+
+### A. Large bodies that outlive the grinding cascade
+
+The Wyatt model holds only the cascade, bodies up to D_c (100 km). Real belts also keep bodies
+too big to have been destroyed in the system's lifetime: about 60% of the asteroid belt's
+mass is in its four largest bodies, and the main-belt size distribution above about 100 km is
+thought primordial (Bottke et al. 2005). Löhne, Krivov & Rodmann (2008) show the same in
+size-resolved collisional models: large bodies keep their birth mass and total belt mass
+falls much more slowly than 1/t.
+
+Proposal:
+- **Birth mass above D_c.** Continue the cascade's size distribution (dN/dD ∝ D^−3.5) from D_c
+  to D_max = 1000 km (Ceres-sized; provisional). The large bodies then start with
+  M₀ (√D_max − √D_c) / √D_c = 2.16 M₀, where M₀ is the fitted cascade mass. Dust comes only
+  from the cascade, so the debris-disc fit and its checks are unchanged.
+- **Survival.** A body of size D > D_c is destroyed only by cascade projectiles larger than
+  X_c D. Relative to the cascade's own top bodies, its collision rate is
+  φ(D) = (D/D_c)² [(X_c D)^−2.5 − D_c^−2.5] / [(X_c D_c)^−2.5 − D_c^−2.5] for X_c D < D_c,
+  and 0 above that, with X_c held fixed (conservative: real strength rises with size). The
+  cascade's rate falls as 1/t_c(M(t)) = M(t) / (M₀ t_c0), which integrates to
+  ln(1 + t/t_c0). So the surviving fraction of size-D bodies is (1 + t/t_c0)^−φ(D). This
+  equals the cascade's own decay at D = D_c and 1 for bodies above D_c / X_c (roughly
+  600–900 km). Destroyed large bodies are not fed back into the cascade (conservative).
+- **Belt mass for the game** = cascade mass + surviving large-body mass. Report both.
+- **What this cannot do yet.** The Solar System's belts were also depleted dynamically, by
+  roughly 99.9% for the asteroid belt (giant-planet migration and resonances). That is
+  formation history (Phase 4c). Without it, warm belts keep about 0.1–0.2 M₀ in bodies near
+  1000 km, so the asteroid and Kuiper belts will sit low in the generated distributions. That
+  is reported, not tuned away. Also open: whether such a massive warm belt would have grown
+  into planets, and whether the large-body reservoir should be capped by an isolation-mass
+  argument.
+
+Expected effect: most surviving belts pass the 10⁻⁴ M⊕ game threshold, so "any belt" rises
+towards the 81% of systems with a surviving belt. The asteroid-belt share (belts reaching
+inside the snow line) is limited to about 17% by where belts are born, so the joint
+asteroid-and-outer share stays low unless a second, inner belt is added.
+
+### B. Giants around M dwarfs from the microlensing function
+
+The seam checks show the Phase 4a giant model (Fulton separation shape, flat in ln M, rate
+∝ M★) gives too few Neptune-to-Saturn-mass planets around low-mass hosts. The ratio just
+above / just below 30 M⊕ is 0.32, the slope above the break is −0.39 against −0.93, and
+Poleski wide planets come out at 0.08 per star against 1.4.
+
+Proposal:
+- Around M dwarfs, giants beyond the small-planet period limit (P > 200 d, the microlensing
+  regime) are drawn from the same Suzuki function as cold planets, continued above 30 M⊕ to
+  q = 0.033 (Poleski's upper bound; about 5500 M⊕ around a 0.5 M☉ star). Giants inside the
+  limit keep the 4a model, which is checked against radial-velocity surveys (Bonfils et al.).
+- Between 0.6 and 0.8 M☉, blend with the weight used elsewhere in 4a (log interpolation): keep
+  4a giants beyond the limit with probability t and draw microlensing giants with rate
+  (1 − t). FGK stars (t = 1) are unchanged.
+- **This changes Phase 4a output for hosts below 0.8 M☉** (planet stream version 2). The
+  Fulton giant calibration (survey hosts 0.5–1.5 M☉) then counts the assembled catalogue,
+  since microlensing giants replace some 4a giants on its low-mass hosts.
+- Checks: the seam ratio and slope become consistency checks (one function on both sides).
+  Cassan's Jupiter bin (0.3–10 M_J, currently passing at 0.13) and Poleski stay held out. The
+  Suzuki extrapolation to s = 2–6 gives about 0.36 per star, so Poleski is still expected to
+  fail (Poleski et al. say exactly this), but the model would then reflect the fitted
+  microlensing rate.
+- Also re-check the M-dwarf debris rate and the 4a M-dwarf checks (small planets, Bonfils
+  giants inside 100 days).
+
+## Review changes for 4b.2 (Astra 6.2) and what was built
+
+1. **Collision kernel** (D + d)² as in Wyatt Eq. 10; φ(D) = I(D)/I(D_c); survival
+   (1 + t/t_c0)^−φ(D). Cutoffs at 10 au: 594 km (constant strength), 341 km (Q_D* ∝ D^1.36).
+2. **Strength above D_c** anchored at the fitted Q_D*. Baseline uses the gravity-regime
+   scaling b = 1.36 (Benz & Asphaug 1999), which every size-resolved model uses; constant
+   strength is a sensitivity row. Large bodies also grind among themselves: they decay as a
+   second cascade topped at 1000 km (Wyatt Eq. 12). This happens in 57% of belts, mostly warm
+   ones.
+3. **Birth size distribution and solids budget.** Continuation of D^−3.5 to 1000 km
+   (2.16 M₀) is the baseline; a steep main-belt-like D^−5.5 (0.32 M₀) is a sensitivity row.
+   Large bodies are capped at 10× the minimum-mass solar nebula solids in the annulus, less
+   the cascade; the cascade alone exceeds that in 15% of belts (flagged, not altered).
+   Survivors are drawn as discrete bodies in 12 log bins.
+4. **Reservoir checks** on assembled systems: Sun-like belts at 2–3.5 au keep a median
+   1.0×10⁻³ M⊕ with 37 bodies above 100 km (asteroid belt: 4×10⁻⁴ M⊕, a few hundred).
+   White dwarfs with a belt able to feed 10⁶ g/s for 100 Myr: 56% (≥ 27%).
+5. **Microlensing giants around M dwarfs.** Suzuki continues above 30 M⊕ from the
+   small-planet period limit to 10 snow lines, generation cut at q = 0.02, with the Johnson
+   metallicity factor (mean 0.96 locally). 4a giants in that range are kept with probability
+   m_to_fgk(M★), so FGK stars are unchanged.
+6. **RV projection fixed:** M sin i, not M cos i (isotropic i = arccos(1 − 2u)). Fulton is
+   calibrated on F, G and K hosts of 0.8–1.5 M☉ (the survey is mostly FGK; an IMF-weighted
+   0.5–1.5 M☉ mix would let microlensing giants on K/M hosts cut FGK giants by 44%). The
+   giant rate fell from 1.14 to 0.58. The Johnson metallicity check now counts giants with
+   M sin i ≥ 0.3 M_J inside 2.5 au, as in that paper.
+7. **Bonfils long-period bins and Poleski's Suzuki extrapolation** added as held-out rows.
+   The seam is scored against Suzuki's broken law integrated over the same hosts.
+
+## Results after 4b.2 (planet stream 2, 8 seeds, 35,891 systems)
+
+Gameplay: belt ≥ 10⁻⁴ M⊕ 75%, outer object 81%, belt plus a separate outer object 38%,
+asteroid belt reaching inside the snow line 12% (30% for F, G, K primaries), asteroid belt
+plus outer object 7%. Cold planets out to 30 snow lines (sensitivity) gives belt plus
+outer object 50.5%. Inner belts inside giants add about one point.
+
+Now passing: seam ratio 0.78 of Suzuki's expectation, slope above the break −0.83, SHINE 1.4%,
+GPIES 1.5%, Fulton 2–8 au 13.6, Bonfils 100–1000 d 0.6%, DEBRIS F/G/K, Yelverton close and
+wide binaries, Matrà slope 0.14, white-dwarf reservoir and feed, asteroid belt at the 12th
+percentile (isolated draws).
+
+Open: Cassan bins (consistency; Suzuki's break gives fewer sub-Neptunes and Jupiters 0.06
+vs 0.17); Poleski 0.09 (Suzuki extrapolation itself gives 0.4); Fulton 8–32 au 6.2 against
+6.5–11.9 (previously masked by a 2–8 au overshoot); Bonfils 1000–10,000 d 1.6% against
+3–9%; Bonfils 10–100 d 0.4% against 1–5%; circumbinary 0.1%; DEBRIS M dwarfs 8.3%;
+binaries 25–135 au 6.5%; Kuiper belt at the 3rd percentile (no dynamical depletion yet);
+hot Jupiters 0.50%, at the edge of 0.5–1.2%.

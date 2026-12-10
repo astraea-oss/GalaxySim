@@ -34,7 +34,7 @@ SOURCES = {
 
 
 def minimum_mass(planet):
-    return planet.mass_earth * abs(cos(planet.inclination_deg * pi / 180))
+    return planet.minimum_mass_earth
 
 
 def generated_hosts(seeds=SEEDS, radius=RADIUS_PC):
@@ -63,7 +63,7 @@ def benchmark(seeds=SEEDS):
 
     fgk = [row for row in rows if row[2].kind in FGK]
     m_dwarfs = [row for row in rows if row[2].kind == "M"]
-    survey = [row for row in rows if 0.5 <= row[0].initial_mass < 1.5 and row[2].kind in FGK | {"M"}]
+    survey = [row for row in rows if 0.8 <= row[0].initial_mass < 1.5 and row[2].kind in FGK]
 
     hot_jupiters, fgk_count = share(fgk, lambda planets: any(
         p.period_days < HOT_JUPITER[0] and minimum_mass(p) > HOT_JUPITER[1] for p in planets))
@@ -84,7 +84,8 @@ def benchmark(seeds=SEEDS):
     for birth, _, star, planets in survey:
         key = round(birth.feh / 0.2) * 0.2
         bins[key][0] += 1
-        bins[key][1] += any(p.population == "giant" and p.semimajor_au < 5 and minimum_mass(p) >= 30 for p in planets)
+        # Johnson et al. (2010): giants inside 2.5 au detectable by RV (about M sin i ≥ 0.3 M_J).
+        bins[key][1] += any(p.population == "giant" and p.semimajor_au < 2.5 and minimum_mass(p) >= 95 for p in planets)
     points = [(feh, hits / total) for feh, (total, hits) in sorted(bins.items()) if total >= 150 and hits > 0]
     xs, ys = [p[0] for p in points], [log10(p[1]) for p in points]
     slope = linear_slope(xs, ys) if len(points) >= 3 else None
@@ -137,14 +138,15 @@ def benchmark(seeds=SEEDS):
         check("giants_2_8", "Giants per 100 Sun-like stars, 2–8 au (calibrated)", giant_band[(2.0, 8.0)],
               [12.3, 16.1], "number", "fulton2021", "M sin i ≥ 30 M⊕; hosts 0.5–1.5 M☉."),
         check("giants_8_32", "Giants per 100 Sun-like stars, 8–32 au (not fitted)", giant_band[(8.0, 32.0)],
-              [6.5, 11.9], "number", "fulton2021", "Held out: only the 2–8 au band sets the normalisation."),
+              [6.5, 11.9], "number", "fulton2021", "Held out: only the 2–8 au band sets the normalisation. F, G, K hosts of 0.8–1.5 M☉, M sin i."),
         check("m_dwarf_habitable", "Habitable-zone planets of 1–2 R⊕ per M dwarf", habitable_m, [0.16, 0.55],
               "number", "dressing", "Published conservative zone: 0.16 Earth-size + 0.12 super-Earths per M dwarf "
               "(about 0.28, with wide errors). The model uses a fixed flux band, so this is approximate."),
         check("m_dwarf_giants", "M dwarfs with a giant at 10–100 d", m_giants, [0.01, 0.05], "percent", "bonfils",
               "M sin i 100–1000 M⊕; published 2% (+3/−1)."),
         check("giant_metallicity_slope", "Giant-host fraction vs [Fe/H] (log slope)", slope, [0.9, 1.5], "number",
-              "johnson", "Fraction of hosts with a giant inside 5 au; published f ∝ 10^(1.2 [Fe/H])."),
+              "johnson", "F, G, K hosts of 0.8–1.5 M☉ with a giant (M sin i ≥ 0.3 M_J) inside 2.5 au, as in Johnson et al.; "
+              "published f ∝ 10^(1.2 [Fe/H])."),
         check("radius_valley", "Occurrence at 1.5–2.0 R⊕ relative to neighbours, P < 100 d", valley_ratio,
               [0.0, 0.5], "ratio", "fulton2017", "Per ln R; published deficit is at least a factor of 2."),
         check("period_ratio_floor", "Adjacent period ratios below 1.2", sum(r < 1.2 for r in ratios), [0, 0], "count",
