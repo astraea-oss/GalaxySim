@@ -124,6 +124,22 @@ adopted the fitted relation. The trial report compares it with the earlier white
 relation, which remains available as `WHITE_DWARF_AGE_HEIGHT`. The generator and vertical benchmark accept an
 `age_height` argument for trials.
 
+## Planets (Phase 4a)
+
+`planets.py` gives every stellar component a seeded planetary system keyed by the galaxy
+seed and the host's `Birth.id`. Planets never change stars. Occurrence is empirical:
+SAG13 small planets (R in R⊕, P in years) scaled to Dressing & Charbonneau for M dwarfs,
+Fulton et al. (2021) giants scaled by Johnson et al. (2010), Chen & Kipping masses and
+radii, an encoded radius valley, Weiss et al. spacing rules, Holman & Wiegert stability
+limits, Moe & Kratter companion suppression, and engulfment plus orbital widening for
+evolved hosts. Sources and provisional choices are in `specs/phase-4a-planets.md`.
+
+```sh
+python3 -m prototype.galaxy_lab.calibrate_planets   # refit input weights (separate seeds)
+python3 -m prototype.galaxy_lab.planet_benchmark    # survey checks, reports/planet-population.html
+python3 -m prototype.galaxy_lab.postcards           # 50 random systems, reports/postcards.html
+```
+
 ## Scorecard
 
 `python3 -m prototype.galaxy_lab.scorecard --record` measures the current model on a fixed

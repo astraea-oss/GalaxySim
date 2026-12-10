@@ -64,6 +64,19 @@ METRICS = (
 )
 
 
+PLANET_CHECKS = ("hot_jupiters", "small_per_m_dwarf", "giants_2_8", "giants_8_32", "m_dwarf_habitable",
+                 "m_dwarf_giants", "giant_metallicity_slope", "radius_valley", "hill_median", "outer_larger",
+                 "binary_suppression", "stability_violations")
+
+
+def planet_metrics():
+    """Planet checks from the planet benchmark, with its own published ranges."""
+    from .planet_benchmark import benchmark
+
+    checks = {check["key"]: check for check in benchmark()["checks"]}
+    return {f"planet_{key}": checks[key]["value"] for key in PLANET_CHECKS}, checks
+
+
 def local_metrics(grid=None, **generator):
     """Measure the local census checks. Extra keyword arguments go to the generator."""
     grid = grid or load_grid()
@@ -136,16 +149,25 @@ def structure_metrics():
 def record(version=MODEL_VERSION, local=None):
     history = json.loads(HISTORY_PATH.read_text(encoding="utf-8")) if HISTORY_PATH.exists() else {"versions": {}}
     structure, measured = structure_metrics()
-    history["versions"][str(version)] = {"values": {**structure, **(local or local_metrics())},
+    planets, checks = planet_metrics()
+    history["versions"][str(version)] = {"values": {**structure, **planets, **(local or local_metrics())},
                                         "structure_measured_on": measured}
+    # Keep the planet check definitions with the history so the report can be redrawn without rerunning.
+    history["planet_checks"] = [{key: checks[name][key] for key in ("key", "label", "unit", "accepted", "source", "note")}
+                                for name in PLANET_CHECKS]
     HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return history
+
+
+def planet_rows(history):
+    return tuple((f"planet_{check['key']}", "Planets", check["label"], {"number": "ratio"}.get(check["unit"], check["unit"]),
+                  None, check["accepted"], check["source"], check["note"]) for check in history.get("planet_checks", ()))
 
 
 def scorecard(history):
     versions = sorted(history["versions"], key=int)
     rows = []
-    for key, group, label, unit, reference, accepted, source, note in METRICS:
+    for key, group, label, unit, reference, accepted, source, note in METRICS + planet_rows(history):
         cells = []
         for version in versions:
             entry = history["versions"][version]

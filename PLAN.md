@@ -254,6 +254,9 @@ you've signed off.
 - **Output:** a multiplicity report, and rarity counts for each exotic configuration.
 
 ### Phase 4: Planetary systems
+- **Phase 4a (in progress):** empirical planet population on every generated star, scored
+  against surveys on the scorecard, with 50 postcards for reading through. See
+  `specs/phase-4a-planets.md` for the design, review changes and open items.
 - Starting conditions: disc mass, snow line, S-type and P-type stable zones.
 - System type sampling (compact multi-planet, Solar System-like, hot Jupiter, eccentric
   giants, sparse), plus peas-in-a-pod sizing and spacing.

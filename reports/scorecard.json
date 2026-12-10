@@ -457,6 +457,402 @@
           "measured_on": null
         }
       ]
+    },
+    {
+      "key": "planet_hot_jupiters",
+      "group": "Planets",
+      "label": "Hot Jupiters around FGK stars",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.005,
+        0.012
+      ],
+      "source": "https://arxiv.org/abs/1205.2273",
+      "note": "Share of 15,797 F, G and K stars with P < 10 d and M sin i > 0.3 M_J. Kepler finds about 0.5%, radial-velocity surveys 1.2 \u00b1 0.38%.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.0076596822181426855,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_small_per_m_dwarf",
+      "group": "Planets",
+      "label": "Small planets (1\u20134 R\u2295, P < 200 d) per M dwarf",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        2.3,
+        2.7
+      ],
+      "source": "https://arxiv.org/abs/1501.01623",
+      "note": "39,620 M dwarfs, including those with companions.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 2.20547703180212,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_giants_2_8",
+      "group": "Planets",
+      "label": "Giants per 100 Sun-like stars, 2\u20138 au (calibrated)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        12.3,
+        16.1
+      ],
+      "source": "https://arxiv.org/abs/2105.11584",
+      "note": "M sin i \u2265 30 M\u2295; hosts 0.5\u20131.5 M\u2609.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 15.092913385826773,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_giants_8_32",
+      "group": "Planets",
+      "label": "Giants per 100 Sun-like stars, 8\u201332 au (not fitted)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        6.5,
+        11.9
+      ],
+      "source": "https://arxiv.org/abs/2105.11584",
+      "note": "Held out: only the 2\u20138 au band sets the normalisation.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 6.822047244094488,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_m_dwarf_habitable",
+      "group": "Planets",
+      "label": "Habitable-zone planets of 1\u20132 R\u2295 per M dwarf",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.16,
+        0.55
+      ],
+      "source": "https://arxiv.org/abs/1501.01623",
+      "note": "Published conservative zone: 0.16 Earth-size + 0.12 super-Earths per M dwarf (about 0.28, with wide errors). The model uses a fixed flux band, so this is approximate.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.30040383644623925,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_m_dwarf_giants",
+      "group": "Planets",
+      "label": "M dwarfs with a giant at 10\u2013100 d",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.01,
+        0.05
+      ],
+      "source": "https://arxiv.org/abs/1111.5019",
+      "note": "M sin i 100\u20131000 M\u2295; published 2% (+3/\u22121).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.005754669358909641,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_giant_metallicity_slope",
+      "group": "Planets",
+      "label": "Giant-host fraction vs [Fe/H] (log slope)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.9,
+        1.5
+      ],
+      "source": "https://arxiv.org/abs/1005.3084",
+      "note": "Fraction of hosts with a giant inside 5 au; published f \u221d 10^(1.2 [Fe/H]).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 1.0879773739667251,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_radius_valley",
+      "group": "Planets",
+      "label": "Occurrence at 1.5\u20132.0 R\u2295 relative to neighbours, P < 100 d",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.5
+      ],
+      "source": "https://arxiv.org/abs/1703.10375",
+      "note": "Per ln R; published deficit is at least a factor of 2.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.3895918550069531,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_hill_median",
+      "group": "Planets",
+      "label": "Median spacing of adjacent small planets around FGK stars (mutual Hill radii)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        15.0,
+        30.0
+      ],
+      "source": "https://arxiv.org/abs/1706.06204",
+      "note": "About 20 is most common in Kepler multis; 10 is a placement floor.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 14.177019891702054,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_outer_larger",
+      "group": "Planets",
+      "label": "Adjacent pairs around FGK stars where the outer planet is larger",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.55,
+        0.75
+      ],
+      "source": "https://arxiv.org/abs/1706.06204",
+      "note": "Published 65%. Not built in; a check of the period\u2013size shape.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.5599240585422124,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_binary_suppression",
+      "group": "Planets",
+      "label": "Sun-like primaries whose close planets a companion suppresses",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.28,
+        0.38
+      ],
+      "source": "https://arxiv.org/abs/1912.01699",
+      "note": "Volume-limited target 33% \u00b1 5%, derived by Moe & Kratter with 0.67 companions per Sun-like star; this model has about 0.58 from the 20-pc census.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.1960049787739182,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "planet_stability_violations",
+      "group": "Planets",
+      "label": "Planets beyond a binary's stability limit",
+      "unit": "count",
+      "reference": null,
+      "accepted": [
+        0,
+        0
+      ],
+      "source": "https://arxiv.org/abs/astro-ph/9809315",
+      "note": "Main-sequence hosts; evolved hosts have widened orbits.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
     }
   ]
 }

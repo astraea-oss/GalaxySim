@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System postcards</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff; --ink: #1b2230; --muted: #5b6675; --rule: #d6dce3; --link: #1f5fa8; --panel: #f6f7f9;
+    --hz: #1d6b37; --star: #a8650a; --orbit: #b8c2ce;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1a2029;
+      --hz: #8fdca8; --star: #f2b766; --orbit: #4a5666;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1a2029;
+    --hz: #8fdca8; --star: #f2b766; --orbit: #4a5666;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 62rem; padding: 0 16px 2rem; }
+  h1 { font-size: 1.3rem; margin: .7em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  .small { font-size: .86rem; }
+  .muted { color: var(--muted); }
+  .controls { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; font-size: .88rem; margin: .6rem 0 1rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr)); gap: .8rem; }
+  .card { border: 1px solid var(--rule); background: var(--panel); padding: .7rem .8rem; }
+  .card h2 { font-size: .98rem; margin: 0 0 .2rem; }
+  .meta { font-size: .78rem; color: var(--muted); margin-bottom: .45rem; }
+  .stars { font-size: .82rem; margin: .2rem 0 .4rem; color: var(--star); }
+  .line { position: relative; height: 1.6rem; border-top: 1px dashed var(--orbit); margin: .9rem 0 .1rem; }
+  .dot { position: absolute; top: -.35rem; border-radius: 50%; background: var(--ink); transform: translateX(-50%); }
+  .dot.hz { background: var(--hz); }
+  .axis { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: .78rem; font-variant-numeric: tabular-nums; margin-top: .4rem; }
+  td, th { padding: .25em .3em; border-bottom: 1px solid var(--rule); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+  .hzlabel { color: var(--hz); font-weight: 600; }
+</style>
+<main>
+  <h1>System postcards</h1>
+  <p class="small" id="intro"></p>
+  <div class="controls">
+    <label><input type="checkbox" id="only-planets"> Only systems with planets</label>
+    <span class="muted" id="counts"></span>
+  </div>
+  <div class="cards" id="cards"></div>
+</main>
+<script>
+const data = <!-- POSTCARD_DATA -->;
+document.getElementById("intro").textContent =
+  `${data.cards.length} systems drawn at random from the ${data.systems_in_volume.toLocaleString()} systems with a star as primary ` +
+  `within ${data.radius_pc} pc of the Sun (seed ${data.seed}, Model ${data.model_version}). The line under each system shows ` +
+  `planet orbits on a log scale from 0.01 to 100 au; green planets are small and inside a rough habitable zone.`;
+const withPlanets = data.cards.filter((c) => c.planets.length).length;
+document.getElementById("counts").textContent = `${withPlanets} of ${data.cards.length} have planets`;
+const position = (a) => Math.min(100, Math.max(0, 100 * (Math.log10(a) + 2) / 4));
+const num = (x, d = 2) => x == null ? "–" : x >= 100 ? Math.round(x).toLocaleString() : x.toFixed(d);
+function card(c) {
+  const stars = c.stars.map((s) => `${s.name} ${num(s.mass)} M☉${s.temperature ? `, ${Math.round(s.temperature).toLocaleString()} K` : ""}` +
+    (s.separation_au ? ` (${num(s.separation_au, 1)} au)` : "")).join(" · ");
+  const dots = c.planets.map((p) => {
+    const size = Math.max(5, Math.min(16, 4 + 3 * Math.log2(1 + p.radius_earth)));
+    return `<i class="dot ${p.habitable_zone ? "hz" : ""}" title="${p.description}, ${num(p.semimajor_au)} au"
+      style="left:${position(p.semimajor_au)}%;width:${size}px;height:${size}px;top:${-size / 2}px"></i>`;
+  }).join("");
+  const rows = c.planets.map((p) => `<tr><td>${p.description}${p.habitable_zone ? ' <span class="hzlabel">HZ</span>' : ""}${c.stars.length > 1 ? ` <span class="muted">(star ${p.host + 1})</span>` : ""}</td>
+    <td>${num(p.semimajor_au)}</td><td>${num(p.period_days, 1)}</td>
+    <td>${p.mass_earth >= 95 ? `${num(p.mass_jupiter)} M<sub>J</sub>` : `${num(p.mass_earth, 1)} M⊕`}</td>
+    <td>${num(p.radius_earth, 1)}</td><td>${p.equilibrium_k ? Math.round(p.equilibrium_k) : "–"}</td></tr>`).join("");
+  return `<article class="card" data-planets="${c.planets.length}">
+    <h2>${c.summary}</h2>
+    <div class="meta">${num(c.distance_pc, 1)} pc away · ${num(c.age_gyr, 1)} billion years old · [Fe/H] ${num(c.feh)}</div>
+    <div class="stars">${stars}</div>
+    ${c.planets.length ? `<div class="line">${dots}</div><div class="axis"><span>0.01 au</span><span>1 au</span><span>100 au</span></div>
+    <table><thead><tr><th>Planet</th><th>au</th><th>days</th><th>mass</th><th>R⊕</th><th>K</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+  </article>`;
+}
+const container = document.getElementById("cards");
+const render = () => {
+  const only = document.getElementById("only-planets").checked;
+  container.innerHTML = data.cards.filter((c) => !only || c.planets.length).map(card).join("");
+};
+document.getElementById("only-planets").addEventListener("change", render);
+render();
+</script>
