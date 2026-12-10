@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multiple-star systems</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #1b2230;
+    --muted: #5b6675;
+    --rule: #d6dce3;
+    --link: #1f5fa8;
+    --panel: #f3f5f8;
+    --good: #e3f3e8;
+    --good-ink: #1d6b37;
+    --bad: #fbe9e4;
+    --bad-ink: #a33a1f;
+    --model: #18658d;
+    --census: #8855a5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c;
+      --ink: #e4e8ee;
+      --muted: #a3adba;
+      --rule: #333d4a;
+      --link: #8ab8f0;
+      --panel: #1c222b;
+      --good: #1d3a28;
+      --good-ink: #8fdca8;
+      --bad: #42241e;
+      --bad-ink: #f3a58f;
+      --model: #72d6e5;
+      --census: #cfaaf6;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+    --panel: #1c222b; --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    --model: #72d6e5; --census: #cfaaf6;
+  }
+  html { background: var(--bg); }
+  body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 56rem; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.4em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .88rem; }
+  .muted { color: var(--muted); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+  .tile { border: 1px solid var(--rule); padding: .55rem .7rem; }
+  .tile b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: .82rem; color: var(--muted); }
+  .legend { display: flex; gap: 1.2rem; font-size: .85rem; margin: .4rem 0; flex-wrap: wrap; }
+  .swatch { display: inline-block; width: .8rem; height: .8rem; vertical-align: -.1rem; margin-right: .3rem; }
+  .row { display: grid; grid-template-columns: 7.5rem 1fr 6.5rem; gap: .5rem; align-items: center;
+         font-size: .86rem; font-variant-numeric: tabular-nums; margin: .35rem 0; }
+  .track { position: relative; height: 1.1rem; background: var(--panel); }
+  .bar { position: absolute; left: 0; top: .2rem; height: .7rem; background: var(--model); }
+  .range { position: absolute; top: .45rem; height: .2rem; background: var(--model); opacity: .45; }
+  .census { position: absolute; top: 0; width: 3px; height: 100%; background: var(--census); }
+  .value { text-align: right; }
+  .tag { font-size: .75rem; color: var(--muted); display: block; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em; border-bottom: 1px solid var(--rule); text-align: right; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+</style>
+<main>
+  <h1>Multiple-star systems within 20 pc</h1>
+  <p class="small">Generated systems around the Sun compared with the 20-parsec census of Kirkpatrick et al. (2024). Each generated system's components share a birth time, composition and position. Systems are formed by regrouping the existing objects, so the number of objects at each birth mass is unchanged on average. <span id="seeds"></span></p>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Share of systems with companions, by primary birth mass</h2>
+  <div class="legend">
+    <span><i class="swatch" style="background:var(--model)"></i>Simulation (pale line: 95% range across seeds)</span>
+    <span><i class="swatch" style="background:var(--census)"></i>20-pc census</span>
+  </div>
+  <figure id="chart" aria-label="Multiple-system share by primary mass, simulation against census"></figure>
+  <p class="small muted">Rows marked “census” set the generator's companion rates. The total objects per system is not set directly, so it checks the result. Brown-dwarf and heavier primaries use Duchêne &amp; Kraus (2013); the census misses close brown-dwarf pairs and many companions of white dwarfs.</p>
+
+  <h2>Systems by primary birth mass</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Primary mass (M☉)</th><th>Rate source</th><th>Systems, sim</th><th>Systems, census</th><th>Triples, sim</th><th>Triples, census</th><th>Objects per system, sim</th><th>Objects per system, census</th></tr></thead>
+    <tbody id="systems"></tbody>
+  </table></div>
+
+  <h2>Orbit sizes</h2>
+  <p class="small">Median separation of the inner pair, compared with the typical separation in Duchêne &amp; Kraus (2013), Table 1.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Primary</th><th>Binaries sampled</th><th>Median, sim (AU)</th><th>Published typical (AU)</th></tr></thead>
+    <tbody id="orbits"></tbody>
+  </table></div>
+  <p class="small" id="triples"></p>
+
+  <h2>Sources</h2>
+  <p class="small" id="sources"></p>
+</main>
+<script>
+const data = {"model_version": 27, "radius_pc": 20, "seeds": [42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65], "sources": {"census": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html", "duchene_kraus": "https://arxiv.org/abs/1303.3028", "raghavan": "https://arxiv.org/abs/1007.0414", "moe_di_stefano": "https://arxiv.org/abs/1606.05347"}, "bins": [{"primary_mass": [0.01, 0.075], "calibrated_to_census": false, "census": {"primary_mass": [0.01, 0.075], "systems": 377, "components": 396, "single": 360, "binary": 15, "higher_order": 0.005305039787798408, "multiple": 0.04509283819628647, "components_per_system": 1.0503978779840848}, "model": {"multiple": 0.21998938348373398, "higher_order": 0.017744748616061273, "components_per_system": 1.2377341320997952, "systems": 549.4583333333334, "components": 680.0833333333334, "multiple_range": [0.19331497561112093, 0.24731873590520292], "higher_order_range": [0.008421677067056129, 0.03126967269045365]}}, {"primary_mass": [0.075, 0.15], "calibrated_to_census": true, "census": {"primary_mass": [0.075, 0.15], "systems": 405, "components": 483, "single": 332, "binary": 68, "higher_order": 0.012345679012345678, "multiple": 0.18024691358024691, "components_per_system": 1.1925925925925926}, "model": {"multiple": 0.17362989680392746, "higher_order": 0.011722272317403066, "components_per_system": 1.1853521691213305, "systems": 415.875, "components": 492.9583333333333, "multiple_range": [0.14232687982251313, 0.20898855487736948], "higher_order_range": [0.0047418284907499745, 0.018531292427626682]}}, {"primary_mass": [0.15, 0.3], "calibrated_to_census": true, "census": {"primary_mass": [0.15, 0.3], "systems": 651, "components": 810, "single": 511, "binary": 121, "higher_order": 0.029185867895545316, "multiple": 0.21505376344086022, "components_per_system": 1.2442396313364055}, "model": {"multiple": 0.2124084963398536, "higher_order": 0.02892115684627385, "components_per_system": 1.2413296531861275, "systems": 694.4166666666666, "components": 862.0, "multiple_range": [0.18864165479897607, 0.24945633593720729], "higher_order_range": [0.0207155358514959, 0.040382750992257146]}}, {"primary_mass": [0.3, 0.6], "calibrated_to_census": true, "census": {"primary_mass": [0.3, 0.6], "systems": 601, "components": 805, "single": 431, "binary": 143, "higher_order": 0.04492512479201331, "multiple": 0.28286189683860236, "components_per_system": 1.3394342762063227}, "model": {"multiple": 0.2860093638116221, "higher_order": 0.04427155053704214, "components_per_system": 1.3302809143486642, "systems": 605.1666666666666, "components": 805.0416666666666, "multiple_range": [0.2538377346278317, 0.3297072758497663], "higher_order_range": [0.030960831521176353, 0.06929857376665888]}}, {"primary_mass": [0.6, 1.05], "calibrated_to_census": true, "census": {"primary_mass": [0.6, 1.05], "systems": 329, "components": 527, "single": 184, "binary": 100, "higher_order": 0.13677811550151975, "multiple": 0.44072948328267475, "components_per_system": 1.6018237082066868}, "model": {"multiple": 0.440797342192691, "higher_order": 0.13461794019933554, "components_per_system": 1.5754152823920267, "systems": 313.5416666666667, "components": 493.9583333333333, "multiple_range": [0.38827800948083324, 0.507613729298712], "higher_order_range": [0.09518368170808289, 0.17055555555555557]}}, {"primary_mass": [1.05, 2.0], "calibrated_to_census": true, "census": {"primary_mass": [1.05, 2.0], "systems": 194, "components": 314, "single": 102, "binary": 69, "higher_order": 0.11855670103092783, "multiple": 0.4742268041237113, "components_per_system": 1.6185567010309279}, "model": {"multiple": 0.4853577794754265, "higher_order": 0.12477718360071301, "components_per_system": 1.6101349630761395, "systems": 163.625, "components": 263.4583333333333, "multiple_range": [0.39571385902031064, 0.5507914970601538], "higher_order_range": [0.08969696969696969, 0.16340453839899474]}}, {"primary_mass": [2.0, 8.0], "calibrated_to_census": false, "census": {"primary_mass": [2.0, 8.0], "systems": 83, "components": 113, "single": 65, "binary": 11, "higher_order": 0.08433734939759036, "multiple": 0.21686746987951808, "components_per_system": 1.3614457831325302}, "model": {"multiple": 0.6641414141414141, "higher_order": 0.3560606060606061, "components_per_system": 2.0202020202020203, "systems": 49.5, "components": 100.0, "multiple_range": [0.5186309523809524, 0.7996124031007753], "higher_order_range": [0.25425377468060395, 0.45148809523809524]}}, {"primary_mass": [8.0, 120.0], "calibrated_to_census": false, "census": {"primary_mass": [8.0, 120.0], "systems": 0, "components": 0, "single": 0, "binary": 0, "higher_order": 0}, "model": {"multiple": 0.7971014492753623, "higher_order": 0.46859903381642515, "components_per_system": 2.2657004830917873, "systems": 8.625, "components": 19.541666666666668, "multiple_range": [0.5811111111111111, 1.0], "higher_order_range": [0.1757142857142857, 0.85625]}}], "totals": {"model_systems": 2800.2083333333335, "model_objects": 3717.0416666666665, "census_systems": 2755, "census_components": 3448, "census_unassigned_systems": 115, "model_components_per_stellar_system": 1.3493094894294493, "census_components_per_stellar_system": 1.3486522315510385}, "orbits": [{"label": "Brown dwarfs", "primary_mass": [0.01, 0.1], "published_peak_au": 4.5, "binaries": 3507, "median_au": 4.723437035995593}, {"label": "M dwarfs", "primary_mass": [0.1, 0.5], "published_peak_au": 5.3, "binaries": 7827, "median_au": 4.956689293602547}, {"label": "Solar type", "primary_mass": [0.7, 1.3], "published_peak_au": 45.0, "binaries": 3394, "median_au": 48.44222405901723}], "triples": {"count": 3499, "unstable": 0}};
+const pct = (x) => x == null ? "–" : `${(100 * x).toFixed(1)}%`;
+const fixed = (x, d = 1) => x == null ? "–" : x.toFixed(d);
+const massLabel = ([a, b]) => `${a}–${b}`;
+document.getElementById("seeds").textContent =
+  `Simulation values are averages over ${data.seeds.length} seeds.`;
+const t = data.totals;
+const tiles = [
+  [fixed(t.model_components_per_stellar_system, 3), `objects per system with a star as primary (census ${fixed(t.census_components_per_stellar_system, 3)})`],
+  [Math.round(t.model_systems).toLocaleString(), `systems within 20 pc (census ${t.census_systems.toLocaleString()})`],
+  [Math.round(t.model_objects).toLocaleString(), "objects within 20 pc, including undetectable brown dwarfs"],
+  [`${data.triples.unstable} of ${data.triples.count.toLocaleString()}`, "triples failing the stability limit"],
+];
+document.getElementById("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+
+const chart = document.getElementById("chart");
+const scale = 1.0;
+for (const row of data.bins) {
+  const m = row.model, c = row.census;
+  if (!m) continue;
+  const census = c.systems ? c.multiple : null;
+  const [lo, hi] = m.multiple_range;
+  chart.insertAdjacentHTML("beforeend", `
+    <div class="row">
+      <span>${massLabel(row.primary_mass)} M☉<span class="tag">${row.calibrated_to_census ? "census" : "literature"}</span></span>
+      <span class="track" title="Simulation ${pct(m.multiple)}, census ${pct(census)}">
+        <span class="range" style="left:${100 * lo / scale}%;width:${100 * (hi - lo) / scale}%"></span>
+        <span class="bar" style="width:${100 * m.multiple / scale}%"></span>
+        ${census == null ? "" : `<span class="census" style="left:calc(${100 * census / scale}% - 1px)"></span>`}
+      </span>
+      <span class="value">${pct(m.multiple)} <span class="tag">census ${pct(census)}</span></span>
+    </div>`);
+}
+document.getElementById("systems").innerHTML = data.bins.map((row) => {
+  const m = row.model || {}, c = row.census;
+  return `<tr><td>${massLabel(row.primary_mass)}</td><td>${row.calibrated_to_census ? "Census" : "Duchêne & Kraus"}</td>
+    <td>${fixed(m.systems)}</td><td>${c.systems}</td><td>${pct(m.higher_order)}</td><td>${c.systems ? pct(c.higher_order) : "–"}</td>
+    <td>${fixed(m.components_per_system, 2)}</td><td>${c.systems ? fixed(c.components_per_system, 2) : "–"}</td></tr>`;
+}).join("");
+document.getElementById("orbits").innerHTML = data.orbits.map((row) =>
+  `<tr><td>${row.label} (${massLabel(row.primary_mass)} M☉)</td><td>${row.binaries.toLocaleString()}</td>
+   <td>${fixed(row.median_au)}</td><td>${row.published_peak_au}</td></tr>`).join("");
+document.getElementById("triples").textContent =
+  `Each triple's outer orbit must be wide enough to pass the Mardling–Aarseth stability limit. ${data.triples.unstable} of ${data.triples.count.toLocaleString()} sampled triples fail it.`;
+const s = data.sources;
+document.getElementById("sources").innerHTML =
+  `<a href="${s.census}">Kirkpatrick et al. (2024) 20-pc census</a> · <a href="${s.duchene_kraus}">Duchêne &amp; Kraus (2013)</a> · ` +
+  `<a href="${s.raghavan}">Raghavan et al. (2010)</a> · <a href="${s.moe_di_stefano}">Moe &amp; Di Stefano (2017)</a>`;
+</script>

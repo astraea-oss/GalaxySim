@@ -1,0 +1,361 @@
+{
+  "model_version": 27,
+  "radius_pc": 20,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65
+  ],
+  "sources": {
+    "census": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html",
+    "duchene_kraus": "https://arxiv.org/abs/1303.3028",
+    "raghavan": "https://arxiv.org/abs/1007.0414",
+    "moe_di_stefano": "https://arxiv.org/abs/1606.05347"
+  },
+  "bins": [
+    {
+      "primary_mass": [
+        0.01,
+        0.075
+      ],
+      "calibrated_to_census": false,
+      "census": {
+        "primary_mass": [
+          0.01,
+          0.075
+        ],
+        "systems": 377,
+        "components": 396,
+        "single": 360,
+        "binary": 15,
+        "higher_order": 0.005305039787798408,
+        "multiple": 0.04509283819628647,
+        "components_per_system": 1.0503978779840848
+      },
+      "model": {
+        "multiple": 0.21998938348373398,
+        "higher_order": 0.017744748616061273,
+        "components_per_system": 1.2377341320997952,
+        "systems": 549.4583333333334,
+        "components": 680.0833333333334,
+        "multiple_range": [
+          0.19331497561112093,
+          0.24731873590520292
+        ],
+        "higher_order_range": [
+          0.008421677067056129,
+          0.03126967269045365
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        0.075,
+        0.15
+      ],
+      "calibrated_to_census": true,
+      "census": {
+        "primary_mass": [
+          0.075,
+          0.15
+        ],
+        "systems": 405,
+        "components": 483,
+        "single": 332,
+        "binary": 68,
+        "higher_order": 0.012345679012345678,
+        "multiple": 0.18024691358024691,
+        "components_per_system": 1.1925925925925926
+      },
+      "model": {
+        "multiple": 0.17362989680392746,
+        "higher_order": 0.011722272317403066,
+        "components_per_system": 1.1853521691213305,
+        "systems": 415.875,
+        "components": 492.9583333333333,
+        "multiple_range": [
+          0.14232687982251313,
+          0.20898855487736948
+        ],
+        "higher_order_range": [
+          0.0047418284907499745,
+          0.018531292427626682
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        0.15,
+        0.3
+      ],
+      "calibrated_to_census": true,
+      "census": {
+        "primary_mass": [
+          0.15,
+          0.3
+        ],
+        "systems": 651,
+        "components": 810,
+        "single": 511,
+        "binary": 121,
+        "higher_order": 0.029185867895545316,
+        "multiple": 0.21505376344086022,
+        "components_per_system": 1.2442396313364055
+      },
+      "model": {
+        "multiple": 0.2124084963398536,
+        "higher_order": 0.02892115684627385,
+        "components_per_system": 1.2413296531861275,
+        "systems": 694.4166666666666,
+        "components": 862.0,
+        "multiple_range": [
+          0.18864165479897607,
+          0.24945633593720729
+        ],
+        "higher_order_range": [
+          0.0207155358514959,
+          0.040382750992257146
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        0.3,
+        0.6
+      ],
+      "calibrated_to_census": true,
+      "census": {
+        "primary_mass": [
+          0.3,
+          0.6
+        ],
+        "systems": 601,
+        "components": 805,
+        "single": 431,
+        "binary": 143,
+        "higher_order": 0.04492512479201331,
+        "multiple": 0.28286189683860236,
+        "components_per_system": 1.3394342762063227
+      },
+      "model": {
+        "multiple": 0.2860093638116221,
+        "higher_order": 0.04427155053704214,
+        "components_per_system": 1.3302809143486642,
+        "systems": 605.1666666666666,
+        "components": 805.0416666666666,
+        "multiple_range": [
+          0.2538377346278317,
+          0.3297072758497663
+        ],
+        "higher_order_range": [
+          0.030960831521176353,
+          0.06929857376665888
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        0.6,
+        1.05
+      ],
+      "calibrated_to_census": true,
+      "census": {
+        "primary_mass": [
+          0.6,
+          1.05
+        ],
+        "systems": 329,
+        "components": 527,
+        "single": 184,
+        "binary": 100,
+        "higher_order": 0.13677811550151975,
+        "multiple": 0.44072948328267475,
+        "components_per_system": 1.6018237082066868
+      },
+      "model": {
+        "multiple": 0.440797342192691,
+        "higher_order": 0.13461794019933554,
+        "components_per_system": 1.5754152823920267,
+        "systems": 313.5416666666667,
+        "components": 493.9583333333333,
+        "multiple_range": [
+          0.38827800948083324,
+          0.507613729298712
+        ],
+        "higher_order_range": [
+          0.09518368170808289,
+          0.17055555555555557
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        1.05,
+        2.0
+      ],
+      "calibrated_to_census": true,
+      "census": {
+        "primary_mass": [
+          1.05,
+          2.0
+        ],
+        "systems": 194,
+        "components": 314,
+        "single": 102,
+        "binary": 69,
+        "higher_order": 0.11855670103092783,
+        "multiple": 0.4742268041237113,
+        "components_per_system": 1.6185567010309279
+      },
+      "model": {
+        "multiple": 0.4853577794754265,
+        "higher_order": 0.12477718360071301,
+        "components_per_system": 1.6101349630761395,
+        "systems": 163.625,
+        "components": 263.4583333333333,
+        "multiple_range": [
+          0.39571385902031064,
+          0.5507914970601538
+        ],
+        "higher_order_range": [
+          0.08969696969696969,
+          0.16340453839899474
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        2.0,
+        8.0
+      ],
+      "calibrated_to_census": false,
+      "census": {
+        "primary_mass": [
+          2.0,
+          8.0
+        ],
+        "systems": 83,
+        "components": 113,
+        "single": 65,
+        "binary": 11,
+        "higher_order": 0.08433734939759036,
+        "multiple": 0.21686746987951808,
+        "components_per_system": 1.3614457831325302
+      },
+      "model": {
+        "multiple": 0.6641414141414141,
+        "higher_order": 0.3560606060606061,
+        "components_per_system": 2.0202020202020203,
+        "systems": 49.5,
+        "components": 100.0,
+        "multiple_range": [
+          0.5186309523809524,
+          0.7996124031007753
+        ],
+        "higher_order_range": [
+          0.25425377468060395,
+          0.45148809523809524
+        ]
+      }
+    },
+    {
+      "primary_mass": [
+        8.0,
+        120.0
+      ],
+      "calibrated_to_census": false,
+      "census": {
+        "primary_mass": [
+          8.0,
+          120.0
+        ],
+        "systems": 0,
+        "components": 0,
+        "single": 0,
+        "binary": 0,
+        "higher_order": 0
+      },
+      "model": {
+        "multiple": 0.7971014492753623,
+        "higher_order": 0.46859903381642515,
+        "components_per_system": 2.2657004830917873,
+        "systems": 8.625,
+        "components": 19.541666666666668,
+        "multiple_range": [
+          0.5811111111111111,
+          1.0
+        ],
+        "higher_order_range": [
+          0.1757142857142857,
+          0.85625
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "model_systems": 2800.2083333333335,
+    "model_objects": 3717.0416666666665,
+    "census_systems": 2755,
+    "census_components": 3448,
+    "census_unassigned_systems": 115,
+    "model_components_per_stellar_system": 1.3493094894294493,
+    "census_components_per_stellar_system": 1.3486522315510385
+  },
+  "orbits": [
+    {
+      "label": "Brown dwarfs",
+      "primary_mass": [
+        0.01,
+        0.1
+      ],
+      "published_peak_au": 4.5,
+      "binaries": 3507,
+      "median_au": 4.723437035995593
+    },
+    {
+      "label": "M dwarfs",
+      "primary_mass": [
+        0.1,
+        0.5
+      ],
+      "published_peak_au": 5.3,
+      "binaries": 7827,
+      "median_au": 4.956689293602547
+    },
+    {
+      "label": "Solar type",
+      "primary_mass": [
+        0.7,
+        1.3
+      ],
+      "published_peak_au": 45.0,
+      "binaries": 3394,
+      "median_au": 48.44222405901723
+    }
+  ],
+  "triples": {
+    "count": 3499,
+    "unstable": 0
+  }
+}

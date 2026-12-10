@@ -4,13 +4,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outer-disc flare trial</title>
 <style>
+  :root { color-scheme: light; --bg: #ffffff; --ink: #1b2230; --link: #1f5fa8; --muted-ink: #5b6675; --tone-1: #18658d; --tone-2: #8855a5; --tone-3: #d6dce3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #12161c; --ink: #e4e8ee; --link: #8ab8f0; --muted-ink: #a3adba; --tone-1: #72d6e5; --tone-2: #cfaaf6; --tone-3: #3c4858; } }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #12161c; --ink: #e4e8ee; --link: #8ab8f0; --muted-ink: #a3adba; --tone-1: #72d6e5; --tone-2: #cfaaf6; --tone-3: #3c4858; }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { padding-inline: 16px; }
+
   :root {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    color: var(--foreground, CanvasText);
-    color-scheme: light dark;
-    --live: var(--chart-1, light-dark(#18658d, #72d6e5));
-    --trial: var(--chart-2, light-dark(#8855a5, #cfaaf6));
-    --rule: var(--border, light-dark(#d6dce3, #3c4858));
+    font-family: system-ui,sans-serif;
+    color: var(--ink);
+    
+    --live: var(--tone-1);
+    --trial: var(--tone-2);
+    --rule: var(--tone-3);
   }
   body { margin: 0 auto; max-width: 56rem; }
   h1 { font-size: 1.3rem; margin: .6em 0 .35em; }
@@ -27,10 +33,10 @@
     font-size: .88rem;
     font-variant-numeric: tabular-nums;
   }
-  .track { height: .65rem; background: var(--secondary, var(--rule)); }
+  .track { height: .65rem; background: var(--rule); }
   .bar { height: 100%; display: block; }
   .bar-value { text-align: right; }
-  a { color: var(--primary, LinkText); }
+  a { color: var(--link); }
   table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
   td, th { padding: .4em; border-bottom: 1px solid var(--rule); text-align: right; }
   td:first-child, th:first-child { text-align: left; }

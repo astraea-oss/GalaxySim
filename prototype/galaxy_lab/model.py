@@ -1,5 +1,5 @@
 """Seeded spatial sampling and stellar birth properties. All distances are in pc."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import blake2b
 from itertools import product
 from math import ceil, copysign, cos, exp, expm1, floor, hypot, isfinite, log, sin, sqrt, tau
@@ -7,11 +7,12 @@ from random import Random
 from struct import pack
 
 from .morphology import BAR_ANGLE, SOLAR_RADIUS_PC, disc_structure
+from .multiplicity import Orbit, system_plan
 
 SUN = (SOLAR_RADIUS_PC, 0.0, 20.0)
 CELL_PC = 16
 HYDROGEN_LIMIT = 0.075
-MODEL_VERSION = 25
+MODEL_VERSION = 27
 CELL_LAYOUT_VERSION = 1
 YOUNG_GROUP_AGE_GYR = 0.030
 
@@ -356,9 +357,27 @@ def random_value(key, stage, index):
     return (int.from_bytes(sample, "big") >> 11) * 2.0**-53
 
 
-def thin_disc_scale_height(age_gyr):
-    """Local age–height relation from Cukanovaite et al. and Roberts et al."""
-    return 65.0 + 10.71 * min(age_gyr, 7.0)
+@dataclass(frozen=True, slots=True)
+class AgeHeightRelation:
+    """Thin-disc cohort scale height: birth height plus a linear rise that saturates."""
+    birth_pc: float = 65.0
+    slope_pc_per_gyr: float = 10.71
+    saturation_gyr: float = 7.0
+
+    def __post_init__(self):
+        if not (self.birth_pc > 0 and self.slope_pc_per_gyr >= 0 and self.saturation_gyr > 0):
+            raise ValueError("The age–height relation needs a positive birth height and nonnegative slope")
+
+
+# Model 27 fits the 2–4, 4–6 and 6–8 Gyr half-mass heights at the solar radius in
+# Imig et al. (2025). The earlier white-dwarf relation of Cukanovaite et al. and
+# Roberts et al. (65 pc at birth plus 10.71 pc per Gyr) is the class default.
+DEFAULT_AGE_HEIGHT = AgeHeightRelation(122.0, 37.0, 7.0)
+WHITE_DWARF_AGE_HEIGHT = AgeHeightRelation()
+
+
+def thin_disc_scale_height(age_gyr, relation=DEFAULT_AGE_HEIGHT):
+    return relation.birth_pc + relation.slope_pc_per_gyr * min(age_gyr, relation.saturation_gyr)
 
 
 def thin_disc_birthrate(age_gyr):
@@ -385,7 +404,7 @@ def thin_disc_age_tilt(radius_pc):
     return -0.012 * offset - 0.023 * max(0, offset)
 
 
-def sample_age(population, height, key, index, *, age_tilt=0.0):
+def sample_age(population, height, key, index, *, age_tilt=0.0, age_height=DEFAULT_AGE_HEIGHT):
     profile = POPULATIONS[population]
     age_span = profile.high_age - profile.low_age
     if population != 0:
@@ -393,8 +412,8 @@ def sample_age(population, height, key, index, *, age_tilt=0.0):
 
     # Condition formation per unit area on height with the normalized vertical
     # profile exp(-|z|/h)/h. The peak bounds that factor over the supported ages.
-    min_height = thin_disc_scale_height(profile.low_age)
-    max_height = thin_disc_scale_height(profile.high_age)
+    min_height = thin_disc_scale_height(profile.low_age, age_height)
+    max_height = thin_disc_scale_height(profile.high_age, age_height)
     peak = min(max_height, max(min_height, height))
     peak_log_weight = -height / peak - log(peak)
     tilt_peak = profile.high_age if age_tilt > 0 else profile.low_age
@@ -402,7 +421,7 @@ def sample_age(population, height, key, index, *, age_tilt=0.0):
     while True:
         suffix = pack(">Q", attempt)
         age = profile.low_age + age_span * random_value(key, b"age:" + suffix, index)
-        scale = thin_disc_scale_height(age)
+        scale = thin_disc_scale_height(age, age_height)
         log_weight = -height / scale - log(scale) + age_tilt * (age - tilt_peak)
         acceptance = exp(log_weight - peak_log_weight) * thin_disc_birthrate(age) / MAX_BIRTHRATE
         if random_value(key, b"age-accept:" + suffix, index) < acceptance:
@@ -430,16 +449,38 @@ class Birth:
     age_gyr: float
     feh: float
     group_id: tuple[int, int, int] | None = None
+    component: int = 0
+    system_size: int = 1
+    orbit: Orbit | None = None
 
     @property
-    def id(self):
+    def system_id(self):
         if self.group_id is not None:
             return (*self.group_id, self.population, -1 - self.index)
         return (*self.cell, self.population, self.index)
 
+    @property
+    def id(self):
+        # Primaries keep their Model 25 identifiers. Companions append their component number.
+        return self.system_id if self.component == 0 else (*self.system_id, self.component)
+
+
+def system_members(birth, key, index):
+    """Expand a sampled object into its coeval system, or nothing if it is a companion slot."""
+    plan = system_plan(birth.initial_mass, key, index)
+    if plan is None:
+        return ()
+    if plan.size == 1:
+        return (birth,)
+    members = [replace(birth, system_size=plan.size)]
+    for component, (mass, orbit) in enumerate(zip(plan.masses[1:], plan.orbits), start=1):
+        members.append(replace(birth, initial_mass=mass, component=component, system_size=plan.size,
+                               orbit=orbit))
+    return tuple(members)
+
 
 def cell_births(seed, cell, center=None, radius_pc=None, *, regional=True, structured=True,
-                outer_disc=DEFAULT_OUTER_DISC):
+                outer_disc=DEFAULT_OUTER_DISC, age_height=DEFAULT_AGE_HEIGHT):
     """Generate a fixed cell. An optional sphere crops its output without changing IDs."""
     lower = tuple(axis * CELL_PC for axis in cell)
     upper = tuple(axis + CELL_PC for axis in lower)
@@ -466,7 +507,7 @@ def cell_births(seed, cell, center=None, radius_pc=None, *, regional=True, struc
                 if regional:
                     age_tilt = thin_disc_age_tilt(radius)
                     iron_offset = thin_disc_iron_offset(radius)
-            age = sample_age(population, height, key, index, age_tilt=age_tilt)
+            age = sample_age(population, height, key, index, age_tilt=age_tilt, age_height=age_height)
             mass = initial_mass(random_value(key, b"mass", index))
             if structured and age < YOUNG_GROUP_AGE_GYR:
                 continue
@@ -474,10 +515,11 @@ def cell_births(seed, cell, center=None, radius_pc=None, *, regional=True, struc
             metal_v = random_value(key, b"metallicity-angle", index)
             normal = sqrt(-2 * log(metal_u)) * cos(tau * metal_v)
             feh = profile.mean_feh + profile.sigma_feh * normal + iron_offset
-            yield Birth(cell, population, index, position, mass, age, feh)
+            yield from system_members(Birth(cell, population, index, position, mass, age, feh), key, index)
 
 
-def neighbourhood(seed, radius_pc, center=SUN, *, regional=True, structured=True, outer_disc=DEFAULT_OUTER_DISC):
+def neighbourhood(seed, radius_pc, center=SUN, *, regional=True, structured=True, outer_disc=DEFAULT_OUTER_DISC,
+                  age_height=DEFAULT_AGE_HEIGHT):
     if not 0 <= seed < 2**64:
         raise ValueError("seed must be an unsigned 64-bit integer")
     if not 0 < radius_pc <= 1000:
@@ -489,7 +531,7 @@ def neighbourhood(seed, radius_pc, center=SUN, *, regional=True, structured=True
         minimum = [min_abs(lo - axis, lo + CELL_PC - axis) for lo, axis in zip(lower, center)]
         if hypot(*minimum) <= radius_pc:
             yield from cell_births(seed, cell, center, radius_pc, regional=regional, structured=structured,
-                                   outer_disc=outer_disc)
+                                   outer_disc=outer_disc, age_height=age_height)
     if structured:
         from .clusters import groups_in_sphere, member_births
 

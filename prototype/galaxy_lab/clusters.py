@@ -6,7 +6,7 @@ from math import cos, erf, exp, expm1, floor, hypot, log, log1p, pi, sin, sqrt, 
 from random import Random
 from struct import pack
 
-from .model import (CELL_PC, IMF_EDGES, POPULATIONS, SUN, YOUNG_GROUP_AGE_GYR, Birth,
+from .model import (CELL_PC, IMF_EDGES, POPULATIONS, SUN, YOUNG_GROUP_AGE_GYR, Birth, system_members,
                     disk_flare_factors, initial_mass, min_abs, poisson, thin_disc_iron_offset)
 from .morphology import (ARM_TILE_PC, ARM_TILES, GROUP_ARM_SHARE, GROUP_ARM_WIDTH, MIN_ARM_RING_MEAN,
                          arm_excess, disc_structure, smoothstep)
@@ -110,6 +110,7 @@ def groups_in_sphere(seed, center, radius):
 
 def member_births(group, *, minimum_mass=0.0):
     rng = Random(group.member_seed)
+    member_key = blake2b(pack(">Q", group.member_seed % 2**64), person=b"group systems", digest_size=16).digest()
     remaining = group.target_mass
     index = 0
     while True:
@@ -128,7 +129,9 @@ def member_births(group, *, minimum_mass=0.0):
             offset = (planar * cos(angle), planar * sin(angle), distance * cosine)
             position = tuple(axis + delta for axis, delta in zip(group.center_pc, offset))
             cell = tuple(floor(axis / CELL_PC) for axis in position)
-            yield Birth(cell, 0, index, position, mass, group.age_gyr, group.feh, group.id)
+            members = system_members(Birth(cell, 0, index, position, mass, group.age_gyr, group.feh, group.id),
+                                     member_key, index)
+            yield from (member for member in members if member.initial_mass >= minimum_mass)
         remaining -= mass
         index += 1
         if remaining < IMF_EDGES[0]:

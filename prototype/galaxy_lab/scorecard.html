@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model scorecard</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #1b2230;
+    --muted: #5b6675;
+    --rule: #d6dce3;
+    --link: #1f5fa8;
+    --panel: #f3f5f8;
+    --good: #e3f3e8;
+    --good-ink: #1d6b37;
+    --bad: #fbe9e4;
+    --bad-ink: #a33a1f;
+    --model: #18658d;
+    --census: #8855a5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c;
+      --ink: #e4e8ee;
+      --muted: #a3adba;
+      --rule: #333d4a;
+      --link: #8ab8f0;
+      --panel: #1c222b;
+      --good: #1d3a28;
+      --good-ink: #8fdca8;
+      --bad: #42241e;
+      --bad-ink: #f3a58f;
+      --model: #72d6e5;
+      --census: #cfaaf6;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+    --panel: #1c222b; --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    --model: #72d6e5; --census: #cfaaf6;
+  }
+  html { background: var(--bg); }
+  body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 64rem; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.02rem; margin: 1.4em 0 .3em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .muted { color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .45em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; white-space: nowrap; }
+  td.value { white-space: nowrap; }
+  td.in { background: var(--good); color: var(--good-ink); }
+  td.out { background: var(--bad); color: var(--bad-ink); }
+  .note { display: block; font-size: .76rem; color: var(--muted); font-weight: normal; }
+  .key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .82rem; margin: .5rem 0; }
+  .key span { padding: .15em .5em; }
+  .mark { font-size: .8em; margin-left: .25em; }
+  @media (max-width: 40rem) { td, th { padding: .4em .35em; } .note { font-size: .72rem; } }
+</style>
+<main>
+  <h1>Model scorecard</h1>
+  <p class="small">The same checks for every model version. Each row shows the published reference or the range where studies disagree. Green cells fall inside that range, red cells fall outside it, and unshaded rows have no accepted range (lower is better). A note under a value means it was measured on an earlier version because the change could not affect it.</p>
+  <div class="key"><span style="background:var(--good);color:var(--good-ink)">Inside the published range</span><span style="background:var(--bad);color:var(--bad-ink)">Outside it</span></div>
+  <div id="tables"></div>
+</main>
+<script>
+const card = <!-- SCORECARD_DATA -->;
+const format = (value, unit) => {
+  if (value == null) return "–";
+  if (unit === "percent") return `${(100 * value).toFixed(1)}%`;
+  if (unit === "count") return Math.round(value).toLocaleString();
+  return value.toFixed(value >= 10 ? 1 : 2);
+};
+const reference = (row) => {
+  const range = row.accepted ? `${format(row.accepted[0], row.unit)} – ${format(row.accepted[1], row.unit)}` : "";
+  if (row.reference == null) return range;
+  if (!row.accepted) return "Lower is better";
+  return `${format(row.reference, row.unit)}<span class="note">accepted ${range}</span>`;
+};
+const groups = [...new Set(card.rows.map((row) => row.group))];
+document.getElementById("tables").innerHTML = groups.map((group) => `
+  <h2>${group}</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Published</th>${card.versions.map((v) => `<th>Model ${v}</th>`).join("")}</tr></thead>
+    <tbody>${card.rows.filter((row) => row.group === group).map((row) => `
+      <tr><td><a href="${row.source}">${row.label}</a><span class="note">${row.note}</span></td>
+        <td>${reference(row)}</td>
+        ${row.cells.map((cell) => `<td class="value ${cell.inside === true ? "in" : cell.inside === false ? "out" : ""}">${format(cell.value, row.unit)}${cell.inside === true ? '<span class="mark" aria-label="inside range">✓</span>' : cell.inside === false ? '<span class="mark" aria-label="outside range">✕</span>' : ""}${cell.measured_on ? `<span class="note">measured on Model ${cell.measured_on}</span>` : ""}</td>`).join("")}
+      </tr>`).join("")}</tbody>
+  </table></div>`).join("");
+</script>

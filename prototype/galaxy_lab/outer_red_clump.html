@@ -4,18 +4,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outer disc red-clump check</title>
 <style>
-:root{color-scheme:light dark;background:Canvas;color:CanvasText;font:16px/1.5 system-ui,sans-serif}
+  :root { color-scheme: light; --bg: #ffffff; --ink: #1b2230; --link: #1f5fa8; --muted-ink: #5b6675;  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #12161c; --ink: #e4e8ee; --link: #8ab8f0; --muted-ink: #a3adba;  } }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #12161c; --ink: #e4e8ee; --link: #8ab8f0; --muted-ink: #a3adba;  }
+  html, body { background: var(--bg); color: var(--ink); }
+
+:root{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 body{max-width:65rem;margin:0 auto;padding:clamp(14px,3vw,28px)}
 h1,h2,h3{line-height:1.2}h1{font-size:1.85rem}h2{font-size:1.35rem}
-p{max-width:77ch}a{color:LinkText}.muted{color:GrayText}
+p{max-width:77ch}a{color:var(--link)}.muted{color:var(--muted-ink)}
 select{font:inherit;max-width:100%}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{border-bottom:1px solid GrayText;padding:.4rem;text-align:right;white-space:nowrap}
+th,td{border-bottom:1px solid var(--muted-ink);padding:.4rem;text-align:right;white-space:nowrap}
 th:first-child{text-align:left}
 .scroll{overflow:auto;margin:.75rem 0}
 .ring{display:grid;grid-template-columns:5rem 1fr 3.5rem;align-items:center;gap:.5rem;font-variant-numeric:tabular-nums}
-.track{position:relative;height:12px;background:color-mix(in srgb,CanvasText 12%,Canvas)}
-.track::after{content:"";background:CanvasText;position:absolute;left:66.6667%;width:1px;height:100%;top:0}
+.track{position:relative;height:12px;background:color-mix(in srgb,var(--ink) 12%,var(--bg))}
+.track::after{content:"";background:var(--ink);position:absolute;left:66.6667%;width:1px;height:100%;top:0}
 .track i{display:block;height:100%;background:#258a9e}
 .value{text-align:right}
 </style>

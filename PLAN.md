@@ -226,8 +226,25 @@ you've signed off.
   Exercise navigation, catalogue inspection, and camera controls headlessly.
 - **Output:** a whole-galaxy map, density profiles, and the age and type distribution of
   each region.
+- **Baseline (signed off 10 December 2026):** Model 25 is the Phase 2 structural
+  baseline. Further outer-disc tuning is paused, because the remaining differences are
+  smaller than the disagreement between the published studies (Lian and Imig differ by
+  35% at the solar radius). Open residuals, tracked on the scorecard: the along/across
+  bar ratio at 12 kpc (1.39 against Portail's 1.03), total mass at 12 kpc above Lian and
+  Imig, the asymmetric giant excess just below the warped midplane, and an age-dependent
+  outer flare. A single thicker flare (0.285 per kpc) improved the Gaia giant counts but
+  failed the age-group thickness check, and a weaker global warp did not remove the
+  regional asymmetry. Model 27 refits the thin-disc age–height relation to Imig et al.
+  (2025) at the solar radius (122 pc at birth plus 37 pc per Gyr), which removes the 17%
+  shortfall for 2–4 Gyr stars near the Sun with every local census check still in range.
 
 ### Phase 3: Multiple-star systems
+- **First milestone (Model 26):** seeded binary and triple systems. Systems are formed by
+  regrouping the individually sampled objects, so the calibrated individual mass function and
+  local census counts are preserved. Companion rates for 0.075–2 M☉ primaries come from
+  the Kirkpatrick et al. (2024) 20-pc census, other primaries from Duchêne & Kraus (2013).
+  The check is both system and object counts against the census. Binary evolution, unstable
+  triples and quadruples come next.
 - `SysNode` hierarchy tree. Companion fraction, period, mass ratio and eccentricity from
   Raghavan 2010 and Moe & Di Stefano 2017.
 - Mardling–Aarseth stability test. Unstable young triples are kept and flagged. Unstable old
@@ -306,11 +323,15 @@ prepare the reports, and you review the results at each gate.
 | Brown dwarfs : stars | ~1 : 4–5 | Kirkpatrick et al. 2021 |
 | Multiplicity of Sun-like stars | 56 / 33 / 8 / 3 % (single / binary / triple / higher) | Raghavan et al. 2010 |
 | Multiplicity of M dwarfs | ~25% | Duchêne & Kraus 2013 |
+| Objects per system with a stellar primary, 20 pc | 1.35 | Kirkpatrick et al. 2024 |
 | Contact binaries among Sun-like stars | ~1 in 500 | W UMa surveys |
 | Hot Jupiters around FGK stars | ~0.5–1% | Kepler and RV surveys |
 | Radius gap at 1.5–2 R⊕ | Present | Fulton et al. 2017 |
 | Planets ≥ 1 per M dwarf on average | Yes | Kepler and TESS M-dwarf studies |
 
+- The **scorecard** (`python3 -m prototype.galaxy_lab.scorecard --record`) puts the same
+  checks for every model version in one table, with each published value or the range
+  where studies disagree. Every trial is compared there before it is adopted.
 - An **Elite comparison table** goes in every stellar report: our share for each type
   against Elite's (from EDAstro) against reality. This is how the "more accurate" claim is
   backed up.

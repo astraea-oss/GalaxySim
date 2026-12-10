@@ -20,7 +20,7 @@ Generation and rendering work offline with the included reduced source tables.
 - The sampler works in fixed 16-pc cells. It uses Poisson draws at a conservative local
   density bound and accepts each candidate with probability given by its actual local density
   divided by that bound. A radius query crops the same underlying cells. Each point counts
-  one individual object, including objects that will later be grouped into multiple systems.
+  one individual object. Model 26 groups these objects into multiple systems (see below).
 - Thin and thick discs and an oblate stellar halo use the scale parameters from
   [Jurić et al. (2008)](https://arxiv.org/abs/astro-ph/0510520). The halo has a 1-kpc core
   to keep the central density finite. The elongated Gaussian bulge and population
@@ -42,9 +42,12 @@ Generation and rendering work offline with the included reduced source tables.
   The enhancement amplitudes of 2.0 and 2.75 times the floor are local fit
   parameters. At a specified height, the model multiplies the formation rate by
   `exp(-|z|/h)/h`, where the cohort
-  scale height rises from 65 pc at birth to 140 pc at 7 Gyr and stays flat beyond that.
-  This follows the form used by [Cukanovaite et al. (2023)](https://arxiv.org/abs/2209.13919)
-  and [Roberts et al. (2025)](https://arxiv.org/abs/2502.09579). Conditioning on height
+  scale height rises linearly from its birth value and stays flat beyond 7 Gyr. The form
+  follows [Cukanovaite et al. (2023)](https://arxiv.org/abs/2209.13919) and
+  [Roberts et al. (2025)](https://arxiv.org/abs/2502.09579), whose white-dwarf relation
+  (65 pc at birth to 140 pc at 7 Gyr) was used through Model 26. Model 27 uses 122 pc at
+  birth rising 37 pc per Gyr, fitted to the Imig et al. (2025) 2–4, 4–6 and 6–8 Gyr
+  half-mass heights at the solar radius (see the age–height trial below). Conditioning on height
   preserves the analytic spatial density profile. The thick disc, halo and bulge retain
   provisional age ranges. Beyond the solar calibration range, the thin-disc model
   shifts the iron abundance and gently reweights the ages by radius. The iron gradient
@@ -66,6 +69,68 @@ Generation and rendering work offline with the included reduced source tables.
   The progenitor mass thresholds for neutron stars and black holes are provisional.
 - The Python catalogue hash detects drift in the reference implementation. The production
   Rust generator will need its own cross-platform numerical contract.
+
+## Multiple-star systems
+
+Model 26 turns the sampled objects into seeded single, binary and triple systems without
+changing how many objects exist at each birth mass. Each sampled object is kept as a system
+primary with a probability that depends on its birth mass. A kept primary receives
+companions that share its position, age and composition. The keep probability is solved
+from the highest masses down, so that kept primaries plus companions reproduce the
+calibrated individual mass function in expectation (`multiplicity.py`). Primary
+identifiers are unchanged from Model 25. Companions append their component number, and
+`Birth.system_id` groups a system. A radius query never splits a system.
+
+- **Companion rates.** For 0.075–2 M☉ primaries, the share of multiple systems and of
+  triples or higher come from the [Kirkpatrick et al. (2024) 20-pc census](https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html),
+  Table 4 grouped by `SystemHierarchy` and binned by the largest adopted initial mass.
+  Brown-dwarf primaries and primaries above 2 M☉ use [Duchêne & Kraus (2013), Table 1](https://arxiv.org/abs/1303.3028),
+  because the census misses close brown-dwarf pairs and many white-dwarf companions.
+  Quadruples are folded into triples.
+- **Mass ratios** follow q^γ from Duchêne & Kraus, Table 1, with q ≥ 0.1 and companions
+  of at least 0.01 M☉.
+- **Periods** are log-normal with the Duchêne & Kraus typical separations (4.5 AU, 5.3 AU)
+  and the [Raghavan et al. (2010)](https://arxiv.org/abs/1007.0414) solar-type peak of about
+  300 years. Above 1.5 M☉ the bimodal and peak-plus-flat forms use provisional widths.
+  Orbits that would put the stars in contact are redrawn.
+- **Eccentricities** are thermal at long periods, below 0.4 under 20 days and zero under
+  2 days, following [Moe & Di Stefano (2017)](https://arxiv.org/abs/1606.05347).
+- **Triples** are hierarchical. The outer orbit must pass the Mardling–Aarseth stability
+  limit and is redrawn or widened until it does.
+- Each component evolves as a single star. Binary evolution is the next Phase 3 step, so
+  photometry does not yet blend unresolved pairs.
+
+Run `python3 -m prototype.galaxy_lab.systems_benchmark` for the 20-pc comparison. Over 24
+seeds the model has 1.349 objects per system with a stellar primary against 1.349 in the
+census; that ratio is not set directly by the companion rates. Rebuild the census
+reference with `python3 -m prototype.galaxy_lab.prepare_multiplicity Kirkpatrick2024_20pcCensus_Table4_Parameters.csv`.
+
+Grouping massive stars into pairs concentrates them into fewer young groups. In the seed-42
+map export, emission nebulae fall from 4,703 to 4,172 while the total number of ionizing
+stars (19,206 to 19,420) and their ionizing output (1.47 × 10⁵³ photons/s) are unchanged.
+
+Known differences: the model has fewer 2–8 M☉ birth masses within 20 pc than Table 4
+(already present in Model 25), and the Duchêne & Kraus rates above 2 M☉ give more
+1–2 M☉ stars as companions than the census detects around white dwarfs.
+
+## Age–height trial
+
+`python3 -m prototype.galaxy_lab.age_height_trial` refits the thin-disc age–height relation
+(`AgeHeightRelation`: birth height, slope and saturation age) to the Imig et al. (2025)
+half-mass heights of the 2–4, 4–6 and 6–8 Gyr groups at the solar radius. The inner and outer
+regions and the two oldest groups are held out. The report runs the scorecard's local census
+checks with both relations and counts living stars above 1 M☉ within 20 pc. Model 27
+adopted the fitted relation. The trial report compares it with the earlier white-dwarf
+relation, which remains available as `WHITE_DWARF_AGE_HEIGHT`. The generator and vertical benchmark accept an
+`age_height` argument for trials.
+
+## Scorecard
+
+`python3 -m prototype.galaxy_lab.scorecard --record` measures the current model on a fixed
+set of checks and saves it in `data/scorecard_history.json`. The report shows every saved
+version side by side, with the published value or the range where studies disagree.
+Local census checks are measured from the generator with fixed seeds. Outer-disc checks are
+read from the structure benchmark reports and labelled with the version that measured them.
 
 ## Reading the comparison
 

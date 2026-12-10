@@ -1,0 +1,372 @@
+{
+  "model_version": 26,
+  "source": "https://doi.org/10.3847/1538-4357/adf723",
+  "relations": {
+    "current": {
+      "birth_pc": 65.0,
+      "slope_pc_per_gyr": 10.71,
+      "saturation_gyr": 7.0
+    },
+    "trial": {
+      "birth_pc": 122.0,
+      "slope_pc_per_gyr": 37.0,
+      "saturation_gyr": 7.0
+    }
+  },
+  "bands": [
+    {
+      "region": "Inner disc",
+      "age_gyr": [
+        2,
+        4
+      ],
+      "reference_pc": 130.26,
+      "fit": false,
+      "current_pc": 120.07486426262446,
+      "trial_pc": 147.98296841888123,
+      "current_error": -0.07819081634711755,
+      "trial_error": 0.13605840948012626
+    },
+    {
+      "region": "Inner disc",
+      "age_gyr": [
+        4,
+        6
+      ],
+      "reference_pc": 184.6,
+      "fit": false,
+      "current_pc": 178.38244633151126,
+      "trial_pc": 196.1247992872488,
+      "current_error": -0.03368122247285332,
+      "trial_error": 0.062431198739159255
+    },
+    {
+      "region": "Inner disc",
+      "age_gyr": [
+        6,
+        8
+      ],
+      "reference_pc": 235.81,
+      "fit": false,
+      "current_pc": 251.25723450187107,
+      "trial_pc": 240.48895014433762,
+      "current_error": 0.06550712226738087,
+      "trial_error": 0.019842034452896895
+    },
+    {
+      "region": "Inner disc",
+      "age_gyr": [
+        8,
+        10
+      ],
+      "reference_pc": 372.53,
+      "fit": false,
+      "current_pc": 393.82662575505964,
+      "trial_pc": 413.73976887842633,
+      "current_error": 0.05716754558038195,
+      "trial_error": 0.11062134292117776
+    },
+    {
+      "region": "Inner disc",
+      "age_gyr": [
+        10,
+        14
+      ],
+      "reference_pc": 429.91,
+      "fit": false,
+      "current_pc": 513.226747645543,
+      "trial_pc": 513.226747645543,
+      "current_error": 0.19380044112847572,
+      "trial_error": 0.19380044112847572
+    },
+    {
+      "region": "Solar neighbourhood",
+      "age_gyr": [
+        2,
+        4
+      ],
+      "reference_pc": 200.52,
+      "fit": true,
+      "current_pc": 166.2406627280925,
+      "trial_pc": 203.55535351942495,
+      "current_error": -0.17095221061194643,
+      "trial_error": 0.015137410330265944
+    },
+    {
+      "region": "Solar neighbourhood",
+      "age_gyr": [
+        4,
+        6
+      ],
+      "reference_pc": 277.88,
+      "fit": true,
+      "current_pc": 248.6283307816477,
+      "trial_pc": 271.3876524669261,
+      "current_error": -0.10526727083040266,
+      "trial_error": -0.023363853221080588
+    },
+    {
+      "region": "Solar neighbourhood",
+      "age_gyr": [
+        6,
+        8
+      ],
+      "reference_pc": 328.92,
+      "fit": true,
+      "current_pc": 351.4023805570463,
+      "trial_pc": 334.17761226230203,
+      "current_error": 0.0683521237901199,
+      "trial_error": 0.015984471185400695
+    },
+    {
+      "region": "Solar neighbourhood",
+      "age_gyr": [
+        8,
+        10
+      ],
+      "reference_pc": 493.84,
+      "fit": false,
+      "current_pc": 459.346735897623,
+      "trial_pc": 474.5639403538337,
+      "current_error": -0.06984704378417506,
+      "trial_error": -0.03903300592533265
+    },
+    {
+      "region": "Solar neighbourhood",
+      "age_gyr": [
+        10,
+        14
+      ],
+      "reference_pc": 575.2,
+      "fit": false,
+      "current_pc": 623.8321315411932,
+      "trial_pc": 623.8321315411932,
+      "current_error": 0.08454821199790197,
+      "trial_error": 0.08454821199790197
+    },
+    {
+      "region": "Outer disc",
+      "age_gyr": [
+        2,
+        4
+      ],
+      "reference_pc": 381.77,
+      "fit": false,
+      "current_pc": 310.0283275932065,
+      "trial_pc": 370.1511310808734,
+      "current_error": -0.18791856983731958,
+      "trial_error": -0.030434211486304763
+    },
+    {
+      "region": "Outer disc",
+      "age_gyr": [
+        4,
+        6
+      ],
+      "reference_pc": 500.4,
+      "fit": false,
+      "current_pc": 476.1035241778275,
+      "trial_pc": 504.9271219914353,
+      "current_error": -0.04855410835765883,
+      "trial_error": 0.00904700637776834
+    },
+    {
+      "region": "Outer disc",
+      "age_gyr": [
+        6,
+        8
+      ],
+      "reference_pc": 538.52,
+      "fit": false,
+      "current_pc": 682.2170986336473,
+      "trial_pc": 632.018342134306,
+      "current_error": 0.26683706943780616,
+      "trial_error": 0.17362092797724493
+    },
+    {
+      "region": "Outer disc",
+      "age_gyr": [
+        8,
+        10
+      ],
+      "reference_pc": 683.19,
+      "fit": false,
+      "current_pc": 723.8147413259982,
+      "trial_pc": 685.0965480256241,
+      "current_error": 0.05946331375751712,
+      "trial_error": 0.0027906556384373893
+    },
+    {
+      "region": "Outer disc",
+      "age_gyr": [
+        10,
+        14
+      ],
+      "reference_pc": 803.42,
+      "fit": false,
+      "current_pc": 758.4451277284561,
+      "trial_pc": 758.4451277284561,
+      "current_error": -0.055979278922038134,
+      "trial_error": -0.055979278922038134
+    }
+  ],
+  "median_error": {
+    "current": 0.06984704378417506,
+    "trial": 0.03903300592533265
+  },
+  "held_out_median_error": {
+    "current": 0.06767708302577796,
+    "trial": 0.059205238830598694
+  },
+  "census": [
+    {
+      "key": "stars_25pc",
+      "label": "Stars within 25 pc",
+      "unit": "count",
+      "reference": 5230,
+      "accepted": [
+        4707.0,
+        5753.000000000001
+      ],
+      "source": "https://doi.org/10.1051/0004-6361/202244250",
+      "current": 5719.5,
+      "trial": 5710.5,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "white_dwarf_share_25pc",
+      "label": "White-dwarf share of stars within 25 pc",
+      "unit": "percent",
+      "reference": 0.05047801147227533,
+      "accepted": [
+        0.04047801147227533,
+        0.060478011472275335
+      ],
+      "source": "https://doi.org/10.1051/0004-6361/202244250",
+      "current": 0.05011846531330587,
+      "trial": 0.04764373368554932,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "m_dwarf_share_25pc",
+      "label": "M-dwarf candidate share within 25 pc",
+      "unit": "percent",
+      "reference": 0.7189292543021033,
+      "accepted": [
+        0.6689292543021033,
+        0.7689292543021033
+      ],
+      "source": "https://doi.org/10.1051/0004-6361/202244250",
+      "current": 0.7463787972894136,
+      "trial": 0.7468839645343843,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "white_dwarfs_40pc",
+      "label": "White dwarfs within 40 pc",
+      "unit": "count",
+      "reference": 1124,
+      "accepted": [
+        989.12,
+        1258.88
+      ],
+      "source": "https://doi.org/10.1093/mnras/stad3773",
+      "current": 1135.3333333333333,
+      "trial": 1077.3333333333333,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "brown_dwarfs_20pc",
+      "label": "Brown dwarfs within 20 pc (0.025\u20130.075 M\u2609 at birth)",
+      "unit": "count",
+      "reference": 493.1,
+      "accepted": [
+        443.79,
+        542.4100000000001
+      ],
+      "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html",
+      "current": 493.5,
+      "trial": 493,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "low_mass_stars_20pc",
+      "label": "Low-mass stars within 20 pc (0.075\u20130.6 M\u2609 at birth)",
+      "unit": "count",
+      "reference": 2310.8,
+      "accepted": [
+        2079.7200000000003,
+        2541.8800000000006
+      ],
+      "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html",
+      "current": 2254.8333333333335,
+      "trial": 2252.4583333333335,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "objects_per_stellar_system_20pc",
+      "label": "Objects per system with a star as primary, 20 pc",
+      "unit": "ratio",
+      "reference": 1.349,
+      "accepted": [
+        1.28155,
+        1.41645
+      ],
+      "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html",
+      "current": 1.3493851132686083,
+      "trial": 1.3493094894294495,
+      "current_inside": true,
+      "trial_inside": true
+    },
+    {
+      "key": "multiple_share_sunlike_20pc",
+      "label": "Share of Sun-like primaries (0.6\u20131.05 M\u2609) with companions",
+      "unit": "percent",
+      "reference": 0.441,
+      "accepted": [
+        0.39,
+        0.49
+      ],
+      "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html",
+      "current": 0.44086021505376344,
+      "trial": 0.440797342192691,
+      "current_inside": true,
+      "trial_inside": true
+    }
+  ],
+  "living_20pc": [
+    {
+      "birth_mass": [
+        1.0,
+        1.5
+      ],
+      "census": 144,
+      "current": 138.95833333333334,
+      "trial": 142.83333333333334
+    },
+    {
+      "birth_mass": [
+        1.5,
+        2.0
+      ],
+      "census": 24,
+      "current": 18.083333333333332,
+      "trial": 20.083333333333332
+    },
+    {
+      "birth_mass": [
+        2.0,
+        4.0
+      ],
+      "census": 11,
+      "current": 7.166666666666667,
+      "trial": 8.458333333333334
+    }
+  ]
+}

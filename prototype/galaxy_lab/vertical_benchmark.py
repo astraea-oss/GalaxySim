@@ -4,7 +4,7 @@ from math import exp
 from random import Random
 from statistics import median
 
-from .model import (DEFAULT_OUTER_DISC, DISCS, MODEL_VERSION, POPULATIONS, Birth, densities,
+from .model import (DEFAULT_AGE_HEIGHT, DEFAULT_OUTER_DISC, DISCS, MODEL_VERSION, POPULATIONS, Birth, densities,
                     disk_flare_factors, initial_mass, thin_disc_age_tilt,
                     thin_disc_birthrate, thin_disc_iron_offset, thin_disc_scale_height)
 from .regional_benchmark import REGIONS
@@ -23,12 +23,22 @@ def vertical_comparison():
     return None
 
 
-def age_samples(grid, population, radius):
-    """Midpoint quadrature in age with deterministic mass and metallicity samples."""
+_COHORT_MASSES = {}
+
+
+def cohort_masses(grid, population, radius):
+    """Mean surviving mass per object on a midpoint grid in age, excluding brown dwarfs."""
+    key = (id(grid), population, radius)
+    if key not in _COHORT_MASSES:
+        _COHORT_MASSES[key] = _cohort_masses(grid, population, radius)
+    return _COHORT_MASSES[key]
+
+
+def _cohort_masses(grid, population, radius):
     rng = Random(42)
     properties = POPULATIONS[population]
     thin = population == 0
-    tilt = thin_disc_age_tilt(radius) if thin else 0.0
+    rows = []
     feh = properties.mean_feh + (thin_disc_iron_offset(radius) if thin else 0.0)
     samples = 256
     masses = [initial_mass((i + 0.5) / samples) for i in range(samples)]
@@ -42,19 +52,28 @@ def age_samples(grid, population, radius):
                                      birth_mass, age, metals[i]))
             if star.kind != "Brown dwarf":
                 mass += star.mass
-        scale = thin_disc_scale_height(age) if thin else 0.0
+        rows.append((age, mass / samples))
+    return tuple(rows)
+
+
+def age_samples(grid, population, radius, age_height=DEFAULT_AGE_HEIGHT):
+    """Midpoint quadrature in age with deterministic mass and metallicity samples."""
+    thin = population == 0
+    tilt = thin_disc_age_tilt(radius) if thin else 0.0
+    for age, mass in cohort_masses(grid, population, radius):
+        scale = thin_disc_scale_height(age, age_height) if thin else 0.0
         weight = thin_disc_birthrate(age) * exp(tilt * age) / scale if thin else 1.0
-        yield age, scale, weight, mass / samples
+        yield age, scale, weight, mass
 
 
-def age_profile_at_radius(grid, radius, bands, *, outer_disc=DEFAULT_OUTER_DISC):
+def age_profile_at_radius(grid, radius, bands, *, outer_disc=DEFAULT_OUTER_DISC, age_height=DEFAULT_AGE_HEIGHT):
     # Unstretch the central densities to obtain the original disc columns.
     # Evaluate each age conditional at the corresponding unstretched height.
     scales = disk_flare_factors(radius, outer_disc=outer_disc)
     central = densities((radius, 0, 0), structured=False, outer_disc=outer_disc)[:2]
     indexed = [[(next((i for i, (lo, hi) in enumerate(bands) if lo <= age < hi), -1),
                  scale, weight, mass)
-                for age, scale, weight, mass in age_samples(grid, population, radius)]
+                for age, scale, weight, mass in age_samples(grid, population, radius, age_height)]
                for population in range(2)]
     profiles = [[] for _ in bands]
     for height in HEIGHTS_PC:
@@ -86,14 +105,14 @@ def older_mass_share(bands, key):
     return sum(band[key] for band in bands if band["age_gyr"][0] >= 8) / sum(band[key] for band in bands)
 
 
-def compare_age_heights(*, outer_disc=DEFAULT_OUTER_DISC):
+def compare_age_heights(*, outer_disc=DEFAULT_OUTER_DISC, age_height=DEFAULT_AGE_HEIGHT, grid=None):
     reference = json.loads(REFERENCE_PATH.read_text(encoding="utf-8"))
-    grid = load_grid()
+    grid = grid or load_grid()
     regions = []
     for (name, _), row in zip(REGIONS, reference["regions"], strict=True):
         radius = row["radius_pc"]
         bands = [item["age_gyr"] for item in row["bands"]]
-        profiles = age_profile_at_radius(grid, radius, bands, outer_disc=outer_disc)
+        profiles = age_profile_at_radius(grid, radius, bands, outer_disc=outer_disc, age_height=age_height)
         age_bands = [
             {"age_gyr": observed["age_gyr"],
              "reference_half_mass_height_pc": observed["half_mass_height_pc"],

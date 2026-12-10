@@ -4,14 +4,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Outer-disc density experiment</title>
 <style>
+  :root { color-scheme: light; --bg: #ffffff; --ink: #1b2230; --link: #1f5fa8; --muted-ink: #5b6675; --tone-1: #18658d; --tone-2: #8855a5; --tone-3: #a65316; --tone-4: #d6dce3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; --bg: #12161c; --ink: #e4e8ee; --link: #8ab8f0; --muted-ink: #a3adba; --tone-1: #72d6e5; --tone-2: #cfaaf6; --tone-3: #f6b680; --tone-4: #3c4858; } }
+  :root[data-theme="dark"] { color-scheme: dark; --bg: #12161c; --ink: #e4e8ee; --link: #8ab8f0; --muted-ink: #a3adba; --tone-1: #72d6e5; --tone-2: #cfaaf6; --tone-3: #f6b680; --tone-4: #3c4858; }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { padding-inline: 16px; }
+
   :root {
-    font-family: var(--font-sans, system-ui, sans-serif);
-    color-scheme: light dark;
-    color: var(--foreground, CanvasText);
-    --current-line: var(--chart-1, light-dark(#18658d, #72d6e5));
-    --trial-line: var(--chart-2, light-dark(#8855a5, #cfaaf6));
-    --estimate-line: var(--chart-3, light-dark(#a65316, #f6b680));
-    --line: var(--border, light-dark(#d6dce3, #3c4858));
+    font-family: system-ui,sans-serif;
+    
+    color: var(--ink);
+    --current-line: var(--tone-1);
+    --trial-line: var(--tone-2);
+    --estimate-line: var(--tone-3);
+    --line: var(--tone-4);
   }
   body { margin: 0 auto; max-width: 56rem; }
   h1 { font-size: 1.35rem; margin: .6em 0 .35em; }
@@ -20,8 +26,8 @@
   select { font: inherit; max-width: 100%; }
   figure { margin: .8em 0; }
   svg { width: 100%; height: 280px; display: block; }
-  svg text { fill: currentColor; font: 13px var(--font-sans, system-ui, sans-serif); }
-  svg .model-label { font-weight: 650; stroke: var(--background, Canvas); stroke-width: 3px; paint-order: stroke; }
+  svg text { fill: currentColor; font: 13px system-ui,sans-serif; }
+  svg .model-label { font-weight: 650; stroke: var(--bg); stroke-width: 3px; paint-order: stroke; }
   .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .88rem; }
   .legend span::before { display: inline-block; width: 1rem; margin-right: .35rem; content: ""; border-top: 3px solid; vertical-align: middle; }
   .current::before { color: var(--current-line); }
@@ -30,7 +36,7 @@
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; }
   td, th { text-align: right; padding: .4em .45em; border-bottom: 1px solid var(--line); }
   td:first-child, th:first-child { text-align: left; }
-  a { color: var(--primary, LinkText); }
+  a { color: var(--link); }
   details { margin-top: .9em; }
   summary { cursor: pointer; }
   .small { font-size: .88rem; }

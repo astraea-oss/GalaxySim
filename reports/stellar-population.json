@@ -1,61 +1,61 @@
 {
-  "version": 25,
+  "version": 27,
   "seed": "42",
   "radius_pc": 200.0,
   "trials": 128,
-  "total": 3155454,
-  "objects_per_pc3": 0.09416364408733004,
-  "catalogue_sha256": "36cd3c6927b0457a901acb034a8cfebb4a51dd1067f7c7b1078e5e559ba2cb9e",
+  "total": 3150394,
+  "objects_per_pc3": 0.0940126458350716,
+  "catalogue_sha256": "5b7942637ecc51b451855a37567fcde7d752a5a6809202cc7db1cfa545aebd9e",
   "sun_pc": [
     8178.0,
     0.0,
     20.0
   ],
   "kinds": {
-    "O": 1,
-    "B": 1911,
-    "A": 10021,
-    "F": 89148,
-    "G": 111173,
-    "K": 372736,
-    "M": 1513881,
-    "L": 27136,
-    "Pre-main sequence": 215759,
-    "Evolved": 15563,
+    "O": 0,
+    "B": 2439,
+    "A": 12455,
+    "F": 95146,
+    "G": 110751,
+    "K": 372172,
+    "M": 1461061,
+    "L": 25163,
+    "Pre-main sequence": 268532,
+    "Evolved": 14517,
     "Wolf–Rayet": 0,
-    "White dwarf": 134379,
-    "Brown dwarf": 652332,
-    "Neutron star": 9066,
-    "Black hole": 2348
+    "White dwarf": 125787,
+    "Brown dwarf": 650871,
+    "Neutron star": 9139,
+    "Black hole": 2361
   },
   "components": {
-    "Thin disc": 2750018,
-    "Thick disc": 387919,
-    "Stellar halo": 17517
+    "Thin disc": 2744794,
+    "Thick disc": 388118,
+    "Stellar halo": 17482
   },
   "census_10pc": {
-    "stars": 370,
-    "m_fraction": 0.7324324324324324,
-    "main_sequence_magnitude_m_fraction": 0.6324324324324324,
-    "strict_main_sequence_m_fraction": 0.5864864864864865,
-    "wd_fraction": 0.07837837837837838,
-    "bd_per_star": 0.2891891891891892
+    "stars": 364,
+    "m_fraction": 0.760989010989011,
+    "main_sequence_magnitude_m_fraction": 0.6373626373626373,
+    "strict_main_sequence_m_fraction": 0.5961538461538461,
+    "wd_fraction": 0.07417582417582418,
+    "bd_per_star": 0.2692307692307692
   },
   "census_25pc": {
-    "stars": 5706,
-    "m_fraction": 0.7413249211356467,
-    "main_sequence_magnitude_m_fraction": 0.6454609183315808,
-    "strict_main_sequence_m_fraction": 0.5907816333683842,
-    "wd_fraction": 0.05012267788293025,
-    "bd_per_star": 0.26270592358920436,
+    "stars": 5745,
+    "m_fraction": 0.7404699738903394,
+    "main_sequence_magnitude_m_fraction": 0.6299390774586597,
+    "strict_main_sequence_m_fraction": 0.5744125326370757,
+    "wd_fraction": 0.046301131418624894,
+    "bd_per_star": 0.2569190600522193,
     "reference_stars": 5230,
     "reference_gaia_magnitude_m_fraction": 0.7189292543021033,
     "reference_wd_fraction": 0.05047801147227533,
     "baseline_v1_wd_fraction": 0.08690568978955573
   },
   "census_40pc": {
-    "white_dwarfs": 1153,
-    "white_dwarfs_per_pc3": 0.00430091365745989,
+    "white_dwarfs": 1082,
+    "white_dwarfs_per_pc3": 0.004036069884971034,
     "confirmed_gaia_white_dwarfs": 1076,
     "possible_white_dwarfs": 1124
   },
@@ -65,9 +65,9 @@
       "label": "Stars within 10 pc",
       "observed": 378,
       "source": "RECONS 10-pc census",
-      "mean": 366.4296875,
-      "low": 333.175,
-      "high": 402.65,
+      "mean": 362.96875,
+      "low": 323.175,
+      "high": 418.475,
       "percent": false,
       "inside": true
     },
@@ -76,9 +76,9 @@
       "label": "M-dwarf share (photometric proxy)",
       "observed": 0.7486772486772487,
       "source": "RECONS 10-pc census",
-      "mean": 0.7482845909798627,
-      "low": 0.7108288770053475,
-      "high": 0.7875593151433561,
+      "mean": 0.7498118295782117,
+      "low": 0.712735852987749,
+      "high": 0.7940172543135783,
       "percent": true,
       "inside": true
     },
@@ -87,9 +87,9 @@
       "label": "White dwarf share",
       "observed": 0.05555555555555555,
       "source": "RECONS 10-pc census",
-      "mean": 0.048833520003352324,
-      "low": 0.027532883477580556,
-      "high": 0.0692777751238077,
+      "mean": 0.046976350316086275,
+      "low": 0.02438726702952334,
+      "high": 0.07006160954948018,
       "percent": true,
       "inside": true
     }
@@ -104,7 +104,7 @@
           0.05
         ],
         "kirkpatrick": 280.5,
-        "model": 278.75
+        "model": 281.125
       },
       {
         "range": [
@@ -112,7 +112,7 @@
           0.075
         ],
         "kirkpatrick": 212.6,
-        "model": 214.0
+        "model": 215.625
       },
       {
         "range": [
@@ -120,7 +120,7 @@
           0.1
         ],
         "kirkpatrick": 206.6,
-        "model": 203.375
+        "model": 195.5
       },
       {
         "range": [
@@ -128,7 +128,7 @@
           0.2
         ],
         "kirkpatrick": 761.0,
-        "model": 698.5
+        "model": 701.875
       },
       {
         "range": [
@@ -136,7 +136,7 @@
           0.3
         ],
         "kirkpatrick": 511.6,
-        "model": 542.0
+        "model": 545.5
       },
       {
         "range": [
@@ -144,7 +144,7 @@
           0.4
         ],
         "kirkpatrick": 351.7,
-        "model": 354.5
+        "model": 352.375
       },
       {
         "range": [
@@ -152,7 +152,7 @@
           0.5
         ],
         "kirkpatrick": 265.6,
-        "model": 247.875
+        "model": 252.625
       },
       {
         "range": [
@@ -160,7 +160,7 @@
           0.6
         ],
         "kirkpatrick": 214.3,
-        "model": 190.25
+        "model": 188.75
       },
       {
         "range": [
@@ -169,8 +169,8 @@
         ],
         "kirkpatrick": 221.5,
         "kirkpatrick_living": 220,
-        "model": 235.125,
-        "living": 235.125
+        "model": 234.875,
+        "living": 234.875
       },
       {
         "range": [
@@ -179,8 +179,8 @@
         ],
         "kirkpatrick": 153.8,
         "kirkpatrick_living": 152,
-        "model": 157.875,
-        "living": 153.375
+        "model": 156.0,
+        "living": 150.875
       },
       {
         "range": [
@@ -189,8 +189,8 @@
         ],
         "kirkpatrick": 179.3,
         "kirkpatrick_living": 144,
-        "model": 184.25,
-        "living": 135.25
+        "model": 185.875,
+        "living": 140.375
       },
       {
         "range": [
@@ -199,8 +199,8 @@
         ],
         "kirkpatrick": 52.0,
         "kirkpatrick_living": 24,
-        "model": 47.375,
-        "living": 15.75
+        "model": 47.5,
+        "living": 20.125
       },
       {
         "range": [
@@ -209,8 +209,8 @@
         ],
         "kirkpatrick": 62.3,
         "kirkpatrick_living": 11,
-        "model": 47.0,
-        "living": 6.75
+        "model": 45.5,
+        "living": 9.0
       },
       {
         "range": [
@@ -219,17 +219,17 @@
         ],
         "kirkpatrick": 23.2,
         "kirkpatrick_living": 0,
-        "model": 19.625,
+        "model": 21.0,
         "living": 0.25
       }
     ],
-    "below_reference_mass": 278.625,
+    "below_reference_mass": 274.25,
     "brown_dwarfs": {
       "range": [
         0.025,
         0.075
       ],
-      "model": 492.75,
+      "model": 496.75,
       "kirkpatrick": 493.1
     },
     "low_mass_stars": {
@@ -237,7 +237,7 @@
         0.075,
         0.6
       ],
-      "model": 2236.5,
+      "model": 2236.625,
       "kirkpatrick": 2310.8
     },
     "living_near_solar_mass": {
@@ -245,7 +245,7 @@
         0.8,
         1.5
       ],
-      "model": 288.625,
+      "model": 291.25,
       "kirkpatrick": 296
     }
   },
@@ -257,120 +257,120 @@
           4.5,
           5.0
         ],
-        "model_count": 120,
+        "model_count": 123,
         "holdout_count": 25,
-        "raw_g": -0.11318473916535243,
-        "calibrated_g": 0.07537848645939293,
-        "raw_bp_rp": -0.18829705434220245,
-        "calibrated_bp_rp": 0.0422794507734483
+        "raw_g": -0.09949845985792294,
+        "calibrated_g": 0.10007273854851118,
+        "raw_bp_rp": -0.18248386901596225,
+        "calibrated_bp_rp": 0.060979411132637384
       },
       {
         "ks_range": [
           5.0,
           5.5
         ],
-        "model_count": 116,
+        "model_count": 121,
         "holdout_count": 20,
-        "raw_g": -0.1971757190484933,
-        "calibrated_g": 0.0047926454720848,
-        "raw_bp_rp": -0.28343278789034154,
-        "calibrated_bp_rp": -0.0070344600426262005
+        "raw_g": -0.20046542505488985,
+        "calibrated_g": 0.0031318018129700143,
+        "raw_bp_rp": -0.28484034834978456,
+        "calibrated_bp_rp": -0.008305205256153636
       },
       {
         "ks_range": [
           5.5,
           6.0
         ],
-        "model_count": 157,
+        "model_count": 149,
         "holdout_count": 27,
-        "raw_g": -0.25366588417183245,
-        "calibrated_g": 0.0017197783921707455,
-        "raw_bp_rp": -0.39642586981498806,
-        "calibrated_bp_rp": -0.009390343736976892
+        "raw_g": -0.27134625154518943,
+        "calibrated_g": -0.0013230470775802416,
+        "raw_bp_rp": -0.4061851046401801,
+        "calibrated_bp_rp": -0.011273989131507012
       },
       {
         "ks_range": [
           6.0,
           6.5
         ],
-        "model_count": 212,
+        "model_count": 198,
         "holdout_count": 45,
-        "raw_g": -0.2108662870163327,
-        "calibrated_g": 0.07555736559529658,
-        "raw_bp_rp": -0.3691514220993679,
-        "calibrated_bp_rp": 0.07483049119351559
+        "raw_g": -0.21935537002390948,
+        "calibrated_g": 0.06733420080265073,
+        "raw_bp_rp": -0.37741743221304214,
+        "calibrated_bp_rp": 0.06396945405393728
       },
       {
         "ks_range": [
           6.5,
           7.0
         ],
-        "model_count": 262,
+        "model_count": 259,
         "holdout_count": 46,
-        "raw_g": -0.2892551923557787,
-        "calibrated_g": -0.020308046266263258,
-        "raw_bp_rp": -0.4912553286689558,
-        "calibrated_bp_rp": -0.018897207875862243
+        "raw_g": -0.28579663712244274,
+        "calibrated_g": -0.018939091811762676,
+        "raw_bp_rp": -0.4877432227920657,
+        "calibrated_bp_rp": -0.018966653304219427
       },
       {
         "ks_range": [
           7.0,
           7.5
         ],
-        "model_count": 275,
+        "model_count": 277,
         "holdout_count": 45,
-        "raw_g": -0.2746876520450803,
-        "calibrated_g": -0.05176745583772302,
-        "raw_bp_rp": -0.48537739006228175,
-        "calibrated_bp_rp": -0.040009306259828126
+        "raw_g": -0.26420364080902736,
+        "calibrated_g": -0.04098963653718979,
+        "raw_bp_rp": -0.47333067416509556,
+        "calibrated_bp_rp": -0.027366868282848067
       },
       {
         "ks_range": [
           7.5,
           8.0
         ],
-        "model_count": 322,
+        "model_count": 325,
         "holdout_count": 45,
-        "raw_g": -0.20791680780589505,
-        "calibrated_g": 0.019768073767308714,
-        "raw_bp_rp": -0.467876632732215,
-        "calibrated_bp_rp": 0.007637977226256698
+        "raw_g": -0.21156611518197277,
+        "calibrated_g": 0.019425261996479648,
+        "raw_bp_rp": -0.46846714806912537,
+        "calibrated_bp_rp": 0.0069861708750518225
       },
       {
         "ks_range": [
           8.0,
           8.5
         ],
-        "model_count": 240,
+        "model_count": 252,
         "holdout_count": 38,
-        "raw_g": -0.23644979745758832,
-        "calibrated_g": 0.007347176568421432,
-        "raw_bp_rp": -0.4770020698112889,
-        "calibrated_bp_rp": 0.04306575532655765
+        "raw_g": -0.2259211135209931,
+        "calibrated_g": 0.012387550566179684,
+        "raw_bp_rp": -0.4656676545587386,
+        "calibrated_bp_rp": 0.06587200228731582
       },
       {
         "ks_range": [
           8.5,
           9.0
         ],
-        "model_count": 155,
+        "model_count": 160,
         "holdout_count": 27,
-        "raw_g": -0.1784898302404212,
-        "calibrated_g": 0.04317879424842275,
-        "raw_bp_rp": -0.4379756118428144,
-        "calibrated_bp_rp": 0.1045575108374095
+        "raw_g": -0.16055412964121452,
+        "calibrated_g": 0.05513141751117434,
+        "raw_bp_rp": -0.4165673720762735,
+        "calibrated_bp_rp": 0.11309700620316265
       },
       {
         "ks_range": [
           9.0,
           9.5
         ],
-        "model_count": 74,
+        "model_count": 85,
         "holdout_count": 21,
-        "raw_g": -0.36388081394839844,
-        "calibrated_g": -0.06756395646011804,
-        "raw_bp_rp": -0.7268193915514853,
-        "calibrated_bp_rp": -0.09666965784282988
+        "raw_g": -0.3314701226062713,
+        "calibrated_g": -0.05436905877610698,
+        "raw_bp_rp": -0.6840781858230471,
+        "calibrated_bp_rp": -0.0766796393574447
       }
     ],
     "dynamical_ks": [
@@ -379,56 +379,56 @@
           0.1,
           0.15
         ],
-        "count": 293,
-        "median_ks_offset": -0.07389679154551665
+        "count": 314,
+        "median_ks_offset": -0.07660387817602388
       },
       {
         "mass_range": [
           0.15,
           0.2
         ],
-        "count": 310,
-        "median_ks_offset": -0.012642590214324123
+        "count": 321,
+        "median_ks_offset": -0.014188338007061319
       },
       {
         "mass_range": [
           0.2,
           0.3
         ],
-        "count": 479,
-        "median_ks_offset": 0.045280736129953425
+        "count": 482,
+        "median_ks_offset": 0.04647301787839986
       },
       {
         "mass_range": [
           0.3,
           0.4
         ],
-        "count": 331,
-        "median_ks_offset": 0.06451135630650828
+        "count": 323,
+        "median_ks_offset": 0.06284642376955674
       },
       {
         "mass_range": [
           0.4,
           0.5
         ],
-        "count": 235,
-        "median_ks_offset": 0.04778027018515374
+        "count": 219,
+        "median_ks_offset": 0.05138981413094701
       },
       {
         "mass_range": [
           0.5,
           0.6
         ],
-        "count": 160,
-        "median_ks_offset": 0.06286513738674193
+        "count": 158,
+        "median_ks_offset": 0.05710862919149573
       },
       {
         "mass_range": [
           0.6,
           0.67
         ],
-        "count": 82,
-        "median_ks_offset": 0.08112435709720334
+        "count": 91,
+        "median_ks_offset": 0.09605202085946818
       }
     ],
     "sequence_width": [
@@ -438,14 +438,14 @@
           9.5
         ],
         "ridge_only": {
-          "count": 150,
-          "median": 2.2605927558696277,
-          "iqr": 0.17242828078977857
+          "count": 144,
+          "median": 2.2523066878641784,
+          "iqr": 0.17215446501534304
         },
         "calibrated": {
-          "count": 152,
-          "median": 2.2585292629865226,
-          "iqr": 0.17260338529842656
+          "count": 145,
+          "median": 2.252545252704517,
+          "iqr": 0.17086298973762304
         },
         "holdout": {
           "count": 26,
@@ -459,14 +459,14 @@
           10.5
         ],
         "ridge_only": {
-          "count": 226,
-          "median": 2.5639800510298065,
-          "iqr": 0.20012740920271233
+          "count": 225,
+          "median": 2.5612817723021006,
+          "iqr": 0.23557813331319855
         },
         "calibrated": {
-          "count": 211,
-          "median": 2.568656600454678,
-          "iqr": 0.1313948317233229
+          "count": 218,
+          "median": 2.5668379652987667,
+          "iqr": 0.1296541420750743
         },
         "holdout": {
           "count": 41,
@@ -480,14 +480,14 @@
           11.5
         ],
         "ridge_only": {
-          "count": 233,
-          "median": 2.8232656420744333,
-          "iqr": 0.34047180116203846
+          "count": 242,
+          "median": 2.8194622220267167,
+          "iqr": 0.36927672384580834
         },
         "calibrated": {
-          "count": 230,
-          "median": 2.8467304759538816,
-          "iqr": 0.1906947843118294
+          "count": 237,
+          "median": 2.8317192659526187,
+          "iqr": 0.19593780278928463
         },
         "holdout": {
           "count": 36,
@@ -501,14 +501,14 @@
           12.5
         ],
         "ridge_only": {
-          "count": 194,
-          "median": 3.2603320547364287,
-          "iqr": 0.4087468880709668
+          "count": 206,
+          "median": 3.2618984135248863,
+          "iqr": 0.4439508314423204
         },
         "calibrated": {
-          "count": 205,
-          "median": 3.2181296645161304,
-          "iqr": 0.19805337662772793
+          "count": 209,
+          "median": 3.2174450546209505,
+          "iqr": 0.20409906828953517
         },
         "holdout": {
           "count": 27,
@@ -523,13 +523,13 @@
         ],
         "ridge_only": {
           "count": 127,
-          "median": 3.6604419081813493,
-          "iqr": 0.37853127449115487
+          "median": 3.6568900342205684,
+          "iqr": 0.3882534931485191
         },
         "calibrated": {
-          "count": 99,
-          "median": 3.6949948793918663,
-          "iqr": 0.18975557173089008
+          "count": 106,
+          "median": 3.7245836365248914,
+          "iqr": 0.19179314333459407
         },
         "holdout": {
           "count": 9,
@@ -543,14 +543,14 @@
           14.5
         ],
         "ridge_only": {
-          "count": 91,
-          "median": 3.9899860175211073,
-          "iqr": 0.4934018260201398
+          "count": 88,
+          "median": 4.061887927258175,
+          "iqr": 0.4296789980172804
         },
         "calibrated": {
-          "count": 53,
-          "median": 4.284772474598904,
-          "iqr": 0.1836083570083673
+          "count": 59,
+          "median": 4.292674454835091,
+          "iqr": 0.15473619641881875
         },
         "holdout": {
           "count": 8,
@@ -565,13 +565,13 @@
         ],
         "ridge_only": {
           "count": 18,
-          "median": 4.643199310395485,
-          "iqr": 0.1283336321066928
+          "median": 4.639435891455379,
+          "iqr": 0.09987998485990879
         },
         "calibrated": {
-          "count": 30,
-          "median": 4.779617575951251,
-          "iqr": 0.07907472581817299
+          "count": 37,
+          "median": 4.770606185229468,
+          "iqr": 0.07829001804269176
         },
         "holdout": {
           "count": 6,
@@ -608,32 +608,32 @@
     },
     "marked_regions": {
       "previous_model": {
-        "upper_wing": 51,
-        "lower_wing": 44,
-        "tail_14_15": 114,
-        "tail_15_16": 24,
+        "upper_wing": 57,
+        "lower_wing": 47,
+        "tail_14_15": 112,
+        "tail_15_16": 23,
         "tail_16_18": 1
       },
       "model": {
-        "upper_wing": 10,
+        "upper_wing": 8,
         "lower_wing": 3,
-        "tail_14_15": 74,
-        "tail_15_16": 59,
+        "tail_14_15": 81,
+        "tail_15_16": 62,
         "tail_16_18": 106
       },
       "v5_model": {
-        "upper_wing": 13,
+        "upper_wing": 10,
         "lower_wing": 3,
-        "tail_14_15": 93,
-        "tail_15_16": 66,
-        "tail_16_18": 113
+        "tail_14_15": 102,
+        "tail_15_16": 72,
+        "tail_16_18": 108
       },
       "intrinsic_model": {
-        "upper_wing": 13,
+        "upper_wing": 10,
         "lower_wing": 2,
-        "tail_14_15": 97,
-        "tail_15_16": 68,
-        "tail_16_18": 116
+        "tail_14_15": 107,
+        "tail_15_16": 72,
+        "tail_16_18": 113
       },
       "catalogue": {
         "upper_wing": 5,
@@ -688,7 +688,7 @@
           0.05
         ],
         "kirkpatrick": 280.5,
-        "model": 278.75
+        "model": 281.125
       },
       {
         "range": [
@@ -696,7 +696,7 @@
           0.075
         ],
         "kirkpatrick": 212.6,
-        "model": 214.0
+        "model": 215.625
       },
       {
         "range": [
@@ -704,7 +704,7 @@
           0.1
         ],
         "kirkpatrick": 206.6,
-        "model": 203.375
+        "model": 195.5
       },
       {
         "range": [
@@ -712,7 +712,7 @@
           0.2
         ],
         "kirkpatrick": 761.0,
-        "model": 698.5
+        "model": 701.875
       },
       {
         "range": [
@@ -720,7 +720,7 @@
           0.3
         ],
         "kirkpatrick": 511.6,
-        "model": 542.0
+        "model": 545.5
       },
       {
         "range": [
@@ -728,7 +728,7 @@
           0.4
         ],
         "kirkpatrick": 351.7,
-        "model": 354.5
+        "model": 352.375
       },
       {
         "range": [
@@ -736,7 +736,7 @@
           0.5
         ],
         "kirkpatrick": 265.6,
-        "model": 247.875
+        "model": 252.625
       },
       {
         "range": [
@@ -744,7 +744,7 @@
           0.6
         ],
         "kirkpatrick": 214.3,
-        "model": 190.25
+        "model": 188.75
       },
       {
         "range": [
@@ -753,8 +753,8 @@
         ],
         "kirkpatrick": 221.5,
         "kirkpatrick_living": 220,
-        "model": 235.125,
-        "living": 235.125
+        "model": 234.875,
+        "living": 234.875
       },
       {
         "range": [
@@ -763,8 +763,8 @@
         ],
         "kirkpatrick": 153.8,
         "kirkpatrick_living": 152,
-        "model": 157.875,
-        "living": 153.375
+        "model": 156.0,
+        "living": 150.875
       },
       {
         "range": [
@@ -773,8 +773,8 @@
         ],
         "kirkpatrick": 179.3,
         "kirkpatrick_living": 144,
-        "model": 184.25,
-        "living": 135.25
+        "model": 185.875,
+        "living": 140.375
       },
       {
         "range": [
@@ -783,8 +783,8 @@
         ],
         "kirkpatrick": 52.0,
         "kirkpatrick_living": 24,
-        "model": 47.375,
-        "living": 15.75
+        "model": 47.5,
+        "living": 20.125
       },
       {
         "range": [
@@ -793,8 +793,8 @@
         ],
         "kirkpatrick": 62.3,
         "kirkpatrick_living": 11,
-        "model": 47.0,
-        "living": 6.75
+        "model": 45.5,
+        "living": 9.0
       },
       {
         "range": [
@@ -803,7 +803,7 @@
         ],
         "kirkpatrick": 23.2,
         "kirkpatrick_living": 0,
-        "model": 19.625,
+        "model": 21.0,
         "living": 0.25
       }
     ],
@@ -813,8 +813,8 @@
           10,
           11
         ],
-        "before": 481.75,
-        "model": 481.75,
+        "before": 480.125,
+        "model": 480.125,
         "cns5": 417
       },
       {
@@ -822,8 +822,8 @@
           11,
           12
         ],
-        "before": 468.5,
-        "model": 468.5,
+        "before": 472.625,
+        "model": 472.625,
         "cns5": 381
       },
       {
@@ -831,8 +831,8 @@
           12,
           13
         ],
-        "before": 329.75,
-        "model": 329.75,
+        "before": 338.375,
+        "model": 338.375,
         "cns5": 264
       },
       {
@@ -849,8 +849,8 @@
           14,
           15
         ],
-        "before": 124.125,
-        "model": 127.5,
+        "before": 124.375,
+        "model": 127.25,
         "cns5": 85
       },
       {
@@ -858,8 +858,8 @@
           15,
           16
         ],
-        "before": 68.375,
-        "model": 74.375,
+        "before": 65.375,
+        "model": 70.0,
         "cns5": 55
       },
       {
@@ -867,8 +867,8 @@
           16,
           17
         ],
-        "before": 69.375,
-        "model": 70.375,
+        "before": 67.25,
+        "model": 67.75,
         "cns5": 50
       },
       {
@@ -876,8 +876,8 @@
           17,
           18
         ],
-        "before": 40.0,
-        "model": 29.625,
+        "before": 39.0,
+        "model": 31.0,
         "cns5": 29
       },
       {
@@ -885,8 +885,8 @@
           18,
           19
         ],
-        "before": 23.75,
-        "model": 23.75,
+        "before": 27.375,
+        "model": 27.375,
         "cns5": 27
       },
       {
@@ -894,8 +894,8 @@
           19,
           19.7
         ],
-        "before": 32.625,
-        "model": 32.625,
+        "before": 33.25,
+        "model": 33.25,
         "cns5": 18
       }
     ],
@@ -905,8 +905,8 @@
           10,
           11
         ],
-        "before": 926.75,
-        "model": 926.75,
+        "before": 933.25,
+        "model": 933.25,
         "cns5": 848
       },
       {
@@ -914,8 +914,8 @@
           11,
           12
         ],
-        "before": 915.375,
-        "model": 915.375,
+        "before": 925.75,
+        "model": 925.75,
         "cns5": 723
       },
       {
@@ -923,8 +923,8 @@
           12,
           13
         ],
-        "before": 649.5,
-        "model": 649.5,
+        "before": 658.0,
+        "model": 658.0,
         "cns5": 535
       },
       {
@@ -932,8 +932,8 @@
           13,
           14
         ],
-        "before": 372.625,
-        "model": 372.625,
+        "before": 371.0,
+        "model": 371.0,
         "cns5": 315
       },
       {
@@ -941,8 +941,8 @@
           14,
           15
         ],
-        "before": 229.375,
-        "model": 237.375,
+        "before": 236.25,
+        "model": 243.25,
         "cns5": 166
       },
       {
@@ -950,8 +950,8 @@
           15,
           16
         ],
-        "before": 138.25,
-        "model": 145.375,
+        "before": 137.0,
+        "model": 143.375,
         "cns5": 116
       },
       {
@@ -959,8 +959,8 @@
           16,
           17
         ],
-        "before": 135.875,
-        "model": 139.875,
+        "before": 129.625,
+        "model": 130.625,
         "cns5": 97
       },
       {
@@ -968,8 +968,8 @@
           17,
           18
         ],
-        "before": 78.375,
-        "model": 59.25,
+        "before": 76.0,
+        "model": 61.625,
         "cns5": 54
       },
       {
@@ -977,8 +977,8 @@
           18,
           19
         ],
-        "before": 51.75,
-        "model": 51.75,
+        "before": 54.875,
+        "model": 54.875,
         "cns5": 63
       },
       {
@@ -986,8 +986,8 @@
           19,
           19.7
         ],
-        "before": 59.875,
-        "model": 59.875,
+        "before": 65.625,
+        "model": 65.625,
         "cns5": 23
       }
     ],
@@ -997,8 +997,8 @@
           7.5,
           8.5
         ],
-        "before": 589.125,
-        "model": 589.125,
+        "before": 586.125,
+        "model": 586.125,
         "cns5": 409,
         "kirkpatrick": 356
       },
@@ -1007,8 +1007,8 @@
           8.5,
           9.5
         ],
-        "before": 316.5,
-        "model": 316.625,
+        "before": 325.25,
+        "model": 325.5,
         "cns5": 249,
         "kirkpatrick": 226
       },
@@ -1017,8 +1017,8 @@
           9.5,
           10.5
         ],
-        "before": 154.75,
-        "model": 163.25,
+        "before": 149.625,
+        "model": 156.5,
         "cns5": 103,
         "kirkpatrick": 95
       },
@@ -1027,8 +1027,8 @@
           10.5,
           11.5
         ],
-        "before": 88.375,
-        "model": 79.75,
+        "before": 87.875,
+        "model": 80.75,
         "cns5": 76,
         "kirkpatrick": 64
       },
@@ -1037,8 +1037,8 @@
           11.5,
           12.5
         ],
-        "before": 48.5,
-        "model": 48.5,
+        "before": 51.375,
+        "model": 51.375,
         "cns5": 42,
         "kirkpatrick": 33
       },
@@ -1047,8 +1047,8 @@
           12.5,
           13.5
         ],
-        "before": 56.875,
-        "model": 56.875,
+        "before": 62.625,
+        "model": 62.625,
         "cns5": 47,
         "kirkpatrick": 43
       }
@@ -1085,34 +1085,34 @@
       {
         "radius_pc": 40,
         "counts": [
-          1812,
-          1230,
-          1488,
-          402,
-          363,
-          159
+          1871,
+          1222,
+          1522,
+          376,
+          337,
+          158
         ]
       },
       {
         "radius_pc": 100,
         "counts": [
-          27098,
-          18077,
-          21471,
-          5698,
-          5870,
-          2326
+          27036,
+          18066,
+          21557,
+          5790,
+          5949,
+          2353
         ]
       },
       {
         "radius_pc": 200.0,
         "counts": [
-          195665,
-          130765,
-          155919,
-          41455,
-          42634,
-          17453
+          195256,
+          130764,
+          155552,
+          41708,
+          43008,
+          17481
         ]
       }
     ],
@@ -1137,14 +1137,14 @@
         "above_range": 53
       },
       "model": {
-        "total": 1005,
-        "in_range": 367,
-        "above_range": 59
+        "total": 943,
+        "in_range": 334,
+        "above_range": 60
       },
       "previous": {
-        "total": 1005,
-        "in_range": 266,
-        "above_range": 135
+        "total": 943,
+        "in_range": 243,
+        "above_range": 133
       }
     },
     "hot_white_dwarfs_40_100pc": {
@@ -1160,14 +1160,14 @@
         "above_range": 63
       },
       "model": {
-        "total": 1883,
-        "in_range": 767,
-        "above_range": 150
+        "total": 1877,
+        "in_range": 773,
+        "above_range": 168
       },
       "previous": {
-        "total": 1900,
-        "in_range": 603,
-        "above_range": 301
+        "total": 1882,
+        "in_range": 639,
+        "above_range": 324
       }
     },
     "mass_density_100pc": {
@@ -1177,7 +1177,7 @@
           0.0224,
           0.0404
         ],
-        "model": 0.027049770389316493
+        "model": 0.027444927934165163
       },
       "white_dwarfs": {
         "estimate": 0.00269,
@@ -1185,7 +1185,7 @@
           0.0026,
           0.00278
         ],
-        "model": 0.00282869551018654
+        "model": 0.0027151572112119613
       }
     },
     "white_dwarf_benchmark": {
@@ -3830,7 +3830,7 @@
     }
   },
   "vertical_comparison": {
-    "version": 25,
+    "version": 27,
     "source": "https://doi.org/10.3847/1538-4357/adf723",
     "source_data": "https://github.com/astrojimig/mw_density_imig2025/blob/main/results/mw_density_params.fits",
     "regions": [
@@ -3844,9 +3844,9 @@
               4
             ],
             "reference_half_mass_height_pc": 130.26,
-            "simulated_half_mass_height_pc": 120.07486426262446,
+            "simulated_half_mass_height_pc": 147.98296841888123,
             "reference_column_msun_pc2": 4.055747,
-            "simulated_column_msun_pc2": 20.169174037777196
+            "simulated_column_msun_pc2": 23.569243478572165
           },
           {
             "age_gyr": [
@@ -3854,9 +3854,9 @@
               6
             ],
             "reference_half_mass_height_pc": 184.6,
-            "simulated_half_mass_height_pc": 178.38244633151126,
+            "simulated_half_mass_height_pc": 196.1247992872488,
             "reference_column_msun_pc2": 9.767094,
-            "simulated_column_msun_pc2": 13.953531224721283
+            "simulated_column_msun_pc2": 12.988461834296722
           },
           {
             "age_gyr": [
@@ -3864,9 +3864,9 @@
               8
             ],
             "reference_half_mass_height_pc": 235.81,
-            "simulated_half_mass_height_pc": 251.25723450187107,
+            "simulated_half_mass_height_pc": 240.48895014433762,
             "reference_column_msun_pc2": 14.265182,
-            "simulated_column_msun_pc2": 14.142407297023976
+            "simulated_column_msun_pc2": 10.21497688399834
           },
           {
             "age_gyr": [
@@ -3874,9 +3874,9 @@
               10
             ],
             "reference_half_mass_height_pc": 372.53,
-            "simulated_half_mass_height_pc": 393.82662575505964,
+            "simulated_half_mass_height_pc": 413.73976887842633,
             "reference_column_msun_pc2": 26.22627,
-            "simulated_column_msun_pc2": 46.81801637396602
+            "simulated_column_msun_pc2": 42.17250907568294
           },
           {
             "age_gyr": [
@@ -3890,7 +3890,7 @@
           }
         ],
         "old_mass_share": {
-          "simulation": 0.6177615708637625,
+          "simulation": 0.610654993655214,
           "reference": 0.6682354913296886
         }
       },
@@ -3904,9 +3904,9 @@
               4
             ],
             "reference_half_mass_height_pc": 200.52,
-            "simulated_half_mass_height_pc": 166.2406627280925,
+            "simulated_half_mass_height_pc": 203.55535351942495,
             "reference_column_msun_pc2": 3.138008,
-            "simulated_column_msun_pc2": 5.2867328679265935
+            "simulated_column_msun_pc2": 6.066820262469456
           },
           {
             "age_gyr": [
@@ -3914,9 +3914,9 @@
               6
             ],
             "reference_half_mass_height_pc": 277.88,
-            "simulated_half_mass_height_pc": 248.6283307816477,
+            "simulated_half_mass_height_pc": 271.3876524669261,
             "reference_column_msun_pc2": 3.901998,
-            "simulated_column_msun_pc2": 3.449054211902603
+            "simulated_column_msun_pc2": 3.132642404814408
           },
           {
             "age_gyr": [
@@ -3924,9 +3924,9 @@
               8
             ],
             "reference_half_mass_height_pc": 328.92,
-            "simulated_half_mass_height_pc": 351.4023805570463,
+            "simulated_half_mass_height_pc": 334.17761226230203,
             "reference_column_msun_pc2": 3.424654,
-            "simulated_column_msun_pc2": 3.306492772555471
+            "simulated_column_msun_pc2": 2.310685219673618
           },
           {
             "age_gyr": [
@@ -3934,9 +3934,9 @@
               10
             ],
             "reference_half_mass_height_pc": 493.84,
-            "simulated_half_mass_height_pc": 459.346735897623,
+            "simulated_half_mass_height_pc": 474.5639403538337,
             "reference_column_msun_pc2": 7.214921,
-            "simulated_column_msun_pc2": 6.731912945267471
+            "simulated_column_msun_pc2": 5.627685783876572
           },
           {
             "age_gyr": [
@@ -3950,7 +3950,7 @@
           }
         ],
         "old_mass_share": {
-          "simulation": 0.45513004369317545,
+          "simulation": 0.43756474897290776,
           "reference": 0.5336259485494047
         }
       },
@@ -3964,9 +3964,9 @@
               4
             ],
             "reference_half_mass_height_pc": 381.77,
-            "simulated_half_mass_height_pc": 310.0283275932065,
+            "simulated_half_mass_height_pc": 370.1511310808734,
             "reference_column_msun_pc2": 2.908269,
-            "simulated_column_msun_pc2": 1.6514266484535511
+            "simulated_column_msun_pc2": 1.778254762820114
           },
           {
             "age_gyr": [
@@ -3974,9 +3974,9 @@
               6
             ],
             "reference_half_mass_height_pc": 500.4,
-            "simulated_half_mass_height_pc": 476.1035241778275,
+            "simulated_half_mass_height_pc": 504.9271219914353,
             "reference_column_msun_pc2": 2.017083,
-            "simulated_column_msun_pc2": 0.8901280155002449
+            "simulated_column_msun_pc2": 0.7391365259413519
           },
           {
             "age_gyr": [
@@ -3984,9 +3984,9 @@
               8
             ],
             "reference_half_mass_height_pc": 538.52,
-            "simulated_half_mass_height_pc": 682.2170986336473,
+            "simulated_half_mass_height_pc": 632.018342134306,
             "reference_column_msun_pc2": 0.580628,
-            "simulated_column_msun_pc2": 0.6973562261122718
+            "simulated_column_msun_pc2": 0.4295215343053369
           },
           {
             "age_gyr": [
@@ -3994,9 +3994,9 @@
               10
             ],
             "reference_half_mass_height_pc": 683.19,
-            "simulated_half_mass_height_pc": 723.8147413259982,
+            "simulated_half_mass_height_pc": 685.0965480256241,
             "reference_column_msun_pc2": 0.474094,
-            "simulated_column_msun_pc2": 0.7546960895875039
+            "simulated_column_msun_pc2": 0.5265942788086111
           },
           {
             "age_gyr": [
@@ -4010,12 +4010,12 @@
           }
         ],
         "old_mass_share": {
-          "simulation": 0.22737856178359142,
+          "simulation": 0.19746514445703475,
           "reference": 0.13922002044555296
         }
       }
     ],
-    "median_height_error": 0.06984704378417506
+    "median_height_error": 0.03903300592533265
   },
   "morphology": {
     "rings": [

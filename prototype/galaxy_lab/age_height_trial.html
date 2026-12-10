@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Disc thickness by age</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff; --ink: #1b2230; --muted: #5b6675; --rule: #d6dce3; --link: #1f5fa8; --panel: #f3f5f8;
+    --current: #8a5a12; --trial: #18658d; --reference: #1b2230;
+    --good: #e3f3e8; --good-ink: #1d6b37; --bad: #fbe9e4; --bad-ink: #a33a1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1c222b;
+      --current: #f2b766; --trial: #72d6e5; --reference: #e4e8ee;
+      --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1c222b;
+    --current: #f2b766; --trial: #72d6e5; --reference: #e4e8ee;
+    --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 58rem; padding: 0 16px 2rem; }
+  h1 { font-size: 1.3rem; margin: .7em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.5em 0 .35em; }
+  h3 { font-size: .92rem; margin: 1em 0 .2em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .muted { color: var(--muted); }
+  .legend { display: flex; gap: 1.1rem; flex-wrap: wrap; font-size: .85rem; margin: .5rem 0; }
+  .dot { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; vertical-align: -.05rem; margin-right: .3rem; }
+  .diamond { display: inline-block; width: .6rem; height: .6rem; transform: rotate(45deg); background: var(--reference); margin-right: .35rem; }
+  .row { display: grid; grid-template-columns: 5.5rem 1fr 8.5rem; gap: .5rem; align-items: center;
+         font-size: .85rem; font-variant-numeric: tabular-nums; margin: .3rem 0; }
+  .track { position: relative; height: 1.2rem; background: var(--panel); }
+  .mark { position: absolute; top: 50%; width: .7rem; height: .7rem; border-radius: 50%; transform: translate(-50%, -50%); }
+  .mark.ref { border-radius: 0; width: .6rem; height: .6rem; transform: translate(-50%, -50%) rotate(45deg); background: var(--reference); }
+  .mark.current { background: var(--current); }
+  .mark.trial { background: var(--trial); }
+  .errors { text-align: right; }
+  .tag { font-size: .72rem; color: var(--muted); display: block; }
+  .axis { display: grid; grid-template-columns: 5.5rem 1fr 8.5rem; gap: .5rem; font-size: .75rem; color: var(--muted); }
+  .axis div { display: flex; justify-content: space-between; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .45em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+  td.in { background: var(--good); color: var(--good-ink); }
+  td.out { background: var(--bad); color: var(--bad-ink); }
+  @media (max-width: 36rem) { .row, .axis { grid-template-columns: 4.2rem 1fr 6.8rem; } }
+</style>
+<main>
+  <h1>Disc thickness by age: trial</h1>
+  <p id="summary"></p>
+  <h2>Half-mass height of each age group</h2>
+  <p class="small">The height above the midplane that contains half of each age group's stellar mass, compared with Imig et al. (2025). Only the three groups marked “fitted” were used to choose the trial relation; the rest test it.</p>
+  <div class="legend">
+    <span><i class="diamond"></i>Imig et al. (2025)</span>
+    <span><i class="dot" style="background:var(--current)"></i>Current relation</span>
+    <span><i class="dot" style="background:var(--trial)"></i>Trial relation</span>
+  </div>
+  <div id="heights"></div>
+
+  <h2>Local census with each relation</h2>
+  <p class="small">The same scorecard checks and seeds, run with the current and trial relations. Shading shows whether each value falls inside its published range.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Published</th><th>Current</th><th>Trial</th></tr></thead>
+    <tbody id="census"></tbody>
+  </table></div>
+
+  <h2>Living stars within 20 pc above 1 M☉</h2>
+  <p class="small">Not used in the fit. Counts of stars still burning hydrogen or helium, by birth mass, against the 20-pc census.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Birth mass</th><th>Census</th><th>Current</th><th>Trial</th></tr></thead>
+    <tbody id="living"></tbody>
+  </table></div>
+  <p class="small"><a id="source">Imig et al. (2025)</a> · <a href="https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html">Kirkpatrick et al. (2024) 20-pc census</a></p>
+</main>
+<script>
+const data = <!-- AGE_HEIGHT_DATA -->;
+const pct = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(100 * x).toFixed(0)}%`;
+const r = data.relations;
+const relation = (x) => `${Math.round(x.birth_pc)} pc at birth, rising ${x.slope_pc_per_gyr.toFixed(1)} pc per billion years until ${x.saturation_gyr} billion years (${Math.round(x.birth_pc + x.slope_pc_per_gyr * x.saturation_gyr)} pc)`;
+document.getElementById("summary").innerHTML =
+  `Each thin-disc age group's scale height follows a simple relation. <b>Current:</b> ${relation(r.current)}. ` +
+  `<b>Trial:</b> ${relation(r.trial)}. Median height error across all ${data.bands.length} age groups: ` +
+  `<b>${(100 * data.median_error.current).toFixed(1)}% → ${(100 * data.median_error.trial).toFixed(1)}%</b>; ` +
+  `across the groups not used in the fit: <b>${(100 * data.held_out_median_error.current).toFixed(1)}% → ${(100 * data.held_out_median_error.trial).toFixed(1)}%</b>.`;
+document.getElementById("source").href = data.source;
+const maxHeight = 900;
+const heights = document.getElementById("heights");
+for (const region of [...new Set(data.bands.map((b) => b.region))]) {
+  const rows = data.bands.filter((b) => b.region === region);
+  heights.insertAdjacentHTML("beforeend", `<h3>${region}</h3>` + rows.map((b) => `
+    <div class="row">
+      <span>${b.age_gyr[0]}–${b.age_gyr[1]} Gyr${b.fit ? '<span class="tag">fitted</span>' : ""}</span>
+      <span class="track" title="Published ${Math.round(b.reference_pc)} pc, current ${Math.round(b.current_pc)} pc, trial ${Math.round(b.trial_pc)} pc">
+        <i class="mark current" style="left:${100 * b.current_pc / maxHeight}%"></i>
+        <i class="mark trial" style="left:${100 * b.trial_pc / maxHeight}%"></i>
+        <i class="mark ref" style="left:${100 * b.reference_pc / maxHeight}%"></i>
+      </span>
+      <span class="errors">${pct(b.current_error)} → <b>${pct(b.trial_error)}</b><span class="tag">current → trial error</span></span>
+    </div>`).join("") +
+    `<div class="axis"><span></span><div><span>0</span><span>300</span><span>600</span><span>900 pc</span></div><span></span></div>`);
+}
+const fmt = (v, unit) => unit === "percent" ? `${(100 * v).toFixed(1)}%` : unit === "count" ? Math.round(v).toLocaleString() : v.toFixed(3);
+const cls = (inside) => inside === true ? "in" : inside === false ? "out" : "";
+document.getElementById("census").innerHTML = data.census.map((c) => `
+  <tr><td><a href="${c.source}">${c.label}</a></td>
+  <td>${c.accepted ? `${fmt(c.accepted[0], c.unit)} – ${fmt(c.accepted[1], c.unit)}` : "–"}</td>
+  <td class="${cls(c.current_inside)}">${fmt(c.current, c.unit)}</td><td class="${cls(c.trial_inside)}">${fmt(c.trial, c.unit)}</td></tr>`).join("");
+document.getElementById("living").innerHTML = data.living_20pc.map((row) => `
+  <tr><td>${row.birth_mass[0]}–${row.birth_mass[1]} M☉</td><td>${row.census}</td>
+  <td>${row.current.toFixed(1)}</td><td>${row.trial.toFixed(1)}</td></tr>`).join("");
+</script>

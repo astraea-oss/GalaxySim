@@ -1,5 +1,5 @@
 {
-  "version": 25,
+  "version": 27,
   "source": "https://doi.org/10.3847/1538-4357/adf723",
   "source_data": "https://github.com/astrojimig/mw_density_imig2025/blob/main/results/mw_density_params.fits",
   "regions": [
@@ -13,9 +13,9 @@
             4
           ],
           "reference_half_mass_height_pc": 130.26,
-          "simulated_half_mass_height_pc": 120.07486426262446,
+          "simulated_half_mass_height_pc": 147.98296841888123,
           "reference_column_msun_pc2": 4.055747,
-          "simulated_column_msun_pc2": 20.169174037777196
+          "simulated_column_msun_pc2": 23.569243478572165
         },
         {
           "age_gyr": [
@@ -23,9 +23,9 @@
             6
           ],
           "reference_half_mass_height_pc": 184.6,
-          "simulated_half_mass_height_pc": 178.38244633151126,
+          "simulated_half_mass_height_pc": 196.1247992872488,
           "reference_column_msun_pc2": 9.767094,
-          "simulated_column_msun_pc2": 13.953531224721283
+          "simulated_column_msun_pc2": 12.988461834296722
         },
         {
           "age_gyr": [
@@ -33,9 +33,9 @@
             8
           ],
           "reference_half_mass_height_pc": 235.81,
-          "simulated_half_mass_height_pc": 251.25723450187107,
+          "simulated_half_mass_height_pc": 240.48895014433762,
           "reference_column_msun_pc2": 14.265182,
-          "simulated_column_msun_pc2": 14.142407297023976
+          "simulated_column_msun_pc2": 10.21497688399834
         },
         {
           "age_gyr": [
@@ -43,9 +43,9 @@
             10
           ],
           "reference_half_mass_height_pc": 372.53,
-          "simulated_half_mass_height_pc": 393.82662575505964,
+          "simulated_half_mass_height_pc": 413.73976887842633,
           "reference_column_msun_pc2": 26.22627,
-          "simulated_column_msun_pc2": 46.81801637396602
+          "simulated_column_msun_pc2": 42.17250907568294
         },
         {
           "age_gyr": [
@@ -59,7 +59,7 @@
         }
       ],
       "old_mass_share": {
-        "simulation": 0.6177615708637625,
+        "simulation": 0.610654993655214,
         "reference": 0.6682354913296886
       }
     },
@@ -73,9 +73,9 @@
             4
           ],
           "reference_half_mass_height_pc": 200.52,
-          "simulated_half_mass_height_pc": 166.2406627280925,
+          "simulated_half_mass_height_pc": 203.55535351942495,
           "reference_column_msun_pc2": 3.138008,
-          "simulated_column_msun_pc2": 5.2867328679265935
+          "simulated_column_msun_pc2": 6.066820262469456
         },
         {
           "age_gyr": [
@@ -83,9 +83,9 @@
             6
           ],
           "reference_half_mass_height_pc": 277.88,
-          "simulated_half_mass_height_pc": 248.6283307816477,
+          "simulated_half_mass_height_pc": 271.3876524669261,
           "reference_column_msun_pc2": 3.901998,
-          "simulated_column_msun_pc2": 3.449054211902603
+          "simulated_column_msun_pc2": 3.132642404814408
         },
         {
           "age_gyr": [
@@ -93,9 +93,9 @@
             8
           ],
           "reference_half_mass_height_pc": 328.92,
-          "simulated_half_mass_height_pc": 351.4023805570463,
+          "simulated_half_mass_height_pc": 334.17761226230203,
           "reference_column_msun_pc2": 3.424654,
-          "simulated_column_msun_pc2": 3.306492772555471
+          "simulated_column_msun_pc2": 2.310685219673618
         },
         {
           "age_gyr": [
@@ -103,9 +103,9 @@
             10
           ],
           "reference_half_mass_height_pc": 493.84,
-          "simulated_half_mass_height_pc": 459.346735897623,
+          "simulated_half_mass_height_pc": 474.5639403538337,
           "reference_column_msun_pc2": 7.214921,
-          "simulated_column_msun_pc2": 6.731912945267471
+          "simulated_column_msun_pc2": 5.627685783876572
         },
         {
           "age_gyr": [
@@ -119,7 +119,7 @@
         }
       ],
       "old_mass_share": {
-        "simulation": 0.45513004369317545,
+        "simulation": 0.43756474897290776,
         "reference": 0.5336259485494047
       }
     },
@@ -133,9 +133,9 @@
             4
           ],
           "reference_half_mass_height_pc": 381.77,
-          "simulated_half_mass_height_pc": 310.0283275932065,
+          "simulated_half_mass_height_pc": 370.1511310808734,
           "reference_column_msun_pc2": 2.908269,
-          "simulated_column_msun_pc2": 1.6514266484535511
+          "simulated_column_msun_pc2": 1.778254762820114
         },
         {
           "age_gyr": [
@@ -143,9 +143,9 @@
             6
           ],
           "reference_half_mass_height_pc": 500.4,
-          "simulated_half_mass_height_pc": 476.1035241778275,
+          "simulated_half_mass_height_pc": 504.9271219914353,
           "reference_column_msun_pc2": 2.017083,
-          "simulated_column_msun_pc2": 0.8901280155002449
+          "simulated_column_msun_pc2": 0.7391365259413519
         },
         {
           "age_gyr": [
@@ -153,9 +153,9 @@
             8
           ],
           "reference_half_mass_height_pc": 538.52,
-          "simulated_half_mass_height_pc": 682.2170986336473,
+          "simulated_half_mass_height_pc": 632.018342134306,
           "reference_column_msun_pc2": 0.580628,
-          "simulated_column_msun_pc2": 0.6973562261122718
+          "simulated_column_msun_pc2": 0.4295215343053369
         },
         {
           "age_gyr": [
@@ -163,9 +163,9 @@
             10
           ],
           "reference_half_mass_height_pc": 683.19,
-          "simulated_half_mass_height_pc": 723.8147413259982,
+          "simulated_half_mass_height_pc": 685.0965480256241,
           "reference_column_msun_pc2": 0.474094,
-          "simulated_column_msun_pc2": 0.7546960895875039
+          "simulated_column_msun_pc2": 0.5265942788086111
         },
         {
           "age_gyr": [
@@ -179,10 +179,10 @@
         }
       ],
       "old_mass_share": {
-        "simulation": 0.22737856178359142,
+        "simulation": 0.19746514445703475,
         "reference": 0.13922002044555296
       }
     }
   ],
-  "median_height_error": 0.06984704378417506
+  "median_height_error": 0.03903300592533265
 }

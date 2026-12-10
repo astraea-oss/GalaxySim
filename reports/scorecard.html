@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model scorecard</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #1b2230;
+    --muted: #5b6675;
+    --rule: #d6dce3;
+    --link: #1f5fa8;
+    --panel: #f3f5f8;
+    --good: #e3f3e8;
+    --good-ink: #1d6b37;
+    --bad: #fbe9e4;
+    --bad-ink: #a33a1f;
+    --model: #18658d;
+    --census: #8855a5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c;
+      --ink: #e4e8ee;
+      --muted: #a3adba;
+      --rule: #333d4a;
+      --link: #8ab8f0;
+      --panel: #1c222b;
+      --good: #1d3a28;
+      --good-ink: #8fdca8;
+      --bad: #42241e;
+      --bad-ink: #f3a58f;
+      --model: #72d6e5;
+      --census: #cfaaf6;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+    --panel: #1c222b; --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    --model: #72d6e5; --census: #cfaaf6;
+  }
+  html { background: var(--bg); }
+  body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 64rem; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin: .6em 0 .35em; }
+  h2 { font-size: 1.02rem; margin: 1.4em 0 .3em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .muted { color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .45em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; white-space: nowrap; }
+  td.value { white-space: nowrap; }
+  td.in { background: var(--good); color: var(--good-ink); }
+  td.out { background: var(--bad); color: var(--bad-ink); }
+  .note { display: block; font-size: .76rem; color: var(--muted); font-weight: normal; }
+  .key { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .82rem; margin: .5rem 0; }
+  .key span { padding: .15em .5em; }
+  .mark { font-size: .8em; margin-left: .25em; }
+  @media (max-width: 40rem) { td, th { padding: .4em .35em; } .note { font-size: .72rem; } }
+</style>
+<main>
+  <h1>Model scorecard</h1>
+  <p class="small">The same checks for every model version. Each row shows the published reference or the range where studies disagree. Green cells fall inside that range, red cells fall outside it, and unshaded rows have no accepted range (lower is better). A note under a value means it was measured on an earlier version because the change could not affect it.</p>
+  <div class="key"><span style="background:var(--good);color:var(--good-ink)">Inside the published range</span><span style="background:var(--bad);color:var(--bad-ink)">Outside it</span></div>
+  <div id="tables"></div>
+</main>
+<script>
+const card = {"versions": [25, 26, 27], "rows": [{"key": "stars_25pc", "group": "Local census", "label": "Stars within 25 pc", "unit": "count", "reference": 5230, "accepted": [4707.0, 5753.000000000001], "source": "https://doi.org/10.1051/0004-6361/202244250", "note": "Median over 24 seeds; \u00b110% regression tolerance.", "cells": [{"version": 25, "value": 5702.0, "inside": true, "measured_on": null}, {"version": 26, "value": 5719.5, "inside": true, "measured_on": null}, {"version": 27, "value": 5710.5, "inside": true, "measured_on": null}]}, {"key": "white_dwarf_share_25pc", "group": "Local census", "label": "White-dwarf share of stars within 25 pc", "unit": "percent", "reference": 0.05047801147227533, "accepted": [0.04047801147227533, 0.060478011472275335], "source": "https://doi.org/10.1051/0004-6361/202244250", "note": "\u00b11 point regression tolerance.", "cells": [{"version": 25, "value": 0.049280031890451007, "inside": true, "measured_on": null}, {"version": 26, "value": 0.05011846531330587, "inside": true, "measured_on": null}, {"version": 27, "value": 0.04764373368554932, "inside": true, "measured_on": null}]}, {"key": "m_dwarf_share_25pc", "group": "Local census", "label": "M-dwarf candidate share within 25 pc", "unit": "percent", "reference": 0.7189292543021033, "accepted": [0.6689292543021033, 0.7689292543021033], "source": "https://doi.org/10.1051/0004-6361/202244250", "note": "Gaia-magnitude selection; \u00b15 points regression tolerance.", "cells": [{"version": 25, "value": 0.7473779355888723, "inside": true, "measured_on": null}, {"version": 26, "value": 0.7463787972894136, "inside": true, "measured_on": null}, {"version": 27, "value": 0.7468839645343843, "inside": true, "measured_on": null}]}, {"key": "white_dwarfs_40pc", "group": "Local census", "label": "White dwarfs within 40 pc", "unit": "count", "reference": 1124, "accepted": [989.12, 1258.88], "source": "https://doi.org/10.1093/mnras/stad3773", "note": "Mean over 3 seeds; reference includes candidates and missed objects.", "cells": [{"version": 25, "value": 1142, "inside": true, "measured_on": null}, {"version": 26, "value": 1135.3333333333333, "inside": true, "measured_on": null}, {"version": 27, "value": 1077.3333333333333, "inside": true, "measured_on": null}]}, {"key": "brown_dwarfs_20pc", "group": "Local census", "label": "Brown dwarfs within 20 pc (0.025\u20130.075 M\u2609 at birth)", "unit": "count", "reference": 493.1, "accepted": [443.79, 542.4100000000001], "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html", "note": "Individual objects, including companions.", "cells": [{"version": 25, "value": 500.5, "inside": true, "measured_on": null}, {"version": 26, "value": 493.5, "inside": true, "measured_on": null}, {"version": 27, "value": 493, "inside": true, "measured_on": null}]}, {"key": "low_mass_stars_20pc", "group": "Local census", "label": "Low-mass stars within 20 pc (0.075\u20130.6 M\u2609 at birth)", "unit": "count", "reference": 2310.8, "accepted": [2079.7200000000003, 2541.8800000000006], "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html", "note": "Individual objects, including companions.", "cells": [{"version": 25, "value": 2268.7083333333335, "inside": true, "measured_on": null}, {"version": 26, "value": 2254.8333333333335, "inside": true, "measured_on": null}, {"version": 27, "value": 2252.4583333333335, "inside": true, "measured_on": null}]}, {"key": "objects_per_stellar_system_20pc", "group": "Multiple systems", "label": "Objects per system with a star as primary, 20 pc", "unit": "ratio", "reference": 1.349, "accepted": [1.28155, 1.41645], "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html", "note": "Not set directly by the companion rates. \u00b15% tolerance.", "cells": [{"version": 25, "value": 1.0, "inside": false, "measured_on": null}, {"version": 26, "value": 1.3493851132686083, "inside": true, "measured_on": null}, {"version": 27, "value": 1.3493094894294495, "inside": true, "measured_on": null}]}, {"key": "multiple_share_sunlike_20pc", "group": "Multiple systems", "label": "Share of Sun-like primaries (0.6\u20131.05 M\u2609) with companions", "unit": "percent", "reference": 0.441, "accepted": [0.39, 0.49], "source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html", "note": "Census rate is a generator input; this checks the implementation.", "cells": [{"version": 25, "value": 0.0, "inside": false, "measured_on": null}, {"version": 26, "value": 0.44086021505376344, "inside": true, "measured_on": null}, {"version": 27, "value": 0.440797342192691, "inside": true, "measured_on": null}]}, {"key": "tail_decline", "group": "Outer disc", "label": "Living-star density lost from 13.5 to 14.5 kpc", "unit": "percent", "reference": null, "accepted": [0.292, 0.396], "source": "https://arxiv.org/html/2612.00209v1#S4.SS3", "note": "Range spans Lian (29%), Imig (36%) and Chiu (40%) declines.", "cells": [{"version": 25, "value": 0.29201944605785923, "inside": true, "measured_on": null}, {"version": 26, "value": 0.29201944605785923, "inside": true, "measured_on": 25}, {"version": 27, "value": 0.2920066967275925, "inside": true, "measured_on": null}]}, {"key": "total_mass_12kpc", "group": "Outer disc", "label": "Stellar mass per area at 12 kpc, including remnants", "unit": "M\u2609/pc\u00b2", "reference": null, "accepted": [5.2, 6.85], "source": "https://arxiv.org/html/2507.17629v2", "note": "Range spans Lian (5.20) and Imig (6.85).", "cells": [{"version": 25, "value": 7.036293695085345, "inside": false, "measured_on": null}, {"version": 26, "value": 7.036293695085345, "inside": false, "measured_on": 25}, {"version": 27, "value": 7.120552562715283, "inside": false, "measured_on": null}]}, {"key": "along_across_12kpc", "group": "Outer disc", "label": "Density along \u00f7 across the bar at 12 kpc", "unit": "ratio", "reference": 1.03, "accepted": [0.95, 1.1], "source": "https://arxiv.org/html/1608.07954#S9.F21", "note": "Portail et al. (2017); range is a model choice.", "cells": [{"version": 25, "value": 1.3904667153761194, "inside": false, "measured_on": null}, {"version": 26, "value": 1.3904667153761194, "inside": false, "measured_on": 25}, {"version": 27, "value": 1.3918437406191944, "inside": false, "measured_on": null}]}, {"key": "giant_region_error", "group": "Outer disc", "label": "Gaia giant-count error by region", "unit": "percent", "reference": 0.0, "accepted": null, "source": "https://arxiv.org/html/2410.22036v3", "note": "Held-out regions, main survey window. Lower is better.", "cells": [{"version": 25, "value": 0.10802369154851976, "inside": null, "measured_on": null}, {"version": 26, "value": 0.10802369154851976, "inside": null, "measured_on": 25}, {"version": 27, "value": 0.09298169703651293, "inside": null, "measured_on": null}]}, {"key": "giant_height_error", "group": "Outer disc", "label": "Gaia giant-count error by height", "unit": "percent", "reference": 0.0, "accepted": null, "source": "https://arxiv.org/html/2410.22036v3", "note": "Held-out regions, main survey window. Lower is better.", "cells": [{"version": 25, "value": 0.5411965900178926, "inside": null, "measured_on": null}, {"version": 26, "value": 0.5411965900178926, "inside": null, "measured_on": 25}, {"version": 27, "value": 0.4874608426283349, "inside": null, "measured_on": null}]}, {"key": "age_height_error_12kpc", "group": "Outer disc", "label": "Median error in disc thickness by age at 12 kpc", "unit": "percent", "reference": 0.0, "accepted": null, "source": "https://doi.org/10.3847/1538-4357/adf723", "note": "Imig et al. (2025) age groups. Lower is better.", "cells": [{"version": 25, "value": 0.05946331375751712, "inside": null, "measured_on": null}, {"version": 26, "value": 0.05946331375751712, "inside": null, "measured_on": 25}, {"version": 27, "value": 0.030434211486304763, "inside": null, "measured_on": null}]}]};
+const format = (value, unit) => {
+  if (value == null) return "–";
+  if (unit === "percent") return `${(100 * value).toFixed(1)}%`;
+  if (unit === "count") return Math.round(value).toLocaleString();
+  return value.toFixed(value >= 10 ? 1 : 2);
+};
+const reference = (row) => {
+  const range = row.accepted ? `${format(row.accepted[0], row.unit)} – ${format(row.accepted[1], row.unit)}` : "";
+  if (row.reference == null) return range;
+  if (!row.accepted) return "Lower is better";
+  return `${format(row.reference, row.unit)}<span class="note">accepted ${range}</span>`;
+};
+const groups = [...new Set(card.rows.map((row) => row.group))];
+document.getElementById("tables").innerHTML = groups.map((group) => `
+  <h2>${group}</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Published</th>${card.versions.map((v) => `<th>Model ${v}</th>`).join("")}</tr></thead>
+    <tbody>${card.rows.filter((row) => row.group === group).map((row) => `
+      <tr><td><a href="${row.source}">${row.label}</a><span class="note">${row.note}</span></td>
+        <td>${reference(row)}</td>
+        ${row.cells.map((cell) => `<td class="value ${cell.inside === true ? "in" : cell.inside === false ? "out" : ""}">${format(cell.value, row.unit)}${cell.inside === true ? '<span class="mark" aria-label="inside range">✓</span>' : cell.inside === false ? '<span class="mark" aria-label="outside range">✕</span>' : ""}${cell.measured_on ? `<span class="note">measured on Model ${cell.measured_on}</span>` : ""}</td>`).join("")}
+      </tr>`).join("")}</tbody>
+  </table></div>`).join("");
+</script>

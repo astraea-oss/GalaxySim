@@ -1,0 +1,82 @@
+{
+ "versions": {
+  "25": {
+   "structure_measured_on": {
+    "age_height_error_12kpc": 25,
+    "along_across_12kpc": 25,
+    "giant_height_error": 25,
+    "giant_region_error": 25,
+    "tail_decline": 25,
+    "total_mass_12kpc": 25
+   },
+   "values": {
+    "age_height_error_12kpc": 0.05946331375751712,
+    "along_across_12kpc": 1.3904667153761194,
+    "brown_dwarfs_20pc": 500.5,
+    "giant_height_error": 0.5411965900178926,
+    "giant_region_error": 0.10802369154851976,
+    "low_mass_stars_20pc": 2268.7083333333335,
+    "m_dwarf_share_25pc": 0.7473779355888723,
+    "multiple_share_sunlike_20pc": 0.0,
+    "objects_per_stellar_system_20pc": 1.0,
+    "stars_25pc": 5702.0,
+    "tail_decline": 0.29201944605785923,
+    "total_mass_12kpc": 7.036293695085345,
+    "white_dwarf_share_25pc": 0.049280031890451007,
+    "white_dwarfs_40pc": 1142
+   }
+  },
+  "26": {
+   "structure_measured_on": {
+    "age_height_error_12kpc": 25,
+    "along_across_12kpc": 25,
+    "giant_height_error": 25,
+    "giant_region_error": 25,
+    "tail_decline": 25,
+    "total_mass_12kpc": 25
+   },
+   "values": {
+    "age_height_error_12kpc": 0.05946331375751712,
+    "along_across_12kpc": 1.3904667153761194,
+    "brown_dwarfs_20pc": 493.5,
+    "giant_height_error": 0.5411965900178926,
+    "giant_region_error": 0.10802369154851976,
+    "low_mass_stars_20pc": 2254.8333333333335,
+    "m_dwarf_share_25pc": 0.7463787972894136,
+    "multiple_share_sunlike_20pc": 0.44086021505376344,
+    "objects_per_stellar_system_20pc": 1.3493851132686083,
+    "stars_25pc": 5719.5,
+    "tail_decline": 0.29201944605785923,
+    "total_mass_12kpc": 7.036293695085345,
+    "white_dwarf_share_25pc": 0.05011846531330587,
+    "white_dwarfs_40pc": 1135.3333333333333
+   }
+  },
+  "27": {
+   "structure_measured_on": {
+    "age_height_error_12kpc": 27,
+    "along_across_12kpc": 27,
+    "giant_height_error": 27,
+    "giant_region_error": 27,
+    "tail_decline": 27,
+    "total_mass_12kpc": 27
+   },
+   "values": {
+    "age_height_error_12kpc": 0.030434211486304763,
+    "along_across_12kpc": 1.3918437406191944,
+    "brown_dwarfs_20pc": 493,
+    "giant_height_error": 0.4874608426283349,
+    "giant_region_error": 0.09298169703651293,
+    "low_mass_stars_20pc": 2252.4583333333335,
+    "m_dwarf_share_25pc": 0.7468839645343843,
+    "multiple_share_sunlike_20pc": 0.440797342192691,
+    "objects_per_stellar_system_20pc": 1.3493094894294495,
+    "stars_25pc": 5710.5,
+    "tail_decline": 0.2920066967275925,
+    "total_mass_12kpc": 7.120552562715283,
+    "white_dwarf_share_25pc": 0.04764373368554932,
+    "white_dwarfs_40pc": 1077.3333333333333
+   }
+  }
+ }
+}
