@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outer systems and belts</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff; --ink: #1b2230; --muted: #5b6675; --rule: #d6dce3; --link: #1f5fa8; --panel: #f3f5f8;
+    --good: #e3f3e8; --good-ink: #1d6b37; --bad: #fbe9e4; --bad-ink: #a33a1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1c222b;
+      --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1c222b;
+    --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 62rem; padding: 0 16px 2rem; }
+  h1 { font-size: 1.3rem; margin: .7em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.6em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+  .tile { border: 1px solid var(--rule); padding: .55rem .7rem; }
+  .tile b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: .8rem; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .45em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+  td.in { background: var(--good); color: var(--good-ink); white-space: nowrap; }
+  td.out { background: var(--bad); color: var(--bad-ink); white-space: nowrap; }
+  td.status { text-align: left; color: var(--muted); font-size: .8rem; }
+  .note { display: block; font-size: .76rem; color: var(--muted); }
+</style>
+<main>
+  <h1>Outer systems and belts</h1>
+  <p class="small" id="intro"></p>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>Gameplay targets</h2>
+  <p class="small">Share of star systems with each feature. A belt counts if its grinding mass (bodies up to the
+    largest colliding size, 100 km by default) is at least 10⁻⁴ Earth masses. An asteroid belt is a counted belt
+    with part of it inside the snow line where the system formed; an outer object is a planet beyond the snow line or
+    a counted belt centred beyond it. The joint columns need two different objects.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Systems</th><th>Count</th><th>Any belt</th><th>Asteroid belt</th><th>Outer object</th>
+      <th>Belt and outer object</th><th>Asteroid belt and outer object</th></tr></thead>
+    <tbody id="gameplay"></tbody>
+  </table></div>
+
+  <h2>How the belt threshold changes the answer</h2>
+  <p class="small">The threshold is a game-design choice. The asteroid belt holds about 4×10⁻⁴ Earth masses, mostly
+    in a few bodies larger than 100 km; its part below 100 km is roughly 4×10⁻⁵ (rough estimate).</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Grinding mass at least</th><th>Any belt</th><th>Asteroid belt</th><th>Asteroid belt and outer object</th></tr></thead>
+    <tbody id="thresholds"></tbody>
+  </table></div>
+
+  <h2>Checks against published surveys</h2>
+  <p class="small">Green means inside the published range, red outside it. The status column says whether the
+    survey was used to build the model (reproduction, consistency) or held out.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Published range</th><th>Model</th><th>Status</th></tr></thead>
+    <tbody id="checks"></tbody>
+  </table></div>
+
+  <h2>Sensitivity</h2>
+  <p class="small" id="variant-intro"></p>
+  <div class="scroll"><table>
+    <thead><tr><th>Variant</th><th>Any belt</th><th>Asteroid belt</th><th>Outer object</th><th>Belt and outer object</th>
+      <th>DEBRIS F, G, K detectable</th></tr></thead>
+    <tbody id="variants"></tbody>
+  </table></div>
+</main>
+<script>
+const data = <!-- OUTER_DATA -->;
+const pct = (v, d = 1) => v == null ? "–" : `${(100 * v).toFixed(v < 0.01 && v > 0 ? 2 : d)}%`;
+const fmt = (value, unit) => {
+  if (value == null) return "–";
+  if (unit === "percent") return pct(value);
+  if (unit === "count") return Math.round(value).toLocaleString();
+  return value.toFixed(2);
+};
+const pop = data.population;
+document.getElementById("intro").textContent =
+  `Planets and belts around every star system within ${data.radius_pc} pc of the Sun in ${data.seeds.length} galaxy seeds ` +
+  `(Model ${data.model_version}, planet stream ${data.planet_model_version}, outer stream ${data.outer_model_version}). ` +
+  `Inner planets are unchanged from Phase 4a; cold planets, wide giants, circumbinary planets and belts are new.`;
+const tiles = [
+  [pop.systems.toLocaleString(), "star systems"],
+  [(pop.planets.cold / pop.systems).toFixed(2), "cold planets per system"],
+  [((pop.planets.giant || 0) / pop.systems).toFixed(2), "giant planets per system"],
+  [(pop.belts / pop.systems).toFixed(2), "belts per system"],
+  [pop.circumbinary_planets.toLocaleString(), "planets orbiting both stars of a pair"],
+];
+document.getElementById("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+const good = (v) => `class="${v >= 0.5 ? "in" : "out"}"`;
+document.getElementById("gameplay").innerHTML = data.gameplay.map((g) => `<tr><td>${g.group}</td>
+  <td>${g.systems.toLocaleString()}</td><td ${good(g.game_belt)}>${pct(g.game_belt)}</td><td ${good(g.asteroid)}>${pct(g.asteroid)}</td>
+  <td ${good(g.outer)}>${pct(g.outer)}</td><td ${good(g.belt_and_outer)}>${pct(g.belt_and_outer)}</td>
+  <td ${good(g.asteroid_and_outer)}>${pct(g.asteroid_and_outer)}</td></tr>`).join("");
+document.getElementById("thresholds").innerHTML = data.thresholds.map((t) => `<tr>
+  <td>${t.threshold_earth ? `${t.threshold_earth.toExponential(0)} Earth masses` : "any surviving belt"}</td>
+  <td ${good(t.belt)}>${pct(t.belt)}</td><td ${good(t.asteroid)}>${pct(t.asteroid)}</td>
+  <td ${good(t.asteroid_and_outer)}>${pct(t.asteroid_and_outer)}</td></tr>`).join("");
+const range = (c) => {
+  if (!c.accepted) return "–";
+  const [a, b] = c.accepted;
+  return c.unit === "percent" ? `${pct(a)} – ${pct(b)}` : `${a.toFixed(2)} – ${b.toFixed(2)}`;
+};
+document.getElementById("checks").innerHTML = data.checks.map((c) => `
+  <tr><td>${c.source ? `<a href="${c.source}">${c.label}</a>` : c.label}<span class="note">${c.note}</span></td>
+  <td>${range(c)}</td>
+  <td class="${c.inside === true ? "in" : c.inside === false ? "out" : ""}">${fmt(c.value, c.unit)} ${c.inside === true ? "✓" : c.inside === false ? "✕" : ""}</td>
+  <td class="status">${c.status}</td></tr>`).join("");
+if (data.variants) {
+  document.getElementById("variant-intro").textContent =
+    "Each row reruns three seeds with one assumption changed. The size of the largest grinding bodies is left free by " +
+    "the debris-disc fit; changing it rescales belt masses while keeping the fit's predictions for dust.";
+  document.getElementById("variants").innerHTML = data.variants.map((v) => `<tr><td>${v.variant}</td>
+    <td>${pct(v.game_belt)}</td><td>${pct(v.asteroid)}</td><td>${pct(v.outer)}</td><td>${pct(v.belt_and_outer)}</td>
+    <td>${pct(v.debris_detectable)}</td></tr>`).join("");
+}
+</script>

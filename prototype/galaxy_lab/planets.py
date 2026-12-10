@@ -415,6 +415,12 @@ def host_key(seed, host_id):
                    digest_size=16).digest()
 
 
+def host_suppressed(seed, host, members):
+    """Whether companions suppressed this host's planet-forming disc (the first draw of its stream)."""
+    _, separations = stability_limits(members)[host.component]
+    return Random(host_key(seed, host.id)).random() >= companion_suppression(separations)
+
+
 def mutual_hill_spacing(inner, outer, star_mass_earth):
     mass = (inner[0] + outer[0]) / (3 * star_mass_earth)
     hill = mass ** (1 / 3) * (inner[1] + outer[1]) / 2
@@ -649,17 +655,22 @@ def planets_for_system(seed, members, grid, *, table=None, giant_rate=None, reco
     return result
 
 
-def describe(planet):
-    """Short plain-language class used by postcards."""
+def describe(planet, snow_au=None):
+    """Short plain-language class used by postcards.
+
+    Beyond the formation snow line (``snow_au``), planets below giant mass are labelled icy.
+    This is a game label: microlensing measures mass ratios, not composition.
+    """
     t = planet.equilibrium_k
     climate = ("unknown" if t is None else "scorching" if t > 1000 else "hot" if t > 500 else "warm" if t > 320
                else "temperate" if t >= 200 else "cold")
+    icy = snow_au is not None and planet.semimajor_au > snow_au and planet.population != "giant"
     if planet.population == "giant":
         size = "gas giant" if planet.mass_earth >= 0.3 * EARTH_PER_JUPITER else "sub-Saturn"
     elif planet.radius_earth < 1.5:
-        size = "rocky planet"
+        size = "icy world" if icy else "rocky planet"
     elif planet.radius_earth < 4.0:
-        size = "sub-Neptune"
+        size = "icy sub-Neptune" if icy else "sub-Neptune"
     else:
-        size = "Neptune-like planet"
+        size = "ice giant" if icy else "Neptune-like planet"
     return f"{climate} {size}"

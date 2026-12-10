@@ -1,5 +1,7 @@
 {
  "model_version": 27,
+ "planet_model_version": 1,
+ "outer_model_version": 1,
  "seed": 42,
  "radius_pc": 50,
  "systems_in_volume": 34381,
@@ -9,6 +11,7 @@
    "distance_pc": 19.124853768389904,
    "age_gyr": 8.703887840876682,
    "feh": 0.14971214020872542,
+   "snow_line_au": 0.6310134225738311,
    "stars": [
     {
      "component": 0,
@@ -23,8 +26,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.056235202415194176,
      "period_days": 10.075467396763282,
      "mass_earth": 18.812111722442328,
@@ -35,8 +42,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.10820127156164219,
      "period_days": 26.890653386823242,
      "mass_earth": 16.478941038416743,
@@ -47,8 +58,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.2151322851229852,
      "period_days": 75.38955736117464,
      "mass_earth": 24.79190261566068,
@@ -59,8 +74,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.40054484239959914,
      "period_days": 191.52678733165462,
      "mass_earth": 8.590669943860526,
@@ -71,8 +90,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Saturn",
+     "population": "giant",
      "semimajor_au": 1.3470526809414738,
      "period_days": 1181.2169732413545,
      "mass_earth": 80.60183524199613,
@@ -83,13 +106,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate Neptune-like planets, a cold Neptune-like planet, a cold sub-Neptune and a cold sub-Saturn"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.8101625548061036,
+     "outer_au": 1.0956230232008632,
+     "mass_earth": 1.0455420510703435e-06,
+     "mass_label": "0.0026\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 78.03186761753729,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 2 temperate Neptune-like planets, a cold Neptune-like planet, a cold sub-Neptune, a cold sub-Saturn and a sparse Kuiper belt"
   },
   {
    "id": "510:0:0:0:118",
    "distance_pc": 19.78751245328958,
    "age_gyr": 6.731406882954458,
    "feh": -0.17059643030193122,
+   "snow_line_au": 0.6581364886691472,
    "stars": [
     {
      "component": 0,
@@ -104,8 +144,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.0584829914315927,
      "period_days": 10.463054563219531,
      "mass_earth": 1.4252031209225018,
@@ -116,8 +160,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.08569783530551846,
      "period_days": 18.559612295914945,
      "mass_earth": 4.585128857500946,
@@ -128,8 +176,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.11489822497755708,
      "period_days": 28.812709530497074,
      "mass_earth": 0.8953740478233823,
@@ -140,8 +192,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.15431673679864655,
      "period_days": 44.847028067837904,
      "mass_earth": 1.0400197596344876,
@@ -152,8 +208,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.21568004074972605,
      "period_days": 74.10185112560688,
      "mass_earth": 0.9237205739253135,
@@ -164,8 +224,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.3815861724419532,
      "period_days": 174.382566407761,
      "mass_earth": 10.645408615294489,
@@ -176,13 +240,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate rocky planets, 2 cold rocky planets, a temperate sub-Neptune and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 1.9167602569339723,
+     "outer_au": 3.194600428223287,
+     "mass_earth": 0.00013523549314860847,
+     "mass_label": "0.34\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 52.47625199904167,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 2 temperate rocky planets, 2 cold rocky planets, a temperate sub-Neptune, a cold sub-Neptune and a Kuiper belt"
   },
   {
    "id": "511:-1:2:0:338",
    "distance_pc": 23.362034619115693,
    "age_gyr": 8.78969180173128,
    "feh": -0.01522603483695039,
+   "snow_line_au": 0.45089690168517294,
    "stars": [
     {
      "component": 0,
@@ -197,8 +278,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.05045127398507883,
      "period_days": 10.12841965342727,
      "mass_earth": 5.742382037355002,
@@ -209,8 +294,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.08550847040712048,
      "period_days": 22.34843868980362,
      "mass_earth": 8.938445533201358,
@@ -221,8 +310,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.15968699040715045,
      "period_days": 57.03451922435973,
      "mass_earth": 6.803778386774736,
@@ -233,8 +326,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.2904987979536989,
      "period_days": 139.94261682977617,
      "mass_earth": 7.199433601711827,
@@ -245,13 +342,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate sub-Neptunes and 2 cold sub-Neptunes"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 2.158190960291,
+     "outer_au": 3.596984933818333,
+     "mass_earth": 0.0002749380677579094,
+     "mass_label": "0.69\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 39.45995092330078,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 2 temperate sub-Neptunes, 2 cold sub-Neptunes and a Kuiper belt"
   },
   {
    "id": "511:-2:0:0:157",
    "distance_pc": 24.146290533111532,
    "age_gyr": 4.2980260103178844,
    "feh": -0.012469771676143868,
+   "snow_line_au": 0.8008986189142905,
    "stars": [
     {
      "component": 0,
@@ -266,8 +380,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.07758876231444901,
      "period_days": 14.493776848639103,
      "mass_earth": 5.388348443458607,
@@ -278,8 +396,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.11017330416866292,
      "period_days": 24.524372043447464,
      "mass_earth": 0.4325167355274828,
@@ -290,8 +412,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.13240355358269096,
      "period_days": 32.309690381171556,
      "mass_earth": 0.8869498994325474,
@@ -302,8 +428,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.18006751037857985,
      "period_days": 51.243215565557875,
      "mass_earth": 0.5206547565621479,
@@ -314,8 +444,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 0.3899012831250953,
      "period_days": 163.27336027766592,
      "mass_earth": 157.91755928860567,
@@ -326,13 +460,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate rocky planets, a temperate sub-Neptune, a cold rocky planet and a cold gas giant"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.979436330457997,
+     "outer_au": 1.6323938840966616,
+     "mass_earth": 9.9969569169032e-06,
+     "mass_label": "0.025\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 78.30970628241005,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 2 temperate rocky planets, a temperate sub-Neptune, a cold rocky planet, a cold gas giant and a sparse Kuiper belt"
   },
   {
    "id": "510:1:0:1:51",
    "distance_pc": 24.80465833168806,
    "age_gyr": 10.49064864281835,
    "feh": -0.531542999430732,
+   "snow_line_au": 0.40195740690766585,
    "stars": [
     {
      "component": 0,
@@ -345,14 +496,48 @@
      "separation_au": null
     }
    ],
-   "planets": [],
-   "summary": "M dwarf with no planets"
+   "planets": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy world",
+     "population": "cold",
+     "semimajor_au": 3.658274770799307,
+     "period_days": 6623.637735508027,
+     "mass_earth": 1.771589840797987,
+     "radius_earth": 1.2146447824320254,
+     "mass_jupiter": 0.005574017055652352,
+     "eccentricity": 0.04119572068694699,
+     "equilibrium_k": 32.787532898812394,
+     "habitable_zone": false
+    }
+   ],
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.9685181855987588,
+     "outer_au": 1.6141969759979313,
+     "mass_earth": 9.073798020460188e-06,
+     "mass_label": "0.023\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 60.267229376224364,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with a cold icy world and a sparse Kuiper belt"
   },
   {
    "id": "511:1:1:0:87",
    "distance_pc": 24.889397402251674,
    "age_gyr": 0.06520195346125555,
    "feh": -0.2072605518735386,
+   "snow_line_au": 0.3023563810787619,
    "stars": [
     {
      "component": 0,
@@ -376,13 +561,15 @@
     }
    ],
    "planets": [],
-   "summary": "Young star and brown dwarf with no planets"
+   "belts": [],
+   "summary": "Young star and brown dwarf with no planets or belts"
   },
   {
    "id": "509:0:1:0:118",
    "distance_pc": 25.802697618351292,
    "age_gyr": 8.846320486753067,
    "feh": 0.19081416757268616,
+   "snow_line_au": 2.9594461449346183,
    "stars": [
     {
      "component": 0,
@@ -396,13 +583,30 @@
     }
    ],
    "planets": [],
-   "summary": "Giant star with no planets"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse asteroid belt",
+     "inner_au": 0.8464680785914149,
+     "outer_au": 1.4107801309856915,
+     "mass_earth": 5.127582658549897e-07,
+     "mass_label": "0.0013\u00d7 asteroid belt",
+     "composition": "rocky",
+     "temperature_k": 358.4039345672064,
+     "game_belt": false
+    }
+   ],
+   "summary": "Giant star with a sparse asteroid belt"
   },
   {
    "id": "510:1:2:0:26",
    "distance_pc": 26.30140646612836,
    "age_gyr": 2.1225927393732436,
    "feh": 0.1280888889176794,
+   "snow_line_au": 1.6315376345376387,
    "stars": [
     {
      "component": 0,
@@ -426,13 +630,31 @@
     }
    ],
    "planets": [],
-   "summary": "K dwarf and M dwarf with no planets"
+   "belts": [
+    {
+     "host": [
+      0,
+      1
+     ],
+     "host_name": "around stars 1 and 2",
+     "description": "Kuiper belt",
+     "inner_au": 15.237805850934237,
+     "outer_au": 23.50097048179943,
+     "mass_earth": 0.44866187133576946,
+     "mass_label": "0.45 M\u2295",
+     "composition": "icy",
+     "temperature_k": 32.944508161485935,
+     "game_belt": true
+    }
+   ],
+   "summary": "K dwarf and M dwarf with a Kuiper belt"
   },
   {
    "id": "511:0:-1:0:236",
    "distance_pc": 27.802770684372607,
    "age_gyr": 2.397905488455375,
    "feh": -0.31297844310438333,
+   "snow_line_au": 1.0482626085148472,
    "stars": [
     {
      "component": 0,
@@ -447,8 +669,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.047883554369066245,
      "period_days": 6.1420964202305,
      "mass_earth": 5.85670870191694,
@@ -459,8 +685,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.07137858668678886,
      "period_days": 11.178640151813388,
      "mass_earth": 1.9518914227498703,
@@ -471,8 +701,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.11366691766608523,
      "period_days": 22.464056575014776,
      "mass_earth": 5.137291981829336,
@@ -483,8 +717,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.18359629761494453,
      "period_days": 46.114015138428634,
      "mass_earth": 8.753212041204964,
@@ -495,8 +733,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.2763832891212642,
      "period_days": 85.17354642246467,
      "mass_earth": 3.515357175972963,
@@ -507,8 +749,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.40972329314187944,
      "period_days": 153.7351023494845,
      "mass_earth": 11.136930494982971,
@@ -519,13 +765,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate sub-Neptunes, 2 cold sub-Neptunes, a warm sub-Neptune and a warm rocky planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse asteroid belt (rocky and icy)",
+     "inner_au": 0.7840763006161295,
+     "outer_au": 1.306793834360216,
+     "mass_earth": 5.010589046042591e-06,
+     "mass_label": "0.013\u00d7 asteroid belt",
+     "composition": "mixed",
+     "temperature_k": 105.03550127700899,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 2 temperate sub-Neptunes, 2 cold sub-Neptunes, a warm sub-Neptune, a warm rocky planet and a sparse asteroid belt (rocky and icy)"
   },
   {
    "id": "510:-1:-1:0:437",
    "distance_pc": 28.76722295519154,
    "age_gyr": 2.5166195733309427,
    "feh": 0.03599336640492068,
+   "snow_line_au": 1.943987972827799,
    "stars": [
     {
      "component": 0,
@@ -540,8 +803,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "hot rocky planet",
+     "population": "small",
      "semimajor_au": 0.05549172366398548,
      "period_days": 5.62687985527813,
      "mass_earth": 2.8467373490906365,
@@ -552,8 +819,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "hot rocky planet",
+     "population": "small",
      "semimajor_au": 0.09529510429494151,
      "period_days": 12.662842477522794,
      "mass_earth": 0.49030053134592755,
@@ -564,8 +835,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.15427601831938248,
      "period_days": 26.083925577854046,
      "mass_earth": 3.8204382508564323,
@@ -576,8 +851,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.18864691243218323,
      "period_days": 35.26954622823067,
      "mass_earth": 1.080788112905915,
@@ -588,8 +867,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.23334789374004564,
      "period_days": 48.521156936462916,
      "mass_earth": 4.862352828442419,
@@ -600,8 +883,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.29918155263217006,
      "period_days": 70.44132838915317,
      "mass_earth": 0.9718174865442772,
@@ -612,8 +899,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.3621068942518463,
      "period_days": 93.79517762092053,
      "mass_earth": 2.9244803734720377,
@@ -624,8 +915,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 0.8184069963908511,
      "period_days": 318.6979867264203,
      "mass_earth": 368.81900744705916,
@@ -636,13 +931,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "K dwarf with 2 hot rocky planets, 2 warm sub-Neptunes, 2 temperate rocky planets, a warm rocky planet and a cold gas giant"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse asteroid belt",
+     "inner_au": 1.1431201030395965,
+     "outer_au": 1.6889847045830249,
+     "mass_earth": 6.190223982776027e-06,
+     "mass_label": "0.015\u00d7 asteroid belt",
+     "composition": "rocky",
+     "temperature_k": 149.63621932729427,
+     "game_belt": false
+    }
+   ],
+   "summary": "K dwarf with 2 hot rocky planets, 2 warm sub-Neptunes, 2 temperate rocky planets, a warm rocky planet, a cold gas giant and a sparse asteroid belt"
   },
   {
    "id": "509:1:2:0:308",
    "distance_pc": 30.2830503904564,
    "age_gyr": 2.4665429029403296,
    "feh": -0.026433667649913895,
+   "snow_line_au": 1.1336715692735615,
    "stars": [
     {
      "component": 0,
@@ -667,8 +979,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.08444204097701578,
      "period_days": 13.831413389937724,
      "mass_earth": 2.101603396742018,
@@ -679,8 +995,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.1106076333692966,
      "period_days": 20.73509975176417,
      "mass_earth": 5.263437542816271,
@@ -691,8 +1011,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.16266839313306747,
      "period_days": 36.98139112977016,
      "mass_earth": 1.6562774998152547,
@@ -703,8 +1027,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.22966851389884416,
      "period_days": 62.04126857729327,
      "mass_earth": 9.39851424089507,
@@ -715,8 +1043,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.329425545032356,
      "period_days": 106.57722024125091,
      "mass_earth": 2.6725733977158437,
@@ -727,8 +1059,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.48600540101166784,
      "period_days": 190.98098216210542,
      "mass_earth": 10.654134500084698,
@@ -737,15 +1073,62 @@
      "eccentricity": 0.05869957501504813,
      "equilibrium_k": 144.14053043238653,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 1.8613953081683963,
+     "period_days": 1431.4836808573864,
+     "mass_earth": 7.7963525257928605,
+     "radius_earth": 2.7390405473156134,
+     "mass_jupiter": 0.024529945334905014,
+     "eccentricity": 0.04962883363118454,
+     "equilibrium_k": 73.65247685427316,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf and M dwarf with 2 temperate sub-Neptunes, 2 cold sub-Neptunes, a warm rocky planet and a temperate rocky planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
+     "description": "sparse asteroid belt (rocky and icy)",
+     "inner_au": 0.8278503904902128,
+     "outer_au": 1.3797506508170212,
+     "mass_earth": 5.56526572996723e-06,
+     "mass_label": "0.014\u00d7 asteroid belt",
+     "composition": "mixed",
+     "temperature_k": 104.45252686463353,
+     "game_belt": false
+    },
+    {
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.7935579588669062,
+     "outer_au": 1.3225965981115104,
+     "mass_earth": 1.0105766454488075e-05,
+     "mass_label": "0.025\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 75.22327957831448,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf and M dwarf with 2 temperate sub-Neptunes, 2 cold sub-Neptunes, a warm rocky planet, a temperate rocky planet, a cold icy sub-Neptune, a sparse asteroid belt (rocky and icy) and a sparse Kuiper belt"
   },
   {
    "id": "511:-2:2:0:164",
    "distance_pc": 31.599211851410864,
    "age_gyr": 0.9882180229860807,
    "feh": 0.023202416874165882,
+   "snow_line_au": 0.2557046711202769,
    "stars": [
     {
      "component": 0,
@@ -760,8 +1143,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.041441265073815604,
      "period_days": 10.012724870268585,
      "mass_earth": 2.3529104305430053,
@@ -772,8 +1159,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.07461561893880986,
      "period_days": 24.19064201482196,
      "mass_earth": 0.5262374166538535,
@@ -784,8 +1175,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.11017575666778313,
      "period_days": 43.40420826198625,
      "mass_earth": 0.3605047057971318,
@@ -796,8 +1191,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.13448099672194447,
      "period_days": 58.53210658648452,
      "mass_earth": 0.3310412820536124,
@@ -808,8 +1207,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 0.680253602824305,
      "period_days": 665.900056565676,
      "mass_earth": 397.9376382228809,
@@ -820,13 +1223,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "Young star with 3 cold rocky planets, a temperate rocky planet and a cold gas giant"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 1.5362228598510463,
+     "outer_au": 2.5603714330850775,
+     "mass_earth": 0.0011595780408726912,
+     "mass_label": "2.9\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 31.531006922414328,
+     "game_belt": true
+    }
+   ],
+   "summary": "Young star with 3 cold rocky planets, a temperate rocky planet, a cold gas giant and a Kuiper belt"
   },
   {
    "id": "510:-1:-1:0:228",
    "distance_pc": 31.900073427703934,
    "age_gyr": 2.019779422835621,
    "feh": -0.10890118639349222,
+   "snow_line_au": 0.47707913341113084,
    "stars": [
     {
      "component": 0,
@@ -841,8 +1261,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06418730656889125,
      "period_days": 14.130275326474585,
      "mass_earth": 0.30948286994936075,
@@ -853,8 +1277,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.10278574208134743,
      "period_days": 28.63361685461174,
      "mass_earth": 0.9572673032845266,
@@ -865,8 +1293,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.12846186686286545,
      "period_days": 40.00720756738446,
      "mass_earth": 0.9298516412479132,
@@ -877,8 +1309,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.1568213990431581,
      "period_days": 53.96160788749724,
      "mass_earth": 0.2860929221716277,
@@ -889,8 +1325,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.18703959910580814,
      "period_days": 70.2873614243892,
      "mass_earth": 0.4037189296170987,
@@ -901,8 +1341,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.24878529740591504,
      "period_days": 107.82363339407883,
      "mass_earth": 0.9273333366526664,
@@ -913,8 +1357,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.32460257158091377,
      "period_days": 160.69591245659697,
      "mass_earth": 0.3315175313396817,
@@ -925,13 +1373,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 6 cold rocky planets and a temperate rocky planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.130382880592032,
+     "outer_au": 1.8839714676533867,
+     "mass_earth": 6.762099200857149e-05,
+     "mass_label": "0.17\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 56.875705544686426,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 6 cold rocky planets, a temperate rocky planet and a sparse Kuiper belt"
   },
   {
    "id": "511:-1:-1:1:42",
    "distance_pc": 31.970273585123905,
    "age_gyr": 10.287384748521461,
    "feh": -0.8832167678924479,
+   "snow_line_au": 1.4109938201411765,
    "stars": [
     {
      "component": 0,
@@ -955,13 +1420,15 @@
     }
    ],
    "planets": [],
-   "summary": "K dwarf and K dwarf with no planets"
+   "belts": [],
+   "summary": "K dwarf and K dwarf with no planets or belts"
   },
   {
    "id": "510:-1:2:0:365",
    "distance_pc": 33.36964469993353,
    "age_gyr": 3.392760259096437,
    "feh": 0.02717991285987907,
+   "snow_line_au": 0.4974404143991719,
    "stars": [
     {
      "component": 0,
@@ -976,8 +1443,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.039884555271697514,
      "period_days": 6.778111430128582,
      "mass_earth": 6.153466209870614,
@@ -988,8 +1459,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06933901287443482,
      "period_days": 15.537031828536291,
      "mass_earth": 1.6852167285860502,
@@ -1000,8 +1475,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.13529702612776207,
      "period_days": 42.348101916083735,
      "mass_earth": 8.868984913999547,
@@ -1012,8 +1491,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.2542021716375379,
      "period_days": 109.06124673614256,
      "mass_earth": 16.66513098972922,
@@ -1022,15 +1505,48 @@
      "eccentricity": 0.04282763591996688,
      "equilibrium_k": 126.00205061453286,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy world",
+     "population": "cold",
+     "semimajor_au": 2.4684754288222672,
+     "period_days": 3300.234396273323,
+     "mass_earth": 0.3337303847026464,
+     "radius_earth": 0.7926229830185156,
+     "mass_jupiter": 0.0010500279542605996,
+     "eccentricity": 0.06225507621633494,
+     "equilibrium_k": 40.434570743639945,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with a temperate sub-Neptune, a temperate rocky planet, a cold sub-Neptune and a cold Neptune-like planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.0791857081748293,
+     "outer_au": 1.798642846958049,
+     "mass_earth": 3.416193964767591e-05,
+     "mass_label": "0.085\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 57.83721394858167,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with a temperate sub-Neptune, a temperate rocky planet, a cold sub-Neptune, a cold Neptune-like planet, a cold icy world and a sparse Kuiper belt"
   },
   {
    "id": "512:-1:1:0:8",
    "distance_pc": 33.7652121867713,
    "age_gyr": 7.856457587516505,
    "feh": -0.09711607694493099,
+   "snow_line_au": 1.1745968429438312,
    "stars": [
     {
      "component": 0,
@@ -1044,13 +1560,30 @@
     }
    ],
    "planets": [],
-   "summary": "M dwarf with no planets"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.3442603218339002,
+     "outer_au": 2.2404338697231667,
+     "mass_earth": 1.3031795449032622e-05,
+     "mass_label": "0.033\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 85.55350524823776,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with a sparse Kuiper belt"
   },
   {
    "id": "510:-2:2:1:34",
    "distance_pc": 35.66098401639587,
    "age_gyr": 8.472574694696835,
    "feh": -0.9521113253290538,
+   "snow_line_au": 0.2991923570054123,
    "stars": [
     {
      "component": 0,
@@ -1065,8 +1598,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.050536926813148544,
      "period_days": 12.465511453310496,
      "mass_earth": 7.051116560880576,
@@ -1077,8 +1614,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.09035320068879199,
      "period_days": 29.799719193550118,
      "mass_earth": 6.978412048211267,
@@ -1089,8 +1630,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.1615935241749606,
      "period_days": 71.27427164563689,
      "mass_earth": 12.018540494232873,
@@ -1101,8 +1646,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.2979080237817312,
      "period_days": 178.41039714460715,
      "mass_earth": 9.345907670241665,
@@ -1111,15 +1660,48 @@
      "eccentricity": 0.07442941198517664,
      "equilibrium_k": 90.62181501612345,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold ice giant",
+     "population": "cold",
+     "semimajor_au": 1.6938538313581561,
+     "period_days": 2418.8601256950064,
+     "mass_earth": 20.999531760628575,
+     "radius_earth": 5.022155753825857,
+     "mass_jupiter": 0.06607158468561361,
+     "eccentricity": 0.07495591707129029,
+     "equilibrium_k": 38.00457594675946,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 cold sub-Neptunes and a temperate sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 13.68796935709116,
+     "outer_au": 22.813282261818596,
+     "mass_earth": 1.079147331440414,
+     "mass_label": "1.1 M\u2295",
+     "composition": "icy",
+     "temperature_k": 12.644235041091461,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 3 cold sub-Neptunes, a temperate sub-Neptune, a cold ice giant and a Kuiper belt"
   },
   {
    "id": "512:-1:2:0:12",
    "distance_pc": 37.04834283654468,
    "age_gyr": 4.6012957173277576,
    "feh": 0.10000763253939839,
+   "snow_line_au": 1.0424009396831977,
    "stars": [
     {
      "component": 0,
@@ -1132,14 +1714,48 @@
      "separation_au": null
     }
    ],
-   "planets": [],
-   "summary": "M dwarf with no planets"
+   "planets": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold ice giant",
+     "population": "cold",
+     "semimajor_au": 9.598388549181813,
+     "period_days": 17480.43352977757,
+     "mass_earth": 24.678781906762584,
+     "radius_earth": 5.675075947320214,
+     "mass_jupiter": 0.07764774221049801,
+     "eccentricity": 0.043800672561832885,
+     "equilibrium_k": 30.27199155311952,
+     "habitable_zone": false
+    }
+   ],
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.2614399286068063,
+     "outer_au": 2.1023998810113436,
+     "mass_earth": 1.9693189672157564e-05,
+     "mass_label": "0.049\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 78.97599130693145,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with a cold ice giant and a sparse Kuiper belt"
   },
   {
    "id": "510:1:-1:0:432",
    "distance_pc": 37.45987200454819,
    "age_gyr": 0.1694053439588016,
    "feh": -0.19716791186615718,
+   "snow_line_au": 0.31917485420594144,
    "stars": [
     {
      "component": 0,
@@ -1154,8 +1770,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.042613447771251076,
      "period_days": 9.344967227590047,
      "mass_earth": 2.247184770775798,
@@ -1166,8 +1786,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06162065565442612,
      "period_days": 16.249770990589454,
      "mass_earth": 0.2300862037756095,
@@ -1178,8 +1802,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.10064282855753645,
      "period_days": 33.91813961205249,
      "mass_earth": 7.095049785834819,
@@ -1190,8 +1818,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.1560180269001094,
      "period_days": 65.46662377805464,
      "mass_earth": 0.6429950798707539,
@@ -1202,8 +1834,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.19190446929196409,
      "period_days": 89.3069805379167,
      "mass_earth": 0.3682282903288198,
@@ -1214,8 +1850,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.24172556058413067,
      "period_days": 126.25297962803587,
      "mass_earth": 0.7920800072854339,
@@ -1226,8 +1866,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.31726054153921673,
      "period_days": 189.83743801673612,
      "mass_earth": 0.9908205830616562,
@@ -1236,15 +1880,48 @@
      "eccentricity": 0.036334786553859195,
      "equilibrium_k": 99.18408749227942,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 1.332881250763333,
+     "period_days": 1634.7259648875188,
+     "mass_earth": 11.59769704371902,
+     "radius_earth": 3.284991915688199,
+     "mass_jupiter": 0.03649025278834289,
+     "eccentricity": 0.059828182483032594,
+     "equilibrium_k": 48.38985305049276,
+     "habitable_zone": false
     }
    ],
-   "summary": "Young star with 4 cold rocky planets, 2 temperate rocky planets and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 1.6813523813130316,
+     "outer_au": 1.8420129982196785,
+     "mass_earth": 0.0005011079988549345,
+     "mass_label": "1.3\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 45.966747318202096,
+     "game_belt": true
+    }
+   ],
+   "summary": "Young star with 4 cold rocky planets, 2 temperate rocky planets, a cold sub-Neptune, a cold icy sub-Neptune and a Kuiper belt"
   },
   {
    "id": "511:-2:3:0:112",
    "distance_pc": 39.23116239074598,
    "age_gyr": 1.8271633468364061,
    "feh": 0.23381367533192576,
+   "snow_line_au": 0.40842398442414835,
    "stars": [
     {
      "component": 0,
@@ -1259,8 +1936,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06524998512002121,
      "period_days": 15.652622568642654,
      "mass_earth": 2.852366469709753,
@@ -1271,8 +1952,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.09590280262814227,
      "period_days": 27.890958296346312,
      "mass_earth": 0.4461893891251695,
@@ -1283,8 +1968,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.12013949065384764,
      "period_days": 39.106159505490936,
      "mass_earth": 1.2529489975481556,
@@ -1295,8 +1984,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.18294591529001455,
      "period_days": 73.48531559433891,
      "mass_earth": 8.095113808603992,
@@ -1307,8 +2000,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.2811201599838406,
      "period_days": 139.9762887623281,
      "mass_earth": 0.9866840243643242,
@@ -1317,15 +2014,48 @@
      "eccentricity": 0.08702969113950948,
      "equilibrium_k": 104.00159788230279,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 2.343580291060899,
+     "period_days": 3369.2733228968764,
+     "mass_earth": 5.046198868712179,
+     "radius_earth": 2.190262753301045,
+     "mass_jupiter": 0.01587703762612774,
+     "eccentricity": 0.014633661540370114,
+     "equilibrium_k": 36.02019743769281,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 cold rocky planets, a temperate rocky planet and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.8924473455172321,
+     "outer_au": 1.4874122425287204,
+     "mass_earth": 3.618898828470986e-05,
+     "mass_label": "0.09\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 55.20557305569454,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 3 cold rocky planets, a temperate rocky planet, a cold sub-Neptune, a cold icy sub-Neptune and a sparse Kuiper belt"
   },
   {
    "id": "511:2:2:0:267",
    "distance_pc": 41.04388036686607,
    "age_gyr": 2.6484763357385313,
    "feh": 0.07249795657058743,
+   "snow_line_au": 2.3616872321853406,
    "stars": [
     {
      "component": 0,
@@ -1360,8 +2090,12 @@
    ],
    "planets": [
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "hot sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.06433447519726314,
      "period_days": 7.473823893689273,
      "mass_earth": 7.10446905173576,
@@ -1372,8 +2106,12 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "warm Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.0955947468539432,
      "period_days": 13.537181683319991,
      "mass_earth": 29.294011760931575,
@@ -1384,8 +2122,12 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.14754555783282455,
      "period_days": 25.95771288628643,
      "mass_earth": 6.9765984178480585,
@@ -1396,8 +2138,12 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.20235367828819098,
      "period_days": 41.69114965890181,
      "mass_earth": 1.6919337669767223,
@@ -1408,8 +2154,12 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.2562780502668138,
      "period_days": 59.421598877854564,
      "mass_earth": 2.5545678697463208,
@@ -1420,8 +2170,12 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.33053821435251135,
      "period_days": 87.03816599874665,
      "mass_earth": 4.775844353580137,
@@ -1432,8 +2186,12 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.4068905531291099,
      "period_days": 118.87584765062564,
      "mass_earth": 0.679504925078363,
@@ -1444,8 +2202,12 @@
      "habitable_zone": true
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "cold Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.5608330639069306,
      "period_days": 192.3656971398031,
      "mass_earth": 17.96204899462346,
@@ -1456,8 +2218,28 @@
      "habitable_zone": false
     },
     {
-     "host": 2,
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 2.0146823212040443,
+     "period_days": 1309.7459968267758,
+     "mass_earth": 18.284133850135653,
+     "radius_earth": 3.944296744654815,
+     "mass_jupiter": 0.057528030236716654,
+     "eccentricity": 0.04400830410495396,
+     "equilibrium_k": 98.9989236424775,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 4.926956956147345,
      "period_days": 5008.934684525615,
      "mass_earth": 329.48896349862554,
@@ -1468,13 +2250,44 @@
      "habitable_zone": false
     }
    ],
-   "summary": "Triple: K dwarf, K dwarf, K dwarf with 2 temperate rocky planets, 2 temperate sub-Neptunes, a hot sub-Neptune, a warm Neptune-like planet, a warm sub-Neptune, a cold Neptune-like planet and a cold gas giant"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
+     "description": "sparse asteroid belt (rocky and icy)",
+     "inner_au": 2.0608067121838904,
+     "outer_au": 3.0688981811060354,
+     "mass_earth": 5.85240905396631e-05,
+     "mass_label": "0.15\u00d7 asteroid belt",
+     "composition": "mixed",
+     "temperature_k": 140.13612932350517,
+     "game_belt": false
+    },
+    {
+     "host": [
+      2
+     ],
+     "host_name": "star 3",
+     "description": "sparse asteroid belt",
+     "inner_au": 1.2178000375807365,
+     "outer_au": 1.6271780590447276,
+     "mass_earth": 5.224582770323914e-06,
+     "mass_label": "0.013\u00d7 asteroid belt",
+     "composition": "rocky",
+     "temperature_k": 128.6669123053512,
+     "game_belt": false
+    }
+   ],
+   "summary": "Triple: K dwarf, K dwarf, K dwarf with 2 temperate rocky planets, 2 temperate sub-Neptunes, a sparse asteroid belt (rocky and icy), a hot sub-Neptune, a warm Neptune-like planet, a warm sub-Neptune, a cold Neptune-like planet, a cold gas giant, a cold icy sub-Neptune and a sparse asteroid belt"
   },
   {
    "id": "511:-1:3:0:5",
    "distance_pc": 41.84762686883144,
    "age_gyr": 1.6194158501605258,
    "feh": -0.01708177695701199,
+   "snow_line_au": 0.2592504495482379,
    "stars": [
     {
      "component": 0,
@@ -1489,8 +2302,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.04552723538342419,
      "period_days": 11.450363287756614,
      "mass_earth": 9.106021656526915,
@@ -1501,8 +2318,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.08777596600827309,
      "period_days": 30.653196852909108,
      "mass_earth": 6.92277525740844,
@@ -1513,8 +2334,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.20129657778903695,
      "period_days": 106.45521342788786,
      "mass_earth": 11.893876668819138,
@@ -1525,13 +2350,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 cold sub-Neptunes"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 1.4182927510851868,
+     "outer_au": 2.3638212518086448,
+     "mass_earth": 0.0004976520549725126,
+     "mass_label": "1.2\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 33.28508346039693,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 3 cold sub-Neptunes and a Kuiper belt"
   },
   {
    "id": "511:0:3:0:285",
    "distance_pc": 42.08196093006403,
    "age_gyr": 0.557383771724972,
    "feh": -0.00484383657812739,
+   "snow_line_au": 0.792478414975308,
    "stars": [
     {
      "component": 0,
@@ -1546,8 +2388,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 10.137451969185559,
      "period_days": 21760.636783560145,
      "mass_earth": 131.1984121100247,
@@ -1558,13 +2404,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with a cold gas giant"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse asteroid belt (rocky and icy)",
+     "inner_au": 0.7552032575137891,
+     "outer_au": 1.2586720958563151,
+     "mass_earth": 2.584474204831769e-05,
+     "mass_label": "0.065\u00d7 asteroid belt",
+     "composition": "mixed",
+     "temperature_k": 87.73028391066781,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with a cold gas giant and a sparse asteroid belt (rocky and icy)"
   },
   {
    "id": "511:1:-1:1:41",
    "distance_pc": 42.26220699409674,
    "age_gyr": 9.768661859464597,
    "feh": -0.5371713900276777,
+   "snow_line_au": 1.2062708009794045,
    "stars": [
     {
      "component": 0,
@@ -1587,14 +2450,67 @@
      "separation_au": 0.07463732439845047
     }
    ],
-   "planets": [],
-   "summary": "K dwarf and K dwarf with no planets"
+   "planets": [
+    {
+     "host": [
+      0,
+      1
+     ],
+     "host_name": "around stars 1 and 2",
+     "description": "cold gas giant",
+     "population": "giant",
+     "semimajor_au": 0.6618255324690254,
+     "period_days": 208.30688332425143,
+     "mass_earth": 975.3694276618224,
+     "radius_earth": 13.846811099355467,
+     "mass_jupiter": 3.06884003291641,
+     "eccentricity": 0.09306234162337096,
+     "equilibrium_k": 164.3818853196332,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      0,
+      1
+     ],
+     "host_name": "around stars 1 and 2",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 5.535223505667718,
+     "period_days": 5038.381948078454,
+     "mass_earth": 4.665943744925579,
+     "radius_earth": 1.99132754457443,
+     "mass_jupiter": 0.014680627206134033,
+     "eccentricity": 0.027044897063313145,
+     "equilibrium_k": 56.84053213095408,
+     "habitable_zone": false
+    }
+   ],
+   "belts": [
+    {
+     "host": [
+      0,
+      1
+     ],
+     "host_name": "around stars 1 and 2",
+     "description": "Kuiper belt",
+     "inner_au": 12.900124718325412,
+     "outer_au": 21.500207863875684,
+     "mass_earth": 0.05741938114575967,
+     "mass_label": "0.057 M\u2295",
+     "composition": "icy",
+     "temperature_k": 35.214131151901874,
+     "game_belt": true
+    }
+   ],
+   "summary": "K dwarf and K dwarf with a cold gas giant, a cold icy sub-Neptune and a Kuiper belt"
   },
   {
    "id": "513:-1:2:0:202",
    "distance_pc": 43.517192880477275,
    "age_gyr": 1.7559927089612501,
    "feh": 0.3735522601699222,
+   "snow_line_au": 0.7216433890000742,
    "stars": [
     {
      "component": 0,
@@ -1609,8 +2525,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06329722873939937,
      "period_days": 11.250914709411848,
      "mass_earth": 0.49053069668692467,
@@ -1621,8 +2541,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.08702744625502239,
      "period_days": 18.13824014627861,
      "mass_earth": 3.6563738506482455,
@@ -1633,8 +2557,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.1270500319312991,
      "period_days": 31.994325273964527,
      "mass_earth": 1.9818796996285695,
@@ -1645,8 +2573,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.21525844558593002,
      "period_days": 70.55878402242679,
      "mass_earth": 7.857374071187391,
@@ -1657,8 +2589,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.34561671951004824,
      "period_days": 143.54990305119608,
      "mass_earth": 1.9321328556236932,
@@ -1667,15 +2603,80 @@
      "eccentricity": 0.02426278702663269,
      "equilibrium_k": 116.44422332304555,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 0.5509517961521404,
+     "period_days": 288.92238608555925,
+     "mass_earth": 4.514639480288946,
+     "radius_earth": 1.8380986991353285,
+     "mass_jupiter": 0.014204573137491572,
+     "eccentricity": 0.04476595394480149,
+     "equilibrium_k": 92.22709275549022,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold ice giant",
+     "population": "cold",
+     "semimajor_au": 2.1999988568607414,
+     "period_days": 2305.390348884118,
+     "mass_earth": 21.433178107939476,
+     "radius_earth": 5.335527477875838,
+     "mass_jupiter": 0.06743598183915765,
+     "eccentricity": 0.009104704142372803,
+     "equilibrium_k": 46.15344175386926,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 6.793285553537581,
+     "period_days": 12509.230457310652,
+     "mass_earth": 11.380107059324827,
+     "radius_earth": 3.168819685749656,
+     "mass_jupiter": 0.03580564156726812,
+     "eccentricity": 0.11337391351456952,
+     "equilibrium_k": 26.264877836663494,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate rocky planets, 2 cold rocky planets and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.0689349108745552,
+     "outer_au": 1.7815581847909254,
+     "mass_earth": 4.024170250670025e-05,
+     "mass_label": "0.1\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 62.62214013631,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 2 temperate rocky planets, 2 cold rocky planets, 2 cold sub-Neptunes, a cold ice giant, a cold icy sub-Neptune and a sparse Kuiper belt"
   },
   {
    "id": "510:-2:3:0:98",
    "distance_pc": 43.91064862286537,
    "age_gyr": 8.678306648193308,
    "feh": -0.05838514248745919,
+   "snow_line_au": 1.3707496590770083,
    "stars": [
     {
      "component": 0,
@@ -1690,8 +2691,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.07772150722779886,
      "period_days": 11.107206716955456,
      "mass_earth": 0.5721959026283462,
@@ -1702,8 +2707,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.09062753918909398,
      "period_days": 13.985671238001942,
      "mass_earth": 0.33633045650845045,
@@ -1714,8 +2723,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.1080014136510201,
      "period_days": 18.194377175864243,
      "mass_earth": 0.40106776757302653,
@@ -1726,8 +2739,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Saturn",
+     "population": "giant",
      "semimajor_au": 0.24118685406455787,
      "period_days": 60.71884232366665,
      "mass_earth": 35.56801678274593,
@@ -1738,8 +2755,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.4198367529099064,
      "period_days": 139.44845762925655,
      "mass_earth": 0.29595189339963585,
@@ -1750,8 +2771,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.5223400214105444,
      "period_days": 193.5187219639532,
      "mass_earth": 0.33870571751762646,
@@ -1762,8 +2787,44 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold rocky planet",
+     "population": "cold",
+     "semimajor_au": 0.940312089868775,
+     "period_days": 467.4132973697908,
+     "mass_earth": 1.9794260774668775,
+     "radius_earth": 1.1369856312230475,
+     "mass_jupiter": 0.00622793970823043,
+     "eccentricity": 0.0595062060461741,
+     "equilibrium_k": 121.50703125259123,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold ice giant",
+     "population": "cold",
+     "semimajor_au": 2.1449894537376637,
+     "period_days": 1610.3889254122264,
+     "mass_earth": 26.87519562519205,
+     "radius_earth": 7.096186341748455,
+     "mass_jupiter": 0.0845583979649248,
+     "eccentricity": 0.0835154986177487,
+     "equilibrium_k": 80.44977603156677,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 10.31915748534767,
      "period_days": 16992.58277367069,
      "mass_earth": 1711.9318683987517,
@@ -1774,13 +2835,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 warm rocky planets, 2 cold rocky planets, a temperate sub-Saturn and a cold gas giant"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 2.732756988178794,
+     "outer_au": 3.3736531292460463,
+     "mass_earth": 3.8937013229487245e-05,
+     "mass_label": "0.097\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 73.64054900622416,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 3 warm rocky planets, 3 cold rocky planets, a temperate sub-Saturn, a cold gas giant, a cold ice giant and a sparse Kuiper belt"
   },
   {
    "id": "510:0:3:0:263",
    "distance_pc": 44.04571499297867,
    "age_gyr": 2.9926745634171237,
    "feh": 0.2045907902230304,
+   "snow_line_au": 0.6711632618716729,
    "stars": [
     {
      "component": 0,
@@ -1795,8 +2873,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "hot rocky planet",
+     "population": "small",
      "semimajor_au": 0.009406858575414888,
      "period_days": 0.668382300628051,
      "mass_earth": 1.4151154951831815,
@@ -1807,8 +2889,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06364954608824794,
      "period_days": 11.763890813441893,
      "mass_earth": 1.9363324618028595,
@@ -1819,8 +2905,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.09575089178889934,
      "period_days": 21.705623217696512,
      "mass_earth": 0.4435373665839171,
@@ -1831,8 +2921,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.11767809477308039,
      "period_days": 29.5734138867464,
      "mass_earth": 0.5837252258547574,
@@ -1843,8 +2937,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.17284952342207552,
      "period_days": 52.645384062266935,
      "mass_earth": 8.06734645091133,
@@ -1855,8 +2953,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.24091263003215646,
      "period_days": 86.62582263594729,
      "mass_earth": 0.32623903730982484,
@@ -1867,8 +2969,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.29542605296999097,
      "period_days": 117.63355089295521,
      "mass_earth": 1.7022177248808898,
@@ -1879,8 +2985,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.40001453660106795,
      "period_days": 185.34107582592827,
      "mass_earth": 0.327838322386637,
@@ -1889,15 +2999,48 @@
      "eccentricity": 0.014616261518409022,
      "equilibrium_k": 111.30874343142987,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 4.850465923026329,
+     "period_days": 7825.880379990983,
+     "mass_earth": 3.218489319425291,
+     "radius_earth": 1.6206122091157709,
+     "mass_jupiter": 0.010126449106205491,
+     "eccentricity": 0.07331946120853097,
+     "equilibrium_k": 31.965053679748678,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 temperate rocky planets, 3 cold rocky planets, a hot rocky planet and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.7983621965665579,
+     "outer_au": 1.330603660944263,
+     "mass_earth": 7.515541685808387e-06,
+     "mass_label": "0.019\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 74.51700661220757,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 3 temperate rocky planets, 3 cold rocky planets, a hot rocky planet, a cold sub-Neptune, a cold icy sub-Neptune and a sparse Kuiper belt"
   },
   {
    "id": "510:2:2:0:8",
    "distance_pc": 44.43293815120174,
    "age_gyr": 6.686743293410104,
    "feh": -0.2856985857162675,
+   "snow_line_au": 1.9733999257842396,
    "stars": [
     {
      "component": 0,
@@ -1922,8 +3065,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "hot rocky planet",
+     "population": "small",
      "semimajor_au": 0.09084089342229908,
      "period_days": 11.697327468429291,
      "mass_earth": 2.849155392338001,
@@ -1934,8 +3081,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "hot rocky planet",
+     "population": "small",
      "semimajor_au": 0.13963284078628604,
      "period_days": 22.291839806015894,
      "mass_earth": 0.8359602605349864,
@@ -1946,8 +3097,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.342471878695924,
      "period_days": 85.62526472423075,
      "mass_earth": 8.10557247948384,
@@ -1958,8 +3113,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.46934772468105923,
      "period_days": 137.37465923714493,
      "mass_earth": 2.238204063371389,
@@ -1970,8 +3129,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.6120923969949877,
      "period_days": 204.59265133512034,
      "mass_earth": 1.7188168996151618,
@@ -1982,8 +3145,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.8369170234920043,
      "period_days": 327.10573285241475,
      "mass_earth": 9.572806738711423,
@@ -1994,8 +3161,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 2.932249777127328,
      "period_days": 2145.191146196254,
      "mass_earth": 184.62787862990092,
@@ -2006,8 +3177,12 @@
      "habitable_zone": false
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.08256704587782251,
      "period_days": 11.858449623597373,
      "mass_earth": 0.6079508223952647,
@@ -2018,8 +3193,12 @@
      "habitable_zone": false
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.10105592890150082,
      "period_days": 16.056855199111318,
      "mass_earth": 3.1336365387952143,
@@ -2030,8 +3209,12 @@
      "habitable_zone": false
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.12860996982397385,
      "period_days": 23.053121953757017,
      "mass_earth": 1.0230145156020438,
@@ -2042,8 +3225,12 @@
      "habitable_zone": false
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.1682681882881565,
      "period_days": 34.500137141105,
      "mass_earth": 0.2889561135773467,
@@ -2054,8 +3241,12 @@
      "habitable_zone": false
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.23782963708755467,
      "period_days": 57.971795696692446,
      "mass_earth": 1.5649877432953592,
@@ -2066,8 +3257,12 @@
      "habitable_zone": false
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.30688144131825523,
      "period_days": 84.97158729839505,
      "mass_earth": 0.7236225471150789,
@@ -2078,8 +3273,12 @@
      "habitable_zone": true
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.3577789205865735,
      "period_days": 106.96456207633788,
      "mass_earth": 0.4025815994068995,
@@ -2090,8 +3289,12 @@
      "habitable_zone": true
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.4155407980513923,
      "period_days": 133.8869651857844,
      "mass_earth": 0.3758384871450383,
@@ -2102,8 +3305,12 @@
      "habitable_zone": true
     },
     {
-     "host": 1,
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 0.7797928726141649,
      "period_days": 344.1808361444058,
      "mass_earth": 113.11952050335434,
@@ -2114,13 +3321,44 @@
      "habitable_zone": false
     }
    ],
-   "summary": "K dwarf and K dwarf with 6 temperate rocky planets, 2 hot rocky planets, 2 temperate sub-Neptunes, 2 cold gas giants, 2 warm rocky planets, a warm sub-Neptune and a cold rocky planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
+     "description": "sparse asteroid belt (rocky and icy)",
+     "inner_au": 1.2579907169813187,
+     "outer_au": 2.0966511949688647,
+     "mass_earth": 6.085388749467997e-06,
+     "mass_label": "0.015\u00d7 asteroid belt",
+     "composition": "mixed",
+     "temperature_k": 157.77108859237396,
+     "game_belt": false
+    },
+    {
+     "host": [
+      1
+     ],
+     "host_name": "star 2",
+     "description": "sparse asteroid belt",
+     "inner_au": 1.074443649255936,
+     "outer_au": 1.3401602751083905,
+     "mass_earth": 9.804893336866324e-07,
+     "mass_label": "0.0025\u00d7 asteroid belt",
+     "composition": "rocky",
+     "temperature_k": 127.15750533132389,
+     "game_belt": false
+    }
+   ],
+   "summary": "K dwarf and K dwarf with 6 temperate rocky planets, 2 hot rocky planets, 2 temperate sub-Neptunes, 2 cold gas giants, 2 warm rocky planets, a sparse asteroid belt (rocky and icy), a warm sub-Neptune, a cold rocky planet and a sparse asteroid belt"
   },
   {
    "id": "512:-3:0:0:59",
    "distance_pc": 44.81047069665409,
    "age_gyr": 9.57134975515772,
    "feh": -0.013768336922810126,
+   "snow_line_au": 0.36502454920489846,
    "stars": [
     {
      "component": 0,
@@ -2145,8 +3383,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.04163467131460258,
      "period_days": 8.439054288943046,
      "mass_earth": 0.7302225143315042,
@@ -2157,8 +3399,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.056306623297133866,
      "period_days": 13.272425471259181,
      "mass_earth": 1.1112278348991402,
@@ -2169,8 +3415,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.11231897207337815,
      "period_days": 37.39303795462988,
      "mass_earth": 6.89590277660307,
@@ -2181,8 +3431,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.18785984771450645,
      "period_days": 80.88388796537441,
      "mass_earth": 0.7970495366815545,
@@ -2193,8 +3447,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "star 1",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.24905895323437233,
      "period_days": 123.4708129901879,
      "mass_earth": 1.7229429173299855,
@@ -2205,6 +3463,7 @@
      "habitable_zone": false
     }
    ],
+   "belts": [],
    "summary": "M dwarf and brown dwarf with 2 temperate rocky planets, 2 cold rocky planets and a cold sub-Neptune"
   },
   {
@@ -2212,6 +3471,7 @@
    "distance_pc": 44.83928815327499,
    "age_gyr": 6.965998598632442,
    "feh": 0.14375413946990245,
+   "snow_line_au": 0.34117552242045535,
    "stars": [
     {
      "component": 0,
@@ -2225,13 +3485,30 @@
     }
    ],
    "planets": [],
-   "summary": "M dwarf with no planets"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 72.98349457918856,
+     "outer_au": 121.63915763198092,
+     "mass_earth": 0.0039047296059968287,
+     "mass_label": "9.8\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 5.561026705354686,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with a Kuiper belt"
   },
   {
    "id": "509:-3:1:0:113",
    "distance_pc": 45.02865049791295,
    "age_gyr": 2.187948670830108,
    "feh": 0.12982862104810483,
+   "snow_line_au": 0.5594180871644086,
    "stars": [
     {
      "component": 0,
@@ -2244,14 +3521,48 @@
      "separation_au": null
     }
    ],
-   "planets": [],
-   "summary": "M dwarf with no planets"
+   "planets": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy world",
+     "population": "cold",
+     "semimajor_au": 2.4337516060768434,
+     "period_days": 3046.6195978065916,
+     "mass_earth": 0.5923049418425425,
+     "radius_earth": 0.8886524769351068,
+     "mass_jupiter": 0.0018635904157648508,
+     "eccentricity": 0.0185440366999434,
+     "equilibrium_k": 42.16693126418325,
+     "habitable_zone": false
+    }
+   ],
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.5986955263364335,
+     "outer_au": 2.197216747429915,
+     "mass_earth": 9.21744058304958e-05,
+     "mass_label": "0.23\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 52.14643463594945,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with a cold icy world and a sparse Kuiper belt"
   },
   {
    "id": "509:0:3:0:334",
    "distance_pc": 45.31063401152107,
    "age_gyr": 0.3895802882939733,
    "feh": -0.08314506784952853,
+   "snow_line_au": 0.5718050503757727,
    "stars": [
     {
      "component": 0,
@@ -2266,8 +3577,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.054861636555026065,
      "period_days": 10.198851101502742,
      "mass_earth": 1.0680082863858995,
@@ -2278,8 +3593,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.07137408886652236,
      "period_days": 15.134182932218305,
      "mass_earth": 0.21614814499758458,
@@ -2290,8 +3609,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.0918217831073921,
      "period_days": 22.08343852018683,
      "mass_earth": 0.43991413745811847,
@@ -2302,8 +3625,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.10765736139337104,
      "period_days": 28.03584887464127,
      "mass_earth": 0.2308250312018879,
@@ -2314,8 +3641,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.1509228662651138,
      "period_days": 46.53510306034636,
      "mass_earth": 0.6109275383660041,
@@ -2326,8 +3657,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.19957030345035562,
      "period_days": 70.76067869629576,
      "mass_earth": 0.2797044855643272,
@@ -2338,8 +3673,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.2595254697004738,
      "period_days": 104.93445030554626,
      "mass_earth": 0.611148208445257,
@@ -2350,8 +3689,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.33131138016696227,
      "period_days": 151.35704621501998,
      "mass_earth": 0.30197924034144047,
@@ -2362,8 +3705,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.38782540178340946,
      "period_days": 191.69133849599615,
      "mass_earth": 0.4205133344143161,
@@ -2374,13 +3721,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "Young star with 5 cold rocky planets and 4 temperate rocky planets"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.821326729114314,
+     "outer_au": 1.36887788185719,
+     "mass_earth": 7.923741062028655e-05,
+     "mass_label": "0.2\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 72.79550235701682,
+     "game_belt": false
+    }
+   ],
+   "summary": "Young star with 5 cold rocky planets, 4 temperate rocky planets and a sparse Kuiper belt"
   },
   {
    "id": "509:-1:-1:1:35",
    "distance_pc": 45.510948470975805,
    "age_gyr": 9.889507037979973,
    "feh": -0.6313873928471561,
+   "snow_line_au": 2.079646640180843,
    "stars": [
     {
      "component": 0,
@@ -2395,8 +3759,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.38626433987593384,
      "period_days": 99.90891804692045,
      "mass_earth": 0.38766441478426156,
@@ -2407,8 +3775,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.4666337053347828,
      "period_days": 132.66045724158005,
      "mass_earth": 0.2563031499472082,
@@ -2419,8 +3791,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.6371901450455079,
      "period_days": 211.68052681898828,
      "mass_earth": 0.33471093765710563,
@@ -2431,8 +3807,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.863862114672886,
      "period_days": 334.1519304513631,
      "mass_earth": 0.5627979846040987,
@@ -2443,8 +3823,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 1.0980749757226338,
      "period_days": 478.8784832170052,
      "mass_earth": 0.352683850567668,
@@ -2455,13 +3839,30 @@
      "habitable_zone": true
     }
    ],
-   "summary": "G star with 3 temperate rocky planets and 2 warm rocky planets"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse asteroid belt (rocky and icy)",
+     "inner_au": 1.5739155013334367,
+     "outer_au": 2.6231925022223948,
+     "mass_earth": 9.97068656454248e-06,
+     "mass_label": "0.025\u00d7 asteroid belt",
+     "composition": "mixed",
+     "temperature_k": 172.57650586966264,
+     "game_belt": false
+    }
+   ],
+   "summary": "G star with 3 temperate rocky planets, 2 warm rocky planets and a sparse asteroid belt (rocky and icy)"
   },
   {
    "id": "512:2:0:0:12",
    "distance_pc": 45.56837007325341,
    "age_gyr": 2.9879741489184624,
    "feh": 0.21395731326109702,
+   "snow_line_au": 0.22094488467622042,
    "stars": [
     {
      "component": 0,
@@ -2476,8 +3877,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.039499416283368026,
      "period_days": 10.0234250588724,
      "mass_earth": 6.812788421634192,
@@ -2488,8 +3893,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.10175172967399707,
      "period_days": 41.44220282017686,
      "mass_earth": 26.498874953454113,
@@ -2500,8 +3909,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
-     "description": "cold sub-Neptune",
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.23442238009715857,
      "period_days": 144.92013757047414,
      "mass_earth": 8.778795282067929,
@@ -2512,13 +3925,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 cold sub-Neptunes and a cold Neptune-like planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 2.345415875987544,
+     "outer_au": 3.9090264599792395,
+     "mass_earth": 0.0027074328519136105,
+     "mass_label": "6.8\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 20.752169582904703,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with a cold sub-Neptune, a cold Neptune-like planet, a cold icy sub-Neptune and a Kuiper belt"
   },
   {
    "id": "509:-2:-1:0:224",
    "distance_pc": 45.793053967106324,
    "age_gyr": 0.7936927338148804,
    "feh": -0.16704851930587966,
+   "snow_line_au": 2.0379437155488684,
    "stars": [
     {
      "component": 0,
@@ -2533,8 +3963,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "hot sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.03801144103097701,
      "period_days": 3.1156417536703658,
      "mass_earth": 5.789116757425688,
@@ -2545,8 +3979,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "hot sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.10692567264795383,
      "period_days": 14.69937943515396,
      "mass_earth": 8.769112807776843,
@@ -2557,8 +3995,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.15525003371801935,
      "period_days": 25.71719327370783,
      "mass_earth": 12.806277319268341,
@@ -2569,8 +4011,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.211732777388885,
      "period_days": 40.95983095176199,
      "mass_earth": 4.217635664969175,
@@ -2581,8 +4027,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.2596571206967611,
      "period_days": 55.62581273744234,
      "mass_earth": 0.32965735779391964,
@@ -2593,8 +4043,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.35162415531868085,
      "period_days": 87.65850646924922,
      "mass_earth": 3.490896612952726,
@@ -2605,8 +4059,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.5520384574297182,
      "period_days": 172.43682368124473,
      "mass_earth": 7.409507589522107,
@@ -2617,8 +4075,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold Neptune-like planet",
+     "population": "small",
      "semimajor_au": 0.8893964328394253,
      "period_days": 352.6298633868412,
      "mass_earth": 28.863664394511197,
@@ -2629,13 +4091,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "K dwarf with 2 hot sub-Neptunes, 2 warm rocky planets, 2 temperate sub-Neptunes, a warm sub-Neptune and a cold Neptune-like planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse asteroid belt",
+     "inner_au": 1.038476859536899,
+     "outer_au": 1.5251834331679275,
+     "mass_earth": 1.1940446434884517e-05,
+     "mass_label": "0.03\u00d7 asteroid belt",
+     "composition": "rocky",
+     "temperature_k": 172.8690117186391,
+     "game_belt": false
+    }
+   ],
+   "summary": "K dwarf with 2 hot sub-Neptunes, 2 warm rocky planets, 2 temperate sub-Neptunes, a warm sub-Neptune, a cold Neptune-like planet and a sparse asteroid belt"
   },
   {
    "id": "511:-3:1:0:301",
    "distance_pc": 46.04585986789275,
    "age_gyr": 3.5913523644747896,
    "feh": 0.17381001954971215,
+   "snow_line_au": 2.9869598727393996,
    "stars": [
     {
      "component": 0,
@@ -2650,8 +4129,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 3.024103582887835,
      "period_days": 1826.2171067570064,
      "mass_earth": 225.44541805992472,
@@ -2662,8 +4145,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold gas giant",
+     "population": "giant",
      "semimajor_au": 5.527726312541115,
      "period_days": 4513.123425997339,
      "mass_earth": 115.6049748523267,
@@ -2672,15 +4159,33 @@
      "eccentricity": 0.3189811095289439,
      "equilibrium_k": 118.83541491651044,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold gas giant",
+     "population": "giant",
+     "semimajor_au": 266.3778393383548,
+     "period_days": 1509748.3040784693,
+     "mass_earth": 4255.895603478106,
+     "radius_earth": 12.731664046942436,
+     "mass_jupiter": 13.390477939395607,
+     "eccentricity": 0.15877919191129375,
+     "equilibrium_k": 17.11867342848865,
+     "habitable_zone": false
     }
    ],
-   "summary": "G star with 2 cold gas giants"
+   "belts": [],
+   "summary": "G star with 3 cold gas giants"
   },
   {
    "id": "511:2:0:0:139",
    "distance_pc": 46.20989046550978,
    "age_gyr": 0.5541534109523327,
    "feh": 0.07797162072342138,
+   "snow_line_au": 0.7071420027198829,
    "stars": [
     {
      "component": 0,
@@ -2695,8 +4200,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.06066775438442309,
      "period_days": 10.664872539154198,
      "mass_earth": 2.143011590117488,
@@ -2707,8 +4216,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.08775325723920818,
      "period_days": 18.55297921659745,
      "mass_earth": 0.31047460410490635,
@@ -2719,8 +4232,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.12095352103793378,
      "period_days": 30.022479906205408,
      "mass_earth": 0.34773166518188514,
@@ -2731,8 +4248,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.1644457546673838,
      "period_days": 47.59406385257838,
      "mass_earth": 0.5485762118807214,
@@ -2743,8 +4264,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.20156500094729352,
      "period_days": 64.5864593419725,
      "mass_earth": 0.2607009505617226,
@@ -2755,8 +4280,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.271556323467796,
      "period_days": 100.99704562804156,
      "mass_earth": 1.1134573606053368,
@@ -2767,8 +4296,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.3304109424299048,
      "period_days": 135.55028097412355,
      "mass_earth": 0.24336363208932554,
@@ -2779,8 +4312,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.4062251882666637,
      "period_days": 184.78599914816937,
      "mass_earth": 0.42997697033284693,
@@ -2791,13 +4328,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 5 cold rocky planets and 3 temperate rocky planets"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 3.8126819294166974,
+     "outer_au": 6.354469882361162,
+     "mass_earth": 0.02761528669681775,
+     "mass_label": "69\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 36.17769121451757,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 5 cold rocky planets, 3 temperate rocky planets and a Kuiper belt"
   },
   {
    "id": "512:2:1:0:71",
    "distance_pc": 46.60500496655418,
    "age_gyr": 3.021021347461277,
    "feh": 0.11535323944245644,
+   "snow_line_au": 0.6392789617010293,
    "stars": [
     {
      "component": 0,
@@ -2812,8 +4366,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.058692168939408464,
      "period_days": 10.673261229086748,
      "mass_earth": 2.082255012651041,
@@ -2824,8 +4382,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.07947118332257036,
      "period_days": 16.816724913070505,
      "mass_earth": 0.348892976786385,
@@ -2836,8 +4398,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.11166501406088375,
      "period_days": 28.009321461011837,
      "mass_earth": 2.010689774586084,
@@ -2848,8 +4414,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.1918368071952509,
      "period_days": 63.07028697865174,
      "mass_earth": 5.642124485175176,
@@ -2860,8 +4430,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.27138892330875636,
      "period_days": 106.12435839018985,
      "mass_earth": 0.6046115906574767,
@@ -2872,8 +4446,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.3628691469773034,
      "period_days": 164.07860924549934,
      "mass_earth": 1.7879824689282524,
@@ -2884,13 +4462,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 temperate rocky planets, 2 cold rocky planets and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 401.39219130947777,
+     "outer_au": 668.9869855157963,
+     "mass_earth": 0.2502081876836605,
+     "mass_label": "0.25 M\u2295",
+     "composition": "icy",
+     "temperature_k": 3.320714371280419,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 3 temperate rocky planets, 2 cold rocky planets, a cold sub-Neptune and a Kuiper belt"
   },
   {
    "id": "512:0:-1:1:12",
    "distance_pc": 46.781089697354616,
    "age_gyr": 9.833154046016041,
    "feh": -0.153707914405126,
+   "snow_line_au": 0.7262967795324772,
    "stars": [
     {
      "component": 0,
@@ -2905,8 +4500,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.05997983893973027,
      "period_days": 10.344821238065839,
      "mass_earth": 1.3588188653284616,
@@ -2917,8 +4516,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.09536306598558833,
      "period_days": 20.73888272129031,
      "mass_earth": 3.034266818352879,
@@ -2929,8 +4532,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.18185271339401657,
      "period_days": 54.61283549535004,
      "mass_earth": 9.661059157324383,
@@ -2941,8 +4548,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.2986652353067163,
      "period_days": 114.94552225289195,
      "mass_earth": 3.471385436202042,
@@ -2953,8 +4564,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.4228818889147178,
      "period_days": 193.66167151667088,
      "mass_earth": 7.471646812979529,
@@ -2965,13 +4580,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 cold sub-Neptunes, a warm rocky planet and a temperate rocky planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 2.806192798267506,
+     "outer_au": 4.67698799711251,
+     "mass_earth": 0.0004173374380204228,
+     "mass_label": "1\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 45.57274289938975,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 3 cold sub-Neptunes, a warm rocky planet, a temperate rocky planet and a Kuiper belt"
   },
   {
    "id": "511:-3:2:0:287",
    "distance_pc": 46.958936200972026,
    "age_gyr": 0.43962691149469907,
    "feh": -0.07462579229721217,
+   "snow_line_au": 2.4199289769073116,
    "stars": [
     {
      "component": 0,
@@ -2995,13 +4627,31 @@
     }
    ],
    "planets": [],
-   "summary": "G star and young star with no planets"
+   "belts": [
+    {
+     "host": [
+      0,
+      1
+     ],
+     "host_name": "around stars 1 and 2",
+     "description": "Kuiper belt",
+     "inner_au": 37.555867002586886,
+     "outer_au": 62.59311167097814,
+     "mass_earth": 41.472699555024576,
+     "mass_label": "41 M\u2295",
+     "composition": "icy",
+     "temperature_k": 33.153997452578224,
+     "game_belt": true
+    }
+   ],
+   "summary": "G star and young star with a Kuiper belt"
   },
   {
    "id": "508:0:2:0:23",
    "distance_pc": 46.980823256424856,
    "age_gyr": 4.744516260452482,
    "feh": -0.1681917073802045,
+   "snow_line_au": 0.27501233566811534,
    "stars": [
     {
      "component": 0,
@@ -3016,8 +4666,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.06131336611227269,
      "period_days": 17.375157852852652,
      "mass_earth": 14.954771093047613,
@@ -3028,8 +4682,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.18310818338390955,
      "period_days": 89.6721640033457,
      "mass_earth": 16.98864825332319,
@@ -3040,13 +4698,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 cold sub-Neptunes"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 4.503476570389322,
+     "outer_au": 7.505794283982202,
+     "mass_earth": 0.020055383318241488,
+     "mass_label": "50\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 19.866654005484403,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 2 cold sub-Neptunes and a Kuiper belt"
   },
   {
    "id": "512:-3:2:0:223",
    "distance_pc": 47.1079412682645,
    "age_gyr": 2.0883817726101452,
    "feh": 0.09924601056196243,
+   "snow_line_au": 0.25507059684888633,
    "stars": [
     {
      "component": 0,
@@ -3061,8 +4736,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.04241674182459539,
      "period_days": 10.38120736579807,
      "mass_earth": 2.311666668609193,
@@ -3073,8 +4752,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.06560255842676976,
      "period_days": 19.96747146897343,
      "mass_earth": 2.392980821452643,
@@ -3085,8 +4768,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.10065163630491777,
      "period_days": 37.94662600380096,
      "mass_earth": 1.822990442402588,
@@ -3097,8 +4784,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.16491005244241513,
      "period_days": 79.58158822257933,
      "mass_earth": 2.7446759341859335,
@@ -3109,8 +4800,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.24674000167765722,
      "period_days": 145.64690239202326,
      "mass_earth": 2.579291969239843,
@@ -3121,13 +4816,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 4 cold rocky planets and a temperate rocky planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 2.6874848870403008,
+     "outer_au": 4.479141478400502,
+     "mass_earth": 0.005775397523723712,
+     "mass_label": "14\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 23.77421204736788,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 4 cold rocky planets, a temperate rocky planet and a Kuiper belt"
   },
   {
    "id": "512:1:-1:0:164",
    "distance_pc": 47.245568701477005,
    "age_gyr": 0.7147331933111659,
    "feh": -0.08915963473995263,
+   "snow_line_au": 0.24902266148483834,
    "stars": [
     {
      "component": 0,
@@ -3142,8 +4854,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.03454899846161305,
      "period_days": 7.723352640044358,
      "mass_earth": 0.3608889440932513,
@@ -3154,8 +4870,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.046706729004938996,
      "period_days": 12.140088475132778,
      "mass_earth": 0.6094537786843516,
@@ -3166,8 +4886,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.0724735487532976,
      "period_days": 23.465075874569443,
      "mass_earth": 0.45008394365426624,
@@ -3178,8 +4902,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.10026541778817596,
      "period_days": 38.18382431348075,
      "mass_earth": 0.7782030887399249,
@@ -3190,8 +4918,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.1872657447117958,
      "period_days": 97.46309184502897,
      "mass_earth": 1.6445339929487255,
@@ -3202,8 +4934,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
-     "description": "cold sub-Neptune",
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.28593693298084927,
      "period_days": 183.8899747932359,
      "mass_earth": 3.596166253751753,
@@ -3214,13 +4950,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "Young star with 4 cold rocky planets, a temperate rocky planet and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 0.937713843562406,
+     "outer_au": 1.562856405937343,
+     "mass_earth": 0.00020766922508349644,
+     "mass_label": "0.52\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 39.71561887172724,
+     "game_belt": true
+    }
+   ],
+   "summary": "Young star with 4 cold rocky planets, a temperate rocky planet, a cold icy sub-Neptune and a Kuiper belt"
   },
   {
    "id": "510:2:-1:0:282",
    "distance_pc": 47.63844554210915,
    "age_gyr": 2.183310682647652,
    "feh": -0.03521063643473195,
+   "snow_line_au": 0.6703900172008619,
    "stars": [
     {
      "component": 0,
@@ -3244,13 +4997,15 @@
     }
    ],
    "planets": [],
-   "summary": "M dwarf and M dwarf with no planets"
+   "belts": [],
+   "summary": "M dwarf and M dwarf with no planets or belts"
   },
   {
    "id": "510:2:3:0:355",
    "distance_pc": 47.84606973084089,
    "age_gyr": 6.380551940254749,
    "feh": 0.41666588123875964,
+   "snow_line_au": 0.4977615472473787,
    "stars": [
     {
      "component": 0,
@@ -3274,13 +5029,15 @@
     }
    ],
    "planets": [],
-   "summary": "M dwarf and M dwarf with no planets"
+   "belts": [],
+   "summary": "M dwarf and M dwarf with no planets or belts"
   },
   {
    "id": "509:1:-1:0:0",
    "distance_pc": 48.11356187309035,
    "age_gyr": 2.3935067964226935,
    "feh": 0.04783719035651257,
+   "snow_line_au": 0.6783969268658058,
    "stars": [
     {
      "component": 0,
@@ -3295,8 +5052,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm rocky planet",
+     "population": "small",
      "semimajor_au": 0.037593432353503604,
      "period_days": 5.311267070356001,
      "mass_earth": 2.3429322034638687,
@@ -3307,8 +5068,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.061381469360971164,
      "period_days": 11.08118208944688,
      "mass_earth": 15.32884840853858,
@@ -3319,8 +5084,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.10507257014107996,
      "period_days": 24.81785277997952,
      "mass_earth": 9.475037712852513,
@@ -3331,8 +5100,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.16091792768108615,
      "period_days": 47.03669700936557,
      "mass_earth": 2.57044964110153,
@@ -3343,8 +5116,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold rocky planet",
+     "population": "small",
      "semimajor_au": 0.2306238359370206,
      "period_days": 80.70240139841829,
      "mass_earth": 1.0273425378166399,
@@ -3355,8 +5132,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.34328679223745723,
      "period_days": 146.56012020074644,
      "mass_earth": 7.5529508732968,
@@ -3365,15 +5146,64 @@
      "eccentricity": 0.056101205059175825,
      "equilibrium_k": 125.87917373182346,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold rocky planet",
+     "population": "cold",
+     "semimajor_au": 0.6619744193325054,
+     "period_days": 392.45691145159145,
+     "mass_earth": 0.85018598177868,
+     "radius_earth": 0.953578549659089,
+     "mass_jupiter": 0.002674970839060756,
+     "eccentricity": 0.04267480545482226,
+     "equilibrium_k": 90.64875153851047,
+     "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 4.345978617067142,
+     "period_days": 6601.787613700816,
+     "mass_earth": 4.299252015161302,
+     "radius_earth": 2.12779277309674,
+     "mass_jupiter": 0.013526891782277638,
+     "eccentricity": 0.10715130447500976,
+     "equilibrium_k": 35.3784366830752,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 temperate sub-Neptunes, 2 cold rocky planets, a warm rocky planet and a cold sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 1.1724548898958063,
+     "outer_au": 1.954091483159677,
+     "mass_earth": 4.7052985296474105e-05,
+     "mass_label": "0.12\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 64.42027517691758,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 3 cold rocky planets, 2 temperate sub-Neptunes, a warm rocky planet, a cold sub-Neptune, a cold icy sub-Neptune and a sparse Kuiper belt"
   },
   {
    "id": "508:0:0:1:31",
    "distance_pc": 48.23292859039662,
    "age_gyr": 9.279034739174701,
    "feh": -0.755732363503234,
+   "snow_line_au": 0.7930482971848244,
    "stars": [
     {
      "component": 0,
@@ -3388,8 +5218,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.04566416941503952,
      "period_days": 6.5763608040870185,
      "mass_earth": 8.122454619679758,
@@ -3400,8 +5234,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "warm sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.06520366489184165,
      "period_days": 11.220967340310425,
      "mass_earth": 4.5051189324470515,
@@ -3412,8 +5250,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.08610276530715548,
      "period_days": 17.027384288192557,
      "mass_earth": 0.5860456039301372,
@@ -3424,8 +5266,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.10480273441016091,
      "period_days": 22.86552667450355,
      "mass_earth": 1.038064837146895,
@@ -3436,8 +5282,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate rocky planet",
+     "population": "small",
      "semimajor_au": 0.15081268293651093,
      "period_days": 39.47108705736683,
      "mass_earth": 2.589248706758678,
@@ -3448,8 +5298,12 @@
      "habitable_zone": true
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.2541682830607038,
      "period_days": 86.35834704088677,
      "mass_earth": 2.079855611721265,
@@ -3460,8 +5314,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.3583328211996601,
      "period_days": 144.56134207323174,
      "mass_earth": 8.853722001395017,
@@ -3470,15 +5328,48 @@
      "eccentricity": 0.030722938057669274,
      "equilibrium_k": 149.39159066869362,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 1.2611455669217266,
+     "period_days": 954.4872130147428,
+     "mass_earth": 14.892687980201147,
+     "radius_earth": 3.6975539131617357,
+     "mass_jupiter": 0.046857401693361694,
+     "eccentricity": 0.04339356881243038,
+     "equilibrium_k": 79.63185582537922,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 temperate rocky planets, 2 warm sub-Neptunes and 2 cold sub-Neptunes"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 2.228175258218907,
+     "outer_au": 3.7136254303648446,
+     "mass_earth": 0.000150467124282193,
+     "mass_label": "0.38\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 56.6608373177122,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 3 temperate rocky planets, 2 warm sub-Neptunes, 2 cold sub-Neptunes, a cold icy sub-Neptune and a Kuiper belt"
   },
   {
    "id": "509:-3:0:0:391",
    "distance_pc": 48.27162821185919,
    "age_gyr": 3.023814698688932,
    "feh": -0.042818031973724024,
+   "snow_line_au": 0.22550170425619676,
    "stars": [
     {
      "component": 0,
@@ -3493,8 +5384,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.0378099742881155,
      "period_days": 9.291947888388234,
      "mass_earth": 7.632806171045238,
@@ -3505,8 +5400,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.09053765085991339,
      "period_days": 34.43031731497664,
      "mass_earth": 9.924920372194537,
@@ -3517,8 +5416,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
-     "description": "cold Neptune-like planet",
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold ice giant",
+     "population": "small",
      "semimajor_au": 0.2439812693611488,
      "period_days": 152.31122890002067,
      "mass_earth": 21.012376968518534,
@@ -3529,13 +5432,30 @@
      "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 2 cold sub-Neptunes and a cold Neptune-like planet"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "Kuiper belt",
+     "inner_au": 4.401204381794238,
+     "outer_au": 7.335340636323729,
+     "mass_earth": 0.03428516593661666,
+     "mass_label": "86\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 15.641955820552386,
+     "game_belt": true
+    }
+   ],
+   "summary": "M dwarf with 2 cold sub-Neptunes, a cold ice giant and a Kuiper belt"
   },
   {
    "id": "514:-1:1:0:234",
    "distance_pc": 48.701880157439774,
    "age_gyr": 0.7965901175749698,
    "feh": -0.00740937522311564,
+   "snow_line_au": 0.7398763156188858,
    "stars": [
     {
      "component": 0,
@@ -3559,13 +5479,15 @@
     }
    ],
    "planets": [],
-   "summary": "M dwarf and M dwarf with no planets"
+   "belts": [],
+   "summary": "M dwarf and M dwarf with no planets or belts"
   },
   {
    "id": "512:-2:3:0:324",
    "distance_pc": 49.14876260189464,
    "age_gyr": 6.339077480256811,
    "feh": -0.04287536180996113,
+   "snow_line_au": 0.3698082169525308,
    "stars": [
     {
      "component": 0,
@@ -3580,8 +5502,12 @@
    ],
    "planets": [
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "temperate sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.03672205364167625,
      "period_days": 6.945032290665817,
      "mass_earth": 3.9471143341879196,
@@ -3592,8 +5518,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.07891524411993163,
      "period_days": 21.878884962391847,
      "mass_earth": 3.69483515462663,
@@ -3604,8 +5534,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.15282340935164654,
      "period_days": 58.96151778355052,
      "mass_earth": 5.373236717551913,
@@ -3616,8 +5550,12 @@
      "habitable_zone": false
     },
     {
-     "host": 0,
+     "host": [
+      0
+     ],
+     "host_name": "",
      "description": "cold sub-Neptune",
+     "population": "small",
      "semimajor_au": 0.284995846044139,
      "period_days": 150.15563098496077,
      "mass_earth": 12.466470579522149,
@@ -3626,9 +5564,41 @@
      "eccentricity": 0.05014641345037832,
      "equilibrium_k": 102.80374015114171,
      "habitable_zone": false
+    },
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "cold icy sub-Neptune",
+     "population": "cold",
+     "semimajor_au": 2.263178188400517,
+     "period_days": 3360.1754285104366,
+     "mass_earth": 12.690080537288203,
+     "radius_earth": 3.6555667298174717,
+     "mass_jupiter": 0.039927258400050986,
+     "eccentricity": 0.06791829916276969,
+     "equilibrium_k": 36.481173987872936,
+     "habitable_zone": false
     }
    ],
-   "summary": "M dwarf with 3 cold sub-Neptunes and a temperate sub-Neptune"
+   "belts": [
+    {
+     "host": [
+      0
+     ],
+     "host_name": "",
+     "description": "sparse Kuiper belt",
+     "inner_au": 0.8331476294589374,
+     "outer_au": 1.3885793824315624,
+     "mass_earth": 8.807851636346292e-06,
+     "mass_label": "0.022\u00d7 asteroid belt",
+     "composition": "icy",
+     "temperature_k": 56.86635798355606,
+     "game_belt": false
+    }
+   ],
+   "summary": "M dwarf with 3 cold sub-Neptunes, a temperate sub-Neptune, a cold icy sub-Neptune and a sparse Kuiper belt"
   }
  ]
 }

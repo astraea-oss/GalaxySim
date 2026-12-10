@@ -853,6 +853,468 @@
           "measured_on": null
         }
       ]
+    },
+    {
+      "key": "outer_cassan_jupiters",
+      "group": "Outer systems",
+      "label": "Giants of 0.3\u201310 Jupiter masses at 0.5\u201310 au, per star",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.08,
+        0.23
+      ],
+      "source": "https://arxiv.org/abs/1202.0903",
+      "note": "0.17 (+0.06/\u22120.09). Tests the Phase 4a giants around low-mass hosts.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.12678251641573257,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_poleski",
+      "group": "Outer systems",
+      "label": "Wide-orbit planets, 2\u20136 Einstein radii, mass ratio 10\u207b\u2074\u20130.033, per star",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.8,
+        2.3
+      ],
+      "source": "https://arxiv.org/abs/2104.02079",
+      "note": "1.4 (+0.9/\u22120.6) from five planets; projected with a random lens geometry.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.08323937122769781,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_seam_ratio",
+      "group": "Outer systems",
+      "label": "Planets just above vs just below 30 M\u2295 (per dex, 0.5\u201310 au)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.5,
+        2.0
+      ],
+      "source": "https://arxiv.org/abs/1612.03939",
+      "note": "1 means no jump where Phase 4a giants take over from cold planets.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.31997607655502397,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_shine",
+      "group": "Outer systems",
+      "label": "F, G, K stars with a 2\u201313 Jupiter-mass planet at 10\u2013100 au",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.002,
+        0.019
+      ],
+      "source": "https://arxiv.org/abs/2007.06573",
+      "note": "SHINE 0.7% (0.3\u20132.9%) at 3\u2013100 au under its uniform-in-log comparison model, which puts two thirds of it (0.46%, 0.2\u20131.9%) at 10\u2013100 au, where SHINE is most complete. Intrinsic model rate; at 3\u2013100 au the model has 5.8%.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.02316127812440915,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_gpies",
+      "group": "Outer systems",
+      "label": "Stars below 1.5 M\u2609 with a 2\u201313 Jupiter-mass planet at 3\u2013100 au",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.069
+      ],
+      "source": "https://arxiv.org/abs/1904.05358",
+      "note": "GPIES: none in 177 stars, 95% upper limit 6.9%.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.03316920080082247,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_circumbinary",
+      "group": "Outer systems",
+      "label": "Binaries under 100 days with a 6\u201310 R\u2295 circumbinary planet inside 300 days",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.035,
+        0.28
+      ],
+      "source": "https://arxiv.org/abs/1404.5617",
+      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Rates for circumbinary planets are provisional in this model.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.007204610951008645,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_debris_total",
+      "group": "Outer systems",
+      "label": "DEBRIS F, G, K stars with a 100 \u00b5m excess (\u03c7 > 3)",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.09995143866408472,
+        0.18122595664066715
+      ],
+      "source": "https://arxiv.org/abs/1803.00072",
+      "note": "Forward model of each of the 273 observed stars' photosphere and noise; observed 37/273 at 100 \u00b5m alone (47/275 with all bands).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.14468975694957947,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_debris_m",
+      "group": "Outer systems",
+      "label": "Nearest M dwarfs with a 100 \u00b5m excess",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.014,
+        0.048
+      ],
+      "source": "https://orca.cardiff.ac.uk/id/eprint/176897/",
+      "note": "2/94 (2.1% +2.7/\u22120.7). DEBRIS-like noise; grains no smaller than 1 \u00b5m.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.07286347546045155,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_binary_middle",
+      "group": "Outer systems",
+      "label": "Binaries 25\u2013135 au apart with a detectable disc",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.038
+      ],
+      "source": "https://arxiv.org/abs/1907.04800",
+      "note": "0/78; 95% upper limit 3.8%.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.06444603285811258,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_white_dwarf_reservoir",
+      "group": "Outer systems",
+      "label": "White dwarfs keeping a belt or planet",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.27,
+        1.0
+      ],
+      "source": "https://arxiv.org/abs/1404.2617",
+      "note": "At least 27% of young DA white dwarfs are accreting; a surviving reservoir is a prerequisite.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.712704736609119,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "outer_kuiper_percentile",
+      "group": "Outer systems",
+      "label": "Kuiper belt's place among Sun-like belts at 30\u201350 au, 4.6 Gyr",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.05,
+        0.95
+      ],
+      "source": "https://arxiv.org/abs/1811.05191",
+      "note": "About 0.02 M\u2295.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.06831421006178287,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "gameplay_game_belt",
+      "group": "Gameplay targets",
+      "label": "Star systems with a belt (\u2265 10\u207b\u2074 M\u2295 grinding mass)",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.5,
+        1.0
+      ],
+      "source": "",
+      "note": "Design target from the game: more than half of star systems.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.5219692959237692,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "gameplay_outer",
+      "group": "Gameplay targets",
+      "label": "Star systems with a planet or belt beyond the snow line",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.5,
+        1.0
+      ],
+      "source": "",
+      "note": "Design target from the game: more than half of star systems.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.7403527346688585,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "gameplay_belt_and_outer",
+      "group": "Gameplay targets",
+      "label": "Star systems with a belt and a separate outer object",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.5,
+        1.0
+      ],
+      "source": "",
+      "note": "Design target from the game: more than half of star systems.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.2729375052241509,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
     }
   ]
 }

@@ -140,6 +140,23 @@ python3 -m prototype.galaxy_lab.planet_benchmark    # survey checks, reports/pla
 python3 -m prototype.galaxy_lab.postcards           # 50 random systems, reports/postcards.html
 ```
 
+## Outer systems and belts (Phase 4b)
+
+`outer.py` adds bodies around the frozen Phase 4a planets from separate seeded streams, so
+every 4a planet is unchanged. Cold planets below 30 M⊕ follow the Suzuki et al. (2016)
+microlensing mass-ratio function out to 10 snow lines; wide giants continue the Fulton
+shape from 30 to 300 au; close binaries get circumbinary planets outside the Holman &
+Wiegert P-type limit. `belts.py` gives every eligible star one planetesimal belt from the
+Sibthorpe et al. (2018) population, sculpted by planets' chaotic zones and companions'
+stability limits and ground down with Wyatt et al. (2007). `system_bodies(seed, members,
+grid)` returns planets and belts for every orbit centre (each star, a close pair, a whole
+triple). Design, review changes and results: `specs/phase-4b-outer-systems.md`.
+
+```sh
+python3 -m prototype.galaxy_lab.outer_benchmark     # survey checks and gameplay shares, reports/outer-systems.html
+python3 -m prototype.galaxy_lab.prepare_debris PDF  # rebuild data/debris_reference.json (DEBRIS Table A1)
+```
+
 ## Scorecard
 
 `python3 -m prototype.galaxy_lab.scorecard --record` measures the current model on a fixed

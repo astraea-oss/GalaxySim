@@ -257,6 +257,10 @@ you've signed off.
 - **Phase 4a (in progress):** empirical planet population on every generated star, scored
   against surveys on the scorecard, with 50 postcards for reading through. See
   `specs/phase-4a-planets.md` for the design, review changes and open items.
+- **Phase 4b (first version built):** cold planets, wide giants, circumbinary planets and
+  planetesimal belts, scored against microlensing, imaging, debris-disc and white-dwarf
+  surveys, plus gameplay shares of systems with belts and outer objects. See
+  `specs/phase-4b-outer-systems.md`.
 - Starting conditions: disc mass, snow line, S-type and P-type stable zones.
 - System type sampling (compact multi-planet, Solar System-like, hot Jupiter, eccentric
   giants, sparse), plus peas-in-a-pod sizing and spacing.

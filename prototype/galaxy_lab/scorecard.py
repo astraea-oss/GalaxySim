@@ -77,6 +77,46 @@ def planet_metrics():
     return {f"planet_{key}": checks[key]["value"] for key in PLANET_CHECKS}, checks
 
 
+OUTER_CHECKS = ("cassan_jupiters", "poleski", "seam_ratio", "shine", "gpies", "circumbinary", "debris_total",
+                "debris_m", "binary_middle", "white_dwarf_reservoir", "kuiper_percentile")
+GAMEPLAY_ROWS = (("game_belt", "Star systems with a belt (≥ 10⁻⁴ M⊕ grinding mass)"),
+                 ("outer", "Star systems with a planet or belt beyond the snow line"),
+                 ("belt_and_outer", "Star systems with a belt and a separate outer object"))
+
+
+def outer_metrics():
+    """Outer-system checks and gameplay shares from the outer benchmark."""
+    from .outer_benchmark import benchmark
+
+    result = benchmark(variants=False)
+    checks = {check["key"]: check for check in result["checks"]}
+    values = {f"outer_{key}": checks[key]["value"] for key in OUTER_CHECKS}
+    everyone = next(row for row in result["gameplay"] if row["group"] == "All star systems")
+    values.update({f"gameplay_{key}": everyone[key] for key, _ in GAMEPLAY_ROWS})
+    return values, checks
+
+
+def record_outer(version=MODEL_VERSION):
+    """Add the outer-system rows to an already recorded version."""
+    history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    values, checks = outer_metrics()
+    history["versions"][str(version)]["values"].update(values)
+    history["outer_checks"] = [{key: checks[name][key] for key in ("key", "label", "unit", "accepted", "source", "note")}
+                               for name in OUTER_CHECKS]
+    HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return history
+
+
+def outer_rows(history):
+    rows = tuple((f"outer_{check['key']}", "Outer systems", check["label"],
+                  {"number": "ratio"}.get(check["unit"], check["unit"]), None, check["accepted"], check["source"],
+                  check["note"]) for check in history.get("outer_checks", ()))
+    if not history.get("outer_checks"):
+        return rows
+    return rows + tuple((f"gameplay_{key}", "Gameplay targets", label, "percent", None, [0.5, 1.0], "",
+                         "Design target from the game: more than half of star systems.") for key, label in GAMEPLAY_ROWS)
+
+
 def local_metrics(grid=None, **generator):
     """Measure the local census checks. Extra keyword arguments go to the generator."""
     grid = grid or load_grid()
@@ -155,6 +195,10 @@ def record(version=MODEL_VERSION, local=None):
     # Keep the planet check definitions with the history so the report can be redrawn without rerunning.
     history["planet_checks"] = [{key: checks[name][key] for key in ("key", "label", "unit", "accepted", "source", "note")}
                                 for name in PLANET_CHECKS]
+    outer, outer_checks = outer_metrics()
+    history["versions"][str(version)]["values"].update(outer)
+    history["outer_checks"] = [{key: outer_checks[name][key] for key in ("key", "label", "unit", "accepted", "source",
+                                                                        "note")} for name in OUTER_CHECKS]
     HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return history
 
@@ -167,7 +211,8 @@ def planet_rows(history):
 def scorecard(history):
     versions = sorted(history["versions"], key=int)
     rows = []
-    for key, group, label, unit, reference, accepted, source, note in METRICS + planet_rows(history):
+    for key, group, label, unit, reference, accepted, source, note in (METRICS + planet_rows(history)
+                                                                         + outer_rows(history)):
         cells = []
         for version in versions:
             entry = history["versions"][version]
@@ -193,10 +238,13 @@ def write_report(card, output):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--record", action="store_true", help="measure the current model and save it")
+    parser.add_argument("--record-outer", action="store_true", help="add outer-system rows to the current version")
     parser.add_argument("--output", type=Path, default=REPORTS / "scorecard.json")
     args = parser.parse_args()
     if args.record:
         history = record()
+    elif args.record_outer:
+        history = record_outer()
     else:
         history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
     print(write_report(scorecard(history), args.output))

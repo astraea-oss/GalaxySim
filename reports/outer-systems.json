@@ -1,0 +1,497 @@
+{
+  "model_version": 27,
+  "planet_model_version": 1,
+  "outer_model_version": 1,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+  ],
+  "radius_pc": 25,
+  "scenario": {
+    "d_c_km": 100.0,
+    "eccentricity": 0.05,
+    "m_mid": 1.0,
+    "q_d": 1220.0432768786977
+  },
+  "checks": [
+    {
+      "key": "cassan_5_10",
+      "label": "Cold planets of 5\u201310 M\u2295 at 0.5\u201310 au, per star",
+      "value": 0.10045101810705047,
+      "accepted": [
+        0.25,
+        0.97
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1202.0903",
+      "note": "Microlensing hosts 0.14\u20131 M\u2609, all planets counted. 0.62 (+0.35/\u22120.37).",
+      "status": "consistency (Suzuki's fit includes Cassan)",
+      "inside": false
+    },
+    {
+      "key": "cassan_10_30",
+      "label": "Cold planets of 10\u201330 M\u2295 at 0.5\u201310 au, per star",
+      "value": 0.1614711149432911,
+      "accepted": [
+        0.23,
+        0.74
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1202.0903",
+      "note": "0.52 (+0.22/\u22120.29).",
+      "status": "consistency",
+      "inside": false
+    },
+    {
+      "key": "cassan_jupiters",
+      "label": "Giants of 0.3\u201310 Jupiter masses at 0.5\u201310 au, per star",
+      "value": 0.12678251641573257,
+      "accepted": [
+        0.08,
+        0.23
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1202.0903",
+      "note": "0.17 (+0.06/\u22120.09). Tests the Phase 4a giants around low-mass hosts.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "poleski",
+      "label": "Wide-orbit planets, 2\u20136 Einstein radii, mass ratio 10\u207b\u2074\u20130.033, per star",
+      "value": 0.08323937122769781,
+      "accepted": [
+        0.8,
+        2.3
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/2104.02079",
+      "note": "1.4 (+0.9/\u22120.6) from five planets; projected with a random lens geometry.",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "suzuki_slope",
+      "label": "Mass-ratio slope above the break (0.5\u20132 Einstein radii)",
+      "value": -0.38877791614001067,
+      "accepted": [
+        -1.06,
+        -0.8
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1612.03939",
+      "note": "\u22120.93 \u00b1 0.13. Above the break most planets come from the Phase 4a giant mass function, so this tests the seam between the two populations.",
+      "status": "seam check",
+      "inside": false
+    },
+    {
+      "key": "seam_ratio",
+      "label": "Planets just above vs just below 30 M\u2295 (per dex, 0.5\u201310 au)",
+      "value": 0.31997607655502397,
+      "accepted": [
+        0.5,
+        2.0
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1612.03939",
+      "note": "1 means no jump where Phase 4a giants take over from cold planets.",
+      "status": "seam check",
+      "inside": false
+    },
+    {
+      "key": "shine",
+      "label": "F, G, K stars with a 2\u201313 Jupiter-mass planet at 10\u2013100 au",
+      "value": 0.02316127812440915,
+      "accepted": [
+        0.002,
+        0.019
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/2007.06573",
+      "note": "SHINE 0.7% (0.3\u20132.9%) at 3\u2013100 au under its uniform-in-log comparison model, which puts two thirds of it (0.46%, 0.2\u20131.9%) at 10\u2013100 au, where SHINE is most complete. Intrinsic model rate; at 3\u2013100 au the model has 5.8%.",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "gpies",
+      "label": "Stars below 1.5 M\u2609 with a 2\u201313 Jupiter-mass planet at 3\u2013100 au",
+      "value": 0.03316920080082247,
+      "accepted": [
+        0.0,
+        0.069
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1904.05358",
+      "note": "GPIES: none in 177 stars, 95% upper limit 6.9%.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "circumbinary",
+      "label": "Binaries under 100 days with a 6\u201310 R\u2295 circumbinary planet inside 300 days",
+      "value": 0.007204610951008645,
+      "accepted": [
+        0.035,
+        0.28
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1404.5617",
+      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Rates for circumbinary planets are provisional in this model.",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "debris_total",
+      "label": "DEBRIS F, G, K stars with a 100 \u00b5m excess (\u03c7 > 3)",
+      "value": 0.14468975694957947,
+      "accepted": [
+        0.09995143866408472,
+        0.18122595664066715
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1803.00072",
+      "note": "Forward model of each of the 273 observed stars' photosphere and noise; observed 37/273 at 100 \u00b5m alone (47/275 with all bands).",
+      "status": "reproduction (fitted data)",
+      "inside": true
+    },
+    {
+      "key": "debris_f",
+      "label": "DEBRIS F stars with a 100 \u00b5m excess",
+      "value": 0.1305579838050436,
+      "accepted": [
+        0.12470043241202647,
+        0.2825046827945932
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1803.00072",
+      "note": "Observed 18/94.",
+      "status": "trend",
+      "inside": true
+    },
+    {
+      "key": "debris_g",
+      "label": "DEBRIS G stars with a 100 \u00b5m excess",
+      "value": 0.16498774130041735,
+      "accepted": [
+        0.0629073263742009,
+        0.19668745420453468
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1803.00072",
+      "note": "Observed 10/88.",
+      "status": "trend",
+      "inside": true
+    },
+    {
+      "key": "debris_k",
+      "label": "DEBRIS K stars with a 100 \u00b5m excess",
+      "value": 0.13965859269367448,
+      "accepted": [
+        0.052908040587209215,
+        0.17738752591525386
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1803.00072",
+      "note": "Observed 9/91.",
+      "status": "trend",
+      "inside": true
+    },
+    {
+      "key": "debris_m",
+      "label": "Nearest M dwarfs with a 100 \u00b5m excess",
+      "value": 0.07286347546045155,
+      "accepted": [
+        0.014,
+        0.048
+      ],
+      "unit": "percent",
+      "source": "https://orca.cardiff.ac.uk/id/eprint/176897/",
+      "note": "2/94 (2.1% +2.7/\u22120.7). DEBRIS-like noise; grains no smaller than 1 \u00b5m.",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "binary_close",
+      "label": "Binaries closer than 25 au (projected) with a detectable disc",
+      "value": 0.09288124131715601,
+      "accepted": [
+        0.05,
+        0.12
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1907.04800",
+      "note": "18/231 (8%).",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "binary_middle",
+      "label": "Binaries 25\u2013135 au apart with a detectable disc",
+      "value": 0.06444603285811258,
+      "accepted": [
+        0.0,
+        0.038
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1907.04800",
+      "note": "0/78; 95% upper limit 3.8%.",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "binary_wide",
+      "label": "Binaries wider than 135 au with a detectable disc",
+      "value": 0.20898300940912262,
+      "accepted": [
+        0.14,
+        0.27
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1907.04800",
+      "note": "18/95 (19%).",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "matra_slope",
+      "label": "Detectable belt radius vs stellar luminosity (log slope)",
+      "value": 0.1453447709696146,
+      "accepted": [
+        0.11,
+        0.27
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1804.01094",
+      "note": "0.19 \u00b1 0.04 for millimetre-resolved belts. Diagnostic: selection and the blackbody-to-true radius factor are not modelled.",
+      "status": "diagnostic",
+      "inside": true
+    },
+    {
+      "key": "white_dwarf_reservoir",
+      "label": "White dwarfs keeping a belt or planet",
+      "value": 0.712704736609119,
+      "accepted": [
+        0.27,
+        1.0
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1404.2617",
+      "note": "At least 27% of young DA white dwarfs are accreting; a surviving reservoir is a prerequisite.",
+      "status": "held out (one-sided)",
+      "inside": true
+    },
+    {
+      "key": "asteroid_percentile",
+      "label": "Asteroid belt's place among Sun-like belts at 2\u20133.5 au, 4.6 Gyr",
+      "value": 1.0,
+      "accepted": [
+        0.05,
+        0.95
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1811.05191",
+      "note": "Total mass 4\u00d710\u207b\u2074 M\u2295 against model belts of bodies up to 100 km; the real belt's mass is mostly in bodies larger than that.",
+      "status": "sanity",
+      "inside": false
+    },
+    {
+      "key": "asteroid_cascade_percentile",
+      "label": "Asteroid belt below 100 km (about 4\u00d710\u207b\u2075 M\u2295, rough) among the same belts",
+      "value": 0.5353727075527509,
+      "accepted": [
+        0.05,
+        0.95
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1811.05191",
+      "note": "Like-for-like comparison with the modelled cascade; the 10% share is a rough estimate.",
+      "status": "diagnostic",
+      "inside": true
+    },
+    {
+      "key": "kuiper_percentile",
+      "label": "Kuiper belt's place among Sun-like belts at 30\u201350 au, 4.6 Gyr",
+      "value": 0.06831421006178287,
+      "accepted": [
+        0.05,
+        0.95
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1811.05191",
+      "note": "About 0.02 M\u2295.",
+      "status": "sanity",
+      "inside": true
+    }
+  ],
+  "gameplay": [
+    {
+      "group": "All star systems",
+      "systems": 35891,
+      "game_belt": 0.5219692959237692,
+      "asteroid": 0.022819091137053858,
+      "outer": 0.7403527346688585,
+      "belt_and_outer": 0.2729375052241509,
+      "asteroid_and_outer": 0.013206653478587948
+    },
+    {
+      "group": "F, G and K primaries",
+      "systems": 8100,
+      "game_belt": 0.4580246913580247,
+      "asteroid": 0.04864197530864198,
+      "outer": 0.7250617283950618,
+      "belt_and_outer": 0.26654320987654323,
+      "asteroid_and_outer": 0.029506172839506174
+    },
+    {
+      "group": "M-dwarf primaries",
+      "systems": 20168,
+      "game_belt": 0.5066441888139627,
+      "asteroid": 0.001289170963903213,
+      "outer": 0.7362157873859579,
+      "belt_and_outer": 0.24885957953193177,
+      "asteroid_and_outer": 0.0006445854819516065
+    },
+    {
+      "group": "White-dwarf primaries",
+      "systems": 1748,
+      "game_belt": 0.3815789473684211,
+      "asteroid": 0.09382151029748284,
+      "outer": 0.5869565217391305,
+      "belt_and_outer": 0.19336384439359267,
+      "asteroid_and_outer": 0.04576659038901602
+    }
+  ],
+  "thresholds": [
+    {
+      "threshold_earth": 0.0,
+      "belt": 0.8113176005126633,
+      "asteroid": 0.16803655512524032,
+      "asteroid_and_outer": 0.09907776322755009
+    },
+    {
+      "threshold_earth": 1e-06,
+      "belt": 0.7944610069376724,
+      "asteroid": 0.14917388760413475,
+      "asteroid_and_outer": 0.08801649438577916
+    },
+    {
+      "threshold_earth": 1e-05,
+      "belt": 0.700983533476359,
+      "asteroid": 0.08166392688974952,
+      "asteroid_and_outer": 0.04856370677885821
+    },
+    {
+      "threshold_earth": 0.0001,
+      "belt": 0.5219692959237692,
+      "asteroid": 0.022819091137053858,
+      "asteroid_and_outer": 0.013206653478587948
+    },
+    {
+      "threshold_earth": 0.001,
+      "belt": 0.36443676687749016,
+      "asteroid": 0.0049594605890056,
+      "asteroid_and_outer": 0.002591178847064724
+    }
+  ],
+  "solar": {
+    "asteroid_percentile": 1.0,
+    "asteroid_cascade_percentile": 0.5353727075527509,
+    "kuiper_percentile": 0.06831421006178287,
+    "asteroid_ceiling": 0.00013555168482965146,
+    "kuiper_median": 0.718505252043889
+  },
+  "population": {
+    "systems": 35891,
+    "planets": {
+      "small": 150807,
+      "giant": 14380,
+      "cold": 16369
+    },
+    "belts": 32119,
+    "game_belts": 19583,
+    "circumbinary_planets": 1547,
+    "placement": {
+      "cold_proposed": 16313,
+      "cold_placed": 15821,
+      "belts_kept": 32119,
+      "wide_giant_proposed": 1017,
+      "wide_giant_placed": 991,
+      "belts_removed": 14975,
+      "circumbinary_giant_proposed": 1399,
+      "circumbinary_giant_placed": 657,
+      "circumbinary_small_proposed": 1853,
+      "circumbinary_small_placed": 244,
+      "outer_engulfed": 0,
+      "circumbinary_cold_proposed": 567,
+      "circumbinary_cold_placed": 548,
+      "cold_dropped": 492,
+      "circumbinary_wide_giant_proposed": 103,
+      "circumbinary_wide_giant_placed": 99,
+      "circumbinary_cold_dropped": 19,
+      "wide_giant_dropped": 26,
+      "circumbinary_wide_giant_dropped": 4
+    }
+  },
+  "variants": [
+    {
+      "variant": "Baseline (largest grinding bodies 100 km)",
+      "game_belt": 0.5168989144660867,
+      "asteroid": 0.019247055200554315,
+      "outer": 0.7390099314804834,
+      "belt_and_outer": 0.2708445607822003,
+      "asteroid_and_outer": 0.010855339133112634,
+      "debris_detectable": 0.14646645629337998
+    },
+    {
+      "variant": "Largest grinding bodies 10 km",
+      "game_belt": 0.41935483870967744,
+      "asteroid": 0.007775810301023943,
+      "outer": 0.6932789283239664,
+      "belt_and_outer": 0.21880052351990145,
+      "asteroid_and_outer": 0.003849411040110863,
+      "debris_detectable": 0.13914877450199895
+    },
+    {
+      "variant": "Largest grinding bodies 1000 km",
+      "game_belt": 0.6218338594195089,
+      "asteroid": 0.04750173223496805,
+      "outer": 0.7864346754946493,
+      "belt_and_outer": 0.3265840326430056,
+      "asteroid_and_outer": 0.02756178304719378,
+      "debris_detectable": 0.1527949859967082
+    },
+    {
+      "variant": "Plus inner belts inside giants",
+      "game_belt": 0.5409962275771807,
+      "asteroid": 0.023481407344676266,
+      "outer": 0.7390099314804834,
+      "belt_and_outer": 0.29494187389329435,
+      "asteroid_and_outer": 0.015089691277234583,
+      "debris_detectable": 0.17144922912975671
+    },
+    {
+      "variant": "Belt birth mass \u221d star mass",
+      "game_belt": 0.515590114712449,
+      "asteroid": 0.019247055200554315,
+      "outer": 0.7383170374932635,
+      "belt_and_outer": 0.2702286550157826,
+      "asteroid_and_outer": 0.010855339133112634,
+      "debris_detectable": 0.14380980048350364
+    },
+    {
+      "variant": "Cold planets out to 30 snow lines",
+      "game_belt": 0.5114327507891293,
+      "asteroid": 0.019785972746169837,
+      "outer": 0.7871275694818692,
+      "belt_and_outer": 0.3509892986373085,
+      "asteroid_and_outer": 0.012780044653168066,
+      "debris_detectable": 0.14609197961869297
+    }
+  ]
+}
