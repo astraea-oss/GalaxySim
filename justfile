@@ -18,6 +18,8 @@ check: test
     cargo build --offline -p gx_gd
     cargo test --offline --release -p gx_sim --test generated
     python3 -m unittest discover -s prototype/tests
+    godot --headless --path prototype/flight --import
+    godot --headless --path prototype/galaxy_map --import
     godot --headless --path prototype/flight --script res://load_check.gd
     godot --headless --path prototype/flight --script res://flight_check.gd
     godot --headless --path prototype/galaxy_map --script res://system_check.gd
@@ -29,6 +31,19 @@ check: test
 flight scenario="earth-departure" ship="reference":
     cargo build --offline --release -p gx_gd
     godot --path prototype/flight -- --scenario {{scenario}} --ship {{ship}}
+
+# Galaxy Sim's statistics against the published values (all groups: about 4 minutes).
+scorecard group="all":
+    cargo run --offline --release -p gx_stats -- scorecard {{group}}
+
+# Rebuild the interest reference table, then check it against Python's (deliberate update only).
+interest:
+    cargo run --offline --release -p gx_stats -- calibrate-interest
+    cargo run --offline --release -p gx_stats -- interest
+
+# Rebuild the galaxy map's whole-galaxy overview (about 40 s).
+navigation:
+    cargo run --offline --release -p gx_stats -- map navigation --seed 42 --write prototype/galaxy_map/galaxy_navigation.json
 
 # The galaxy map (its system view's "Fly here" opens the flight scene).
 map:

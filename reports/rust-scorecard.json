@@ -1,6 +1,21 @@
 {
   "model_version": 27,
   "rows": {
+    "along_across_12kpc": {
+      "accepted": [
+        0.95,
+        1.1
+      ],
+      "inside": false,
+      "key": "along_across_12kpc",
+      "label": "Density along ÷ across the bar at 12 kpc",
+      "matched": true,
+      "python": 1.3918437406191944,
+      "rust": 1.3927384146074562,
+      "rust_seeds": 1,
+      "standard_error": 0.0027854768292149123,
+      "tolerance": 0.027836874812383887
+    },
     "brown_dwarfs_20pc": {
       "accepted": [
         443.79,
@@ -615,6 +630,36 @@
       "rust_seeds": 96,
       "standard_error": 34.18381186779214,
       "tolerance": 114.21000000000001
+    },
+    "tail_decline": {
+      "accepted": [
+        0.292,
+        0.396
+      ],
+      "inside": true,
+      "key": "tail_decline",
+      "label": "Living-star density lost from 13.5 to 14.5 kpc",
+      "matched": true,
+      "python": 0.2920066967275925,
+      "rust": 0.29616994935486396,
+      "rust_seeds": 1,
+      "standard_error": 0.00296169949354864,
+      "tolerance": 0.00888509848064592
+    },
+    "total_mass_12kpc": {
+      "accepted": [
+        5.2,
+        6.85
+      ],
+      "inside": false,
+      "key": "total_mass_12kpc",
+      "label": "Stellar mass per area at 12 kpc, including remnants",
+      "matched": true,
+      "python": 7.120552562715283,
+      "rust": 7.128991068217308,
+      "rust_seeds": 1,
+      "standard_error": 0.07128991068217308,
+      "tolerance": 0.21386973204651924
     },
     "white_dwarf_share_25pc": {
       "accepted": [

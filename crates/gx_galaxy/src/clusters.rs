@@ -21,7 +21,7 @@ fn group_mean_mass() -> f64 {
     log(GROUP_MAX_MASS / GROUP_MIN_MASS) / (1.0 / GROUP_MIN_MASS - 1.0 / GROUP_MAX_MASS)
 }
 
-fn formation_window_myr() -> f64 {
+pub fn formation_window_myr() -> f64 {
     (YOUNG_GROUP_AGE_GYR - MIN_GROUP_AGE_GYR) * 1000.0
 }
 
@@ -48,13 +48,13 @@ pub struct YoungGroup {
 }
 
 /// Elia et al. Fig. 6, in solar masses per year per square kpc.
-fn disc_formation_rate(radius: f64) -> f64 {
+pub fn disc_formation_rate(radius: f64) -> f64 {
     let kpc = radius / 1000.0;
     let inner_dip = 0.12 + 0.88 * smoothstep((kpc - 1.0) / 4.0);
     inner_dip * pow(10.0, -0.30 - 0.28 * kpc.max(5.0))
 }
 
-fn central_formation_rate(radius: f64) -> f64 {
+pub fn central_formation_rate(radius: f64) -> f64 {
     let t = (radius / 1000.0 - CMZ_RADIUS_KPC) / CMZ_WIDTH_KPC;
     CMZ_SFR / cmz_area() * exp(-0.5 * t * t)
 }

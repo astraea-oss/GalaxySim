@@ -102,7 +102,7 @@ pub const POPULATIONS: [Population; 4] = [
 
 // Jurić et al. (2008): (radial scale, vertical scale, weight) for the thin and thick discs.
 pub const DISCS: [(f64, f64, f64); 2] = [(2600.0, 300.0, 1.0), (3600.0, 900.0, 0.12)];
-const HALO_CORE_PC: f64 = 1000.0;
+pub const HALO_CORE_PC: f64 = 1000.0;
 const BULGE_DENSITY: f64 = 6.65;
 pub const BULGE_SCALES_PC: (f64, f64, f64) = (775.0, 614.0, 450.0);
 const BULGE_PLANE_EXPONENT: f64 = 1.73;
@@ -203,19 +203,19 @@ fn disk_weight_factors(radial: f64, disk_radius: f64, radial_upper: Option<f64>)
     ((1.0 + odds) / (1.0 + min_odds), (1.0 + 1.0 / odds) / (1.0 + 1.0 / max_odds))
 }
 
-fn halo_profile(radius: f64, height: f64) -> f64 {
+pub fn halo_profile(radius: f64, height: f64) -> f64 {
     let r = (radius * radius + (height / 0.64) * (height / 0.64) + HALO_CORE_PC * HALO_CORE_PC).sqrt();
     pow(hypot(SUN[0], HALO_CORE_PC) / r, 2.8)
 }
 
-fn bulge_profile(major: f64, minor: f64, height: f64) -> f64 {
+pub fn bulge_profile(major: f64, minor: f64, height: f64) -> f64 {
     let (length, width, depth) = BULGE_SCALES_PC;
     let plane = pow(major.abs() / length, BULGE_PLANE_EXPONENT) + pow(minor.abs() / width, BULGE_PLANE_EXPONENT);
     BULGE_DENSITY * exp(-0.5 * (plane + (height / depth) * (height / depth)))
 }
 
 /// Flattened bar tapered at the ends and suppressed inside the bulge.
-fn long_bar_profile(major: f64, minor: f64, height: f64, outer_major: Option<f64>) -> f64 {
+pub fn long_bar_profile(major: f64, minor: f64, height: f64, outer_major: Option<f64>) -> f64 {
     let distance = major.abs();
     let along = distance / BAR_TAPER_END_PC;
     if along >= 1.0 {

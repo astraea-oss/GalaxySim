@@ -1,17 +1,14 @@
 extends Node
-## Runs `prototype.galaxy_lab.system_view` (a system record or a region planet survey) on a worker thread.
+## Runs the Rust generator (`GalaxyTools`: a system record, a region planet survey or a flight pack) on a Rust worker thread.
 ## The latest request wins: an older job still finishes, but its result is only cached, not delivered.
 
 signal loaded(key: String, data: Dictionary)
 signal failed(key: String, message: String)
 
 const CACHE_LIMIT := 24
-const RUN_MODULE := "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module(sys.argv.pop(1),run_name='__main__')"
-
-var module := "prototype.galaxy_lab.system_view"
 
 var _cache: Dictionary = {}
-var _thread: Thread
+var _job := 0
 var _running_key := ""
 var _pending: Dictionary = {}
 var wanted := ""
@@ -35,7 +32,7 @@ func request(key: String, arguments: PackedStringArray) -> void:
 	_pending = {"key": key, "arguments": arguments}
 	if _running_key == key:
 		_pending.clear()
-	elif _thread == null:
+	elif _job == 0:
 		_start_pending()
 
 
@@ -44,20 +41,22 @@ func _start_pending() -> void:
 		return
 	var job := _pending
 	_pending = {}
+	if not ClassDB.class_exists("GalaxyTools"):
+		failed.emit(job["key"], "Build the galaxy generator first: cargo build -p gx_gd")
+		return
 	_running_key = job["key"]
-	var workspace := ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
-	_thread = Thread.new()
-	if _thread.start(_run.bind(workspace, module, job["arguments"])) != OK:
-		_thread = null
-		_running_key = ""
-		failed.emit(job["key"], "Could not start the system generator.")
+	# The Rust generator runs on its own worker thread; _process collects the result.
+	_job = int(ClassDB.class_call_static("GalaxyTools", "start", job["arguments"]))
 
 
 func _process(_delta: float) -> void:
-	if _thread == null or _thread.is_alive():
+	if _job == 0:
 		return
-	var result: Dictionary = _thread.wait_to_finish()
-	_thread = null
+	var text := str(ClassDB.class_call_static("GalaxyTools", "take", _job))
+	if text.is_empty():
+		return
+	_job = 0
+	var result := _parse(text)
 	var key := _running_key
 	_running_key = ""
 	if result.has("data"):
@@ -71,21 +70,10 @@ func _process(_delta: float) -> void:
 	_start_pending()
 
 
-func _exit_tree() -> void:
-	if _thread != null:
-		_thread.wait_to_finish()
-
-
-static func _run(workspace: String, module_name: String, arguments: PackedStringArray) -> Dictionary:
-	var args := PackedStringArray(["-c", RUN_MODULE, workspace, module_name])
-	args.append_array(arguments)
-	var output: Array = []
-	var interpreter := "python" if OS.get_name() == "Windows" else "python3"
-	if OS.execute(interpreter, args, output) != 0 or output.is_empty():
-		return {"error": "Could not generate this system. Check that Python 3 is available."}
-	var parsed: Variant = JSON.parse_string(output[0])
+static func _parse(text: String) -> Dictionary:
+	var parsed: Variant = JSON.parse_string(text)
 	if not parsed is Dictionary:
-		return {"error": "The simulator returned an unreadable system record."}
+		return {"error": "The generator returned an unreadable system record."}
 	if parsed.has("error"):
-		return {"error": "The simulator could not find this system: %s" % parsed["error"]}
+		return {"error": "The generator could not find this system: %s" % parsed["error"]}
 	return {"data": parsed}

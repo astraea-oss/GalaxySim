@@ -249,6 +249,51 @@ fn with_unit_weight(points: Vec<(f64, f64)>) -> Vec<(f64, f64, f64)> {
     points.into_iter().map(|(x, y)| (x, y, 1.0)).collect()
 }
 
+/// (name, width pc, points (x, y, weight)) of the opposing-arm priors.
+type PairedPath = (String, f64, Vec<(f64, f64, f64)>);
+static PAIRED: OnceLock<Vec<PairedPath>> = OnceLock::new();
+
+fn paired_paths(base: &Tiles) -> Vec<PairedPath> {
+    let mut out = Vec::new();
+    let mut sources: Vec<(&str, f64, Vec<(f64, f64, f64)>)> = [NORMA, PERSEUS]
+        .iter()
+        .map(|&arm| (ARMS[arm].name, ARMS[arm].width_pc, with_unit_weight(ARMS[arm].path())))
+        .collect();
+    sources.extend(continuations().iter().filter(|arm| arm.name == "Norma").map(|arm| (arm.name, arm.width_pc, arm.path())));
+    for (name, width, points) in sources {
+        let mut span: Vec<(f64, f64, f64)> = Vec::new();
+        let label = format!("Opposing {name} continuation");
+        for (x, y, strength) in points {
+            let (x, y) = (-x, -y);
+            let radius = hypot(x, y);
+            let separation = sqrt(ridge_distance_squared(x, y, base));
+            let weight = 0.9
+                * strength
+                * smoothstep((radius - 3100.0) / 1200.0)
+                * smoothstep((16800.0 - radius) / 2100.0)
+                * smoothstep((separation - 0.8) / 1.6);
+            if weight > 0.005 {
+                span.push((x, y, weight));
+            } else {
+                if span.len() > 1 {
+                    out.push((label.clone(), 1.35 * width, span.clone()));
+                }
+                span.clear();
+            }
+        }
+        if span.len() > 1 {
+            out.push((label, 1.35 * width, span));
+        }
+    }
+    out
+}
+
+/// The opposing-arm continuations drawn on the map: (name, width pc, points (x, y, weight)).
+pub fn paired_arm_paths() -> &'static [PairedPath] {
+    arm_tiles();
+    PAIRED.get().expect("built with the arm tiles")
+}
+
 struct ArmTiles {
     fitted: Tiles,
     all: Tiles,
@@ -271,35 +316,10 @@ fn arm_tiles() -> &'static ArmTiles {
         }
         // Use the opposing primary arm as a prior where ridge support is sparse.
         let mut paired = Tiles::new();
-        let mut sources: Vec<(f64, Vec<(f64, f64, f64)>)> = [NORMA, PERSEUS]
-            .iter()
-            .map(|&arm| (ARMS[arm].width_pc, with_unit_weight(ARMS[arm].path())))
-            .collect();
-        sources.extend(continuations().iter().filter(|arm| arm.name == "Norma").map(|arm| (arm.width_pc, arm.path())));
-        for (width, points) in sources {
-            let mut span: Vec<(f64, f64, f64)> = Vec::new();
-            for (x, y, strength) in points {
-                let (x, y) = (-x, -y);
-                let radius = hypot(x, y);
-                let separation = sqrt(ridge_distance_squared(x, y, &base));
-                let weight = 0.9
-                    * strength
-                    * smoothstep((radius - 3100.0) / 1200.0)
-                    * smoothstep((16800.0 - radius) / 2100.0)
-                    * smoothstep((separation - 0.8) / 1.6);
-                if weight > 0.005 {
-                    span.push((x, y, weight));
-                } else {
-                    if span.len() > 1 {
-                        add_ridges(&mut paired, 1.35 * width, &span);
-                    }
-                    span.clear();
-                }
-            }
-            if span.len() > 1 {
-                add_ridges(&mut paired, 1.35 * width, &span);
-            }
+        for (_, width, points) in paired_paths(&base) {
+            add_ridges(&mut paired, width, &points);
         }
+        let _ = PAIRED.set(paired_paths(&base));
         let mut all = Tiles::new();
         for arm in &ARMS {
             let points: Vec<(f64, f64, f64)> = arm

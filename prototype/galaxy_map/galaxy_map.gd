@@ -185,7 +185,6 @@ func _build_interface() -> void:
 	)
 	add_child(record_loader)
 	flight_loader = SystemLoader.new()
-	flight_loader.module = "prototype.galaxy_lab.flight_export"
 	flight_loader.loaded.connect(_flight_pack_ready)
 	flight_loader.failed.connect(func(_key: String, message: String) -> void:
 		flight_status = message

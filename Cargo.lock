@@ -368,6 +368,7 @@ dependencies = [
  "godot",
  "gx_core",
  "gx_sim",
+ "gx_system",
  "serde_json",
 ]
 
@@ -399,6 +400,7 @@ name = "gx_system"
 version = "0.1.0"
 dependencies = [
  "gx_core",
+ "gx_field",
  "gx_galaxy",
  "libm",
  "serde_json",

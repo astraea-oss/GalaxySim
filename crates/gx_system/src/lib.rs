@@ -6,6 +6,7 @@ pub mod belts;
 pub mod export;
 pub mod histories;
 pub mod interest;
+pub mod map;
 pub mod moons;
 pub mod outer;
 pub mod planets;

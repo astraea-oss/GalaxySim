@@ -1,9 +1,10 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
-//!     gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N]
+//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N]
 //!     gx_stats calibrate-interest     # data/interest_reference.json from the reference sample
 //!     gx_stats interest               # trait rates against Python's table, tiers on held-out seeds
 //!     gx_stats region RADIUS_LY OUTPUT [--seed N]
+//!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
@@ -15,6 +16,7 @@ mod interest;
 mod outer;
 mod planets;
 mod score;
+mod structure;
 mod worlds;
 
 use serde_json::{Value, json};
@@ -33,6 +35,28 @@ fn main() {
         .unwrap_or(4);
     match command {
         "scorecard" => scorecard(group, scale),
+        "map" => {
+            // gx_stats map COMMAND ARGS… [--write PATH]: the galaxy map's data (see gx_system::map::run).
+            let mut rest: Vec<String> = args[1..].to_vec();
+            let write = rest.iter().position(|a| a == "--write").map(|i| {
+                let path = rest.remove(i + 1);
+                rest.remove(i);
+                path
+            });
+            let started = Instant::now();
+            let result = gx_system::map::run(&rest);
+            let text = serde_json::to_string(&result).unwrap();
+            match write {
+                Some(path) => {
+                    std::fs::write(&path, text + "\n").expect("write map data");
+                    eprintln!("{path} in {:.1} s", started.elapsed().as_secs_f64());
+                }
+                None => println!("{text}"),
+            }
+            if result.get("error").is_some() {
+                std::process::exit(1);
+            }
+        }
         "region" => {
             // gx_stats region RADIUS_LY OUTPUT [--seed N]: real Sol plus generated systems around it.
             let radius: f64 = args.get(1).and_then(|v| v.parse().ok()).expect("radius in ly");
@@ -61,7 +85,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N] | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }
@@ -81,6 +105,10 @@ fn scorecard(group: &str, scale: u64) {
     if matches!(group, "census" | "all") {
         rows.extend(census::rows(42..42 + 24 * scale, 42..42 + 3 * scale));
         eprintln!("census measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "structure" | "all") {
+        rows.extend(structure::rows());
+        eprintln!("outer disc measured in {:.1} s", started.elapsed().as_secs_f64());
     }
     if matches!(group, "planets" | "all") {
         rows.extend(planets::rows(42..42 + 12 * scale));

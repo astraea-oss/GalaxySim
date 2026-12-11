@@ -6,7 +6,9 @@ pub mod clusters;
 pub mod model;
 pub mod morphology;
 pub mod multiplicity;
+pub mod nebulae;
 pub mod sampler;
+pub mod sectors;
 pub mod stellar;
 
 pub use sampler::{Birth, SystemId, group_systems, neighbourhood};
