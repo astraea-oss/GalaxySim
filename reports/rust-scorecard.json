@@ -1,0 +1,126 @@
+{
+  "model_version": 27,
+  "rows": {
+    "brown_dwarfs_20pc": {
+      "accepted": [
+        443.79,
+        542.4100000000001
+      ],
+      "inside": true,
+      "key": "brown_dwarfs_20pc",
+      "label": "Brown dwarfs within 20 pc",
+      "matched": true,
+      "python": 493.0,
+      "rust": 500.0416666666667,
+      "rust_seeds": 96,
+      "standard_error": 9.320847498989306,
+      "tolerance": 27.962542496967917
+    },
+    "low_mass_stars_20pc": {
+      "accepted": [
+        2079.7200000000003,
+        2541.8800000000006
+      ],
+      "inside": true,
+      "key": "low_mass_stars_20pc",
+      "label": "Low-mass stars within 20 pc",
+      "matched": true,
+      "python": 2252.4583333333335,
+      "rust": 2247.9583333333335,
+      "rust_seeds": 96,
+      "standard_error": 29.22170089783572,
+      "tolerance": 87.66510269350717
+    },
+    "m_dwarf_share_25pc": {
+      "accepted": [
+        0.6689292543021033,
+        0.7689292543021033
+      ],
+      "inside": true,
+      "key": "m_dwarf_share_25pc",
+      "label": "M-dwarf candidate share within 25 pc",
+      "matched": true,
+      "python": 0.7468839645343843,
+      "rust": 0.7466014661222372,
+      "rust_seeds": 96,
+      "standard_error": 0.00168009131798968,
+      "tolerance": 0.014937679290687686
+    },
+    "multiple_share_sunlike_20pc": {
+      "accepted": [
+        0.39,
+        0.49
+      ],
+      "inside": true,
+      "key": "multiple_share_sunlike_20pc",
+      "label": "Share of Sun-like primaries with companions",
+      "matched": true,
+      "python": 0.440797342192691,
+      "rust": 0.44048566878980894,
+      "rust_seeds": 96,
+      "standard_error": 0.0071353112814728,
+      "tolerance": 0.0214059338444184
+    },
+    "objects_per_stellar_system_20pc": {
+      "accepted": [
+        1.28155,
+        1.41645
+      ],
+      "inside": true,
+      "key": "objects_per_stellar_system_20pc",
+      "label": "Objects per system with a star as primary, 20 pc",
+      "matched": true,
+      "python": 1.3493094894294495,
+      "rust": 1.351439432571508,
+      "rust_seeds": 96,
+      "standard_error": 0.0028372894093731216,
+      "tolerance": 0.02698618978858899
+    },
+    "stars_25pc": {
+      "accepted": [
+        4707.0,
+        5753.000000000001
+      ],
+      "inside": true,
+      "key": "stars_25pc",
+      "label": "Stars within 25 pc",
+      "matched": true,
+      "python": 5710.5,
+      "rust": 5711.5,
+      "rust_seeds": 96,
+      "standard_error": 87.68081552798101,
+      "tolerance": 263.04244658394305
+    },
+    "white_dwarf_share_25pc": {
+      "accepted": [
+        0.04047801147227533,
+        0.060478011472275335
+      ],
+      "inside": true,
+      "key": "white_dwarf_share_25pc",
+      "label": "White-dwarf share of stars within 25 pc",
+      "matched": true,
+      "python": 0.04764373368554932,
+      "rust": 0.04716950206264353,
+      "rust_seeds": 96,
+      "standard_error": 0.0008755945997162732,
+      "tolerance": 0.0026267837991488198
+    },
+    "white_dwarfs_40pc": {
+      "accepted": [
+        989.12,
+        1258.88
+      ],
+      "inside": true,
+      "key": "white_dwarfs_40pc",
+      "label": "White dwarfs within 40 pc",
+      "matched": true,
+      "python": 1077.3333333333333,
+      "rust": 1095.0,
+      "rust_seeds": 12,
+      "standard_error": 28.039474339083487,
+      "tolerance": 84.11842301725046
+    }
+  },
+  "seed_scale": 4
+}

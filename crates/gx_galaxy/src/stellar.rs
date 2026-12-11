@@ -1,0 +1,623 @@
+//! What each object is today: MIST v1.2 isochrones, Montréal white-dwarf cooling, the low-mass and
+//! brown-dwarf extension and the local Gaia calibration (Python `stellar.py`, `photometry.py`,
+//! `cool_dwarfs.py`). Tables are embedded (`data/`), so the game needs no files.
+
+use crate::model::HYDROGEN_LIMIT;
+use crate::sampler::Birth;
+use gx_core::hash::blake2b_16;
+use gx_core::rng::{normal_cdf, normal_inv_cdf};
+use libm::{log10, pow, sqrt};
+use serde_json::Value;
+use std::io::Read;
+use std::sync::OnceLock;
+
+pub const SOLAR_TEMPERATURE: f64 = 5772.0;
+
+const WD_BIRTH_MASSES: [f64; 12] = [0.84, 1.00, 1.25, 1.50, 2.00, 2.50, 3.00, 3.50, 4.00, 5.00, 6.00, 8.39];
+const WD_REMNANT_MASSES: [f64; 12] = [0.520, 0.551, 0.594, 0.613, 0.631, 0.657, 0.711, 0.760, 0.835, 0.875, 0.912, 1.280];
+const WD_MASS_SPREAD: f64 = 0.045;
+
+/// What an object is (Python `KIND_ORDER`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Kind {
+    O,
+    B,
+    A,
+    F,
+    G,
+    K,
+    M,
+    L,
+    PreMainSequence,
+    Evolved,
+    WolfRayet,
+    WhiteDwarf,
+    BrownDwarf,
+    NeutronStar,
+    BlackHole,
+}
+
+impl Kind {
+    pub const ALL: [Kind; 15] = [
+        Kind::O,
+        Kind::B,
+        Kind::A,
+        Kind::F,
+        Kind::G,
+        Kind::K,
+        Kind::M,
+        Kind::L,
+        Kind::PreMainSequence,
+        Kind::Evolved,
+        Kind::WolfRayet,
+        Kind::WhiteDwarf,
+        Kind::BrownDwarf,
+        Kind::NeutronStar,
+        Kind::BlackHole,
+    ];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Kind::O => "O",
+            Kind::B => "B",
+            Kind::A => "A",
+            Kind::F => "F",
+            Kind::G => "G",
+            Kind::K => "K",
+            Kind::M => "M",
+            Kind::L => "L",
+            Kind::PreMainSequence => "Pre-main sequence",
+            Kind::Evolved => "Evolved",
+            Kind::WolfRayet => "Wolf–Rayet",
+            Kind::WhiteDwarf => "White dwarf",
+            Kind::BrownDwarf => "Brown dwarf",
+            Kind::NeutronStar => "Neutron star",
+            Kind::BlackHole => "Black hole",
+        }
+    }
+
+    /// Stars that shine (everything but brown dwarfs, neutron stars and black holes).
+    pub fn is_visible_star(self) -> bool {
+        !matches!(self, Kind::BrownDwarf | Kind::NeutronStar | Kind::BlackHole)
+    }
+
+    /// Kinds the local Gaia dwarf calibration applies to.
+    pub fn is_dwarf(self) -> bool {
+        matches!(self, Kind::K | Kind::M | Kind::L | Kind::PreMainSequence)
+    }
+
+    pub fn from_name(name: &str) -> Option<Kind> {
+        Kind::ALL.into_iter().find(|kind| kind.name() == name)
+    }
+}
+
+/// An object today.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Star {
+    pub kind: Kind,
+    /// Current mass (M☉).
+    pub mass: f64,
+    pub temperature: Option<f64>,
+    pub luminosity: Option<f64>,
+    pub absolute_g: Option<f64>,
+    pub bp_rp: Option<f64>,
+    pub absolute_ks: Option<f64>,
+    pub phase: Option<f64>,
+}
+
+impl Star {
+    fn bare(kind: Kind, mass: f64) -> Star {
+        Star { kind, mass, temperature: None, luminosity: None, absolute_g: None, bp_rp: None, absolute_ks: None, phase: None }
+    }
+
+    /// Radius in solar radii, from luminosity and temperature.
+    pub fn radius(&self) -> Option<f64> {
+        match (self.temperature, self.luminosity) {
+            (Some(t), Some(l)) if t != 0.0 && l != 0.0 => Some(sqrt(l) * (SOLAR_TEMPERATURE / t) * (SOLAR_TEMPERATURE / t)),
+            _ => None,
+        }
+    }
+}
+
+pub fn spectral_kind(temperature: f64, phase: f64) -> Kind {
+    if phase < 0.0 {
+        return Kind::PreMainSequence;
+    }
+    if phase == 9.0 {
+        return Kind::WolfRayet;
+    }
+    if phase > 0.0 {
+        return Kind::Evolved;
+    }
+    for (minimum, kind) in [
+        (32000.0, Kind::O),
+        (10000.0, Kind::B),
+        (7500.0, Kind::A),
+        (6000.0, Kind::F),
+        (5300.0, Kind::G),
+        (3870.0, Kind::K),
+        (2350.0, Kind::M),
+    ] {
+        if temperature >= minimum {
+            return kind;
+        }
+    }
+    Kind::L
+}
+
+/// (lower index, upper index, weight), clamped at the ends (Python `bracket`, bisect_right).
+fn bracket(grid: &[f64], value: f64) -> (usize, usize, f64) {
+    let upper = grid.partition_point(|&g| g <= value);
+    if upper == 0 {
+        return (0, 0, 0.0);
+    }
+    if upper == grid.len() {
+        return (upper - 1, upper - 1, 0.0);
+    }
+    let lower = upper - 1;
+    (lower, upper, (value - grid[lower]) / (grid[upper] - grid[lower]))
+}
+
+fn blend<const N: usize>(left: &[f64; N], right: &[f64; N], weight: f64) -> [f64; N] {
+    std::array::from_fn(|i| left[i] + (right[i] - left[i]) * weight)
+}
+
+/// Current mass, log T, log L, G, BP−RP, Ks, MIST phase.
+type Properties = [f64; 7];
+
+fn blend_phase(left: Option<Properties>, right: Option<Properties>, weight: f64) -> Option<Properties> {
+    match (left, right) {
+        (None, other) | (other, None) => other,
+        (Some(l), Some(r)) => {
+            if l[6] != r[6] {
+                return Some(if weight < 0.5 { l } else { r });
+            }
+            let mut out = blend(&l, &r, weight);
+            out[6] = l[6];
+            Some(out)
+        }
+    }
+}
+
+struct Isochrone {
+    masses: Vec<f64>,
+    properties: Vec<Properties>,
+}
+
+impl Isochrone {
+    fn sample(&self, mass: f64) -> Option<Properties> {
+        if mass > *self.masses.last()? {
+            return None;
+        }
+        let (lower, upper, weight) = if mass < self.masses[0] {
+            // The MIST grid starts at 0.10 M☉: extend its low-mass tangent in log M.
+            let upper = self.masses.partition_point(|&m| m < self.masses[0] * 1.1);
+            (0, upper, log10(mass / self.masses[0]) / log10(self.masses[upper] / self.masses[0]))
+        } else {
+            bracket(&self.masses, mass)
+        };
+        blend_phase(Some(self.properties[lower]), Some(self.properties[upper]), weight)
+    }
+}
+
+struct Tracks {
+    ages: Vec<f64>,
+    isochrones: Vec<Isochrone>,
+    end_masses: Vec<f64>,
+    end_ages: Vec<f64>,
+}
+
+impl Tracks {
+    fn new(mut grouped: Vec<(f64, Isochrone)>) -> Tracks {
+        grouped.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let ages: Vec<f64> = grouped.iter().map(|g| g.0).collect();
+        let isochrones: Vec<Isochrone> = grouped.into_iter().map(|g| g.1).collect();
+        // After the physical turnoff, monotonically falling terminal masses give a death clock.
+        let (mut end_masses, mut end_ages) = (Vec::new(), Vec::new());
+        for (age, track) in ages.iter().zip(&isochrones) {
+            let terminal = *track.masses.last().unwrap();
+            if *age >= 6.0 && end_masses.last().is_none_or(|&last| -terminal > last) {
+                end_masses.push(-terminal);
+                end_ages.push(*age);
+            }
+        }
+        Tracks { ages, isochrones, end_masses, end_ages }
+    }
+
+    fn end_age(&self, mass: f64) -> f64 {
+        let (lower, upper, weight) = bracket(&self.end_masses, -mass);
+        self.end_ages[lower] + weight * (self.end_ages[upper] - self.end_ages[lower])
+    }
+
+    fn sample(&self, mass: f64, log_age: f64) -> Option<Properties> {
+        let (lower, upper, weight) = bracket(&self.ages, log_age);
+        blend_phase(self.isochrones[lower].sample(mass), self.isochrones[upper].sample(mass), weight)
+    }
+}
+
+/// The stellar evolution grid (MIST tracks by metallicity and white-dwarf cooling curves).
+pub struct StellarGrid {
+    metallicities: Vec<f64>,
+    tracks: Vec<Tracks>,
+    wd_masses: Vec<f64>,
+    cooling_ages: Vec<Vec<f64>>,
+    cooling_values: Vec<Vec<[f64; 4]>>,
+}
+
+struct Reader<'a> {
+    data: &'a [u8],
+    at: usize,
+}
+
+impl Reader<'_> {
+    fn take<const N: usize>(&mut self) -> [u8; N] {
+        let out = self.data[self.at..self.at + N].try_into().unwrap();
+        self.at += N;
+        out
+    }
+    fn tag(&mut self, expected: &[u8; 8]) {
+        assert_eq!(&self.take::<8>(), expected, "stellar table format");
+    }
+    fn u32(&mut self) -> usize {
+        u32::from_le_bytes(self.take()) as usize
+    }
+    fn f64(&mut self) -> f64 {
+        f64::from_le_bytes(self.take())
+    }
+    fn f32(&mut self) -> f64 {
+        f32::from_le_bytes(self.take()) as f64
+    }
+    fn i8(&mut self) -> f64 {
+        i8::from_le_bytes(self.take()) as f64
+    }
+}
+
+static TRACKS_GZ: &[u8] = include_bytes!("../../../data/stellar_tracks.bin.gz");
+
+impl StellarGrid {
+    fn load() -> StellarGrid {
+        let mut data = Vec::new();
+        flate2::read::GzDecoder::new(TRACKS_GZ).read_to_end(&mut data).expect("stellar tables");
+        let mut r = Reader { data: &data, at: 0 };
+        r.tag(b"GXTRACK1");
+        let groups = r.u32();
+        let mut by_metal: Vec<(f64, Vec<(f64, Isochrone)>)> = Vec::new();
+        for _ in 0..groups {
+            let (feh, age, rows) = (r.f64(), r.f64(), r.u32());
+            let mut iso = Isochrone { masses: Vec::with_capacity(rows), properties: Vec::with_capacity(rows) };
+            for _ in 0..rows {
+                iso.masses.push(r.f64());
+                iso.properties.push([r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.i8()]);
+            }
+            match by_metal.iter_mut().find(|(m, _)| *m == feh) {
+                Some((_, list)) => list.push((age, iso)),
+                None => by_metal.push((feh, vec![(age, iso)])),
+            }
+        }
+        by_metal.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let metallicities = by_metal.iter().map(|m| m.0).collect();
+        let tracks = by_metal.into_iter().map(|(_, list)| Tracks::new(list)).collect();
+        r.tag(b"GXCOOL01");
+        let masses = r.u32();
+        let (mut wd_masses, mut cooling_ages, mut cooling_values) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..masses {
+            wd_masses.push(r.f64());
+            let rows = r.u32();
+            let (mut ages, mut values) = (Vec::new(), Vec::new());
+            for _ in 0..rows {
+                ages.push(r.f64());
+                values.push([r.f32(), r.f32(), r.f32(), r.f32()]);
+            }
+            cooling_ages.push(ages);
+            cooling_values.push(values);
+        }
+        StellarGrid { metallicities, tracks, wd_masses, cooling_ages, cooling_values }
+    }
+
+    /// The shared grid (loaded once, about 0.2 s).
+    pub fn get() -> &'static StellarGrid {
+        static GRID: OnceLock<StellarGrid> = OnceLock::new();
+        GRID.get_or_init(StellarGrid::load)
+    }
+
+    fn cooling(&self, mass: f64, age: f64) -> [f64; 4] {
+        let (lower, upper, mass_weight) = bracket(&self.wd_masses, mass);
+        let reading = |index: usize| {
+            let (lo, hi, w) = bracket(&self.cooling_ages[index], age);
+            blend(&self.cooling_values[index][lo], &self.cooling_values[index][hi], w)
+        };
+        blend(&reading(lower), &reading(upper), mass_weight)
+    }
+
+    /// The object a birth has become (Python `StellarGrid.evolve` with every calibration on).
+    pub fn evolve(&self, birth: &Birth) -> Star {
+        let mass = birth.initial_mass;
+        if mass < HYDROGEN_LIMIT {
+            let (log_t, log_l, ks, g, color) = brown_dwarf_sample(mass, birth.age_gyr, birth.feh);
+            return Star {
+                kind: Kind::BrownDwarf,
+                mass,
+                temperature: Some(pow(10.0, log_t)),
+                luminosity: Some(pow(10.0, log_l)),
+                absolute_g: g,
+                bp_rp: color,
+                absolute_ks: Some(ks),
+                phase: None,
+            };
+        }
+        let (lo, hi, metal_weight) = bracket(&self.metallicities, birth.feh);
+        let (low_tracks, high_tracks) = (&self.tracks[lo], &self.tracks[hi]);
+        let log_age = 9.0 + log10(birth.age_gyr);
+        let (low_end, high_end) = (low_tracks.end_age(mass), high_tracks.end_age(mass));
+        let end = low_end + metal_weight * (high_end - low_end);
+        if log_age >= end {
+            if mass >= 25.0 {
+                return Star::bare(Kind::BlackHole, mass * 0.2);
+            }
+            if mass >= 8.0 {
+                return Star::bare(Kind::NeutronStar, 1.4);
+            }
+            let final_mass = sample_white_dwarf_mass(birth, *self.wd_masses.last().unwrap());
+            let cooling_age = birth.age_gyr - pow(10.0, end - 9.0);
+            let [log_t, log_l, g, color] = self.cooling(final_mass, cooling_age);
+            return Star {
+                kind: Kind::WhiteDwarf,
+                mass: final_mass,
+                temperature: Some(pow(10.0, log_t)),
+                luminosity: Some(pow(10.0, log_l)),
+                absolute_g: Some(g),
+                bp_rp: Some(color),
+                absolute_ks: None,
+                phase: None,
+            };
+        }
+        let properties = blend_phase(low_tracks.sample(mass, log_age), high_tracks.sample(mass, log_age), metal_weight)
+            .unwrap_or_else(|| panic!("missing pre-remnant track at mass {mass} and log age {log_age}"));
+        let [current_mass, mut log_t, mut log_l, mut g, mut color, mut ks, phase] = properties;
+        let mut temperature = pow(10.0, log_t);
+        let mut kind = spectral_kind(temperature, phase);
+        if kind.is_dwarf() {
+            let (delta_g, delta_color) = gaia_offsets(ks, birth.feh);
+            g += delta_g;
+            color += delta_color;
+        }
+        if mass < 0.13 {
+            let low = low_mass_sample(mass, birth.age_gyr, birth.feh);
+            let w = unit((0.13 - mass) / 0.03);
+            [log_t, log_l, ks, g, color] = blend(&[log_t, log_l, ks, g, color], &low, w);
+            temperature = pow(10.0, log_t);
+            kind = spectral_kind(temperature, phase);
+        }
+        if kind.is_dwarf() {
+            (g, color) = apply_subdwarf_scale(ks, birth.feh, g, color);
+        }
+        Star {
+            kind,
+            mass: if mass < 0.1 { mass } else { mass.min(current_mass) },
+            temperature: Some(temperature),
+            luminosity: Some(pow(10.0, log_l)),
+            absolute_g: Some(g),
+            bp_rp: Some(color),
+            absolute_ks: Some(ks),
+            phase: Some(phase),
+        }
+    }
+}
+
+fn white_dwarf_mass(mass: f64) -> f64 {
+    let (lower, upper, weight) = bracket(&WD_BIRTH_MASSES, mass);
+    WD_REMNANT_MASSES[lower] + weight * (WD_REMNANT_MASSES[upper] - WD_REMNANT_MASSES[lower])
+}
+
+/// Remnant mass with a seed-stable spread, kept within the single-star range and cooling coverage.
+fn sample_white_dwarf_mass(birth: &Birth, cooling_grid_max: f64) -> f64 {
+    let mean = white_dwarf_mass(birth.initial_mass);
+    let mut bytes = Vec::with_capacity(24);
+    for axis in birth.position_pc {
+        bytes.extend_from_slice(&axis.to_be_bytes());
+    }
+    let digest = blake2b_16(&bytes, b"wd mass scatter");
+    let uniform = ((u64::from_be_bytes(digest[..8].try_into().unwrap()) >> 12) as f64 + 0.5) * pow(2.0, -52.0);
+    let low = normal_cdf((0.49 - mean) / WD_MASS_SPREAD);
+    let high = normal_cdf((birth.initial_mass.min(cooling_grid_max) - mean) / WD_MASS_SPREAD);
+    mean + WD_MASS_SPREAD * normal_inv_cdf(low + uniform * (high - low))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Gaia calibration (photometry.py) and the cool-dwarf extension (cool_dwarfs.py)
+
+fn unit(value: f64) -> f64 {
+    value.clamp(0.0, 1.0)
+}
+
+struct Calibration {
+    knots: Vec<Vec<f64>>,
+    metallicity_response_knots: Vec<Vec<f64>>,
+    tracks: Vec<(f64, Vec<f64>, Vec<Vec<f64>>)>,
+    sonora: Vec<(f64, Vec<f64>, Vec<Vec<f64>>)>,
+    faint_knots: Vec<Vec<f64>>,
+    subdwarf: Vec<Vec<f64>>,
+    late_dwarf_ks: Vec<Vec<f64>>,
+}
+
+fn rows(value: &Value) -> Vec<Vec<f64>> {
+    value.as_array().unwrap().iter().map(|row| row.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()).collect()
+}
+
+/// Cooling curves keyed by log age: (log age, masses, value rows), each sorted.
+fn cooling_curves(table: &[Vec<f64>]) -> Vec<(f64, Vec<f64>, Vec<Vec<f64>>)> {
+    let mut by_age: Vec<(f64, Vec<(f64, Vec<f64>)>)> = Vec::new();
+    for row in table {
+        let log_age = log10(row[0]);
+        let entry = (row[1], row[2..].to_vec());
+        match by_age.iter_mut().find(|(a, _)| *a == log_age) {
+            Some((_, list)) => list.push(entry),
+            None => by_age.push((log_age, vec![entry])),
+        }
+    }
+    by_age.sort_by(|a, b| a.0.total_cmp(&b.0));
+    by_age
+        .into_iter()
+        .map(|(age, mut list)| {
+            list.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.partial_cmp(&b.1).unwrap()));
+            (age, list.iter().map(|e| e.0).collect(), list.into_iter().map(|e| e.1).collect())
+        })
+        .collect()
+}
+
+fn calibration() -> &'static Calibration {
+    static CALIBRATION: OnceLock<Calibration> = OnceLock::new();
+    CALIBRATION.get_or_init(|| {
+        let gaia: Value = serde_json::from_str(include_str!("../../../data/gaia_correction.json")).unwrap();
+        let cool: Value = serde_json::from_str(include_str!("../../../data/cool_dwarfs.json")).unwrap();
+        let mut calibration = Calibration {
+            knots: rows(&gaia["knots"]),
+            metallicity_response_knots: rows(&gaia["metallicity_response_knots"]),
+            tracks: cooling_curves(&rows(&cool["tracks"])),
+            sonora: cooling_curves(&rows(&cool["sonora"])),
+            faint_knots: rows(&cool["faint_knots"]),
+            subdwarf: rows(&cool["subdwarf_fit"]["coefficients"]),
+            late_dwarf_ks: vec![],
+        };
+        // Anchor old, near-solar late dwarfs to the dynamical mass–Ks relation.
+        let mut knots = vec![vec![0.070, 0.0]];
+        for mass in [HYDROGEN_LIMIT, 0.078, 0.080, 0.084, 0.088, 0.095] {
+            let track_ks = sample_cooling(&calibration.tracks, mass, 5.0, true).unwrap()[2];
+            knots.push(vec![mass, 0.65 * (mann_ks(mass) - track_ks)]);
+        }
+        knots.push(vec![0.10, 0.0]);
+        calibration.late_dwarf_ks = knots;
+        calibration
+    })
+}
+
+/// Linear interpolation of table rows, clamped at the ends (Python `cool_dwarfs.interpolate`).
+fn interpolate(value: f64, axis: &[f64], rows: &[Vec<f64>]) -> Vec<f64> {
+    let upper = axis.partition_point(|&a| a <= value);
+    if upper == 0 {
+        return rows[0].clone();
+    }
+    if upper == axis.len() {
+        return rows[rows.len() - 1].clone();
+    }
+    let lower = upper - 1;
+    let scale = (value - axis[lower]) / (axis[upper] - axis[lower]);
+    rows[lower].iter().zip(&rows[upper]).map(|(a, b)| a + (b - a) * scale).collect()
+}
+
+fn sample_cooling(curves: &[(f64, Vec<f64>, Vec<Vec<f64>>)], mass: f64, age: f64, require_mass_coverage: bool) -> Option<Vec<f64>> {
+    let log_age = log10(age);
+    let ages: Vec<f64> = curves.iter().map(|c| c.0).collect();
+    let upper = (ages.len() - 1).min(ages.partition_point(|&a| a < log_age));
+    let lower = if log_age >= ages[upper] { upper } else { upper.saturating_sub(1) };
+    let active = &curves[lower..=upper];
+    if require_mass_coverage && active.iter().any(|(_, masses, _)| !(masses[0] <= mass && mass <= masses[masses.len() - 1])) {
+        return None;
+    }
+    let rows: Vec<Vec<f64>> = active.iter().map(|(_, masses, values)| interpolate(mass, masses, values)).collect();
+    let active_ages: Vec<f64> = active.iter().map(|c| c.0).collect();
+    Some(interpolate(log_age, &active_ages, &rows))
+}
+
+/// Knot interpolation that is zero outside the knots (Python `photometry.interpolated_offsets`).
+fn interpolated_offsets(x: f64, knots: &[Vec<f64>]) -> Vec<f64> {
+    let upper = knots.partition_point(|k| k[0] <= x);
+    if upper == 0 || upper == knots.len() {
+        return vec![0.0; knots[0].len() - 1];
+    }
+    let (left, right) = (&knots[upper - 1], &knots[upper]);
+    let weight = (x - left[0]) / (right[0] - left[0]);
+    left[1..].iter().zip(&right[1..]).map(|(a, b)| a + (b - a) * weight).collect()
+}
+
+/// Mann et al. (2019) mass–Ks relation, inverted over 0.075–0.67 M☉.
+fn mann_ks(mass: f64) -> f64 {
+    const COEFFICIENTS: [f64; 6] = [-0.642, -0.208, -0.000843, 0.00787, 0.000142, -0.000213];
+    let (mut lo, mut hi) = (4.5, 11.0);
+    for _ in 0..32 {
+        let middle = (lo + hi) / 2.0;
+        let x = middle - 7.5;
+        let mut log_mass = 0.0;
+        for coefficient in COEFFICIENTS.iter().rev() {
+            log_mass = log_mass * x + coefficient;
+        }
+        if pow(10.0, log_mass) > mass {
+            lo = middle;
+        } else {
+            hi = middle;
+        }
+    }
+    (lo + hi) / 2.0
+}
+
+/// Changes to G and BP−RP from the local calibration (Ks and physics unchanged).
+fn gaia_offsets(ks: f64, feh: f64) -> (f64, f64) {
+    let metal_weight = 0.0f64.max(1.0f64.min((feh + 0.8) / 0.2).min((0.6 - feh) / 0.2));
+    if !(4.25 < ks && ks < 9.75) || metal_weight == 0.0 {
+        return (0.0, 0.0);
+    }
+    let c = calibration();
+    let base = interpolated_offsets(ks, &c.knots);
+    let response = interpolated_offsets(ks, &c.metallicity_response_knots);
+    let (dg, dc) = (response[0] * (feh + 0.05), response[1] * (feh + 0.05));
+    ((base[0] + dg) * metal_weight, (base[1] + dc) * metal_weight)
+}
+
+fn empirical_faint_photometry(ks: f64) -> (f64, f64) {
+    let c = calibration();
+    let axis: Vec<f64> = c.faint_knots.iter().map(|r| r[0]).collect();
+    let values: Vec<Vec<f64>> = c.faint_knots.iter().map(|r| r[1..].to_vec()).collect();
+    let row = interpolate(ks, &axis, &values);
+    (ks + row[0], row[1])
+}
+
+/// (log T, log L, Ks, G, BP−RP) for very low-mass stars and warm brown dwarfs.
+fn low_mass_sample(mass: f64, age: f64, feh: f64) -> [f64; 5] {
+    let c = calibration();
+    let v = sample_cooling(&c.tracks, mass, age, false).unwrap();
+    let (log_t, log_l, mut ks, mut g, mut bp_rp) = (v[0], v[1], v[2], v[3], v[4]);
+    if 0.070 < mass && mass < 0.10 {
+        let delta_ks = interpolated_offsets(mass, &c.late_dwarf_ks)[0];
+        let age_weight = unit((age - 1.0) / 2.0);
+        let metal_weight = unit((0.65 - feh.abs()) / 0.35);
+        let warm_weight = unit((log_t - log10(1950.0)) / (log10(2000.0) - log10(1950.0)));
+        ks += delta_ks * age_weight * metal_weight * warm_weight;
+    }
+    let (reference_g, color) = empirical_faint_photometry(ks);
+    let weight = unit((ks - 8.5) / 0.75) * unit((13.5 - ks) / 0.75) * unit((feh + 0.9) / 0.45);
+    g += (reference_g - g) * weight;
+    bp_rp += (color - bp_rp) * weight;
+    [log_t, log_l, ks, g, bp_rp]
+}
+
+/// (log T, log L, Ks, G, BP−RP) for brown dwarfs; G and colour are None when too faint.
+fn brown_dwarf_sample(mass: f64, age: f64, feh: f64) -> (f64, f64, f64, Option<f64>, Option<f64>) {
+    let c = calibration();
+    if let Some(warm) = sample_cooling(&c.tracks, mass, age, true)
+        && warm[0] >= log10(1800.0)
+    {
+        let [log_t, log_l, ks, g, color] = low_mass_sample(mass, age, feh);
+        return (log_t, log_l, ks, Some(g), Some(color));
+    }
+    let v = sample_cooling(&c.sonora, mass, age, false).unwrap();
+    let (log_t, log_l, ks) = (v[0], v[1], v[2]);
+    if (8.75..=13.25).contains(&ks) {
+        let (g, color) = empirical_faint_photometry(ks);
+        return (log_t, log_l, ks, Some(g), if ks > 12.75 { None } else { Some(color) });
+    }
+    (log_t, log_l, ks, None, None)
+}
+
+fn apply_subdwarf_scale(ks: f64, feh: f64, g: f64, color: f64) -> (f64, f64) {
+    let weight = unit((-0.55 - feh) / 0.40) * unit((ks - 4.3) / 0.5) * unit((9.0 - ks) / 0.5);
+    if weight == 0.0 {
+        return (g, color);
+    }
+    let x = ks - 6.5;
+    let z = feh.max(-2.45) + 1.0;
+    let terms = [1.0, x, x * x, z, x * z];
+    let c = calibration();
+    let value = |row: &Vec<f64>| row.iter().zip(terms).map(|(a, t)| a * t).sum::<f64>();
+    let (relative_g, reference_color) = (value(&c.subdwarf[0]), value(&c.subdwarf[1]));
+    (g + (ks + relative_g - g) * weight, color + (reference_color - color) * weight)
+}

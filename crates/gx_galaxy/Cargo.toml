@@ -1,0 +1,15 @@
+[package]
+name = "gx_galaxy"
+description = "The galaxy: density model, seeded star sampling, multiple systems, young groups and stellar evolution."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gx_core.workspace = true
+libm.workspace = true
+flate2 = "1.1"
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,74 @@
+# I5: the generator in Rust
+
+Status: started 11 December 2026. Decision (user, 11 December): **Rust replaces Python.** The Rust
+generator must reproduce the published statistics (the scorecard and the phase reports), not Python's
+individual systems; Python retires when the port is complete. Galaxy Sim stays independent of SM2.
+
+## What moves
+
+| Python (`prototype/galaxy_lab`) | Rust | Notes |
+|---|---|---|
+| `morphology.py`, `model.py`, `multiplicity.py`, `clusters.py`, `nebulae.py` | `gx_galaxy` | density model, cell sampler, ages and metallicity, IMF, multiples, young groups, H II regions |
+| `stellar.py`, `photometry.py`, `cool_dwarfs.py` | `gx_galaxy::stellar` | MIST v1.2 lookup, white dwarf cooling, brown dwarfs, Gaia calibration |
+| `sectors.py`, `inspection.py`, `navigation.py` | `gx_galaxy::sectors` (I5.7) | bright-star octree and map catalogue for the galaxy map |
+| `planets.py`, `outer.py`, `belts.py` | `gx_system` | Phases 4a and 4b |
+| `worlds.py`, `moons.py` | `gx_system` | Phase 4c |
+| `histories.py`, `rogues.py` | `gx_system` | Phase 4d |
+| `system_view.py`, `interest.py`, `flight_export.py` | `gx_system` | system record, interest (5a), `orbits v1` records |
+| `scorecard.py` and the `*_benchmark.py` checks | `gx_stats` (binary) | scorecard JSON and page, interest calibration, region export |
+
+Data tables move from `prototype/galaxy_lab/data` to `data/` at the repository root. Large tables (MIST,
+220k rows) are packed once into compact binaries that the crates embed, so the game needs no files.
+
+Not ported: the one-off research scripts (outer-disc experiments, age–height trial, calibration fits,
+`prepare_*.py` catalogue importers) and the HTML report pages. Their published results stay in `reports/`
+as the record of how the model was fitted; the living check is the Rust scorecard.
+
+## Randomness
+
+The Rust generator keeps Python's structure (per-cell, per-host and per-stage keyed streams, so retuning
+one stage leaves the others alone) but not its random numbers:
+
+- `gx_core::rng::Rng`: xoshiro256++ seeded from a 16-byte BLAKE2b key; `random`, `uniform`, `gauss`,
+  `expovariate`, `lognormvariate`, `betavariate`, `randint`, `getrandbits`, Poisson.
+- `gx_core::rng::draw(key, stage, index)`: one keyed uniform (Python's `random_value`).
+- Keys: BLAKE2b over the galaxy seed, a stage name and the object's ID, with a personalisation per stage.
+- Canonical maths uses `libm` only (PLAN.md §3), so a seed gives the same galaxy on every platform.
+
+IDs keep Python's shape: `(cell x, y, z, population, index[, component])`, young-group members
+`(tile x, y, group, population, −1 − index[, component])`, so record IDs look the same.
+
+## How each stage is checked
+
+1. **Formulas, point by point.** Deterministic functions (density, arms and warp, IMF and its inverse, the
+   multiplicity keep table, stellar evolution lookups, mass–radius relations, habitable-zone limits, tidal
+   formulas, trait rules) are compared with Python at fixed inputs. `prototype/galaxy_lab/golden_generator.py`
+   writes the expected values once to `crates/*/tests/golden_*.json`; the Rust tests keep them after Python
+   is removed. Tolerance: 1e-9 relative for pure arithmetic, 1e-5 where Rust stores tables in f32.
+2. **Statistics, against the published values.** `gx_stats scorecard` measures every scorecard row with the
+   same seeds, radii and definitions as Python and prints, per row: Python's Model 27 value, Rust's value,
+   the seed-to-seed standard error and whether the difference is within **3 standard errors (at least 2%
+   of the value)**. A stage is done when all its rows match. Rows outside their published range in Python
+   are expected to stay outside in Rust; matching Python is the gate, not fixing the model.
+3. **Outer-disc rows.** `tail_decline`, `total_mass_12kpc` and `along_across_12kpc` are recomputed in Rust.
+   The three survey-fit rows (Gaia giant counts by region and height, thickness by age at 12 kpc) depend only
+   on the density functions, which are identical point by point, so they carry over unchanged.
+
+## Milestones
+
+| | Stage | Gate |
+|---|---|---|
+| I5.1 | Galaxy stars: density, sampler, ages, metallicity, IMF, multiples, young groups, stellar evolution and photometry | formulas golden; 6 local census + 2 multiple-system rows |
+| I5.2 | Planets (4a) | 12 planet rows |
+| I5.3 | Outer planets and belts (4b) | 11 outer-system rows + 3 gameplay rows |
+| I5.4 | Worlds, moons, rings (4c) | 8 world rows |
+| I5.5 | Histories and rogue planets (4d) | 9 history rows |
+| I5.6 | System record, interest (5a), `orbits v1` | Rust-calibrated interest table gives 1 in 100 / 1,000 / 10,000 tiers; trait rates match `reports/interest.json`; records load in `gx_field` |
+| I5.7 | Game and tools on Rust | SM2 generates systems on demand (bundled region removed); galaxy chart over any distance; prototype galaxy map without Python; outer-disc rows |
+| I5.8 | Python retired | `prototype/galaxy_lab` and its tests removed; README and PLAN updated |
+
+## Consequences for SM2
+
+Individual systems change: the M dwarf 4 ly from Sol will be a different star. Saves that name a generated
+system (`travel_galaxy_system`) which no longer exists fall back to the home station, as they already do
+for systems outside the bundled region. Sol is hand-made and unchanged.
