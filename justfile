@@ -40,6 +40,10 @@ interest:
 navigation:
     cargo run --offline --release -p gx_stats -- map navigation --seed 42 --write prototype/galaxy_map/galaxy_navigation.json
 
+# Drive field maps for three ship sizes (reports/field-maps.html, about 1 s).
+field-maps:
+    cargo run --offline --release -p gx_cli -- field-maps
+
 # The galaxy map (its system view's "Fly here" opens the flight scene).
 map:
     cargo build --offline -p gx_gd

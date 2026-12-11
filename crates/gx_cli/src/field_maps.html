@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive field maps</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff; --ink: #1b2230; --muted: #5b6675; --rule: #d6dce3; --link: #1f5fa8;
+    --good: #e3f3e8; --good-ink: #1d6b37; --bad: #fbe9e4; --bad-ink: #a33a1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+      --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+    --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 62rem; padding: 0 16px 2rem; }
+  h1 { font-size: 1.3rem; margin: .7em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.6em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+  .tile { border: 1px solid var(--rule); padding: .55rem .7rem; }
+  .tile b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: .8rem; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+  td.in { background: var(--good); color: var(--good-ink); white-space: nowrap; }
+  td.out { background: var(--bad); color: var(--bad-ink); white-space: nowrap; }
+  td.status { text-align: left; color: var(--muted); font-size: .8rem; }
+  .note { display: block; font-size: .76rem; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  figure { margin: 0; }
+  canvas { width: 100%; height: auto; image-rendering: pixelated; border: 1px solid var(--rule); }
+  figcaption { font-size: .8rem; color: var(--muted); }
+  .key span { display: inline-block; width: .9em; height: .9em; vertical-align: -.1em; margin: 0 .3em 0 .8em; border: 1px solid var(--rule); }
+</style>
+<main>
+  <h1>Drive field maps</h1>
+  <p class="small">For each ship, where the grav engine can push (brighter teal = more of its throttle unlocked), where
+    the tides shut it off (dark), where jumping is blocked (red tint) and where the bodies are (white). Each map is a
+    square in the stellar plane, centred on the body named, at the simulation's starting time.</p>
+  <p class="small key"><span style="background:#0f2a33"></span>grav engine off<span style="background:#5fd6c0"></span>full grav throttle<span style="background:#c0504d"></span>jump blocked<span style="background:#ffffff"></span>inside a body</p>
+  <div id="cases"></div>
+</main>
+<script>
+const data = <!-- FIELD_DATA -->;
+const groups = {};
+for (const map of data) (groups[map.title + " · " + map.extent] ||= []).push(map);
+const root = document.getElementById("cases");
+for (const [title, maps] of Object.entries(groups)) {
+  const section = document.createElement("section");
+  section.innerHTML = `<h2>${title}</h2><div class="grid"></div>`;
+  const grid = section.querySelector(".grid");
+  for (const map of maps) {
+    const figure = document.createElement("figure");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = map.size;
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(map.size, map.size);
+    for (let i = 0; i < map.cap.length; i++) {
+      let [r, g, b] = [15 + 80 * map.cap[i], 42 + 172 * map.cap[i], 51 + 141 * map.cap[i]];
+      if (map.blocked[i]) [r, g, b] = [0.45 * r + 0.55 * 192, 0.45 * g + 0.55 * 80, 0.45 * b + 0.55 * 77];
+      if (map.inside[i]) [r, g, b] = [255, 255, 255];
+      image.data.set([r, g, b, 255], 4 * i);
+    }
+    ctx.putImageData(image, 0, 0);
+    figure.append(canvas);
+    const caption = document.createElement("figcaption");
+    caption.textContent = `${map.ship[0].toUpperCase() + map.ship.slice(1)} ship · ${map.bodies.filter((b) => Math.abs(b.x) < 1 && Math.abs(b.y) < 1).map((b) => b.name).join(", ")}`;
+    figure.append(caption);
+    grid.append(figure);
+  }
+  root.append(section);
+}
+</script>

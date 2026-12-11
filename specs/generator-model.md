@@ -13,6 +13,8 @@ longer run; their code is in git history (before commit "I5.8"). Rust equivalent
 | `interest calibrate` | `just interest` (`gx_stats calibrate-interest`, then `gx_stats interest`) |
 | `flight_export region` | `gx_stats region RADIUS_LY OUTPUT` |
 | `navigation` | `just navigation` |
+| `flight_export pack` | `gx_stats map pack --seed S --system-id ID --pc X Y Z` |
+| `field_maps` | `just field-maps` (`gx_cli field-maps`) |
 | the research scripts (`outer_disc_*`, `age_height_trial`, `calibrate_*`, `prepare_*`) | not ported; results in `reports/` |
 
 Data files: `data/README.md`.
@@ -763,7 +765,7 @@ python3 -m prototype.galaxy_lab.scutum_benchmark
 The flight simulation lives in the Cargo workspace (`crates/`): `gx_core` (units, keys shared with
 Python, streams, cells), `gx_field` (Kepler orbits and gravity), `gx_sim` (ships, drives, ticks,
 recordings), `gx_cli` (the headless pilot) and `gx_gd` (the Godot extension used by
-`prototype/flight`). Run `just check` for every Rust, Python and Godot check.
+`prototype/flight`). Run `just check` for every Rust and Godot check.
 
 ```sh
 cargo run --release -p gx_cli -- help     # scenarios, ships, commands and an example departure
@@ -772,5 +774,5 @@ cargo build -p gx_gd && godot --path prototype/flight -- --scenario earth-depart
 just flight inner-system capital              # the same, release build
 just map                                      # galaxy map; System view → "Fly here"
 just field-maps                               # reports/field-maps.html
-python3 -m prototype.galaxy_lab.flight_export pack --system-id ID --pc X Y Z --output pack.json
+cargo run --release -p gx_stats -- map pack --seed 42 --system-id ID --pc X Y Z --write pack.json
 ```
