@@ -1,6 +1,6 @@
 # Galaxy Sim × SM2 integration plan
 
-Status: agreed 11 December 2026 (decisions below made with the user that day). I0 done 11 December.
+Status: agreed 11 December 2026 (decisions below made with the user that day). I0–I4 done 11 December; I5 not started.
 
 ## Where the two projects stand
 
@@ -28,15 +28,37 @@ Status: agreed 11 December 2026 (decisions below made with the user that day). I
    is built from `orbits v1` records; bodies move on their orbits; local sky, orbit lines and labels read
    positions from `gx_field` snapshots (camera-relative f64 → f32). Sol stays hand-made but converted to
    `orbits v1` with real elements. Gate: Sol and a generated system render in SM2 with moving bodies.
+   **Done 11 December** (Galaxy Sim `0c32af6`, SM2 `9298910`): `sol_system.py` writes the real Solar System
+   (J2000 elements; 8 planets, Ceres, Pluto, Eris, 27 moons, moons converted from their planet's equator,
+   Uranus's at about 98°). SM2 builds every system from `orbits v1` (Galaxy Sim Z-up metres → SM2 Y-up km);
+   ships move with the body they are parked at; saves store the galaxy clock and offsets from bodies, and old
+   saves are converted from the fixed Sol. Screenshots: Mars from Incires 1, a generated K dwarf and planet.
 3. **I2 — One drive model.** Replace SM2's supercruise/system warp/jump with `gx_sim` drives, fed by SM2
    ship stats (mass, thrust, Jump Reactor count, generator output, other systems' draw); cockpit HUD from
    `gx_sim`'s cockpit; fixed-tick accumulator inside SM2's frame loop. Gate: depart Sol's Earth, cross the
    system, jump to a generated neighbour, with an SM2-built ship.
+   **Done 11 December** (SM2 `d8e1ad1`): one `gx_sim` Session flies the active ship at 60 Hz; stats from the
+   build (1 PU/s = 1 kW; Jump Reactor blocks). Autopilot (J on a selected body or station) flies the grav
+   engine, steers around tidal zones, climbs out on thrusters when needed, holds at the target; jump = J to
+   set (climb out, charge), J to jump; T/G throttle, B drive, H cancel. In game, the saved flagship (1,175 t,
+   0.52 g, no Jump Reactors) flies Incires 1 → Earth in 108 s and is told to add Jump Reactors; with 60
+   blocks' worth it climbs out of Earth's block zone, charges in 60 s and jumps 4.1 ly. Incires 1 now orbits
+   Mars (7.7 h).
 4. **I3 — Galaxy content and navigation.** Bundled region pack around Sol (Python export); the galaxy map
    and system view (from `prototype/galaxy_map`) become SM2's navigation screen (N); notable systems and
    interest reasons in the HUD. Gate: plot and fly a multi-jump route.
+   **Done 11 December** (Galaxy Sim `2f637e3`, SM2 `60936e1`): the pack carries each system's summary,
+   interest, rarity and reasons; SM2 bundles 50 ly (1,259 systems, 2.8 MB; `just region 100` gives 10,044 in
+   22 MB). The galaxy chart (M) is SM2-native rather than the prototype map (which runs Python): top-down
+   region, interest tiers, jump range, details, fewest-jump routes (Rust, 11 ms). In game a 3-jump, 37 ly
+   route to an F star (interest 3.18) is plotted and flown with J in 75 s.
 5. **I4 — Saves and determinism.** Ship locations saved by galaxy system ID; replays of SM2 flights;
    Linux and Windows parity check.
+   **Done 11 December, except running on Windows** (SM2 `4ec4935`): saves by Galaxy Sim ID; parked ships
+   keep exact offsets; every pilot input is recorded by tick and replays bit for bit (39,740 ticks with
+   irregular frames in a test; the in-game check replays its own flight); `/flightlog` and `/replay` in the
+   developer console; flight trigonometry uses libm and the Rust type-checks for Windows, but nothing has
+   been run on Windows yet.
 6. **I5 — Generator in Rust (later, large).** Port the Python generator (stars → planets → worlds →
    moons → histories → interest) to Rust crates per PLAN.md §3, removing Python and the pack size limit.
    Phase 7 rendering (body shaders from derived properties) follows.
