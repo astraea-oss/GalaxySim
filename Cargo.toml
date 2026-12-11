@@ -1,5 +1,6 @@
 [workspace]
 resolver = "3"
+exclude = ["Godot SM 2"]
 members = ["crates/gx_core", "crates/gx_field", "crates/gx_sim", "crates/gx_cli", "crates/gx_gd"]
 
 [workspace.package]

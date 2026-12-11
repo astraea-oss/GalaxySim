@@ -1,0 +1,67 @@
+# Galaxy Sim × Godot SM 2 integration plan (draft for discussion)
+
+Status: draft, 11 December 2026. Written with the user; decisions below were made on 11 December.
+
+## Where the two projects stand
+
+| | Galaxy Sim | Godot SM 2 |
+|---|---|---|
+| Purpose | Seeded Milky Way: stars, multiples, planets, moons, belts, histories, interest; drive model and flight sim | The game: block-built ships, building, combat, shields, weapons, local flight, travel HUD |
+| Code | Python generator (`prototype/galaxy_lab`); Rust flight crates `gx_core`, `gx_field`, `gx_sim`, `gx_cli`, `gx_gd` (godot 0.5.5) | Rust extension `godot_sm_2` (godot 0.5.3, 3,950 lines) + `main.gd` (12,500 lines), Godot 4.6 |
+| Systems | Any of ~10¹¹ generated systems, exported as `orbits v1` packs; bodies move on Kepler orbits | Two hand-made systems (Sol with real planets and moons, a Vega test system); bodies fixed in place |
+| Travel | Conventional (thrust/mass, Newtonian gravity), grav engine (≤ 20 c, cap from g and tides), jump (energy from jump-drive blocks, reactor drain, blocked next to wells); fixed 60 Hz ticks, replayable | Local flight (arcade, top speed ~100 m/s), supercruise (base 81 c, slowed near mass), "system warp" to a chosen body in 3–12 s, jump charge/travel with range 60 million km ÷ mass factor; variable frame time |
+| Ship stats | Presets (scout 10 t / reference 1,000 t / capital 10⁶ t, 2.5–30 g) | From blocks: mass, thrust (30 kN per thruster), generators (power), **Jump Reactor** block (id 14), batteries; the saved build is 2,069 blocks, 1,175 t, about **0.6 g** |
+| Linux | Builds and runs | Rust builds unchanged; Godot runs after adding one `linux.*` line to `RustExtension.gdextension` (tested on a scratch copy) |
+
+## Proposed milestones
+
+1. **I0 — SM2 on Linux and the repository layout.** Move SM2 out of the Galaxy Sim folder, make an initial
+   commit in SM2's repository (it has none yet), add Galaxy Sim as a submodule, add Linux libraries to
+   `RustExtension.gdextension` and `just` recipes; align both on godot crate 0.5.5. Gate: SM2 opens on
+   Linux with the saved world and builds against the submodule's crates.
+2. **I1 — Generated systems in SM2.** SM2's Rust depends on `gx_core` and `gx_field`. SM2's `StarSystem`
+   is built from `orbits v1` records; bodies move on their orbits; local sky, orbit lines and labels read
+   positions from `gx_field` snapshots (camera-relative f64 → f32). Sol stays hand-made but converted to
+   `orbits v1` with real elements. Gate: Sol and a generated system render in SM2 with moving bodies.
+3. **I2 — One drive model.** Replace SM2's supercruise/system warp/jump with `gx_sim` drives, fed by SM2
+   ship stats (mass, thrust, Jump Reactor count, generator output, other systems' draw); cockpit HUD from
+   `gx_sim`'s cockpit; fixed-tick accumulator inside SM2's frame loop. Gate: depart Sol's Earth, cross the
+   system, jump to a generated neighbour, with an SM2-built ship.
+4. **I3 — Galaxy content and navigation.** Bundled region pack around Sol (Python export); the galaxy map
+   and system view (from `prototype/galaxy_map`) become SM2's navigation screen (N); notable systems and
+   interest reasons in the HUD. Gate: plot and fly a multi-jump route.
+5. **I4 — Saves and determinism.** Ship locations saved by galaxy system ID; replays of SM2 flights;
+   Linux and Windows parity check.
+6. **I5 — Generator in Rust (later, large).** Port the Python generator (stars → planets → worlds →
+   moons → histories → interest) to Rust crates per PLAN.md §3, removing Python and the pack size limit.
+   Phase 7 rendering (body shaders from derived properties) follows.
+
+## Decisions (user, 11 December 2026)
+
+1. **Code layout: Galaxy Sim is an independent repository that SM2 includes.** Galaxy Sim must stay useful
+   and workable on its own (generator, reports, map, flight sandbox) and never depends on SM2. SM2 is the
+   game and pulls Galaxy Sim in at a pinned revision (git submodule, e.g. `SM2/galaxy_sim/`), with Cargo
+   path dependencies on its crates (`gx_core`, `gx_field`, `gx_sim`). Today SM2's folder sits inside
+   Galaxy Sim (ignored by its git); the plan inverts that: SM2 moves to its own folder and contains Galaxy
+   Sim. Until Galaxy Sim has a remote, the submodule can point at the local repository.
+2. **Travel: Galaxy Sim drives plus an autopilot.** The grav engine and the block/reactor jump replace SM2's
+   supercruise, system warp and jump; SM2's "warp to a body" becomes an autopilot that flies the grav
+   engine there.
+3. **Thrust and gravity: real gravity, thrust from the build.** Gravity always acts. Ships get the thrust
+   their thruster blocks give; not every ship can land on or take off from a planet (landers, shuttles and
+   runners exist for that). The saved SM2 build (about 0.6 g) can orbit but not land on an Earth-like
+   world, and climbing out of a planet's tidal zone takes it a long time (spiralling out with prograde
+   burns). The ship presets in `gx_sim` become test cases; real builds supply mass, thrust, Jump Reactor
+   count, generator output and other systems' draw.
+4. **Galaxy data: bundled packs now, generator in Rust later.** Python exports packs at development time
+   (for example every system within ~100 ly of Sol); the game ships the data. I5 ports the generator.
+5. **Sol:** keep the real Solar System at Sol (SM2's hand-made system converted to `orbits v1`), generated
+   systems everywhere else (assumed; PLAN Phase 8 adds real nearby stars later).
+
+## Risks
+
+- `main.gd` is 12,500 lines and owns travel, HUD and rendering together; I1–I2 touch much of it. Work in
+  small, tested steps, keeping SM2's own behaviour for anything not yet migrated.
+- Two godot crate versions (0.5.3 in SM2, 0.5.5 here): align on one before linking.
+- Scale: SM2 positions are f64 km with 10⁶ km sectors; `gx_sim` uses f64 metres about the barycentre;
+  rendering must stay camera-relative.
