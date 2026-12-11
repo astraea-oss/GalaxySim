@@ -1,0 +1,10 @@
+{"cmd":"load","scenario":"orbit","pack_path":"../../../../crates/gx_sim/fixtures/generated/triple.json","ship":"capital"}
+{"cmd":"point_away","target":"C b"}
+{"cmd":"throttle","value":1}
+{"cmd":"advance","until":"grav_available","limit_ticks":216000}
+{"cmd":"drive","mode":"grav"}
+{"cmd":"advance","seconds":5}
+{"cmd":"point_away","target":"M dwarf C"}
+{"cmd":"advance","until":"jump_permitted","limit_ticks":36000}
+{"cmd":"cockpit"}
+{"cmd":"record","path":"e7_triple_frame.json"}

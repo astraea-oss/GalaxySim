@@ -1,0 +1,180 @@
+{
+  "constants_version": 2,
+  "final_hash": "f0d59ffda7535cd36a0164921fafe30e",
+  "final_tick": 10959,
+  "inputs": [
+    [
+      0,
+      {
+        "cmd": "select",
+        "target": "Jupiter-like planet"
+      }
+    ],
+    [
+      0,
+      {
+        "cmd": "point_at"
+      }
+    ],
+    [
+      0,
+      {
+        "cmd": "drive",
+        "mode": "grav"
+      }
+    ],
+    [
+      0,
+      {
+        "cmd": "throttle",
+        "value": 1
+      }
+    ],
+    [
+      9159,
+      {
+        "cmd": "throttle",
+        "value": 0
+      }
+    ]
+  ],
+  "pack": {
+    "schema": "flight pack v1",
+    "seed": 42,
+    "start": "fixture:sol-like",
+    "systems": [
+      {
+        "id": "fixture:sol-like",
+        "moons": [
+          {
+            "elements": {
+              "a_m": 384400000.0,
+              "e": 0.0549,
+              "i": 0.0898,
+              "m0": 1.0,
+              "node": 0.0,
+              "peri": 0.0,
+              "period_s": 2360591.5104
+            },
+            "id": "b I",
+            "mass_kg": 7.342e+22,
+            "name": "Moon",
+            "planet": "b",
+            "radius_m": 1737400.0
+          }
+        ],
+        "name": "Sun-like star",
+        "planets": [
+          {
+            "elements": {
+              "a_m": 149597870700.0,
+              "e": 0.0167,
+              "i": 0.0,
+              "m0": 0.0,
+              "node": 0.0,
+              "peri": 1.796,
+              "period_s": 31557600.0
+            },
+            "host": [
+              0
+            ],
+            "id": "b",
+            "mass_kg": 5.972e+24,
+            "name": "Earth-like planet",
+            "radius_m": 6371000.0
+          },
+          {
+            "elements": {
+              "a_m": 777908927640.0,
+              "e": 0.0489,
+              "i": 0.0228,
+              "m0": 2.0,
+              "node": 1.753,
+              "peri": 4.78,
+              "period_s": 374336251.2
+            },
+            "host": [
+              0
+            ],
+            "id": "c",
+            "mass_kg": 1.898e+27,
+            "name": "Jupiter-like planet",
+            "radius_m": 69911000.0
+          }
+        ],
+        "position_pc": [
+          8178.0,
+          0.0,
+          20.0
+        ],
+        "schema": "orbits v1",
+        "stability": "stable",
+        "stars": [
+          {
+            "elements": null,
+            "id": "A",
+            "mass_kg": 1.988409870698051e+30,
+            "name": "Sun-like star",
+            "radius_m": 695700000.0
+          }
+        ]
+      },
+      {
+        "id": "fixture:red-dwarf",
+        "moons": [],
+        "name": "Red dwarf",
+        "planets": [
+          {
+            "elements": {
+              "a_m": 7255496728.95,
+              "e": 0.02,
+              "i": 0.0,
+              "m0": 1.0,
+              "node": 0.0,
+              "peri": 0.3,
+              "period_s": 966470.4
+            },
+            "host": [
+              0
+            ],
+            "id": "b",
+            "mass_kg": 6.390040000000001e+24,
+            "name": "Red dwarf b",
+            "radius_m": 7008100.000000001
+          }
+        ],
+        "position_pc": [
+          8178.77999394579,
+          1.0399919277205876,
+          20.0
+        ],
+        "schema": "orbits v1",
+        "stability": "stable",
+        "stars": [
+          {
+            "elements": null,
+            "id": "A",
+            "mass_kg": 2.425860042251622e+29,
+            "name": "Red dwarf",
+            "radius_m": 107137800.0
+          }
+        ]
+      }
+    ]
+  },
+  "scenario": {
+    "cmd": "load",
+    "scenario": "inner-system",
+    "ship": "reference"
+  },
+  "schema": "flight recording v1",
+  "ship": {
+    "jump_blocks": 50.0,
+    "mass_t": 1000.0,
+    "name": "reference",
+    "reactor_mw": 80.0,
+    "systems_mw": 20.0,
+    "thrust_n": 245166250.0
+  },
+  "sim_version": "0.1.0"
+}

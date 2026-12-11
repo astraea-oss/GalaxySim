@@ -2,7 +2,8 @@ extends Control
 ## Minimal flight view (milestone 6.1): the Rust simulation drives everything through FlightSession.
 ## Top-down, log distance scale around the ship. Keys: W/S throttle, A/D turn, G grav/conventional,
 ## T next target, P point at target, J jump, C charge rate, 1–4 time warp, Space pause.
-## Start options (user args after --): --scenario NAME --ship PRESET, or --replay PATH [--to-tick N].
+## Start options (user args after --): --scenario NAME --ship PRESET, --pack PATH --ship PRESET (from the
+## galaxy map's "Fly here"), or --replay PATH [--to-tick N].
 
 const INK := Color("#dae9ef")
 const MUTED := Color("#8eafbf")
@@ -37,6 +38,9 @@ func _ready() -> void:
 		if startup.has("to_tick"):
 			request["to_tick"] = int(startup["to_tick"])
 		reply = send(request)
+	elif startup.has("pack"):
+		reply = send({"cmd": "load", "scenario": "orbit", "pack_path": str(startup["pack"]),
+				"ship": startup.get("ship", "reference")})
 	else:
 		reply = send({"cmd": "load", "scenario": startup.get("scenario", "earth-departure"),
 				"ship": startup.get("ship", "reference")})

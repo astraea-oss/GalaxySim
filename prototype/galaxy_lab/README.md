@@ -754,4 +754,8 @@ recordings), `gx_cli` (the headless pilot) and `gx_gd` (the Godot extension used
 cargo run --release -p gx_cli -- help     # scenarios, ships, commands and an example departure
 cargo run --release -p gx_cli -- play     # JSON lines on stdin/stdout
 cargo build -p gx_gd && godot --path prototype/flight -- --scenario earth-departure --ship reference
+just flight inner-system capital              # the same, release build
+just map                                      # galaxy map; System view → "Fly here"
+just field-maps                               # reports/field-maps.html
+python3 -m prototype.galaxy_lab.flight_export pack --system-id ID --pc X Y Z --output pack.json
 ```

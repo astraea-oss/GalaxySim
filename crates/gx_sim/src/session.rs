@@ -2,7 +2,7 @@
 //! by the terminal pilot (`gx_cli`) and Godot (`gx_gd`).
 
 use crate::constants::*;
-use crate::ship::{ShipConfig, grav_cap, well_penalty};
+use crate::ship::{ShipConfig, exclusion_radius, grav_cap, well_penalty};
 use gx_core::hash::blake2b_16;
 use gx_core::units::{AU, LY, PC};
 use gx_core::{PyValue, Stream, Vec3, stream_key};
@@ -52,7 +52,7 @@ pub struct ShipState {
     pub position: Vec3,
     /// Newtonian velocity (thrust and gravity), barycentric.
     pub v_normal: Vec3,
-    /// Inertialess grav-engine velocity, relative to the dominant body.
+    /// Inertialess grav-engine velocity (the ship rides its local frame body while engaged).
     pub v_field: Vec3,
     pub heading: Vec3,
     pub pointing: Pointing,
@@ -277,8 +277,8 @@ impl Session {
         let (cap, _, _) = grav_cap(&self.ship, field.g, field.tidal);
         let engaged = self.state.drive == Drive::Grav && cap > 0.0;
         if engaged {
-            // The field holds the ship in the dominant body's frame: no Newtonian drift.
-            self.state.v_normal = snap0.velocities[field.dominant];
+            // The field holds the ship in its local frame (Hill sphere body): no Newtonian drift.
+            self.state.v_normal = snap0.velocities[self.system().frame_body(&snap0, self.state.position)];
         } else {
             self.state.v_normal += field.acceleration * DT;
             if self.state.drive == Drive::Conventional {
@@ -286,7 +286,8 @@ impl Session {
             }
         }
         let wanted = if engaged { self.state.heading * (cap * self.state.throttle) } else { Vec3::ZERO };
-        let response = 1.0 - libm::exp(-DT / FIELD_RESPONSE_S);
+        let slowing = wanted.length() < self.state.v_field.length();
+        let response = 1.0 - libm::exp(-DT / if slowing { FIELD_BRAKE_S } else { FIELD_RESPONSE_S });
         self.state.v_field += (wanted - self.state.v_field) * response;
 
         // Move, sweeping against every body and the jump-blocked spheres.
@@ -295,6 +296,24 @@ impl Session {
         let g_block = self.ship.g_block();
         let mut hit: Option<(f64, usize)> = None;
         let mut crossed_block = false;
+        // Grav flight drops out at the edge of a body's tidal exclusion instead of crossing it.
+        let mut dropout: Option<(f64, usize)> = None;
+        if self.state.v_field.length() > 0.0 {
+            for (k, body) in self.system().bodies.iter().enumerate() {
+                let rel0 = start - snap0.positions[k];
+                let rel1 = end - snap1.positions[k];
+                let limit = exclusion_radius(&self.ship, body.gm).max(body.radius_m);
+                if let Some(s) = segment_entry(rel0, rel1, limit) {
+                    if s > 0.0 && dropout.is_none_or(|(best, _)| s < best) {
+                        dropout = Some((s, k));
+                    }
+                }
+            }
+        }
+        let end = match dropout {
+            Some((s, _)) => start + (end - start) * s,
+            None => end,
+        };
         for (k, body) in self.system().bodies.iter().enumerate() {
             let rel0 = start - snap0.positions[k];
             let rel1 = end - snap1.positions[k];
@@ -324,6 +343,14 @@ impl Session {
             return;
         }
         self.state.position = end;
+        if let Some((_, k)) = dropout {
+            let body = &self.system().bodies[k];
+            let (name, limit) = (body.name.clone(), exclusion_radius(&self.ship, body.gm).max(body.radius_m));
+            self.state.v_field = Vec3::ZERO;
+            self.state.v_normal = self.snapshot.velocities[k];
+            self.event("grav_dropout", format!("Dropped out of grav flight at {name}'s tidal limit ({} from its centre): \
+                                                switch to conventional thrust or turn away to re-engage", distance_label(limit)));
+        }
         self.after_move(crossed_block);
     }
 
@@ -400,17 +427,28 @@ impl Session {
 
     // --- Jump ---------------------------------------------------------------------------------
 
-    fn block_reason(&self, field: &Field) -> String {
-        let body = &self.system().bodies[field.dominant];
-        let others = field.g - field.dominant_g;
+    /// The body that blocks the jump and how far to climb from it: of the bodies whose own block sphere
+    /// (G·M/r² ≥ the ship's threshold) contains the ship, the one that needs the longest climb.
+    fn block_info(&self, field: &Field) -> (usize, String) {
         let g_block = self.ship.g_block();
-        let here = (self.snapshot.positions[field.dominant] - self.state.position).length();
-        if others < g_block {
-            let needed = libm::sqrt(body.gm / (g_block - others));
-            format!("Too close to {}'s gravity: climb about {} farther out", body.name, distance_label((needed - here).max(0.0)))
-        } else {
-            format!("Too deep in this system's combined gravity to jump (near {})", body.name)
+        let mut best: Option<(f64, usize)> = None;
+        for (k, body) in self.system().bodies.iter().enumerate() {
+            let here = (self.snapshot.positions[k] - self.state.position).length();
+            let climb = libm::sqrt(body.gm / g_block) - here;
+            if climb > 0.0 && best.is_none_or(|(b, _)| climb > b) {
+                best = Some((climb, k));
+            }
         }
+        match best {
+            Some((climb, k)) => (k, format!("Too close to {}'s gravity: climb about {} farther out from it",
+                                            self.system().bodies[k].name, distance_label(climb))),
+            None => (field.dominant, format!("Too deep in this system's combined gravity to jump (near {})",
+                                             self.system().bodies[field.dominant].name)),
+        }
+    }
+
+    fn block_reason(&self, field: &Field) -> String {
+        self.block_info(field).1
     }
 
     pub fn arrival(&self, destination: usize) -> Option<(Vec3, Vec3)> {
@@ -433,7 +471,7 @@ impl Session {
                 let clear = system.bodies.iter().enumerate()
                     .all(|(b, body)| (snap.positions[b] - point).length() > 1.1 * body.radius_m);
                 if clear && field.g < g_block {
-                    return Some((point, snap.velocities[field.dominant]));
+                    return Some((point, snap.velocities[system.frame_body(&snap, point)]));
                 }
             }
             radius *= ARRIVAL_RING_GROWTH;
@@ -507,7 +545,7 @@ impl Session {
         let field = self.field_here();
         let (cap, _, _) = grav_cap(&self.ship, field.g, field.tidal);
         let dominant = &self.system().bodies[field.dominant];
-        let frame_velocity = self.snapshot.velocities[field.dominant];
+        let frame_velocity = self.snapshot.velocities[self.system().frame_body(&self.snapshot, self.state.position)];
         let velocity = self.state.v_normal + self.state.v_field;
         let mut out = json!({
             "system": self.pack.systems[self.current].name,
@@ -528,6 +566,7 @@ impl Session {
                 "charge_rate": self.state.charge_rate,
                 "blocked": self.state.blocked,
                 "block_reason": if self.state.blocked { Value::from(self.block_reason(&field)) } else { Value::Null },
+                "block_body": if self.state.blocked { Value::from(self.system().bodies[self.block_info(&field).0].name.clone()) } else { Value::Null },
                 "ready": self.state.spool_ready,
             },
             "power": {
@@ -577,6 +616,32 @@ impl Session {
                "g_min": G_MIN, "g_full": G_FULL, "tau": tau(), "field_length_m": self.ship.field_length_m(),
                "v_normal": vec_json(self.state.v_normal), "v_field": vec_json(self.state.v_field),
                "constants_version": CONSTANTS_VERSION})
+    }
+
+    /// A square grid in the stellar plane around `centre` for this ship: grav-engine fraction S·C,
+    /// jump blocked, and inside a body. Row-major from the top-left (−x, +y) corner.
+    pub fn field_map(&self, centre: Vec3, half_extent: f64, size: usize) -> Value {
+        let g_block = self.ship.g_block();
+        let (mut cap, mut blocked, mut inside) = (Vec::new(), Vec::new(), Vec::new());
+        for row in 0..size {
+            for col in 0..size {
+                let u = -1.0 + 2.0 * (col as f64 + 0.5) / size as f64;
+                let v = 1.0 - 2.0 * (row as f64 + 0.5) / size as f64;
+                let point = centre + Vec3::new(u * half_extent, v * half_extent, 0.0);
+                let field = self.system().field(&self.snapshot, point);
+                let (c, _, _) = grav_cap(&self.ship, field.g, field.tidal);
+                cap.push((c / E_MAX * 1000.0).round() / 1000.0);
+                blocked.push((field.g >= g_block) as u8);
+                inside.push(self.system().bodies.iter().enumerate()
+                    .any(|(k, b)| (self.snapshot.positions[k] - point).length() < b.radius_m) as u8);
+            }
+        }
+        let bodies: Vec<Value> = self.system().bodies.iter().enumerate().map(|(k, b)| {
+            let offset = self.snapshot.positions[k] - centre;
+            json!({"name": b.name, "x": offset.x / half_extent, "y": offset.y / half_extent})
+        }).collect();
+        json!({"system": self.pack.systems[self.current].name, "ship": self.ship.name, "half_extent_m": half_extent,
+               "size": size, "cap": cap, "blocked": blocked, "inside": inside, "bodies": bodies})
     }
 
     pub fn targets(&self) -> Value {

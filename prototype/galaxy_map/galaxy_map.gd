@@ -35,6 +35,11 @@ var constructions: ConstructionPanel
 var region_loader: RegionLoader
 var survey_loader: SystemLoader
 var record_loader: SystemLoader
+var flight_loader: SystemLoader
+var launch_flights := true  # headless checks export the pack without opening a window
+var flight_status := ""
+var _flight_key := ""
+var _flight_ship := "reference"
 var system_view: SystemView
 var system_panel: SystemPanel
 var system_open := false
@@ -179,6 +184,16 @@ func _build_interface() -> void:
 			system_panel.show_loading(message)
 	)
 	add_child(record_loader)
+	flight_loader = SystemLoader.new()
+	flight_loader.module = "prototype.galaxy_lab.flight_export"
+	flight_loader.loaded.connect(_flight_pack_ready)
+	flight_loader.failed.connect(func(_key: String, message: String) -> void:
+		flight_status = message
+		system_view.status_text = message
+		system_panel.facts.text = message
+	)
+	add_child(flight_loader)
+	system_view.fly_requested.connect(fly_here)
 	tabs.tab_changed.connect(_tab_changed)
 	chart.object_selected.connect(_show_object)
 	chart.builds_selected.connect(func() -> void: tabs.current_tab = 2)
@@ -379,6 +394,41 @@ func _receive_record(key: String, data: Dictionary) -> void:
 	system_panel.set_record(data)
 	system_view.set_record(data, _opening_component)
 	system_panel.select_host(system_view.host_index)
+
+
+func fly_here(ship: String) -> void:
+	## Export the open system and its neighbours within 35 ly, then open the flight simulator there.
+	var record: Dictionary = system_view.record
+	if record.is_empty():
+		return
+	_flight_ship = ship
+	var path := ProjectSettings.globalize_path("user://flight_pack.json")
+	_flight_key = "flight|%s|%s|%s" % [seed, record["id"], Time.get_ticks_msec()]
+	flight_status = "Preparing flight: exporting %s and its neighbours…" % record["id"]
+	system_panel.facts.text = flight_status
+	var pc: Array = record["pc"]
+	flight_loader.request(_flight_key, PackedStringArray(["pack", "--seed", seed, "--system-id", record["id"],
+			"--pc", String.num(float(pc[0]), 6), String.num(float(pc[1]), 6), String.num(float(pc[2]), 6),
+			"--output", path]))
+
+
+func _flight_pack_ready(key: String, data: Dictionary) -> void:
+	if key != _flight_key:
+		return
+	var flight_project := ProjectSettings.globalize_path("res://").path_join("../flight").simplify_path()
+	var library := flight_project.path_join("../../target/debug/libgx_gd.so").simplify_path()
+	if OS.get_name() == "Windows":
+		library = flight_project.path_join("../../target/debug/gx_gd.dll").simplify_path()
+	if not FileAccess.file_exists(library):
+		flight_status = "Build the flight simulator first: cargo build -p gx_gd"
+	elif launch_flights:
+		var pid := OS.create_process(OS.get_executable_path(), PackedStringArray(["--path", flight_project, "--",
+				"--pack", str(data["path"]), "--ship", _flight_ship]))
+		flight_status = "Flight opened in a new window (%d systems within 35 ly)" % int(data["systems"]) if pid > 0 \
+				else "Could not start the flight simulator"
+	else:
+		flight_status = "Flight pack ready (%d systems within 35 ly)" % int(data["systems"])
+	system_panel.facts.text = flight_status
 
 
 func _enter_system() -> void:

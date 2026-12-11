@@ -25,6 +25,21 @@ check: test
     godot --headless --path prototype/galaxy_map --script res://navigation_check.gd
     godot --headless --path prototype/galaxy_map --script res://orbit_check.gd
 
+# Fly: the Godot flight scene with the release extension (a standalone export needs Godot export templates).
+flight scenario="earth-departure" ship="reference":
+    cargo build --offline --release -p gx_gd
+    godot --path prototype/flight -- --scenario {{scenario}} --ship {{ship}}
+
+# The galaxy map (its system view's "Fly here" opens the flight scene).
+map:
+    cargo build --offline -p gx_gd
+    godot --path prototype/galaxy_map
+
+# Field maps report (reports/field-maps.html).
+field-maps:
+    cargo build --offline --release -p gx_cli
+    python3 -m prototype.galaxy_lab.field_maps
+
 # Criterion benchmarks (from milestone 6.1).
 bench:
     cargo bench --offline --workspace

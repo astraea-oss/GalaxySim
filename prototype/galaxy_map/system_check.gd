@@ -56,6 +56,11 @@ func _open_and_wait(map: Control, object: Dictionary) -> bool:
 	return await _wait(func() -> bool: return map.system_view.record.get("id", "") == expected)
 
 
+func _flight_done(map: Control) -> bool:
+	var status: String = map.flight_status
+	return status.begins_with("Flight pack ready") or status.begins_with("Build the flight")
+
+
 func _frame_matches(view: SystemView) -> bool:
 	var counts := {"star": 0, "planet": 0, "belt": 0}
 	for body: Dictionary in view.bodies_in_frame():
@@ -191,6 +196,17 @@ func _run() -> void:
 				and str(result["reasons"][0]["label"]) in map.system_panel.interest.text,
 				"the System tab shows the same interest and its reasons")
 		map._leave_system()
+
+	# Fly here: the open system is exported as a flight pack (no window in headless checks).
+	map.launch_flights = false
+	_check(await _open_and_wait(map, systems[0]), "a system opens before flying")
+	_press(view.fly_button)
+	var exported := await _wait(func() -> bool: return _flight_done(map), 60.0)
+	_check(exported, "Fly here exports a flight pack: %s" % map.flight_status)
+	var pack: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://flight_pack.json"))
+	_check(pack is Dictionary and pack["start"] == systems[0]["system_id"] and pack["systems"].size() > 1,
+			"the flight pack starts at the opened system and includes its neighbours")
+	map._leave_system()
 
 	map._fit_galaxy()
 	var bright: Dictionary = chart.bright_catalogue[0]

@@ -79,6 +79,11 @@ pub fn grav_cap(ship: &ShipConfig, g: f64, tidal: f64) -> (f64, f64, f64) {
     (E_MAX * s * c, s, c)
 }
 
+/// Radius of a body's tidal exclusion for this ship (single-body approximation): C = 0 inside.
+pub fn exclusion_radius(ship: &ShipConfig, gm: f64) -> f64 {
+    libm::cbrt(2.0 * gm * ship.field_length_m() / tau())
+}
+
 /// Charging slows by this factor deeper in a well.
 pub fn well_penalty(g: f64) -> f64 {
     libm::pow((g / G_QUIET).max(1.0), WELL_EXPONENT)

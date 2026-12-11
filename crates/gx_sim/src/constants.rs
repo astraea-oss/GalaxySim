@@ -21,8 +21,10 @@ pub const FIELD_L_REF_M: f64 = 200.0;
 pub const FIELD_L_EXPONENT: f64 = 1.0 / 6.0;
 /// Tidal exclusion around Earth for the reference ship, in Earth radii.
 pub const EXCLUSION_EARTH_RADII: f64 = 2.5;
-/// Response time of the field velocity, s.
+/// Response time of the field velocity when speeding up, and when slowing down (6.3: braking faster
+/// keeps the overshoot after cutting the throttle at 20 c near 0.04 au instead of 0.16 au).
 pub const FIELD_RESPONSE_S: f64 = 4.0;
+pub const FIELD_BRAKE_S: f64 = 1.0;
 /// Turn rate, degrees per second.
 pub const TURN_RATE_DEG_S: f64 = 90.0;
 
@@ -52,4 +54,4 @@ pub const ARRIVAL_RING_GROWTH: f64 = 1.5;
 pub const ARRIVAL_RINGS: usize = 5;
 
 /// Version of this table; recordings store it and refuse to replay against another.
-pub const CONSTANTS_VERSION: u32 = 1;
+pub const CONSTANTS_VERSION: u32 = 2;

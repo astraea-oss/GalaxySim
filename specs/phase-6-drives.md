@@ -194,3 +194,35 @@ gravity, relativity, multiplayer and porting the galaxy generator to Rust.
 - **Goldens:** the agreement corpus is reproduced exactly by Python (`test_flight_export.py`), and
   field values at fixed points are pinned in `crates/gx_field/tests/field_golden.json`
   (re-bless with `GX_BLESS=1`). Unstable records are refused.
+
+## Milestone 6.3 results (11 December 2026)
+
+- **Fly here:** the galaxy map's system view has a ship picker and "Fly here". It exports the open system
+  and every system within 35 ly (`flight_export pack`, about 2 s) and opens `prototype/flight` in a new
+  window in orbit around the first planet (or at the jump arrival point). `system_check.gd` presses the
+  button and checks the exported pack.
+- **Field maps** (`just field-maps` → `reports/field-maps.html`): for the scout, reference and capital ship,
+  around an Earth-like planet (close up and wide), a Sun-like star, two Suns 1 au apart, a red dwarf with
+  close planets in a triple, and a giant star: grav-engine fraction, tidal shut-off, jump-blocked zones and
+  bodies. Close to the Earth-like planet the grav engine is off over 3%, 6% and 15% of an 8 R⊕ square
+  for the three ships, and jumps are blocked over 79%, 98% and 100% of it.
+- **Flight build:** `just flight [scenario] [ship]` builds the release extension and opens the flight scene;
+  `just map` opens the galaxy map. No Godot export templates are installed on this machine, so a
+  standalone exported build is pending them.
+- **Exploratory flights** (replays in `prototype/flight/recordings/findings`; replay with
+  `{"cmd":"replay","path":"<file>.json"}` in `gx_cli play`, or `godot --path prototype/flight -- --replay <file>`):
+
+| # | Flight | Expected | Observed before | First tick | Fix |
+|---|---|---|---|---|---|
+| E1 | Capital in orbit around C b, 0.019 au from red dwarf C (triple) | Cockpit names what blocks the jump and how far to climb | "Too deep in this system's combined gravity to jump (near C b)" | 0 | Name the body whose block sphere needs the longest climb: "Too close to M dwarf C's gravity: climb about 0.095 au farther out from it"; cockpit `block_body` |
+| E3 | Reference ship at 1 au, grav full throttle at the Earth-like planet | Arrive near the planet | Crashed into it after 39 s (100,000 km per tick at 20 c; the 16,000 km tidal zone cannot slow it) | 2,347 | Grav flight drops out at a body's tidal limit, at rest in its frame, with a hint to switch to conventional thrust or turn away |
+| E4 | Full throttle to the 5.2 au planet, cut at 0.1 au | Stop near it | Overshoot about 0.16 au (4 s response from 20 c) | 9,159 | Braking response 1 s: stops 0.071 au from the planet after 30 s |
+| E7 | Capital leaving C b, then away from star C | Clear the star's block in seconds | Stuck for over 10 minutes: engaging the grav engine snapped the ship to the star's frame and the planet's tidal zone (moving at 70 km/s) swept over it | 59,135 | The local frame is the body whose Hill sphere holds the ship (moon, planet, else the strongest star): clears in 2.6 s |
+
+- Constants version 2 (braking response); the departure recording was re-made; all four finding replays
+  reproduce their hashes (`finding_recordings_replay_exactly`).
+- **Legibility (screenshots):** the cockpit text, block reasons and charge countdown read clearly; the flight
+  view is a flat top-down log-scale view (3D bodies are Phase 7); ring labels can overlap near
+  10⁶–10¹⁰ m. Sense of speed at 20 c is conveyed only by numbers and the moving bodies.
+- **Pending:** Linux/Windows hash parity (no second platform yet), a standalone exported build (export
+  templates), and your sign-off.

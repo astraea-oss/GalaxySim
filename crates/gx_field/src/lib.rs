@@ -290,6 +290,31 @@ impl System {
         snap
     }
 
+    /// The body whose frame a ship at `point` moves in: a moon or planet when the point is inside its Hill
+    /// sphere (a·(m / 3M)^(1/3) about its parent), otherwise the star pulling hardest.
+    pub fn frame_body(&self, snap: &Snapshot, point: Vec3) -> usize {
+        let first_planet = self.star_count();
+        let first_moon = first_planet + self.record.planets.len();
+        for (k, moon) in self.record.moons.iter().enumerate() {
+            let parent = &self.bodies[self.planet_index[k]];
+            let hill = moon.elements.a_m * libm::cbrt(moon.mass_kg / (3.0 * parent.mass_kg));
+            if (snap.positions[first_moon + k] - point).length() < hill {
+                return first_moon + k;
+            }
+        }
+        for (k, planet) in self.record.planets.iter().enumerate() {
+            let host: f64 = planet.host.iter().map(|&c| self.record.stars[c].mass_kg).sum();
+            let hill = planet.elements.a_m * libm::cbrt(planet.mass_kg / (3.0 * host));
+            if (snap.positions[first_planet + k] - point).length() < hill {
+                return first_planet + k;
+            }
+        }
+        (0..first_planet).max_by(|&a, &b| {
+            let g = |k: usize| self.bodies[k].gm / (snap.positions[k] - point).length_squared().max(1.0);
+            g(a).partial_cmp(&g(b)).unwrap().then(b.cmp(&a))
+        }).unwrap()
+    }
+
     /// Gravity at a point. Inside a body the distance is clamped to its radius.
     pub fn field(&self, snap: &Snapshot, point: Vec3) -> Field {
         let mut field = Field { g: 0.0, tidal: 0.0, acceleration: Vec3::ZERO, dominant: 0, dominant_g: -1.0 };

@@ -6,7 +6,9 @@ signal loaded(key: String, data: Dictionary)
 signal failed(key: String, message: String)
 
 const CACHE_LIMIT := 24
-const RUN_MODULE := "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module('prototype.galaxy_lab.system_view',run_name='__main__')"
+const RUN_MODULE := "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); runpy.run_module(sys.argv.pop(1),run_name='__main__')"
+
+var module := "prototype.galaxy_lab.system_view"
 
 var _cache: Dictionary = {}
 var _thread: Thread
@@ -45,7 +47,7 @@ func _start_pending() -> void:
 	_running_key = job["key"]
 	var workspace := ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
 	_thread = Thread.new()
-	if _thread.start(_run.bind(workspace, job["arguments"])) != OK:
+	if _thread.start(_run.bind(workspace, module, job["arguments"])) != OK:
 		_thread = null
 		_running_key = ""
 		failed.emit(job["key"], "Could not start the system generator.")
@@ -74,8 +76,8 @@ func _exit_tree() -> void:
 		_thread.wait_to_finish()
 
 
-static func _run(workspace: String, arguments: PackedStringArray) -> Dictionary:
-	var args := PackedStringArray(["-c", RUN_MODULE, workspace])
+static func _run(workspace: String, module_name: String, arguments: PackedStringArray) -> Dictionary:
+	var args := PackedStringArray(["-c", RUN_MODULE, workspace, module_name])
 	args.append_array(arguments)
 	var output: Array = []
 	var interpreter := "python" if OS.get_name() == "Windows" else "python3"

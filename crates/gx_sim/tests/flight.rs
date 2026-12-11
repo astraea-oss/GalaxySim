@@ -200,3 +200,45 @@ fn ship_presets_depart() {
         assert_eq!(jumped["ok"], true, "{ship}: {jumped}");
     }
 }
+
+#[test]
+fn diving_at_a_planet_drops_out_at_its_tidal_limit() {
+    // Exploratory finding E3: at 20 c a ship moves 100,000 km per tick and used to plough into the planet.
+    let mut pilot = Pilot::default();
+    ok(&mut pilot, json!({"cmd": "load", "scenario": "inner-system"}));
+    ok(&mut pilot, json!({"cmd": "select", "target": "Earth-like planet"}));
+    ok(&mut pilot, json!({"cmd": "point_at"}));
+    ok(&mut pilot, json!({"cmd": "drive", "mode": "grav"}));
+    ok(&mut pilot, json!({"cmd": "throttle", "value": 1}));
+    let dive = ok(&mut pilot, json!({"cmd": "advance", "until": "grav_dropout", "limit_ticks": 36_000}));
+    assert_eq!(dive["data"]["stop"], "event");
+    let cockpit = ok(&mut pilot, json!({"cmd": "cockpit"}))["data"].clone();
+    assert!(cockpit["crashed"].is_null());
+    let distance = cockpit["target"]["distance_m"].as_f64().unwrap();
+    assert!((distance / 6.3781e6 - 2.5).abs() < 0.05, "stopped {distance} m from the centre");
+    assert!(cockpit["speed_m_s"].as_f64().unwrap() < 1.0);
+}
+
+#[test]
+fn block_messages_name_the_star_that_blocks() {
+    // Exploratory finding E1: near a close-in planet the star, not the planet, blocks the jump.
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/generated/triple.json");
+    let mut pilot = Pilot::default();
+    ok(&mut pilot, json!({"cmd": "load", "scenario": "orbit", "pack_path": path, "ship": "capital"}));
+    let jump = ok(&mut pilot, json!({"cmd": "cockpit"}))["data"]["jump"].clone();
+    assert_eq!(jump["block_body"], "M dwarf C");
+    assert!(jump["block_reason"].as_str().unwrap().contains("au farther out from it"), "{jump}");
+}
+
+#[test]
+fn finding_recordings_replay_exactly() {
+    // Exploratory findings from milestone 6.3 (prototype/flight/recordings/findings) replay to their hashes.
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../prototype/flight/recordings/findings");
+    for name in ["e1_block_names_star", "e3_dive_drops_out", "e4_braking", "e7_triple_frame"] {
+        let text = std::fs::read_to_string(format!("{dir}/{name}.json")).unwrap();
+        let recording: Value = serde_json::from_str(&text).unwrap();
+        let mut pilot = Pilot::default();
+        let replayed = ok(&mut pilot, json!({"cmd": "replay", "recording": recording}));
+        assert_eq!(replayed["data"]["hash"], recording["final_hash"], "{name}");
+    }
+}

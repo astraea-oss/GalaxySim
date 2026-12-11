@@ -46,6 +46,12 @@ fn depart(case: &str, ship: &str) -> (f64, f64, f64, bool, String) {
     }
     assert!(climb["data"]["stop"] == "event" || climb["data"]["stop"] == "already", "{case} {ship}: {climb}");
     send(&mut pilot, json!({"cmd": "drive", "mode": "grav"}));
+    // Clear the planet first, then head away from whatever still blocks the jump.
+    send(&mut pilot, json!({"cmd": "advance", "seconds": 5}));
+    let cockpit = send(&mut pilot, json!({"cmd": "cockpit"}));
+    if let Some(body) = cockpit["data"]["jump"]["block_body"].as_str() {
+        send(&mut pilot, json!({"cmd": "point_away", "target": body}));
+    }
     let clear = send(&mut pilot, json!({"cmd": "advance", "until": "jump_permitted", "limit_ticks": 36_000}));
     let charge = send(&mut pilot, json!({"cmd": "advance", "until": "spool_ready", "limit_ticks": 216_000}));
     let jumped = send(&mut pilot, json!({"cmd": "jump"}));

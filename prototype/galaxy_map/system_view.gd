@@ -5,6 +5,7 @@ extends Control
 signal back_requested
 signal body_selected(body: Dictionary)
 signal frame_changed(host_index: int)
+signal fly_requested(ship: String)
 
 const NumberFormat = preload("res://number_format.gd")
 const BACKGROUND := Color("#08121b")
@@ -42,6 +43,8 @@ var status_text := ""
 var host_picker: OptionButton
 var speed_picker: OptionButton
 var back_button: Button
+var ship_picker: OptionButton
+var fly_button: Button
 var _hover_key := ""
 var _bodies: Array[Dictionary] = []
 
@@ -72,6 +75,19 @@ func _ready() -> void:
 	fit.text = "Fit"
 	fit.pressed.connect(fit_view)
 	bar.add_child(fit)
+	ship_picker = OptionButton.new()
+	for ship in ["scout", "reference", "capital"]:
+		ship_picker.add_item(ship.capitalize() + " ship")
+	ship_picker.select(1)
+	ship_picker.tooltip_text = "Scout 10 t, reference 1,000 t, capital 1,000,000 t"
+	bar.add_child(ship_picker)
+	fly_button = Button.new()
+	fly_button.text = "Fly here"
+	fly_button.tooltip_text = "Open this system in the flight simulator, in orbit around its first planet."
+	fly_button.pressed.connect(func() -> void:
+		fly_requested.emit(["scout", "reference", "capital"][ship_picker.selected])
+	)
+	bar.add_child(fly_button)
 
 
 func show_loading(text: String) -> void:
@@ -80,6 +96,7 @@ func show_loading(text: String) -> void:
 	status_text = text
 	host_picker.clear()
 	host_picker.disabled = true
+	fly_button.disabled = true
 	queue_redraw()
 
 
@@ -110,6 +127,7 @@ func set_record(data: Dictionary, component: int = 0) -> void:
 	selected_key = ""
 	host_picker.clear()
 	host_picker.disabled = false
+	fly_button.disabled = false
 	var hosts: Array = record["hosts"]
 	var chosen := 0
 	var best := -1

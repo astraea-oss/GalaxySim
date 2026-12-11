@@ -189,10 +189,11 @@ pub fn help() -> Value {
             "cockpit": "what the pilot sees",
             "debug": "g, T, S, C, W and thresholds",
             "advance": "{ticks} | {seconds} | {until: event, limit_ticks, distance_m?}",
-            "events": "collision, grav_available, grav_lost, jump_blocked, jump_permitted, spool_ready, systems_offline, systems_restored, closest_approach, jumped, within (needs distance_m)",
+            "events": "collision, grav_available, grav_lost, grav_dropout, jump_blocked, jump_permitted, spool_ready, systems_offline, systems_restored, closest_approach, jumped, within (needs distance_m)",
             "record": "{path?}: the recording so far (written to path if given)",
             "replay": "{path | recording, to_tick?}: rebuild a session from a recording",
             "state_hash": "hash of the state that determines the next tick",
+            "field_map": "{half_extent_m, size?, centre? (body)}: grav-engine fraction, jump block and bodies on a grid",
         },
         "example": [
             {"cmd": "load", "scenario": "earth-departure", "ship": "reference"},
@@ -257,6 +258,20 @@ impl Pilot {
             "debug" => Ok(self.session()?.debug()),
             "targets" => Ok(self.session()?.targets()),
             "state_hash" => Ok(json!({"hash": self.session()?.state_hash()})),
+            "field_map" => {
+                let session = self.session()?;
+                let centre = match command.get("centre").and_then(Value::as_str) {
+                    Some(id) => {
+                        let k = session.body_index(id).ok_or_else(|| reject("unknown_target", format!("No body '{id}'")))?;
+                        session.snapshot().positions[k]
+                    }
+                    None => session.state.position,
+                };
+                let half = command.get("half_extent_m").and_then(Value::as_f64).filter(|h| *h > 0.0 && h.is_finite())
+                    .ok_or_else(|| reject("bad_value", "'half_extent_m' must be positive"))?;
+                let size = command.get("size").and_then(Value::as_u64).unwrap_or(101).clamp(8, 400) as usize;
+                Ok(session.field_map(centre, half, size))
+            }
             "advance" => self.session()?.advance(command),
             "record" => {
                 let recording = self.session()?.recording();

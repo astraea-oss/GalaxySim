@@ -1,0 +1,3 @@
+{"cmd":"load","scenario":"orbit","pack_path":"../../../../crates/gx_sim/fixtures/generated/triple.json","ship":"capital"}
+{"cmd":"cockpit"}
+{"cmd":"record","path":"e1_block_names_star.json"}
