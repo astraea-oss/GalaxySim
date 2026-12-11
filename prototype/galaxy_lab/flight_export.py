@@ -5,6 +5,7 @@ also mirrors the Rust Kepler composition so the two can be checked against each 
 
     python3 -m prototype.galaxy_lab.flight_export pack --system-id 509:-1:0:0:302 --pc 8156.415522 -3.031944 15.193068 \\
         --output /tmp/pack.json
+    python3 -m prototype.galaxy_lab.flight_export region --radius-ly 20 --output /tmp/region.json
     python3 -m prototype.galaxy_lab.flight_export agreement      # crates/gx_field/tests/agreement.json
 """
 from argparse import ArgumentParser
@@ -91,6 +92,21 @@ def flight_pack(seed, system_id, pc, radius_ly=35.0, grid=None):
         if ":".join(map(str, key)) != start["id"]:
             records.append(flight_record(system_record(seed, systems[key], grid)))
     return {"schema": PACK_SCHEMA, "seed": seed, "start": start["id"], "systems": records}
+
+
+def region_pack(seed, radius_ly, grid=None):
+    """Real Sol (`sol_system`) plus every generated system within `radius_ly` of it: the bundled game region."""
+    from .model import SUN
+    from .sol_system import sol_record
+
+    grid = grid or load_grid()
+    systems = defaultdict(list)
+    for birth in neighbourhood(seed, radius_ly * LY / PC, SUN):
+        systems[birth.system_id].append(birth)
+    records = [sol_record()]
+    for key in sorted(systems):
+        records.append(flight_record(system_record(seed, systems[key], grid)))
+    return {"schema": PACK_SCHEMA, "seed": seed, "start": "sol", "radius_ly": radius_ly, "systems": records}
 
 
 # --- Mirror of the Rust Kepler composition (gx_field) ------------------------------------------
@@ -187,6 +203,10 @@ def main():
     pack_cmd.add_argument("--pc", nargs=3, type=float, required=True)
     pack_cmd.add_argument("--radius-ly", type=float, default=35.0)
     pack_cmd.add_argument("--output", type=Path)
+    region_cmd = commands.add_parser("region", help="the game region: real Sol plus generated systems around it")
+    region_cmd.add_argument("--seed", type=int, default=42)
+    region_cmd.add_argument("--radius-ly", type=float, default=20.0)
+    region_cmd.add_argument("--output", type=Path, required=True)
     commands.add_parser("agreement", help="write the Python/Rust position agreement corpus")
     commands.add_parser("corpus-packs", help="write 15 ly flight packs around each agreement case (Rust tests)")
     args = parser.parse_args()
@@ -201,6 +221,10 @@ def main():
             print(json.dumps({"path": str(args.output), "systems": len(result.get("systems", []))}))
         else:
             print(text)
+    elif args.command == "region":
+        pack = region_pack(args.seed, args.radius_ly)
+        args.output.write_text(json.dumps(pack, separators=(",", ":"), allow_nan=False) + "\n", encoding="utf-8")
+        print(json.dumps({"path": str(args.output), "systems": len(pack["systems"])}))
     elif args.command == "corpus-packs":
         out = Path(__file__).parents[2] / "crates" / "gx_sim" / "fixtures" / "generated"
         out.mkdir(exist_ok=True)
