@@ -39,7 +39,7 @@ pub fn rows(seeds: std::ops::Range<u64>) -> Vec<Row> {
         let mut s = Seed::default();
         for system in systems(seed, 25.0) {
             for (birth, star) in system.members.iter().zip(&system.stars) {
-                let planets: Vec<Planet> = planets_for_host(seed, birth, &system.members, star, grid);
+                let planets: Vec<Planet> = planets_for_host(seed, birth, &system.members, star, Some(grid));
                 let msini = |p: &Planet| p.minimum_mass_earth();
                 let small = |p: &&Planet| p.population == Population::Small;
                 let giant = |p: &&Planet| p.population == Population::Giant;

@@ -80,6 +80,8 @@ pub fn evolved_kind(kind: Kind) -> bool {
 pub enum Population {
     Small,
     Giant,
+    /// Microlensing cold planets beyond the small-planet limit (Phase 4b).
+    Cold,
 }
 
 impl Population {
@@ -87,6 +89,7 @@ impl Population {
         match self {
             Population::Small => "small",
             Population::Giant => "giant",
+            Population::Cold => "cold",
         }
     }
 }
@@ -265,7 +268,7 @@ fn small_rate_scale(host_mass: f64) -> f64 {
 }
 
 /// Johnson et al. (2010) f ∝ M★ 10^(1.2[Fe/H]); provisional taper above 2 M☉.
-fn giant_host_weight(host_mass: f64, feh: f64) -> f64 {
+pub fn giant_host_weight(host_mass: f64, feh: f64) -> f64 {
     let mass_term = if host_mass <= 2.0 { host_mass } else { (2.0 * (3.0 - host_mass)).max(0.0) };
     mass_term * pow(10.0, GIANT_METALLICITY_SLOPE * feh)
 }
@@ -283,6 +286,11 @@ fn calibration() -> &'static Calibration {
         let weights = |m: &str| v["period_weights"][m].as_array().unwrap().iter().map(|w| w.as_f64().unwrap()).collect();
         Calibration { low: weights("0.6"), high: weights("0.8"), giant_rate: v["giant_rate"].as_f64().unwrap() }
     })
+}
+
+/// The calibrated giant rate (per unit host weight).
+pub fn giant_rate() -> f64 {
+    calibration().giant_rate
 }
 
 fn weighted_columns(host_mass: f64) -> Vec<f64> {
@@ -304,7 +312,7 @@ fn weighted_columns(host_mass: f64) -> Vec<f64> {
 
 // --- Giant distribution --------------------------------------------------------------
 
-fn giant_density(a_au: f64) -> f64 {
+pub fn giant_density(a_au: f64) -> f64 {
     let (beta, a0, gamma) = GIANT_SHAPE;
     pow(a_au, beta) * (1.0 - exp(-pow(a_au / a0, gamma)))
 }
@@ -482,7 +490,7 @@ pub fn giant_radius(mass: f64, rng: &mut Rng) -> f64 {
 
 /// The host's inner small planets, ordered outward. Draws too close to a placed planet are
 /// redrawn; only planets that find no room after 24 attempts are dropped.
-fn draw_small(rng: &mut Rng, host_mass: f64) -> Vec<Small> {
+pub fn draw_small(rng: &mut Rng, host_mass: f64) -> Vec<Small> {
     let columns = weighted_columns(host_mass);
     let expected: f64 = columns.iter().sum();
     if expected <= 0.0 {
@@ -532,7 +540,7 @@ fn draw_small(rng: &mut Rng, host_mass: f64) -> Vec<Small> {
     placed
 }
 
-fn draw_giants(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
+pub fn draw_giants(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
     let rate = calibration().giant_rate * giant_host_weight(host_mass, feh);
     (0..rng.poisson(rate))
         .map(|_| {
@@ -591,7 +599,8 @@ pub fn equilibrium_temperature(star: &Star, a_au: f64) -> Option<f64> {
 
 /// Planets for one stellar component, ordered outward. `members` are all components of the host's
 /// system; `star` is the host today.
-pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: &StellarGrid) -> Vec<Planet> {
+/// With `grid` None, evolved hosts keep their birth-frame orbits (no engulfment or widening).
+pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>) -> Vec<Planet> {
     if no_planet_kind(star.kind) || host.initial_mass < 0.075 {
         return vec![];
     }
@@ -676,7 +685,7 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
         final_.retain(|p| p.a * (1.0 + p.e) <= *outer_limit);
     }
     // Evolved hosts: engulfment inside the largest past radius, then adiabatic widening.
-    if evolved_kind(star.kind) && !final_.is_empty() {
+    if let Some(grid) = grid.filter(|_| evolved_kind(star.kind) && !final_.is_empty()) {
         let (largest, widening) = mass_loss_history(grid, host, star);
         final_.retain(|p| p.a * (1.0 - p.e) > 2.0 * largest);
         for p in &mut final_ {

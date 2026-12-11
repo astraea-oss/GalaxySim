@@ -1,0 +1,718 @@
+//! Phase 4b: outer planetary systems, wide giants, circumbinary planets and belts (Python
+//! `outer.py`). Separate streams from Phase 4a, so every 4a planet keeps its orbit; new planets are
+//! placed around the frozen 4a planets in the birth frame, then evolved hosts engulf and widen them.
+
+use crate::belts::{BeltKind, DEFAULT_SCENARIO, Scenario, belt_key, build_belt, chaotic_zone, draw_main_belt, sample_initial_mass, sculpt, snow_line_au};
+use crate::histories::{Instability, instabilities};
+use crate::planets::{
+    DAYS_PER_YEAR, EARTH_PER_SUN, GIANT_A_RANGE, GIANT_CLEARANCE_HILL, Planet, Population, evolved_kind, giant_radius, holman_wiegert_s_type, host_suppressed,
+    m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host, sample_giant_mass, small_period_limit, stability_limits,
+};
+use crate::planets::{draw_giants, draw_small, giant_density, giant_host_weight, giant_rate};
+use gx_core::Rng;
+use gx_core::rng::key;
+use gx_galaxy::Birth;
+use gx_galaxy::stellar::{Star, StellarGrid};
+use libm::{acos, cbrt, cos, exp, log, pow, sin, sqrt};
+use std::collections::{HashMap, HashSet};
+use std::f64::consts::PI;
+use std::sync::OnceLock;
+
+pub const OUTER_MODEL_VERSION: u32 = 1;
+
+// Suzuki et al. (2016), Table 4, combined fit: planets per star per dex².
+const SUZUKI_A: f64 = 0.61;
+const SUZUKI_Q_BREAK: f64 = 1.7e-4;
+const SUZUKI_N: f64 = -0.93;
+const SUZUKI_P: f64 = 0.6;
+const SUZUKI_M: f64 = 0.49;
+const COLD_Q_MIN: f64 = 3e-6;
+pub const COLD_MAX_EARTH: f64 = 30.0;
+const MICROLENSING_GIANT_Q_MAX: f64 = 0.02;
+pub const COLD_OUTER_SNOW: f64 = 10.0;
+const COLD_ECCENTRICITY_SIGMA: f64 = 0.05;
+const EINSTEIN_REF_AU: f64 = 3.5;
+const LENS_DISTANCE_KPC: (f64, f64) = (4.0, 7.0);
+const SOURCE_DISTANCE_KPC: f64 = 8.0;
+const SCHWARZSCHILD_4GM_AU: f64 = 3.948e-8;
+const KPC_AU: f64 = 2.06265e8;
+const WIDE_GIANT_RANGE: (f64, f64) = (30.0, 300.0);
+const CIRCUMBINARY_MAX_AU: f64 = 1.0;
+const CAVITY_EDGE: (f64, f64) = (1.1, 1.5);
+const WARM_BELT_PROBABILITY: f64 = 1.0 / 3.0;
+const MIN_PERIOD_RATIO: f64 = 1.2;
+const MIN_HILL_SPACING: f64 = 10.0;
+const MAX_PLACEMENT_ATTEMPTS: usize = 24;
+const SMALL_ECCENTRICITY_SIGMA: f64 = 0.0355;
+const MUTUAL_INCLINATION_SIGMA_DEG: f64 = 1.5;
+const GIANT_METALLICITY_SLOPE: f64 = 1.2;
+const GIANT_ECCENTRICITY_BETA: (f64, f64) = (0.867, 3.03);
+
+// --- Lens geometry ---------------------------------------------------------------------
+
+fn einstein_radius_au(lens_mass: f64, lens_kpc: f64) -> f64 {
+    sqrt(SCHWARZSCHILD_4GM_AU * lens_mass * lens_kpc * (1.0 - lens_kpc / SOURCE_DISTANCE_KPC) * KPC_AU)
+}
+
+/// r⊥ / a for a circular orbit seen at a random orientation and phase.
+pub fn projection_factor(u_cos_i: f64, u_phase: f64) -> f64 {
+    let phase = 2.0 * PI * u_phase;
+    sqrt(cos(phase) * cos(phase) + (u_cos_i * sin(phase)) * (u_cos_i * sin(phase)))
+}
+
+/// E[(h / g)^m]: h = R_E / R_E,ref from the lens-distance spread, g = r⊥ / a.
+fn geometry_factor() -> f64 {
+    static FACTOR: OnceLock<f64> = OnceLock::new();
+    *FACTOR.get_or_init(|| {
+        let mut rng = Rng::keyed(0, b"lens geometry", &[]);
+        let samples = 200_000;
+        let mut total = 0.0;
+        for _ in 0..samples {
+            let lens = LENS_DISTANCE_KPC.0 + rng.random() * (LENS_DISTANCE_KPC.1 - LENS_DISTANCE_KPC.0);
+            let h = einstein_radius_au(1.0, lens) / EINSTEIN_REF_AU;
+            let g = projection_factor(rng.random(), rng.random()).max(1e-6);
+            total += pow(h / g, SUZUKI_M);
+        }
+        total / samples as f64
+    })
+}
+
+pub fn einstein_scale_au(host_mass: f64) -> f64 {
+    EINSTEIN_REF_AU * sqrt(host_mass)
+}
+
+/// Projected separation in Einstein radii for one random lens geometry.
+pub fn draw_projected_separation(rng: &mut Rng, a_au: f64, host_mass: f64) -> f64 {
+    let lens = LENS_DISTANCE_KPC.0 + rng.random() * (LENS_DISTANCE_KPC.1 - LENS_DISTANCE_KPC.0);
+    a_au * projection_factor(rng.random(), rng.random()) / einstein_radius_au(host_mass, lens)
+}
+
+// --- Cold-planet occurrence --------------------------------------------------------------
+
+fn q_segments(q_low: f64, q_high: f64) -> Vec<(f64, f64, f64)> {
+    let mut segments = Vec::new();
+    if q_low < SUZUKI_Q_BREAK {
+        segments.push((q_low, q_high.min(SUZUKI_Q_BREAK), SUZUKI_P));
+    }
+    if q_high > SUZUKI_Q_BREAK {
+        segments.push((q_low.max(SUZUKI_Q_BREAK), q_high, SUZUKI_N));
+    }
+    segments.retain(|s| s.1 > s.0);
+    segments
+}
+
+/// ∫ x^k d log10 x.
+fn power_integral(low: f64, high: f64, exponent: f64) -> f64 {
+    if exponent.abs() < 1e-12 {
+        (log(high) - log(low)) / log(10.0)
+    } else {
+        (pow(high, exponent) - pow(low, exponent)) / (exponent * log(10.0))
+    }
+}
+
+/// Expected cold planets per host in [a_low, a_high] au and [q_low, q_high].
+pub fn cold_rate(host_mass: f64, a_low: f64, a_high: f64, q_low: f64, q_high: Option<f64>) -> f64 {
+    let q_high = q_high.unwrap_or(COLD_MAX_EARTH / (host_mass * EARTH_PER_SUN));
+    if a_high <= a_low || q_high <= q_low {
+        return 0.0;
+    }
+    let q_part: f64 = q_segments(q_low, q_high).iter().map(|&(lo, hi, k)| power_integral(lo / SUZUKI_Q_BREAK, hi / SUZUKI_Q_BREAK, k)).sum();
+    let scale = einstein_scale_au(host_mass);
+    SUZUKI_A / geometry_factor() * q_part * power_integral(a_low / scale, a_high / scale, SUZUKI_M)
+}
+
+pub const COLD_Q_MIN_PUBLIC: f64 = COLD_Q_MIN;
+
+fn sample_q(rng: &mut Rng, q_low: f64, q_high: f64) -> f64 {
+    let segments = q_segments(q_low, q_high);
+    let weights: Vec<f64> = segments.iter().map(|&(lo, hi, k)| power_integral(lo / SUZUKI_Q_BREAK, hi / SUZUKI_Q_BREAK, k)).collect();
+    let mut u = rng.random() * weights.iter().sum::<f64>();
+    for (&(lo, hi, k), weight) in segments.iter().zip(&weights) {
+        if u <= *weight {
+            let (x0, x1) = (pow(lo / SUZUKI_Q_BREAK, k), pow(hi / SUZUKI_Q_BREAK, k));
+            return SUZUKI_Q_BREAK * pow(x0 + rng.random() * (x1 - x0), 1.0 / k);
+        }
+        u -= weight;
+    }
+    q_high
+}
+
+fn sample_power_a(rng: &mut Rng, a_low: f64, a_high: f64) -> f64 {
+    let (y0, y1) = (pow(a_low, SUZUKI_M), pow(a_high, SUZUKI_M));
+    pow(y0 + rng.random() * (y1 - y0), 1.0 / SUZUKI_M)
+}
+
+pub fn period_axis(host_mass: f64, period_days: f64) -> f64 {
+    cbrt(host_mass * (period_days / DAYS_PER_YEAR) * (period_days / DAYS_PER_YEAR))
+}
+
+// --- Wide giants -----------------------------------------------------------------------
+
+fn shape_integral(low: f64, high: f64) -> f64 {
+    let steps = 2000;
+    let (ln_low, ln_high) = (log(low), log(high));
+    let width = (ln_high - ln_low) / steps as f64;
+    (0..steps).map(|i| giant_density(exp(ln_low + (i as f64 + 0.5) * width)) * width).sum()
+}
+
+fn wide_giant_ratio() -> f64 {
+    static RATIO: OnceLock<f64> = OnceLock::new();
+    *RATIO.get_or_init(|| shape_integral(WIDE_GIANT_RANGE.0, WIDE_GIANT_RANGE.1) / shape_integral(GIANT_A_RANGE.0, GIANT_A_RANGE.1))
+}
+
+fn sample_wide_a(rng: &mut Rng, low: f64, high: f64) -> f64 {
+    let steps = 400;
+    let (ln_low, ln_high) = (log(low), log(high));
+    let width = (ln_high - ln_low) / steps as f64;
+    let weights: Vec<f64> = (0..steps).map(|i| giant_density(exp(ln_low + (i as f64 + 0.5) * width))).collect();
+    let mut u = rng.random() * weights.iter().sum::<f64>();
+    for (i, weight) in weights.iter().enumerate() {
+        if u <= *weight {
+            return exp(ln_low + (i as f64 + rng.random()) * width);
+        }
+        u -= weight;
+    }
+    high
+}
+
+// --- Placement -------------------------------------------------------------------------
+
+#[derive(Clone, Debug)]
+pub struct Body {
+    pub population: Population,
+    pub mass: f64,
+    pub radius: f64,
+    /// Birth frame (au).
+    pub a: f64,
+    pub e: f64,
+    /// A 4a planet.
+    pub frozen: bool,
+}
+
+fn crosses(x: &Body, y: &Body) -> bool {
+    let (first, second) = if x.a <= y.a { (x, y) } else { (y, x) };
+    first.a * (1.0 + first.e) >= second.a * (1.0 - second.e)
+}
+
+/// 4a spacing rules plus the host's dynamical range on pericentre and apocentre.
+fn fits(candidate: &Body, placed: &[Body], star_mass_earth: f64, allowed: (f64, f64)) -> bool {
+    if candidate.a * (1.0 - candidate.e) < allowed.0 || candidate.a * (1.0 + candidate.e) > allowed.1 {
+        return false;
+    }
+    placed.iter().all(|other| {
+        let (inner, outer) = if candidate.a <= other.a { (candidate, other) } else { (other, candidate) };
+        if pow(outer.a / inner.a, 1.5) < MIN_PERIOD_RATIO {
+            return false;
+        }
+        let spacing = mutual_hill_spacing((inner.mass, inner.a), (outer.mass, outer.a), star_mass_earth);
+        let giant = inner.population == Population::Giant || outer.population == Population::Giant;
+        !(spacing < (if giant { GIANT_CLEARANCE_HILL } else { MIN_HILL_SPACING }) || crosses(inner, outer))
+    })
+}
+
+/// Counters of what placement did (diagnostics for the benchmark).
+pub type Record = HashMap<String, u64>;
+
+fn count(record: &mut Option<&mut Record>, key: &str, amount: u64) {
+    if let Some(record) = record.as_deref_mut() {
+        *record.entry(key.to_string()).or_default() += amount;
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn place(rng: &mut Rng, candidates: Vec<Body>, placed: &mut Vec<Body>, host_mass: f64, allowed: (f64, f64), redraw: &dyn Fn(&mut Rng) -> f64, record: &mut Option<&mut Record>, label: &str) {
+    let star_mass_earth = host_mass * EARTH_PER_SUN;
+    for mut body in candidates {
+        count(record, &format!("{label}_proposed"), 1);
+        let mut done = false;
+        for _ in 0..MAX_PLACEMENT_ATTEMPTS {
+            if fits(&body, placed, star_mass_earth, allowed) {
+                placed.push(body.clone());
+                count(record, &format!("{label}_placed"), 1);
+                done = true;
+                break;
+            }
+            body.a = redraw(rng);
+        }
+        if !done {
+            count(record, &format!("{label}_dropped"), 1);
+        }
+    }
+}
+
+fn rayleigh(rng: &mut Rng, sigma: f64) -> f64 {
+    (sigma * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.3)
+}
+
+pub fn outer_key(seed: u64, host_id: &[i64], stream: &[u8]) -> [u8; 16] {
+    key(seed, stream, host_id)
+}
+
+fn cold_candidates(rng: &mut Rng, host_mass: f64, a_low: f64, a_high: f64) -> Vec<Body> {
+    let q_high = COLD_MAX_EARTH / (host_mass * EARTH_PER_SUN);
+    let n = rng.poisson(cold_rate(host_mass, a_low, a_high, COLD_Q_MIN, Some(q_high)));
+    (0..n)
+        .map(|_| {
+            let mass = sample_q(rng, COLD_Q_MIN, q_high) * host_mass * EARTH_PER_SUN;
+            let radius = giant_radius(mass, rng);
+            let a = sample_power_a(rng, a_low, a_high);
+            Body { population: Population::Cold, mass, radius, a, e: rayleigh(rng, COLD_ECCENTRICITY_SIGMA), frozen: false }
+        })
+        .collect()
+}
+
+/// Suzuki giants above 30 M⊕ with the Johnson et al. (2010) metallicity factor.
+fn microlensing_giant_candidates(rng: &mut Rng, host_mass: f64, a_low: f64, a_high: f64, weight: f64, feh: f64) -> Vec<Body> {
+    let q_low = COLD_MAX_EARTH / (host_mass * EARTH_PER_SUN);
+    if weight <= 0.0 || q_low >= MICROLENSING_GIANT_Q_MAX {
+        return vec![];
+    }
+    let rate = weight * pow(10.0, GIANT_METALLICITY_SLOPE * feh) * cold_rate(host_mass, a_low, a_high, q_low, Some(MICROLENSING_GIANT_Q_MAX));
+    (0..rng.poisson(rate))
+        .map(|_| {
+            let mass = sample_q(rng, q_low, MICROLENSING_GIANT_Q_MAX) * host_mass * EARTH_PER_SUN;
+            let radius = giant_radius(mass, rng);
+            let a = sample_power_a(rng, a_low, a_high);
+            Body { population: Population::Giant, mass, radius, a, e: rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1), frozen: false }
+        })
+        .collect()
+}
+
+fn wide_candidates(rng: &mut Rng, host_mass: f64, feh: f64, a_high: f64) -> (Vec<Body>, (f64, f64)) {
+    let (low, high) = (WIDE_GIANT_RANGE.0, WIDE_GIANT_RANGE.1.min(a_high));
+    if high <= low {
+        return (vec![], (low, high));
+    }
+    let fraction = shape_integral(low, high) / shape_integral(WIDE_GIANT_RANGE.0, WIDE_GIANT_RANGE.1);
+    let rate = giant_rate() * giant_host_weight(host_mass, feh) * wide_giant_ratio() * fraction;
+    let bodies = (0..rng.poisson(rate))
+        .map(|_| {
+            let mass = sample_giant_mass(rng.random());
+            let radius = giant_radius(mass, rng);
+            let a = sample_wide_a(rng, low, high);
+            Body { population: Population::Giant, mass, radius, a, e: rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1), frozen: false }
+        })
+        .collect();
+    (bodies, (low, high))
+}
+
+/// Wide giants first (rarer, more massive), then microlensing giants, then cold planets.
+#[allow(clippy::too_many_arguments)]
+fn add_outer_planets(rng: &mut Rng, placed: &mut Vec<Body>, host_mass: f64, feh: f64, primary_mass: f64, allowed: (f64, f64), record: &mut Option<&mut Record>, prefix: &str, microlensing_giants: bool) {
+    let snow = snow_line_au(host_mass);
+    let (wide, (w_low, w_high)) = wide_candidates(rng, host_mass, feh, allowed.1);
+    place(rng, wide, placed, host_mass, allowed, &|r| sample_wide_a(r, w_low, w_high), record, &format!("{prefix}wide_giant"));
+    let a_low = period_axis(host_mass, small_period_limit(primary_mass)).max(allowed.0);
+    let a_high = (COLD_OUTER_SNOW * snow).min(allowed.1);
+    if microlensing_giants {
+        let (g_low, g_high) = microlensing_range_au(host_mass);
+        let (g_low, g_high) = (g_low.max(allowed.0), g_high.min(allowed.1));
+        if g_high > g_low {
+            let weight = 1.0 - m_to_fgk(host_mass);
+            let candidates = microlensing_giant_candidates(rng, host_mass, g_low, g_high, weight, feh);
+            place(rng, candidates, placed, host_mass, allowed, &|r| sample_power_a(r, g_low, g_high), record, &format!("{prefix}microlensing_giant"));
+        }
+    }
+    if a_high > a_low {
+        let candidates = cold_candidates(rng, host_mass, a_low, a_high);
+        place(rng, candidates, placed, host_mass, allowed, &|r| sample_power_a(r, a_low, a_high), record, &format!("{prefix}cold"));
+    }
+}
+
+// --- Hosts -----------------------------------------------------------------------------
+
+/// Critical circumbinary semimajor axis (Holman & Wiegert 1999, Eq. 3).
+pub fn holman_wiegert_p_type(binary_au: f64, eccentricity: f64, mu: f64) -> f64 {
+    let mu = mu.clamp(0.1, 0.5);
+    let e = eccentricity.min(0.7);
+    binary_au * (1.60 + 5.10 * e - 2.22 * e * e + 4.12 * mu - 4.27 * e * mu - 5.09 * mu * mu + 4.61 * e * e * mu * mu)
+}
+
+/// An orbit centre: one star, a close or inner pair, or a whole triple.
+#[derive(Clone, Debug)]
+pub struct Host {
+    pub components: Vec<u8>,
+    /// (floor, ceiling) in au around this host.
+    pub allowed: (f64, f64),
+    pub birth_mass: f64,
+    /// Index of the lowest component in `members`.
+    pub lead: usize,
+    pub shared: bool,
+    /// 2× the largest past stellar radius, birth frame.
+    pub floor_evolved: f64,
+    /// Adiabatic orbit widening from stellar mass loss.
+    pub widening: f64,
+}
+
+pub fn dynamical_hosts(members: &[Birth]) -> Vec<Host> {
+    let masses: Vec<f64> = members.iter().map(|b| b.initial_mass).collect();
+    let limits = stability_limits(members);
+    let mut hosts: Vec<Host> = members
+        .iter()
+        .enumerate()
+        .map(|(i, b)| Host { components: vec![b.component], allowed: (0.0, limits[i].0), birth_mass: b.initial_mass, lead: i, shared: false, floor_evolved: 0.0, widening: 1.0 })
+        .collect();
+    if members.len() >= 2 {
+        let inner = members[1].orbit.as_ref().unwrap();
+        let pair_mass = masses[0] + masses[1];
+        let floor = holman_wiegert_p_type(inner.semimajor_au, inner.eccentricity, masses[0].min(masses[1]) / pair_mass);
+        let mut ceiling = f64::INFINITY;
+        if members.len() == 3 {
+            let outer = members[2].orbit.as_ref().unwrap();
+            ceiling = holman_wiegert_s_type(outer.semimajor_au, outer.eccentricity, masses[2] / masses.iter().sum::<f64>());
+        }
+        hosts.push(Host { components: vec![0, 1], allowed: (floor, ceiling), birth_mass: pair_mass, lead: 0, shared: true, floor_evolved: 0.0, widening: 1.0 });
+    }
+    if members.len() == 3 {
+        let outer = members[2].orbit.as_ref().unwrap();
+        let total: f64 = masses.iter().sum();
+        let mu = masses[2].min(masses[0] + masses[1]) / total;
+        hosts.push(Host {
+            components: vec![0, 1, 2],
+            allowed: (holman_wiegert_p_type(outer.semimajor_au, outer.eccentricity, mu), f64::INFINITY),
+            birth_mass: total,
+            lead: 0,
+            shared: true,
+            floor_evolved: 0.0,
+            widening: 1.0,
+        });
+    }
+    hosts
+}
+
+fn eligible(birth: &Birth, star: &Star) -> bool {
+    !no_planet_kind(star.kind) && birth.initial_mass >= 0.075
+}
+
+/// Planets and belts of one orbit centre.
+#[derive(Clone, Debug, Default)]
+pub struct HostBodies {
+    pub host: Vec<u8>,
+    pub planets: Vec<Planet>,
+    pub belts: Vec<crate::belts::Belt>,
+}
+
+/// Everything orbiting in one system, in host order (each star, then shared centres).
+#[derive(Clone, Debug, Default)]
+pub struct SystemBodies {
+    pub hosts: Vec<HostBodies>,
+}
+
+impl SystemBodies {
+    pub fn get(&self, components: &[u8]) -> Option<&HostBodies> {
+        self.hosts.iter().find(|h| h.host == components)
+    }
+    fn get_mut(&mut self, components: &[u8]) -> &mut HostBodies {
+        self.hosts.iter_mut().find(|h| h.host == components).unwrap()
+    }
+    /// Hosts sorted by component tuple (Python's `sorted(bodies.items())`).
+    pub fn sorted(&self) -> Vec<&HostBodies> {
+        let mut out: Vec<&HostBodies> = self.hosts.iter().collect();
+        out.sort_by(|a, b| a.host.cmp(&b.host));
+        out
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn to_planets(host_id: &[i64], bodies: &mut [Body], start_index: usize, luminosity: Option<f64>, current_mass: f64, widening: f64, plane: f64, rng: &mut Rng) -> Vec<Planet> {
+    bodies.sort_by(|a, b| a.a.total_cmp(&b.a));
+    bodies
+        .iter()
+        .enumerate()
+        .map(|(offset, body)| {
+            let a = body.a * widening;
+            let temperature = luminosity.filter(|l| *l != 0.0).map(|l| 278.6 * pow(l, 0.25) * pow(a, -0.5) * pow(0.7, 0.25));
+            Planet {
+                host_id: host_id.to_vec(),
+                index: start_index + offset,
+                population: body.population,
+                mass_earth: body.mass,
+                radius_earth: body.radius,
+                semimajor_au: a,
+                period_days: DAYS_PER_YEAR * sqrt(a * a * a / current_mass),
+                eccentricity: body.e,
+                inclination_deg: plane + rng.gauss(0.0, MUTUAL_INCLINATION_SIGMA_DEG),
+                equilibrium_k: temperature,
+            }
+        })
+        .collect()
+}
+
+/// A shared host's ID: the lead's system ID plus −(1000 + the components as digits), so IDs stay
+/// integers: (0, 1) → −1001, (0, 1, 2) → −1012 (Python appended the string "0+1").
+pub fn shared_host_id(lead: &Birth, components: &[u8]) -> Vec<i64> {
+    let mut id = lead.system_id().to_vec();
+    id.push(-(1000 + components.iter().fold(0i64, |acc, c| acc * 10 + *c as i64)));
+    id
+}
+
+/// Planets and belts for every orbit centre of one system (members sorted by component).
+pub fn system_bodies(seed: u64, members: &[Birth], stars: &[Star], grid: &StellarGrid, mut record: Option<&mut Record>) -> SystemBodies {
+    let scenario = DEFAULT_SCENARIO;
+    let mut hosts = dynamical_hosts(members);
+    let mut result = SystemBodies::default();
+    let mut birth_frame: HashMap<Vec<u8>, Vec<Body>> = HashMap::new();
+    let n = members.len();
+
+    // Circumstellar hosts: frozen 4a planets plus new outer planets.
+    for host in hosts.iter_mut().take(n) {
+        let birth = &members[host.lead];
+        let star = &stars[host.lead];
+        let mut entry = HostBodies { host: host.components.clone(), ..HostBodies::default() };
+        if !eligible(birth, star) {
+            birth_frame.insert(host.components.clone(), vec![]);
+            result.hosts.push(entry);
+            continue;
+        }
+        let final_4a = planets_for_host(seed, birth, members, star, Some(grid));
+        let frozen: Vec<Body> = planets_for_host(seed, birth, members, star, None)
+            .iter()
+            .map(|p| Body { population: p.population, mass: p.mass_earth, radius: p.radius_earth, a: p.semimajor_au, e: p.eccentricity, frozen: true })
+            .collect();
+        let mut placed = frozen;
+        let mut rng = Rng::from_key(outer_key(seed, &birth.id(), b"outer planets"));
+        if !host_suppressed(seed, birth, members) {
+            add_outer_planets(&mut rng, &mut placed, birth.initial_mass, birth.feh, birth.initial_mass, host.allowed, &mut record, "", true);
+        }
+        let mut new: Vec<Body> = placed.iter().filter(|b| !b.frozen).cloned().collect();
+        let (mut widening, mut floor) = (1.0, 0.0);
+        if evolved_kind(star.kind) {
+            let (largest, w) = mass_loss_history(grid, birth, star);
+            widening = w;
+            floor = 2.0 * largest;
+            let before = new.len();
+            new.retain(|b| b.a * (1.0 - b.e) > floor);
+            count(&mut record, "outer_engulfed", (before - new.len()) as u64);
+        }
+        let current_mass = if evolved_kind(star.kind) { star.mass.max(1e-6) } else { birth.initial_mass };
+        let plane = match final_4a.first() {
+            Some(p) => p.inclination_deg,
+            None => acos(1.0 - 2.0 * rng.random()) * 180.0 / PI,
+        };
+        let mut frame: Vec<Body> = placed.iter().filter(|b| b.frozen).cloned().collect();
+        frame.extend(new.iter().cloned());
+        let start = final_4a.len();
+        entry.planets = final_4a;
+        entry.planets.extend(to_planets(&birth.id(), &mut new, start, star.luminosity, current_mass, widening, plane, &mut rng));
+        birth_frame.insert(host.components.clone(), frame);
+        host.floor_evolved = floor;
+        host.widening = widening;
+        result.hosts.push(entry);
+    }
+
+    // Shared hosts: circumbinary planets around close pairs.
+    for host in hosts.iter_mut().skip(n) {
+        let mut entry = HostBodies { host: host.components.clone(), ..HostBodies::default() };
+        let components: Vec<&Star> = host.components.iter().map(|&c| &stars[c as usize]).collect();
+        let births: Vec<&Birth> = host.components.iter().map(|&c| &members[c as usize]).collect();
+        let mut placed = Vec::new();
+        if host.components == [0, 1]
+            && members[1].orbit.as_ref().unwrap().semimajor_au < CIRCUMBINARY_MAX_AU
+            && eligible(&members[0], &stars[0])
+            && components.iter().all(|s| !no_planet_kind(s.kind))
+        {
+            placed = circumbinary_planets(seed, host, members, &mut record);
+        }
+        let (widening, floor) = shared_evolution(grid, &births, &components);
+        let mut survivors: Vec<Body> = placed.into_iter().filter(|b| b.a * (1.0 - b.e) > floor).collect();
+        let current_mass: f64 = components.iter().zip(&births).map(|(s, b)| if evolved_kind(s.kind) { s.mass.max(1e-6) } else { b.initial_mass }).sum();
+        let luminosity: f64 = components.iter().map(|s| s.luminosity.unwrap_or(0.0)).sum();
+        let mut rng = Rng::from_key(outer_key(seed, &members[host.lead].id(), b"cb plane"));
+        let plane = acos(1.0 - 2.0 * rng.random()) * 180.0 / PI;
+        let host_id = shared_host_id(&members[host.lead], &host.components);
+        entry.planets = to_planets(&host_id, &mut survivors, 0, Some(luminosity), current_mass, widening, plane, &mut rng);
+        birth_frame.insert(host.components.clone(), survivors);
+        host.floor_evolved = floor;
+        host.widening = widening;
+        result.hosts.push(entry);
+    }
+
+    // Phase 4d: giant instabilities, worked out from the planets before belts are built.
+    let events = instabilities(seed, members, &result);
+    place_belts(seed, members, stars, &hosts, &birth_frame, &mut result, &scenario, &mut record, &events);
+    result
+}
+
+fn shared_evolution(grid: &StellarGrid, births: &[&Birth], stars: &[&Star]) -> (f64, f64) {
+    let (mut largest, mut initial, mut current): (f64, f64, f64) = (0.0, 0.0, 0.0);
+    for (birth, star) in births.iter().zip(stars) {
+        initial += birth.initial_mass;
+        if evolved_kind(star.kind) {
+            let (past, _) = mass_loss_history(grid, birth, star);
+            largest = largest.max(past);
+            current += star.mass.max(1e-6);
+        } else {
+            current += birth.initial_mass;
+        }
+    }
+    (initial / current, 2.0 * largest)
+}
+
+/// Planets around a close pair: single-star draws scaled to the pair, outside the P-type limit.
+/// Draws inside the limit stall at the cavity edge (1.1–1.5 × the critical axis; Welsh et al. 2014).
+fn circumbinary_planets(seed: u64, host: &Host, members: &[Birth], record: &mut Option<&mut Record>) -> Vec<Body> {
+    let mut rng = Rng::from_key(outer_key(seed, &members[host.lead].id(), b"circumbinary"));
+    let primary = &members[0];
+    let pair_mass = host.birth_mass;
+    let mut placed: Vec<Body> = Vec::new();
+    let small: Vec<Body> = draw_small(&mut rng, primary.initial_mass)
+        .into_iter()
+        .map(|(radius, period, mass, _)| Body { population: Population::Small, mass, radius, a: period_axis(pair_mass, period), e: 0.0, frozen: false })
+        .collect::<Vec<_>>()
+        .into_iter()
+        .map(|mut b| {
+            b.e = rayleigh(&mut rng, SMALL_ECCENTRICITY_SIGMA);
+            b
+        })
+        .collect();
+    let mut giants: Vec<Body> = draw_giants(&mut rng, pair_mass, primary.feh)
+        .into_iter()
+        .map(|(mass, a)| {
+            let radius = giant_radius(mass, &mut rng);
+            Body { population: Population::Giant, mass, radius, a, e: rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1), frozen: false }
+        })
+        .collect();
+    giants.sort_by(|a, b| b.mass.total_cmp(&a.mass));
+    let floor = host.allowed.0;
+    let park = |r: &mut Rng| floor * (CAVITY_EDGE.0 + r.random() * (CAVITY_EDGE.1 - CAVITY_EDGE.0));
+    let star_mass_earth = pair_mass * EARTH_PER_SUN;
+    for mut body in giants.into_iter().chain(small) {
+        let name = body.population.name();
+        count(record, &format!("circumbinary_{name}_proposed"), 1);
+        let parked = body.a * (1.0 - body.e) < floor * CAVITY_EDGE.0;
+        if parked {
+            body.a = park(&mut rng);
+            body.e = rayleigh(&mut rng, SMALL_ECCENTRICITY_SIGMA);
+            count(record, &format!("circumbinary_{name}_parked"), 1);
+        }
+        for _ in 0..(if parked { MAX_PLACEMENT_ATTEMPTS } else { 1 }) {
+            if fits(&body, &placed, star_mass_earth, host.allowed) {
+                placed.push(body.clone());
+                count(record, &format!("circumbinary_{name}_placed"), 1);
+                break;
+            }
+            body.a = park(&mut rng);
+        }
+    }
+    add_outer_planets(&mut rng, &mut placed, pair_mass, primary.feh, primary.initial_mass, host.allowed, record, "circumbinary_", false);
+    placed
+}
+
+/// Put one reservoir drawn by `birth` on the orbit centre where most of it survives.
+#[allow(clippy::too_many_arguments)]
+fn place_belt(
+    seed: u64,
+    birth: &Birth,
+    kind: BeltKind,
+    annulus: &dyn Fn(&Host) -> (f64, f64),
+    initial: f64,
+    hosts: &[Host],
+    members: &[Birth],
+    stars: &[Star],
+    birth_frame: &HashMap<Vec<u8>, Vec<Body>>,
+    result: &mut SystemBodies,
+    taken: &mut HashSet<(Vec<u8>, BeltKind)>,
+    age_myr: f64,
+    scenario: &Scenario,
+    record: &mut Option<&mut Record>,
+    events: &[Instability],
+) {
+    let mut best: Option<(f64, &Host, (f64, f64, f64))> = None;
+    for host in hosts {
+        if !host.components.contains(&birth.component) || taken.contains(&(host.components.clone(), kind)) {
+            continue;
+        }
+        if host.shared && (members[host.lead].component != birth.component || host.components.iter().any(|&c| no_planet_kind(stars[c as usize].kind))) {
+            continue;
+        }
+        let (inner, outer) = annulus(host);
+        let allowed = (host.allowed.0.max(host.floor_evolved), host.allowed.1);
+        let blocked: Vec<(f64, f64)> = birth_frame
+            .get(&host.components)
+            .map(|bodies| bodies.iter().map(|b| chaotic_zone(b.a, b.e, b.mass / (host.birth_mass * EARTH_PER_SUN))).collect())
+            .unwrap_or_default();
+        if let Some(shaped) = sculpt(inner, outer, allowed, &blocked)
+            && best.is_none_or(|(f, _, _)| shaped.2 > f)
+        {
+            best = Some((shaped.2, host, shaped));
+        }
+    }
+    let Some((_, host, (low, high, fraction))) = best else {
+        count(record, &format!("{}_belts_removed", kind.name()), 1);
+        return;
+    };
+    if result.get(&host.components).unwrap().belts.iter().any(|b| b.inner_au / host.widening < high && b.outer_au / host.widening > low) {
+        count(record, &format!("{}_belts_duplicate", kind.name()), 1);
+        return;
+    }
+    if host.shared {
+        taken.insert((host.components.clone(), kind));
+    }
+    count(record, &format!("{}_belts_kept", kind.name()), 1);
+    let extra_loss = events
+        .iter()
+        .find(|e| e.host == host.components)
+        .filter(|e| low >= e.edge_au / host.widening)
+        .map_or(1.0, |e| e.depletion);
+    if extra_loss > 1.0 {
+        count(record, "belts_depleted", 1);
+    }
+    let lead = &members[host.lead];
+    let mut stream_id = lead.id();
+    stream_id.extend(host.components.iter().map(|&c| c as i64));
+    stream_id.push(if kind == BeltKind::Main { 0 } else { 1 });
+    let mut rng = Rng::from_key(belt_key(seed, &stream_id, b"large bodies"));
+    let luminosity: f64 = host.components.iter().map(|&c| stars[c as usize].luminosity.unwrap_or(0.0)).sum();
+    let belt = build_belt(
+        host.components.clone(),
+        kind,
+        low,
+        high,
+        initial * fraction,
+        host.birth_mass,
+        luminosity,
+        age_myr,
+        scenario,
+        snow_line_au(host.birth_mass),
+        host.widening,
+        &mut rng,
+        extra_loss,
+    );
+    result.get_mut(&host.components).belts.push(belt);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn place_belts(seed: u64, members: &[Birth], stars: &[Star], hosts: &[Host], birth_frame: &HashMap<Vec<u8>, Vec<Body>>, result: &mut SystemBodies, scenario: &Scenario, record: &mut Option<&mut Record>, events: &[Instability]) {
+    let age_myr = members[0].age_gyr * 1000.0;
+    let mut taken = HashSet::new();
+    let eligible_births: Vec<&Birth> = members.iter().zip(stars).filter(|(b, s)| eligible(b, s)).map(|(b, _)| b).collect();
+    for birth in &eligible_births {
+        let (radius, initial) = draw_main_belt(seed, &birth.id(), scenario);
+        place_belt(seed, birth, BeltKind::Main, &|_| (0.75 * radius, 1.25 * radius), initial, hosts, members, stars, birth_frame, result, &mut taken, age_myr, scenario, record, events);
+    }
+    // Warm belts at the formation snow line for a third of stars (Ballering et al. 2013, 2017; provisional).
+    for birth in &eligible_births {
+        let mut rng = Rng::from_key(belt_key(seed, &birth.id(), b"warm belts"));
+        if rng.random() >= WARM_BELT_PROBABILITY {
+            continue;
+        }
+        let initial = sample_initial_mass(&mut rng, scenario);
+        place_belt(
+            seed,
+            birth,
+            BeltKind::Warm,
+            &|host| (0.75 * snow_line_au(host.birth_mass), 1.25 * snow_line_au(host.birth_mass)),
+            initial,
+            hosts,
+            members,
+            stars,
+            birth_frame,
+            result,
+            &mut taken,
+            age_myr,
+            scenario,
+            record,
+            events,
+        );
+    }
+}

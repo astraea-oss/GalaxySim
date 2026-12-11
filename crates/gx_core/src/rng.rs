@@ -7,23 +7,27 @@
 
 use crate::hash::blake2b_16;
 
-/// A stage key: BLAKE2b-128 over the seed and the object's ID parts, personalised by the stage name.
+/// A stage key: BLAKE2b-128 over the stage name, the seed and the object's ID parts.
 pub fn key(seed: u64, stage: &[u8], parts: &[i64]) -> [u8; 16] {
-    let mut data = Vec::with_capacity(8 + 8 * parts.len());
+    let mut data = Vec::with_capacity(stage.len() + 9 + 8 * parts.len());
+    data.extend_from_slice(stage);
+    data.push(0);
     data.extend_from_slice(&seed.to_be_bytes());
     for part in parts {
         data.extend_from_slice(&part.to_be_bytes());
     }
-    blake2b_16(&data, stage)
+    blake2b_16(&data, b"gx key")
 }
 
 /// A key derived from another key (a sub-stage of the same object).
 pub fn subkey(key: &[u8; 16], stage: &[u8], parts: &[i64]) -> [u8; 16] {
-    let mut data = key.to_vec();
+    let mut data = stage.to_vec();
+    data.push(0);
+    data.extend_from_slice(key);
     for part in parts {
         data.extend_from_slice(&part.to_be_bytes());
     }
-    blake2b_16(&data, stage)
+    blake2b_16(&data, b"gx subkey")
 }
 
 /// One keyed uniform in [0, 1): the draw named `stage` for object `index` under `key`. Independent

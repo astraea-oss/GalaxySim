@@ -1,0 +1,2736 @@
+{
+ "source": "Sibthorpe et al. 2018, MNRAS 475, 3046, Table A1 (arXiv:1803.00072)",
+ "pdf_sha256": "5980d9184712f8eeabe6f9806a390021fa3ade027ee6ca55e5ed7c21a761dc27",
+ "stars": [
+  {
+   "name": "HD 166",
+   "class": "G",
+   "uns": "G030A",
+   "extended": true,
+   "f100": 64.0,
+   "sigma_f100": 4.1,
+   "s100": 7.5,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 693",
+   "class": "F",
+   "uns": "F069A",
+   "extended": false,
+   "f100": 18.0,
+   "sigma_f100": 2.4,
+   "s100": 14.0,
+   "sigma_s100": 0.32
+  },
+  {
+   "name": "HD 739",
+   "class": "F",
+   "uns": "F096A",
+   "extended": false,
+   "f100": 8.4,
+   "sigma_f100": 1.9,
+   "s100": 9.1,
+   "sigma_s100": 0.22
+  },
+  {
+   "name": "HD 1237",
+   "class": "G",
+   "uns": "G070A",
+   "extended": false,
+   "f100": 4.0,
+   "sigma_f100": 2.7,
+   "s100": 4.7,
+   "sigma_s100": 0.087
+  },
+  {
+   "name": "HD 1581",
+   "class": "F",
+   "uns": "F005A",
+   "extended": false,
+   "f100": 35.0,
+   "sigma_f100": 2.6,
+   "s100": 30.0,
+   "sigma_s100": 0.52
+  },
+  {
+   "name": "HD 1835",
+   "class": "G",
+   "uns": "G118A",
+   "extended": false,
+   "f100": 8.2,
+   "sigma_f100": 2.4,
+   "s100": 4.6,
+   "sigma_s100": 0.063
+  },
+  {
+   "name": "HD 3443",
+   "class": "G",
+   "uns": "G044A",
+   "extended": false,
+   "f100": 9.1,
+   "sigma_f100": 1.6,
+   "s100": 12.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 3651",
+   "class": "K",
+   "uns": "K045A",
+   "extended": false,
+   "f100": 6.1,
+   "sigma_f100": 1.6,
+   "s100": 11.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 4391",
+   "class": "G",
+   "uns": "G041A",
+   "extended": false,
+   "f100": 10.0,
+   "sigma_f100": 1.8,
+   "s100": 8.1,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HD 4628",
+   "class": "K",
+   "uns": "K016A",
+   "extended": false,
+   "f100": 15.0,
+   "sigma_f100": 2.4,
+   "s100": 16.0,
+   "sigma_s100": 0.27
+  },
+  {
+   "name": "HD 4676",
+   "class": "F",
+   "uns": "F124A",
+   "extended": false,
+   "f100": 16.0,
+   "sigma_f100": 2.4,
+   "s100": 12.0,
+   "sigma_s100": 0.28
+  },
+  {
+   "name": "HD 4747",
+   "class": "G",
+   "uns": "G089A",
+   "extended": false,
+   "f100": 8.5,
+   "sigma_f100": 1.9,
+   "s100": 3.0,
+   "sigma_s100": 0.068
+  },
+  {
+   "name": "HD 4813",
+   "class": "F",
+   "uns": "F038A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.6,
+   "s100": 11.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 4967",
+   "class": "K",
+   "uns": "K127A",
+   "extended": false,
+   "f100": -1.3,
+   "sigma_f100": 2.2,
+   "s100": 2.4,
+   "sigma_s100": 0.044
+  },
+  {
+   "name": "HD 5133",
+   "class": "K",
+   "uns": "K089A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.3,
+   "s100": 4.7,
+   "sigma_s100": 0.07
+  },
+  {
+   "name": "HD 7439",
+   "class": "F",
+   "uns": "F122A",
+   "extended": false,
+   "f100": 13.0,
+   "sigma_f100": 2.1,
+   "s100": 10.0,
+   "sigma_s100": 0.27
+  },
+  {
+   "name": "HD 7570",
+   "class": "F",
+   "uns": "F032A",
+   "extended": false,
+   "f100": 22.0,
+   "sigma_f100": 2.2,
+   "s100": 14.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 9540",
+   "class": "G",
+   "uns": "G092A",
+   "extended": false,
+   "f100": 6.2,
+   "sigma_f100": 2.2,
+   "s100": 3.4,
+   "sigma_s100": 0.053
+  },
+  {
+   "name": "HD 9826",
+   "class": "F",
+   "uns": "F020A",
+   "extended": false,
+   "f100": 34.0,
+   "sigma_f100": 2.6,
+   "s100": 29.0,
+   "sigma_s100": 0.53
+  },
+  {
+   "name": "HD 10307",
+   "class": "G",
+   "uns": "G026A",
+   "extended": false,
+   "f100": 15.0,
+   "sigma_f100": 2.1,
+   "s100": 16.0,
+   "sigma_s100": 0.34
+  },
+  {
+   "name": "HD 10361",
+   "class": "K",
+   "uns": "K020A",
+   "extended": false,
+   "f100": 10.0,
+   "sigma_f100": 1.8,
+   "s100": 12.0,
+   "sigma_s100": 1.5
+  },
+  {
+   "name": "HD 10476",
+   "class": "K",
+   "uns": "K017A",
+   "extended": false,
+   "f100": 19.0,
+   "sigma_f100": 2.2,
+   "s100": 20.0,
+   "sigma_s100": 0.35
+  },
+  {
+   "name": "HD 10647",
+   "class": "F",
+   "uns": "F051A",
+   "extended": true,
+   "f100": 940.0,
+   "sigma_f100": 54.0,
+   "s100": 8.2,
+   "sigma_s100": 0.22
+  },
+  {
+   "name": "HD 11171",
+   "class": "F",
+   "uns": "F119A",
+   "extended": false,
+   "f100": 38.0,
+   "sigma_f100": 3.0,
+   "s100": 11.0,
+   "sigma_s100": 0.34
+  },
+  {
+   "name": "HD 11507",
+   "class": "K",
+   "uns": "K043A",
+   "extended": false,
+   "f100": 3.6,
+   "sigma_f100": 1.1,
+   "s100": 4.1,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 13445",
+   "class": "K",
+   "uns": "K038A",
+   "extended": false,
+   "f100": 8.6,
+   "sigma_f100": 1.6,
+   "s100": 9.2,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 13974",
+   "class": "G",
+   "uns": "G016A",
+   "extended": false,
+   "f100": 22.0,
+   "sigma_f100": 2.2,
+   "s100": 21.0,
+   "sigma_s100": 0.39
+  },
+  {
+   "name": "HD 14412",
+   "class": "G",
+   "uns": "G024A",
+   "extended": false,
+   "f100": 6.7,
+   "sigma_f100": 0.95,
+   "s100": 6.1,
+   "sigma_s100": 0.091
+  },
+  {
+   "name": "HD 16160",
+   "class": "K",
+   "uns": "K014A",
+   "extended": false,
+   "f100": 13.0,
+   "sigma_f100": 2.0,
+   "s100": 18.0,
+   "sigma_s100": 0.33
+  },
+  {
+   "name": "HD 16673",
+   "class": "F",
+   "uns": "F102A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.8,
+   "s100": 6.2,
+   "sigma_s100": 0.15
+  },
+  {
+   "name": "HD 16765",
+   "class": "F",
+   "uns": "F112A",
+   "extended": false,
+   "f100": 6.7,
+   "sigma_f100": 2.0,
+   "s100": 6.2,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "HD 17051",
+   "class": "F",
+   "uns": "F046A",
+   "extended": false,
+   "f100": 5.7,
+   "sigma_f100": 2.0,
+   "s100": 9.2,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "HD 17206",
+   "class": "F",
+   "uns": "F024A",
+   "extended": false,
+   "f100": 20.0,
+   "sigma_f100": 2.6,
+   "s100": 19.0,
+   "sigma_s100": 0.33
+  },
+  {
+   "name": "HD 17925",
+   "class": "K",
+   "uns": "K035A",
+   "extended": true,
+   "f100": 57.0,
+   "sigma_f100": 3.7,
+   "s100": 10.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 19305",
+   "class": "K",
+   "uns": "K107A",
+   "extended": false,
+   "f100": 4.0,
+   "sigma_f100": 1.7,
+   "s100": 2.6,
+   "sigma_s100": 0.033
+  },
+  {
+   "name": "HD 20010",
+   "class": "F",
+   "uns": "F023A",
+   "extended": false,
+   "f100": 37.0,
+   "sigma_f100": 2.9,
+   "s100": 35.0,
+   "sigma_s100": 0.48
+  },
+  {
+   "name": "HD 20630",
+   "class": "G",
+   "uns": "G011A",
+   "extended": false,
+   "f100": 23.0,
+   "sigma_f100": 2.3,
+   "s100": 20.0,
+   "sigma_s100": 0.35
+  },
+  {
+   "name": "HD 20794",
+   "class": "G",
+   "uns": "G005A",
+   "extended": false,
+   "f100": 54.0,
+   "sigma_f100": 3.2,
+   "s100": 41.0,
+   "sigma_s100": 0.77
+  },
+  {
+   "name": "HD 20807",
+   "class": "G",
+   "uns": "G018A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.3,
+   "s100": 13.0,
+   "sigma_s100": 0.22
+  },
+  {
+   "name": "HD 21197",
+   "class": "K",
+   "uns": "K122A",
+   "extended": false,
+   "f100": 3.4,
+   "sigma_f100": 2.4,
+   "s100": 3.9,
+   "sigma_s100": 0.05
+  },
+  {
+   "name": "HD 21531",
+   "class": "K",
+   "uns": "K061A",
+   "extended": false,
+   "f100": 3.7,
+   "sigma_f100": 0.84,
+   "s100": 4.3,
+   "sigma_s100": 0.062
+  },
+  {
+   "name": "HD 22001",
+   "class": "F",
+   "uns": "F101A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 2.2,
+   "s100": 13.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 22484",
+   "class": "F",
+   "uns": "F022A",
+   "extended": true,
+   "f100": 76.0,
+   "sigma_f100": 6.1,
+   "s100": 28.0,
+   "sigma_s100": 0.47
+  },
+  {
+   "name": "HD 22496",
+   "class": "K",
+   "uns": "K079A",
+   "extended": false,
+   "f100": 6.1,
+   "sigma_f100": 2.1,
+   "s100": 3.5,
+   "sigma_s100": 0.076
+  },
+  {
+   "name": "HD 23356",
+   "class": "K",
+   "uns": "K087A",
+   "extended": true,
+   "f100": 21.0,
+   "sigma_f100": 2.4,
+   "s100": 4.7,
+   "sigma_s100": 0.072
+  },
+  {
+   "name": "HD 23754",
+   "class": "F",
+   "uns": "F053A",
+   "extended": false,
+   "f100": 28.0,
+   "sigma_f100": 2.7,
+   "s100": 21.0,
+   "sigma_s100": 0.49
+  },
+  {
+   "name": "HD 26965",
+   "class": "K",
+   "uns": "K006A",
+   "extended": false,
+   "f100": 42.0,
+   "sigma_f100": 2.7,
+   "s100": 44.0,
+   "sigma_s100": 0.82
+  },
+  {
+   "name": "HD 27274",
+   "class": "K",
+   "uns": "K067A",
+   "extended": false,
+   "f100": 3.2,
+   "sigma_f100": 0.91,
+   "s100": 4.7,
+   "sigma_s100": 0.069
+  },
+  {
+   "name": "HD 27290",
+   "class": "F",
+   "uns": "F085A",
+   "extended": true,
+   "f100": 150.0,
+   "sigma_f100": 7.7,
+   "s100": 16.0,
+   "sigma_s100": 1.3
+  },
+  {
+   "name": "HD 29875",
+   "class": "F",
+   "uns": "F081A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 2.3,
+   "s100": 15.0,
+   "sigma_s100": 0.32
+  },
+  {
+   "name": "HD 30495",
+   "class": "G",
+   "uns": "G029A",
+   "extended": true,
+   "f100": 85.0,
+   "sigma_f100": 5.1,
+   "s100": 10.0,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 30652",
+   "class": "F",
+   "uns": "F003A",
+   "extended": false,
+   "f100": 61.0,
+   "sigma_f100": 4.1,
+   "s100": 59.0,
+   "sigma_s100": 1.0
+  },
+  {
+   "name": "HD 32147",
+   "class": "K",
+   "uns": "K024A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 1.9,
+   "s100": 13.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 33262",
+   "class": "F",
+   "uns": "F012A",
+   "extended": false,
+   "f100": 32.0,
+   "sigma_f100": 2.8,
+   "s100": 17.0,
+   "sigma_s100": 0.31
+  },
+  {
+   "name": "HD 33564",
+   "class": "F",
+   "uns": "F090A",
+   "extended": false,
+   "f100": 9.2,
+   "sigma_f100": 1.7,
+   "s100": 11.0,
+   "sigma_s100": 0.22
+  },
+  {
+   "name": "HD 36435",
+   "class": "G",
+   "uns": "G095A",
+   "extended": false,
+   "f100": 3.2,
+   "sigma_f100": 2.3,
+   "s100": 3.3,
+   "sigma_s100": 0.045
+  },
+  {
+   "name": "HD 36705",
+   "class": "K",
+   "uns": "K117A",
+   "extended": false,
+   "f100": 5.1,
+   "sigma_f100": 1.7,
+   "s100": 6.0,
+   "sigma_s100": 0.065
+  },
+  {
+   "name": "HD 38393",
+   "class": "F",
+   "uns": "F006A",
+   "extended": false,
+   "f100": 43.0,
+   "sigma_f100": 4.5,
+   "s100": 44.0,
+   "sigma_s100": 0.81
+  },
+  {
+   "name": "HD 39091",
+   "class": "G",
+   "uns": "G085A",
+   "extended": false,
+   "f100": 16.0,
+   "sigma_f100": 2.4,
+   "s100": 7.9,
+   "sigma_s100": 0.15
+  },
+  {
+   "name": "HD 40307",
+   "class": "K",
+   "uns": "K065A",
+   "extended": false,
+   "f100": 8.3,
+   "sigma_f100": 1.1,
+   "s100": 5.1,
+   "sigma_s100": 0.064
+  },
+  {
+   "name": "HD 43162",
+   "class": "G",
+   "uns": "G056A",
+   "extended": false,
+   "f100": 6.4,
+   "sigma_f100": 1.2,
+   "s100": 5.5,
+   "sigma_s100": 0.14
+  },
+  {
+   "name": "HD 43834",
+   "class": "G",
+   "uns": "G015A",
+   "extended": false,
+   "f100": 16.0,
+   "sigma_f100": 2.0,
+   "s100": 17.0,
+   "sigma_s100": 0.29
+  },
+  {
+   "name": "HD 46588",
+   "class": "F",
+   "uns": "F056A",
+   "extended": false,
+   "f100": 8.9,
+   "sigma_f100": 1.3,
+   "s100": 8.6,
+   "sigma_s100": 0.15
+  },
+  {
+   "name": "HD 48682",
+   "class": "F",
+   "uns": "F044A",
+   "extended": true,
+   "f100": 260.0,
+   "sigma_f100": 20.0,
+   "s100": 11.0,
+   "sigma_s100": 0.45
+  },
+  {
+   "name": "HD 50692",
+   "class": "G",
+   "uns": "G065A",
+   "extended": false,
+   "f100": 6.6,
+   "sigma_f100": 1.4,
+   "s100": 7.8,
+   "sigma_s100": 0.14
+  },
+  {
+   "name": "HD 52711",
+   "class": "G",
+   "uns": "G093A",
+   "extended": false,
+   "f100": 7.2,
+   "sigma_f100": 1.2,
+   "s100": 6.6,
+   "sigma_s100": 0.19
+  },
+  {
+   "name": "HD 53705",
+   "class": "G",
+   "uns": "G059A",
+   "extended": false,
+   "f100": 8.4,
+   "sigma_f100": 3.3,
+   "s100": 10.0,
+   "sigma_s100": 0.26
+  },
+  {
+   "name": "HD 55575",
+   "class": "F",
+   "uns": "F045A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 1.7,
+   "s100": 9.4,
+   "sigma_s100": 0.19
+  },
+  {
+   "name": "HD 55892",
+   "class": "F",
+   "uns": "F098A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 2.3,
+   "s100": 14.0,
+   "sigma_s100": 0.26
+  },
+  {
+   "name": "HD 56986",
+   "class": "F",
+   "uns": "F067A",
+   "extended": false,
+   "f100": 39.0,
+   "sigma_f100": 3.0,
+   "s100": 38.0,
+   "sigma_s100": 0.8
+  },
+  {
+   "name": "HD 58855",
+   "class": "F",
+   "uns": "F082A",
+   "extended": false,
+   "f100": 9.5,
+   "sigma_f100": 1.4,
+   "s100": 8.9,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "HD 58946",
+   "class": "F",
+   "uns": "F058A",
+   "extended": false,
+   "f100": 18.0,
+   "sigma_f100": 4.9,
+   "s100": 18.0,
+   "sigma_s100": 2.6
+  },
+  {
+   "name": "HD 61606",
+   "class": "K",
+   "uns": "K090A",
+   "extended": false,
+   "f100": -3.2,
+   "sigma_f100": 1.9,
+   "s100": 4.8,
+   "sigma_s100": 0.085
+  },
+  {
+   "name": "HD 62613",
+   "class": "G",
+   "uns": "G062A",
+   "extended": false,
+   "f100": 3.0,
+   "sigma_f100": 1.1,
+   "s100": 4.6,
+   "sigma_s100": 0.078
+  },
+  {
+   "name": "HD 68146",
+   "class": "F",
+   "uns": "F109A",
+   "extended": false,
+   "f100": 7.0,
+   "sigma_f100": 3.5,
+   "s100": 7.4,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 69830",
+   "class": "G",
+   "uns": "G022A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 1.3,
+   "s100": 9.0,
+   "sigma_s100": 0.23
+  },
+  {
+   "name": "HD 69897",
+   "class": "F",
+   "uns": "F061A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 2.5,
+   "s100": 11.0,
+   "sigma_s100": 0.52
+  },
+  {
+   "name": "HD 71243",
+   "class": "F",
+   "uns": "F077A",
+   "extended": false,
+   "f100": 28.0,
+   "sigma_f100": 2.6,
+   "s100": 24.0,
+   "sigma_s100": 0.43
+  },
+  {
+   "name": "HD 72905",
+   "class": "G",
+   "uns": "G036A",
+   "extended": false,
+   "f100": 20.0,
+   "sigma_f100": 1.5,
+   "s100": 8.8,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 75732",
+   "class": "K",
+   "uns": "K060A",
+   "extended": false,
+   "f100": 7.7,
+   "sigma_f100": 1.6,
+   "s100": 9.9,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 76151",
+   "class": "G",
+   "uns": "G068A",
+   "extended": false,
+   "f100": 15.0,
+   "sigma_f100": 1.3,
+   "s100": 6.5,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HD 76932",
+   "class": "G",
+   "uns": "G119A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 2.3,
+   "s100": 7.4,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 76943",
+   "class": "F",
+   "uns": "F040A",
+   "extended": false,
+   "f100": 31.0,
+   "sigma_f100": 2.3,
+   "s100": 28.0,
+   "sigma_s100": 0.58
+  },
+  {
+   "name": "HD 78154",
+   "class": "F",
+   "uns": "F084A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 2.5,
+   "s100": 17.0,
+   "sigma_s100": 6.7
+  },
+  {
+   "name": "HD 78366",
+   "class": "G",
+   "uns": "G094A",
+   "extended": false,
+   "f100": 6.0,
+   "sigma_f100": 1.0,
+   "s100": 6.1,
+   "sigma_s100": 0.098
+  },
+  {
+   "name": "HD 79028",
+   "class": "G",
+   "uns": "G100A",
+   "extended": false,
+   "f100": 13.0,
+   "sigma_f100": 2.0,
+   "s100": 13.0,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HD 79096",
+   "class": "G",
+   "uns": "G109A",
+   "extended": false,
+   "f100": 3.5,
+   "sigma_f100": 2.1,
+   "s100": 5.5,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 79210",
+   "class": "K",
+   "uns": "K011A",
+   "extended": false,
+   "f100": 9.8,
+   "sigma_f100": 2.0,
+   "s100": 11.0,
+   "sigma_s100": 0.67
+  },
+  {
+   "name": "HD 81997",
+   "class": "F",
+   "uns": "F048A",
+   "extended": false,
+   "f100": 16.0,
+   "sigma_f100": 2.6,
+   "s100": 16.0,
+   "sigma_s100": 0.84
+  },
+  {
+   "name": "HD 82106",
+   "class": "K",
+   "uns": "K064A",
+   "extended": false,
+   "f100": 7.4,
+   "sigma_f100": 1.2,
+   "s100": 5.2,
+   "sigma_s100": 0.085
+  },
+  {
+   "name": "HD 82328",
+   "class": "F",
+   "uns": "F019A",
+   "extended": false,
+   "f100": 68.0,
+   "sigma_f100": 4.5,
+   "s100": 64.0,
+   "sigma_s100": 8.6
+  },
+  {
+   "name": "HD 84117",
+   "class": "F",
+   "uns": "F031A",
+   "extended": false,
+   "f100": 6.7,
+   "sigma_f100": 1.7,
+   "s100": 14.0,
+   "sigma_s100": 0.27
+  },
+  {
+   "name": "HD 84737",
+   "class": "G",
+   "uns": "G086A",
+   "extended": false,
+   "f100": 8.9,
+   "sigma_f100": 1.7,
+   "s100": 14.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 86728",
+   "class": "G",
+   "uns": "G040A",
+   "extended": false,
+   "f100": 8.7,
+   "sigma_f100": 1.7,
+   "s100": 12.0,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HD 88230",
+   "class": "K",
+   "uns": "K005A",
+   "extended": false,
+   "f100": 23.0,
+   "sigma_f100": 1.5,
+   "s100": 25.0,
+   "sigma_s100": 0.61
+  },
+  {
+   "name": "HD 89125",
+   "class": "F",
+   "uns": "F113A",
+   "extended": false,
+   "f100": 5.5,
+   "sigma_f100": 2.1,
+   "s100": 6.2,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 89269",
+   "class": "G",
+   "uns": "G108A",
+   "extended": false,
+   "f100": 2.7,
+   "sigma_f100": 1.6,
+   "s100": 4.0,
+   "sigma_s100": 0.069
+  },
+  {
+   "name": "HD 89449",
+   "class": "F",
+   "uns": "F097A",
+   "extended": false,
+   "f100": 10.0,
+   "sigma_f100": 2.1,
+   "s100": 13.0,
+   "sigma_s100": 0.27
+  },
+  {
+   "name": "HD 90089",
+   "class": "F",
+   "uns": "F100A",
+   "extended": true,
+   "f100": 54.0,
+   "sigma_f100": 5.1,
+   "s100": 8.2,
+   "sigma_s100": 0.16
+  },
+  {
+   "name": "HD 90839",
+   "class": "F",
+   "uns": "F018A",
+   "extended": false,
+   "f100": 19.0,
+   "sigma_f100": 2.7,
+   "s100": 15.0,
+   "sigma_s100": 0.28
+  },
+  {
+   "name": "HD 95128",
+   "class": "G",
+   "uns": "G033A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 2.0,
+   "s100": 15.0,
+   "sigma_s100": 0.28
+  },
+  {
+   "name": "HD 97101",
+   "class": "K",
+   "uns": "K056A",
+   "extended": false,
+   "f100": 5.5,
+   "sigma_f100": 0.94,
+   "s100": 4.2,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 97584",
+   "class": "K",
+   "uns": "K102A",
+   "extended": false,
+   "f100": 2.9,
+   "sigma_f100": 2.0,
+   "s100": 4.0,
+   "sigma_s100": 0.094
+  },
+  {
+   "name": "HD 98712",
+   "class": "K",
+   "uns": "K069A",
+   "extended": false,
+   "f100": -2.9,
+   "sigma_f100": 1.8,
+   "s100": 3.7,
+   "sigma_s100": 0.2
+  },
+  {
+   "name": "HD 99491",
+   "class": "G",
+   "uns": "G079A",
+   "extended": false,
+   "f100": 5.4,
+   "sigma_f100": 1.8,
+   "s100": 5.2,
+   "sigma_s100": 0.23
+  },
+  {
+   "name": "HD 100180",
+   "class": "F",
+   "uns": "F121A",
+   "extended": false,
+   "f100": 9.0,
+   "sigma_f100": 2.3,
+   "s100": 4.4,
+   "sigma_s100": 0.075
+  },
+  {
+   "name": "HD 100623",
+   "class": "K",
+   "uns": "K029A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.5,
+   "s100": 10.0,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 101177",
+   "class": "F",
+   "uns": "F120A",
+   "extended": false,
+   "f100": 4.5,
+   "sigma_f100": 1.8,
+   "s100": 3.9,
+   "sigma_s100": 0.079
+  },
+  {
+   "name": "HD 101501",
+   "class": "G",
+   "uns": "G013A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 2.1,
+   "s100": 15.0,
+   "sigma_s100": 0.28
+  },
+  {
+   "name": "HD 101581",
+   "class": "K",
+   "uns": "K059A",
+   "extended": false,
+   "f100": 2.2,
+   "sigma_f100": 2.0,
+   "s100": 4.0,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 102365",
+   "class": "G",
+   "uns": "G012A",
+   "extended": false,
+   "f100": 19.0,
+   "sigma_f100": 2.2,
+   "s100": 20.0,
+   "sigma_s100": 0.35
+  },
+  {
+   "name": "HD 102438",
+   "class": "G",
+   "uns": "G069A",
+   "extended": false,
+   "f100": 4.7,
+   "sigma_f100": 1.1,
+   "s100": 4.9,
+   "sigma_s100": 0.081
+  },
+  {
+   "name": "HD 102870",
+   "class": "F",
+   "uns": "F009A",
+   "extended": false,
+   "f100": 59.0,
+   "sigma_f100": 4.1,
+   "s100": 49.0,
+   "sigma_s100": 0.96
+  },
+  {
+   "name": "HD 103095",
+   "class": "K",
+   "uns": "K028A",
+   "extended": false,
+   "f100": 6.4,
+   "sigma_f100": 1.1,
+   "s100": 7.4,
+   "sigma_s100": 0.14
+  },
+  {
+   "name": "HD 103932",
+   "class": "K",
+   "uns": "K034A",
+   "extended": false,
+   "f100": 7.6,
+   "sigma_f100": 0.99,
+   "s100": 8.3,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 105452",
+   "class": "F",
+   "uns": "F030A",
+   "extended": false,
+   "f100": 27.0,
+   "sigma_f100": 2.6,
+   "s100": 22.0,
+   "sigma_s100": 0.4
+  },
+  {
+   "name": "HD 106516",
+   "class": "F",
+   "uns": "F108A",
+   "extended": false,
+   "f100": 2.7,
+   "sigma_f100": 1.9,
+   "s100": 4.6,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HD 108954",
+   "class": "F",
+   "uns": "F103A",
+   "extended": false,
+   "f100": 3.9,
+   "sigma_f100": 2.3,
+   "s100": 4.6,
+   "sigma_s100": 0.071
+  },
+  {
+   "name": "HD 109085",
+   "class": "F",
+   "uns": "F063A",
+   "extended": true,
+   "f100": 250.0,
+   "sigma_f100": 16.0,
+   "s100": 17.0,
+   "sigma_s100": 1.4
+  },
+  {
+   "name": "HD 109358",
+   "class": "G",
+   "uns": "G007A",
+   "extended": false,
+   "f100": 30.0,
+   "sigma_f100": 2.4,
+   "s100": 31.0,
+   "sigma_s100": 0.57
+  },
+  {
+   "name": "HD 110315",
+   "class": "K",
+   "uns": "K092A",
+   "extended": false,
+   "f100": 3.3,
+   "sigma_f100": 2.4,
+   "s100": 4.1,
+   "sigma_s100": 0.075
+  },
+  {
+   "name": "HD 110833",
+   "class": "K",
+   "uns": "K111A",
+   "extended": false,
+   "f100": 4.3,
+   "sigma_f100": 0.92,
+   "s100": 5.2,
+   "sigma_s100": 0.075
+  },
+  {
+   "name": "HD 110897",
+   "class": "F",
+   "uns": "F050A",
+   "extended": true,
+   "f100": 59.0,
+   "sigma_f100": 4.2,
+   "s100": 6.6,
+   "sigma_s100": 0.14
+  },
+  {
+   "name": "HD 111395",
+   "class": "G",
+   "uns": "G057A",
+   "extended": false,
+   "f100": 4.7,
+   "sigma_f100": 0.92,
+   "s100": 5.6,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 111631",
+   "class": "K",
+   "uns": "K036A",
+   "extended": false,
+   "f100": 9.5,
+   "sigma_f100": 2.2,
+   "s100": 4.9,
+   "sigma_s100": 0.047
+  },
+  {
+   "name": "HD 114710",
+   "class": "G",
+   "uns": "G010A",
+   "extended": false,
+   "f100": 22.0,
+   "sigma_f100": 2.2,
+   "s100": 28.0,
+   "sigma_s100": 0.53
+  },
+  {
+   "name": "HD 115383",
+   "class": "G",
+   "uns": "G073A",
+   "extended": false,
+   "f100": 13.0,
+   "sigma_f100": 1.3,
+   "s100": 12.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 115404",
+   "class": "K",
+   "uns": "K046A",
+   "extended": false,
+   "f100": 7.9,
+   "sigma_f100": 1.2,
+   "s100": 8.1,
+   "sigma_s100": 0.53
+  },
+  {
+   "name": "HD 115617",
+   "class": "G",
+   "uns": "G008A",
+   "extended": true,
+   "f100": 150.0,
+   "sigma_f100": 10.0,
+   "s100": 24.0,
+   "sigma_s100": 0.47
+  },
+  {
+   "name": "HD 116442",
+   "class": "G",
+   "uns": "G050A",
+   "extended": false,
+   "f100": 4.0,
+   "sigma_f100": 2.1,
+   "s100": 3.8,
+   "sigma_s100": 0.063
+  },
+  {
+   "name": "HD 117043",
+   "class": "G",
+   "uns": "G121A",
+   "extended": false,
+   "f100": 9.6,
+   "sigma_f100": 2.5,
+   "s100": 4.8,
+   "sigma_s100": 0.071
+  },
+  {
+   "name": "HD 118926",
+   "class": "K",
+   "uns": "K109A",
+   "extended": false,
+   "f100": 5.6,
+   "sigma_f100": 2.6,
+   "s100": 2.2,
+   "sigma_s100": 0.05
+  },
+  {
+   "name": "HD 119756",
+   "class": "F",
+   "uns": "F075A",
+   "extended": false,
+   "f100": 18.0,
+   "sigma_f100": 2.0,
+   "s100": 19.0,
+   "sigma_s100": 0.37
+  },
+  {
+   "name": "HD 120036",
+   "class": "K",
+   "uns": "K103A",
+   "extended": false,
+   "f100": 3.6,
+   "sigma_f100": 1.8,
+   "s100": 2.6,
+   "sigma_s100": 0.03
+  },
+  {
+   "name": "HD 120136",
+   "class": "F",
+   "uns": "F036A",
+   "extended": false,
+   "f100": 20.0,
+   "sigma_f100": 3.4,
+   "s100": 14.0,
+   "sigma_s100": 0.53
+  },
+  {
+   "name": "HD 120467",
+   "class": "K",
+   "uns": "K095A",
+   "extended": false,
+   "f100": 4.1,
+   "sigma_f100": 2.4,
+   "s100": 3.7,
+   "sigma_s100": 0.034
+  },
+  {
+   "name": "HD 120476",
+   "class": "K",
+   "uns": "K074A",
+   "extended": false,
+   "f100": 5.2,
+   "sigma_f100": 1.2,
+   "s100": 4.1,
+   "sigma_s100": 0.051
+  },
+  {
+   "name": "HD 120690",
+   "class": "G",
+   "uns": "G097A",
+   "extended": false,
+   "f100": 5.6,
+   "sigma_f100": 1.2,
+   "s100": 5.6,
+   "sigma_s100": 0.092
+  },
+  {
+   "name": "HD 122064",
+   "class": "K",
+   "uns": "K032A",
+   "extended": false,
+   "f100": 8.8,
+   "sigma_f100": 0.98,
+   "s100": 9.6,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 122742",
+   "class": "G",
+   "uns": "G061A",
+   "extended": false,
+   "f100": 6.7,
+   "sigma_f100": 0.99,
+   "s100": 6.7,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 124580",
+   "class": "G",
+   "uns": "G123A",
+   "extended": false,
+   "f100": 8.8,
+   "sigma_f100": 1.8,
+   "s100": 4.5,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 125276",
+   "class": "F",
+   "uns": "F059A",
+   "extended": false,
+   "f100": 3.9,
+   "sigma_f100": 1.3,
+   "s100": 7.0,
+   "sigma_s100": 1.1
+  },
+  {
+   "name": "HD 126053",
+   "class": "G",
+   "uns": "G063A",
+   "extended": false,
+   "f100": 3.3,
+   "sigma_f100": 0.93,
+   "s100": 5.5,
+   "sigma_s100": 0.082
+  },
+  {
+   "name": "HD 126660",
+   "class": "F",
+   "uns": "F026A",
+   "extended": false,
+   "f100": 33.0,
+   "sigma_f100": 3.0,
+   "s100": 30.0,
+   "sigma_s100": 0.57
+  },
+  {
+   "name": "HD 128165",
+   "class": "K",
+   "uns": "K072A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 1.1,
+   "s100": 5.1,
+   "sigma_s100": 0.074
+  },
+  {
+   "name": "HD 128167",
+   "class": "F",
+   "uns": "F039A",
+   "extended": false,
+   "f100": 36.0,
+   "sigma_f100": 2.8,
+   "s100": 16.0,
+   "sigma_s100": 0.32
+  },
+  {
+   "name": "HD 128642",
+   "class": "G",
+   "uns": "G103A",
+   "extended": false,
+   "f100": 5.8,
+   "sigma_f100": 0.94,
+   "s100": 4.3,
+   "sigma_s100": 0.068
+  },
+  {
+   "name": "HD 129502",
+   "class": "F",
+   "uns": "F062A",
+   "extended": false,
+   "f100": 36.0,
+   "sigma_f100": 2.7,
+   "s100": 28.0,
+   "sigma_s100": 1.1
+  },
+  {
+   "name": "HD 130948",
+   "class": "G",
+   "uns": "G084A",
+   "extended": false,
+   "f100": 6.7,
+   "sigma_f100": 1.0,
+   "s100": 6.5,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 131156",
+   "class": "G",
+   "uns": "G006A",
+   "extended": false,
+   "f100": 35.0,
+   "sigma_f100": 2.9,
+   "s100": 28.0,
+   "sigma_s100": 1.8
+  },
+  {
+   "name": "HD 131511",
+   "class": "K",
+   "uns": "K053A",
+   "extended": true,
+   "f100": 21.0,
+   "sigma_f100": 3.9,
+   "s100": 11.0,
+   "sigma_s100": 0.19
+  },
+  {
+   "name": "HD 131977",
+   "class": "K",
+   "uns": "K008A",
+   "extended": false,
+   "f100": 22.0,
+   "sigma_f100": 2.1,
+   "s100": 24.0,
+   "sigma_s100": 0.43
+  },
+  {
+   "name": "HD 134083",
+   "class": "F",
+   "uns": "F076A",
+   "extended": false,
+   "f100": 7.0,
+   "sigma_f100": 1.6,
+   "s100": 11.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 135204",
+   "class": "G",
+   "uns": "G076A",
+   "extended": false,
+   "f100": 6.7,
+   "sigma_f100": 1.8,
+   "s100": 5.0,
+   "sigma_s100": 0.085
+  },
+  {
+   "name": "HD 136923",
+   "class": "G",
+   "uns": "G101A",
+   "extended": false,
+   "f100": 4.5,
+   "sigma_f100": 2.0,
+   "s100": 3.1,
+   "sigma_s100": 0.052
+  },
+  {
+   "name": "HD 137763",
+   "class": "G",
+   "uns": "G104A",
+   "extended": false,
+   "f100": 4.0,
+   "sigma_f100": 2.3,
+   "s100": 4.6,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 139763",
+   "class": "K",
+   "uns": "K126A",
+   "extended": false,
+   "f100": 3.7,
+   "sigma_f100": 2.2,
+   "s100": 2.7,
+   "sigma_s100": 0.068
+  },
+  {
+   "name": "HD 140538",
+   "class": "G",
+   "uns": "G038A",
+   "extended": false,
+   "f100": 9.0,
+   "sigma_f100": 1.4,
+   "s100": 9.2,
+   "sigma_s100": 0.62
+  },
+  {
+   "name": "HD 141004",
+   "class": "G",
+   "uns": "G019A",
+   "extended": false,
+   "f100": 28.0,
+   "sigma_f100": 2.3,
+   "s100": 26.0,
+   "sigma_s100": 0.48
+  },
+  {
+   "name": "HD 141272",
+   "class": "G",
+   "uns": "G125A",
+   "extended": false,
+   "f100": 2.0,
+   "sigma_f100": 1.9,
+   "s100": 2.6,
+   "sigma_s100": 0.073
+  },
+  {
+   "name": "HD 142267",
+   "class": "G",
+   "uns": "G067A",
+   "extended": false,
+   "f100": 4.9,
+   "sigma_f100": 2.0,
+   "s100": 6.0,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 142373",
+   "class": "G",
+   "uns": "G052A",
+   "extended": false,
+   "f100": 19.0,
+   "sigma_f100": 2.2,
+   "s100": 23.0,
+   "sigma_s100": 0.41
+  },
+  {
+   "name": "HD 142860",
+   "class": "F",
+   "uns": "F011A",
+   "extended": false,
+   "f100": 33.0,
+   "sigma_f100": 2.7,
+   "s100": 35.0,
+   "sigma_s100": 0.64
+  },
+  {
+   "name": "HD 143761",
+   "class": "G",
+   "uns": "G064A",
+   "extended": false,
+   "f100": 8.8,
+   "sigma_f100": 1.6,
+   "s100": 11.0,
+   "sigma_s100": 0.19
+  },
+  {
+   "name": "HD 144579",
+   "class": "K",
+   "uns": "K098A",
+   "extended": false,
+   "f100": 3.3,
+   "sigma_f100": 1.1,
+   "s100": 5.2,
+   "sigma_s100": 0.069
+  },
+  {
+   "name": "HD 146361",
+   "class": "G",
+   "uns": "G122A",
+   "extended": false,
+   "f100": 10.0,
+   "sigma_f100": 2.3,
+   "s100": 10.0,
+   "sigma_s100": 0.14
+  },
+  {
+   "name": "HD 147379",
+   "class": "K",
+   "uns": "K039A",
+   "extended": false,
+   "f100": 1.6,
+   "sigma_f100": 3.0,
+   "s100": 4.7,
+   "sigma_s100": 0.038
+  },
+  {
+   "name": "HD 147584",
+   "class": "F",
+   "uns": "F016A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.8,
+   "s100": 15.0,
+   "sigma_s100": 0.29
+  },
+  {
+   "name": "HD 151288",
+   "class": "K",
+   "uns": "K031A",
+   "extended": false,
+   "f100": 4.0,
+   "sigma_f100": 1.7,
+   "s100": 5.7,
+   "sigma_s100": 1.0
+  },
+  {
+   "name": "HD 153597",
+   "class": "F",
+   "uns": "F034A",
+   "extended": false,
+   "f100": 15.0,
+   "sigma_f100": 1.2,
+   "s100": 15.0,
+   "sigma_s100": 0.28
+  },
+  {
+   "name": "HD 154345",
+   "class": "G",
+   "uns": "G088A",
+   "extended": false,
+   "f100": 3.2,
+   "sigma_f100": 0.93,
+   "s100": 4.0,
+   "sigma_s100": 0.055
+  },
+  {
+   "name": "HD 154577",
+   "class": "K",
+   "uns": "K080A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 3.3,
+   "s100": 3.8,
+   "sigma_s100": 0.055
+  },
+  {
+   "name": "HD 157214",
+   "class": "G",
+   "uns": "G035A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 1.6,
+   "s100": 12.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 157881",
+   "class": "K",
+   "uns": "K021A",
+   "extended": false,
+   "f100": 9.9,
+   "sigma_f100": 1.9,
+   "s100": 10.0,
+   "sigma_s100": 0.45
+  },
+  {
+   "name": "HD 158633",
+   "class": "K",
+   "uns": "K062A",
+   "extended": true,
+   "f100": 36.0,
+   "sigma_f100": 2.7,
+   "s100": 6.3,
+   "sigma_s100": 0.085
+  },
+  {
+   "name": "HD 160032",
+   "class": "F",
+   "uns": "F099A",
+   "extended": false,
+   "f100": 31.0,
+   "sigma_f100": 2.6,
+   "s100": 13.0,
+   "sigma_s100": 0.32
+  },
+  {
+   "name": "HD 160922",
+   "class": "F",
+   "uns": "F118A",
+   "extended": false,
+   "f100": 16.0,
+   "sigma_f100": 1.8,
+   "s100": 13.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HD 162003",
+   "class": "F",
+   "uns": "F115A",
+   "extended": false,
+   "f100": 17.0,
+   "sigma_f100": 2.7,
+   "s100": 17.0,
+   "sigma_s100": 0.34
+  },
+  {
+   "name": "HD 165499",
+   "class": "G",
+   "uns": "G075A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 1.5,
+   "s100": 9.8,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 166348",
+   "class": "K",
+   "uns": "K068A",
+   "extended": false,
+   "f100": 13.0,
+   "sigma_f100": 2.6,
+   "s100": 3.8,
+   "sigma_s100": 0.055
+  },
+  {
+   "name": "HD 166620",
+   "class": "K",
+   "uns": "K044A",
+   "extended": false,
+   "f100": 7.6,
+   "sigma_f100": 1.2,
+   "s100": 8.4,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 167425",
+   "class": "F",
+   "uns": "F116A",
+   "extended": false,
+   "f100": 4.9,
+   "sigma_f100": 1.8,
+   "s100": 4.9,
+   "sigma_s100": 3.1
+  },
+  {
+   "name": "HD 168151",
+   "class": "F",
+   "uns": "F114A",
+   "extended": false,
+   "f100": 10.0,
+   "sigma_f100": 1.7,
+   "s100": 11.0,
+   "sigma_s100": 0.21
+  },
+  {
+   "name": "HD 170153",
+   "class": "F",
+   "uns": "F002A",
+   "extended": false,
+   "f100": 53.0,
+   "sigma_f100": 3.7,
+   "s100": 56.0,
+   "sigma_s100": 1.0
+  },
+  {
+   "name": "HD 179930",
+   "class": "K",
+   "uns": "K125A",
+   "extended": false,
+   "f100": 7.3,
+   "sigma_f100": 2.3,
+   "s100": 3.2,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 180161",
+   "class": "G",
+   "uns": "G106A",
+   "extended": false,
+   "f100": 6.2,
+   "sigma_f100": 1.9,
+   "s100": 3.4,
+   "sigma_s100": 0.055
+  },
+  {
+   "name": "HD 181321",
+   "class": "G",
+   "uns": "G091A",
+   "extended": false,
+   "f100": 4.5,
+   "sigma_f100": 2.6,
+   "s100": 4.3,
+   "sigma_s100": 0.059
+  },
+  {
+   "name": "HD 185395",
+   "class": "F",
+   "uns": "F065A",
+   "extended": false,
+   "f100": 17.0,
+   "sigma_f100": 2.2,
+   "s100": 19.0,
+   "sigma_s100": 22.0
+  },
+  {
+   "name": "HD 186408",
+   "class": "G",
+   "uns": "G120A",
+   "extended": false,
+   "f100": 6.2,
+   "sigma_f100": 2.4,
+   "s100": 6.8,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HD 189245",
+   "class": "F",
+   "uns": "F095A",
+   "extended": false,
+   "f100": 5.2,
+   "sigma_f100": 2.2,
+   "s100": 6.6,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 189567",
+   "class": "G",
+   "uns": "G077A",
+   "extended": false,
+   "f100": 5.0,
+   "sigma_f100": 0.95,
+   "s100": 6.4,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 190007",
+   "class": "K",
+   "uns": "K063A",
+   "extended": false,
+   "f100": 5.4,
+   "sigma_f100": 1.7,
+   "s100": 5.4,
+   "sigma_s100": 0.075
+  },
+  {
+   "name": "HD 190422",
+   "class": "F",
+   "uns": "F123A",
+   "extended": false,
+   "f100": 7.7,
+   "sigma_f100": 1.9,
+   "s100": 4.2,
+   "sigma_s100": 0.09
+  },
+  {
+   "name": "HD 191849",
+   "class": "K",
+   "uns": "K012A",
+   "extended": false,
+   "f100": 19.0,
+   "sigma_f100": 2.5,
+   "s100": 11.0,
+   "sigma_s100": 0.43
+  },
+  {
+   "name": "HD 192310",
+   "class": "K",
+   "uns": "K027A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 1.8,
+   "s100": 14.0,
+   "sigma_s100": 0.55
+  },
+  {
+   "name": "HD 194640",
+   "class": "G",
+   "uns": "G098A",
+   "extended": false,
+   "f100": 5.0,
+   "sigma_f100": 2.1,
+   "s100": 4.4,
+   "sigma_s100": 0.061
+  },
+  {
+   "name": "HD 196761",
+   "class": "G",
+   "uns": "G037A",
+   "extended": false,
+   "f100": 4.7,
+   "sigma_f100": 1.1,
+   "s100": 5.9,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HD 196877",
+   "class": "K",
+   "uns": "K057A",
+   "extended": false,
+   "f100": -1.4,
+   "sigma_f100": 1.6,
+   "s100": 3.0,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 197076",
+   "class": "G",
+   "uns": "G117A",
+   "extended": false,
+   "f100": 4.7,
+   "sigma_f100": 2.6,
+   "s100": 4.4,
+   "sigma_s100": 0.068
+  },
+  {
+   "name": "HD 197692",
+   "class": "F",
+   "uns": "F027A",
+   "extended": false,
+   "f100": 25.0,
+   "sigma_f100": 2.7,
+   "s100": 23.0,
+   "sigma_s100": 0.43
+  },
+  {
+   "name": "HD 199260",
+   "class": "F",
+   "uns": "F105A",
+   "extended": false,
+   "f100": 27.0,
+   "sigma_f100": 1.8,
+   "s100": 6.5,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 200525",
+   "class": "F",
+   "uns": "F079A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 2.2,
+   "s100": 8.9,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HD 200779",
+   "class": "K",
+   "uns": "K116A",
+   "extended": false,
+   "f100": 3.0,
+   "sigma_f100": 2.3,
+   "s100": 3.5,
+   "sigma_s100": 0.063
+  },
+  {
+   "name": "HD 200968",
+   "class": "G",
+   "uns": "G072A",
+   "extended": false,
+   "f100": 4.1,
+   "sigma_f100": 2.3,
+   "s100": 4.4,
+   "sigma_s100": 0.35
+  },
+  {
+   "name": "HD 202275",
+   "class": "F",
+   "uns": "F066A",
+   "extended": false,
+   "f100": 24.0,
+   "sigma_f100": 2.3,
+   "s100": 20.0,
+   "sigma_s100": 0.41
+  },
+  {
+   "name": "HD 202560",
+   "class": "K",
+   "uns": "K004A",
+   "extended": false,
+   "f100": 40.0,
+   "sigma_f100": 3.2,
+   "s100": 31.0,
+   "sigma_s100": 0.54
+  },
+  {
+   "name": "HD 203244",
+   "class": "G",
+   "uns": "G110A",
+   "extended": false,
+   "f100": 4.6,
+   "sigma_f100": 2.0,
+   "s100": 3.4,
+   "sigma_s100": 0.052
+  },
+  {
+   "name": "HD 203608",
+   "class": "F",
+   "uns": "F007A",
+   "extended": false,
+   "f100": 31.0,
+   "sigma_f100": 2.8,
+   "s100": 28.0,
+   "sigma_s100": 0.5
+  },
+  {
+   "name": "HD 205390",
+   "class": "K",
+   "uns": "K101A",
+   "extended": false,
+   "f100": 4.2,
+   "sigma_f100": 1.0,
+   "s100": 4.4,
+   "sigma_s100": 0.071
+  },
+  {
+   "name": "HD 206860",
+   "class": "G",
+   "uns": "G080A",
+   "extended": false,
+   "f100": 17.0,
+   "sigma_f100": 1.3,
+   "s100": 6.1,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 207098",
+   "class": "F",
+   "uns": "F015A",
+   "extended": false,
+   "f100": 62.0,
+   "sigma_f100": 4.2,
+   "s100": 58.0,
+   "sigma_s100": 1.1
+  },
+  {
+   "name": "HD 207129",
+   "class": "G",
+   "uns": "G053A",
+   "extended": true,
+   "f100": 350.0,
+   "sigma_f100": 20.0,
+   "s100": 8.8,
+   "sigma_s100": 0.19
+  },
+  {
+   "name": "HD 209100",
+   "class": "K",
+   "uns": "K003A",
+   "extended": false,
+   "f100": 57.0,
+   "sigma_f100": 3.4,
+   "s100": 60.0,
+   "sigma_s100": 0.51
+  },
+  {
+   "name": "HD 210027",
+   "class": "F",
+   "uns": "F013A",
+   "extended": false,
+   "f100": 33.0,
+   "sigma_f100": 2.5,
+   "s100": 36.0,
+   "sigma_s100": 0.69
+  },
+  {
+   "name": "HD 210302",
+   "class": "F",
+   "uns": "F064A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 1.9,
+   "s100": 12.0,
+   "sigma_s100": 0.33
+  },
+  {
+   "name": "HD 211970",
+   "class": "K",
+   "uns": "K076A",
+   "extended": false,
+   "f100": 4.3,
+   "sigma_f100": 2.0,
+   "s100": 2.6,
+   "sigma_s100": 0.048
+  },
+  {
+   "name": "HD 212330",
+   "class": "G",
+   "uns": "G113A",
+   "extended": false,
+   "f100": 11.0,
+   "sigma_f100": 2.1,
+   "s100": 13.0,
+   "sigma_s100": 0.23
+  },
+  {
+   "name": "HD 213845",
+   "class": "F",
+   "uns": "F111A",
+   "extended": false,
+   "f100": 15.0,
+   "sigma_f100": 2.3,
+   "s100": 8.7,
+   "sigma_s100": 0.2
+  },
+  {
+   "name": "HD 214749",
+   "class": "K",
+   "uns": "K077A",
+   "extended": false,
+   "f100": 2.4,
+   "sigma_f100": 1.9,
+   "s100": 4.3,
+   "sigma_s100": 0.078
+  },
+  {
+   "name": "HD 214953",
+   "class": "F",
+   "uns": "F126A",
+   "extended": false,
+   "f100": 2.7,
+   "sigma_f100": 2.0,
+   "s100": 5.4,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 215648",
+   "class": "F",
+   "uns": "F043A",
+   "extended": false,
+   "f100": 25.0,
+   "sigma_f100": 2.8,
+   "s100": 28.0,
+   "sigma_s100": 0.56
+  },
+  {
+   "name": "HD 216133",
+   "class": "K",
+   "uns": "K088A",
+   "extended": false,
+   "f100": 2.5,
+   "sigma_f100": 1.9,
+   "s100": 2.0,
+   "sigma_s100": 0.095
+  },
+  {
+   "name": "HD 216803",
+   "class": "K",
+   "uns": "K019A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 2.1,
+   "s100": 13.0,
+   "sigma_s100": 0.18
+  },
+  {
+   "name": "HD 217107",
+   "class": "G",
+   "uns": "G102A",
+   "extended": false,
+   "f100": 2.6,
+   "sigma_f100": 1.7,
+   "s100": 6.1,
+   "sigma_s100": 0.12
+  },
+  {
+   "name": "HD 217357",
+   "class": "K",
+   "uns": "K022A",
+   "extended": false,
+   "f100": 9.9,
+   "sigma_f100": 1.3,
+   "s100": 7.8,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 218511",
+   "class": "K",
+   "uns": "K114A",
+   "extended": false,
+   "f100": 16.0,
+   "sigma_f100": 2.5,
+   "s100": 3.1,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "HD 219482",
+   "class": "F",
+   "uns": "F087A",
+   "extended": true,
+   "f100": 39.0,
+   "sigma_f100": 2.4,
+   "s100": 6.8,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HD 219571",
+   "class": "F",
+   "uns": "F117A",
+   "extended": false,
+   "f100": 33.0,
+   "sigma_f100": 2.7,
+   "s100": 27.0,
+   "sigma_s100": 0.5
+  },
+  {
+   "name": "HD 221503",
+   "class": "K",
+   "uns": "K112A",
+   "extended": false,
+   "f100": 0.2,
+   "sigma_f100": 2.4,
+   "s100": 3.0,
+   "sigma_s100": 0.059
+  },
+  {
+   "name": "HD 222237",
+   "class": "K",
+   "uns": "K052A",
+   "extended": false,
+   "f100": 5.0,
+   "sigma_f100": 1.1,
+   "s100": 6.2,
+   "sigma_s100": 0.093
+  },
+  {
+   "name": "HD 222335",
+   "class": "G",
+   "uns": "G087A",
+   "extended": false,
+   "f100": 2.6,
+   "sigma_f100": 2.0,
+   "s100": 3.2,
+   "sigma_s100": 0.057
+  },
+  {
+   "name": "HD 222368",
+   "class": "F",
+   "uns": "F021A",
+   "extended": false,
+   "f100": 43.0,
+   "sigma_f100": 3.1,
+   "s100": 29.0,
+   "sigma_s100": 0.64
+  },
+  {
+   "name": "HD 224953",
+   "class": "K",
+   "uns": "K118A",
+   "extended": false,
+   "f100": 3.2,
+   "sigma_f100": 2.2,
+   "s100": 1.8,
+   "sigma_s100": 0.07
+  },
+  {
+   "name": "HD 234078",
+   "class": "K",
+   "uns": "K091A",
+   "extended": false,
+   "f100": 0.82,
+   "sigma_f100": 2.0,
+   "s100": 3.1,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HIP 171",
+   "class": "G",
+   "uns": "G020A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 1.2,
+   "s100": 12.0,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HIP 1368",
+   "class": "K",
+   "uns": "K115A",
+   "extended": true,
+   "f100": 42.0,
+   "sigma_f100": 6.2,
+   "s100": 2.9,
+   "sigma_s100": 0.07
+  },
+  {
+   "name": "HIP 2762",
+   "class": "F",
+   "uns": "F092A",
+   "extended": false,
+   "f100": 18.0,
+   "sigma_f100": 2.4,
+   "s100": 12.0,
+   "sigma_s100": 0.3
+  },
+  {
+   "name": "HIP 13375",
+   "class": "K",
+   "uns": "K108A",
+   "extended": false,
+   "f100": 2.4,
+   "sigma_f100": 1.9,
+   "s100": 1.7,
+   "sigma_s100": 0.035
+  },
+  {
+   "name": "HIP 14954",
+   "class": "F",
+   "uns": "F110A",
+   "extended": true,
+   "f100": 44.0,
+   "sigma_f100": 3.5,
+   "s100": 14.0,
+   "sigma_s100": 0.28
+  },
+  {
+   "name": "HIP 18280",
+   "class": "K",
+   "uns": "K124A",
+   "extended": false,
+   "f100": 4.3,
+   "sigma_f100": 1.8,
+   "s100": 2.7,
+   "sigma_s100": 0.07
+  },
+  {
+   "name": "HIP 23452",
+   "class": "K",
+   "uns": "K023A",
+   "extended": false,
+   "f100": 9.4,
+   "sigma_f100": 2.1,
+   "s100": 8.1,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HIP 27188",
+   "class": "K",
+   "uns": "K082A",
+   "extended": false,
+   "f100": 5.0,
+   "sigma_f100": 2.3,
+   "s100": 3.1,
+   "sigma_s100": 0.071
+  },
+  {
+   "name": "HIP 31634",
+   "class": "K",
+   "uns": "K119A",
+   "extended": false,
+   "f100": 2.2,
+   "sigma_f100": 2.0,
+   "s100": 3.0,
+   "sigma_s100": 0.14
+  },
+  {
+   "name": "HIP 37279",
+   "class": "F",
+   "uns": "F001A",
+   "extended": false,
+   "f100": 810.0,
+   "sigma_f100": 46.0,
+   "s100": 780.0,
+   "sigma_s100": 20.0
+  },
+  {
+   "name": "HIP 37288",
+   "class": "K",
+   "uns": "K099A",
+   "extended": false,
+   "f100": 4.4,
+   "sigma_f100": 2.0,
+   "s100": 2.1,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HIP 38382",
+   "class": "G",
+   "uns": "G055A",
+   "extended": false,
+   "f100": 14.0,
+   "sigma_f100": 2.0,
+   "s100": 13.0,
+   "sigma_s100": 0.34
+  },
+  {
+   "name": "HIP 42220",
+   "class": "K",
+   "uns": "K083A",
+   "extended": false,
+   "f100": 4.3,
+   "sigma_f100": 2.3,
+   "s100": 3.2,
+   "sigma_s100": 0.096
+  },
+  {
+   "name": "HIP 42748",
+   "class": "K",
+   "uns": "K121A",
+   "extended": false,
+   "f100": 4.9,
+   "sigma_f100": 1.9,
+   "s100": 2.6,
+   "sigma_s100": 0.071
+  },
+  {
+   "name": "HIP 43820",
+   "class": "K",
+   "uns": "K049A",
+   "extended": false,
+   "f100": 6.5,
+   "sigma_f100": 2.1,
+   "s100": 7.1,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "HIP 44722",
+   "class": "K",
+   "uns": "K097A",
+   "extended": false,
+   "f100": 3.0,
+   "sigma_f100": 1.5,
+   "s100": 2.7,
+   "sigma_s100": 0.081
+  },
+  {
+   "name": "HIP 47080",
+   "class": "G",
+   "uns": "G017A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 2.0,
+   "s100": 14.0,
+   "sigma_s100": 0.29
+  },
+  {
+   "name": "HIP 52600",
+   "class": "K",
+   "uns": "K086A",
+   "extended": false,
+   "f100": 2.0,
+   "sigma_f100": 1.9,
+   "s100": 3.4,
+   "sigma_s100": 0.11
+  },
+  {
+   "name": "HIP 55203",
+   "class": "F",
+   "uns": "F004A",
+   "extended": false,
+   "f100": 56.0,
+   "sigma_f100": 3.8,
+   "s100": 54.0,
+   "sigma_s100": 2.0
+  },
+  {
+   "name": "HIP 61094",
+   "class": "K",
+   "uns": "K081A",
+   "extended": false,
+   "f100": 2.6,
+   "sigma_f100": 1.9,
+   "s100": 2.3,
+   "sigma_s100": 0.13
+  },
+  {
+   "name": "HIP 61941",
+   "class": "F",
+   "uns": "F014A",
+   "extended": false,
+   "f100": 79.0,
+   "sigma_f100": 4.8,
+   "s100": 74.0,
+   "sigma_s100": 1.6
+  },
+  {
+   "name": "HIP 63366",
+   "class": "G",
+   "uns": "G116A",
+   "extended": false,
+   "f100": -0.42,
+   "sigma_f100": 2.1,
+   "s100": 2.5,
+   "sigma_s100": 0.027
+  },
+  {
+   "name": "HIP 64241",
+   "class": "F",
+   "uns": "F055A",
+   "extended": false,
+   "f100": 24.0,
+   "sigma_f100": 2.6,
+   "s100": 21.0,
+   "sigma_s100": 0.4
+  },
+  {
+   "name": "HIP 66459",
+   "class": "K",
+   "uns": "K041A",
+   "extended": false,
+   "f100": 2.1,
+   "sigma_f100": 1.6,
+   "s100": 3.4,
+   "sigma_s100": 0.081
+  },
+  {
+   "name": "HIP 67090",
+   "class": "K",
+   "uns": "K070A",
+   "extended": false,
+   "f100": 1.6,
+   "sigma_f100": 1.7,
+   "s100": 1.9,
+   "sigma_s100": 0.071
+  },
+  {
+   "name": "HIP 70218",
+   "class": "K",
+   "uns": "K096A",
+   "extended": false,
+   "f100": 2.9,
+   "sigma_f100": 1.7,
+   "s100": 3.0,
+   "sigma_s100": 0.042
+  },
+  {
+   "name": "HIP 73470",
+   "class": "K",
+   "uns": "K055A",
+   "extended": false,
+   "f100": 4.7,
+   "sigma_f100": 1.8,
+   "s100": 4.0,
+   "sigma_s100": 0.097
+  },
+  {
+   "name": "HIP 73695",
+   "class": "G",
+   "uns": "G025A",
+   "extended": false,
+   "f100": 29.0,
+   "sigma_f100": 2.7,
+   "s100": 24.0,
+   "sigma_s100": 0.49
+  },
+  {
+   "name": "HIP 75312",
+   "class": "G",
+   "uns": "G081A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 1.9,
+   "s100": 14.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HIP 86036",
+   "class": "G",
+   "uns": "G034A",
+   "extended": false,
+   "f100": 12.0,
+   "sigma_f100": 1.6,
+   "s100": 14.0,
+   "sigma_s100": 0.25
+  },
+  {
+   "name": "HIP 88745",
+   "class": "F",
+   "uns": "F037A",
+   "extended": true,
+   "f100": 88.0,
+   "sigma_f100": 10.0,
+   "s100": 15.0,
+   "sigma_s100": 0.3
+  },
+  {
+   "name": "HIP 93017",
+   "class": "F",
+   "uns": "F029A",
+   "extended": false,
+   "f100": 17.0,
+   "sigma_f100": 2.4,
+   "s100": 14.0,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HIP 99461",
+   "class": "K",
+   "uns": "K010A",
+   "extended": false,
+   "f100": 24.0,
+   "sigma_f100": 2.3,
+   "s100": 26.0,
+   "sigma_s100": 0.34
+  },
+  {
+   "name": "HIP 105312",
+   "class": "G",
+   "uns": "G083A",
+   "extended": false,
+   "f100": 9.8,
+   "sigma_f100": 1.1,
+   "s100": 6.2,
+   "sigma_s100": 0.1
+  },
+  {
+   "name": "HIP 107310",
+   "class": "F",
+   "uns": "F106A",
+   "extended": false,
+   "f100": 22.0,
+   "sigma_f100": 2.5,
+   "s100": 19.0,
+   "sigma_s100": 0.38
+  },
+  {
+   "name": "HIP 110109",
+   "class": "G",
+   "uns": "G031A",
+   "extended": false,
+   "f100": 8.9,
+   "sigma_f100": 1.8,
+   "s100": 12.0,
+   "sigma_s100": 0.24
+  },
+  {
+   "name": "HIP 110778",
+   "class": "G",
+   "uns": "G107A",
+   "extended": false,
+   "f100": 6.1,
+   "sigma_f100": 2.1,
+   "s100": 9.1,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "GJ 55.3A",
+   "class": "F",
+   "uns": "F093A",
+   "extended": false,
+   "f100": 9.2,
+   "sigma_f100": 2.2,
+   "s100": 11.0,
+   "sigma_s100": 0.17
+  },
+  {
+   "name": "GJ 4A",
+   "class": "K",
+   "uns": "K050A",
+   "extended": false,
+   "f100": 1.8,
+   "sigma_f100": 2.1,
+   "s100": 3.6,
+   "sigma_s100": 0.042
+  }
+ ]
+}
