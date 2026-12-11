@@ -99,14 +99,34 @@ def region_pack(seed, radius_ly, grid=None):
     from .model import SUN
     from .sol_system import sol_record
 
+    from .system_view import interest_of, interest_table
+
     grid = grid or load_grid()
+    table, problem = interest_table()
     systems = defaultdict(list)
     for birth in neighbourhood(seed, radius_ly * LY / PC, SUN):
         systems[birth.system_id].append(birth)
-    records = [sol_record()]
+    sol = sol_record()
+    sol["about"] = {"summary": "The Sun with eight planets", "interest": None, "rarity": "home", "reasons": []}
+    records = [sol]
     for key in sorted(systems):
-        records.append(flight_record(system_record(seed, systems[key], grid)))
+        record = system_record(seed, systems[key], grid)
+        flight = flight_record(record)
+        flight["about"] = about(record, interest_of(record, table, problem))
+        records.append(flight)
     return {"schema": PACK_SCHEMA, "seed": seed, "start": "sol", "radius_ly": radius_ly, "systems": records}
+
+
+def about(record, interest):
+    """What a navigation screen shows for a system: its summary and why it is notable (extra pack field)."""
+    if "error" in interest:
+        return {"summary": record["summary"], "interest": None, "rarity": interest["error"], "reasons": []}
+    reasons = []
+    for reason in interest["reasons"]:
+        where = ", ".join(reason["where"][:2])
+        reasons.append(f"{reason['label']} ({reason['frequency']}{'; ' + where if where else ''})")
+    return {"summary": record["summary"], "interest": round(interest["interest"], 3), "rarity": interest["rarity"],
+            "reasons": reasons}
 
 
 # --- Mirror of the Rust Kepler composition (gx_field) ------------------------------------------
