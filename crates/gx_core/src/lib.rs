@@ -1,0 +1,12 @@
+//! Galaxy Sim core: SI units and conversions, stable hashing compatible with the Python
+//! generator, keyed counter streams, and galaxy coordinates (cells and sectors).
+//!
+//! Determinism rules (PLAN.md §3): seeds are hashed, never drawn from a shared generator, and
+//! canonical maths uses basic f64 arithmetic or `libm`.
+
+pub mod hash;
+pub mod space;
+pub mod units;
+
+pub use hash::{PyValue, Stream, stream_key};
+pub use space::{CELL_PC, SECTOR_PC, cell_of, sector_of};

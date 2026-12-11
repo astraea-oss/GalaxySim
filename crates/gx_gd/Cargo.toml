@@ -1,0 +1,13 @@
+[package]
+name = "gx_gd"
+description = "Godot extension: exposes the Galaxy Sim flight simulation to Godot."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = "=0.5.5"
+gx_core.workspace = true

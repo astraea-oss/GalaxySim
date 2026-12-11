@@ -31,7 +31,7 @@ A deterministic galaxy generator that:
    - Each body's appearance follows from its properties: derived values drive the Godot shaders.
 4. **Supplies the gravity data the drive system needs.**
    - Each point in space has two values: **g** (gravity strength) and **T** (tidal shear).
-   - The jump drive, grav engine, moat, planetary exclusion zones and fast lane all come from
+   - The jump drive, grav engine, jump-blocked zones, planetary exclusion zones and fast lane all come from
      these two values, with ship mass changing the thresholds (see §2).
 
 ### Design pillars
@@ -52,23 +52,33 @@ through the CLI and Godot.
 
 ## 2. The drive model (reference)
 
+Revised 11 December 2026 (user decisions; details and provisional constants in
+`specs/phase-6-drives.md`). Drive performance comes from the ship's blocks: jump-drive blocks,
+thrusters, reactor output and mass.
+
 ```
-g = Σ G·Mᵢ / rᵢ²          strength
+g = Σ G·Mᵢ / rᵢ²          strength (scalar)
 T = Σ 2G·Mᵢ / rᵢ³         tidal shear
-L = L₀·(m / m₀)^k         drive field size, which grows with ship mass
+L = L₀·(m / m₀)^k         grav-engine field size
 
-Jump drive:   works where g < g_jump(m),  g_jump(m) = g₀·(m₀/m)^a
 Conventional: a = F / m, works everywhere, the only drive available in combat
-Grav engine:  cap = E_max · S(g) · C(T·L)
-              S(g)   = clamp(log(g/g_min(m)) / log(g_full/g_min(m)), 0, 1)
+Grav engine:  cap = E_max · S(g) · C(T·L)       inertialess field velocity relative to the dominant body
+              S(g)   = clamp(log(g/g_min) / log(g_full/g_min), 0, 1)
               C(T·L) = clamp(1 − T·L/τ, 0, 1)
+Jump drive:   blocked only where g ≥ g_block(m) (right next to a well; weak mass dependence)
+              energy  E(d) = e₀ · m^(2/3) · d          mass makes jumping harder
+              range   = (energy per block × jump blocks) / (e₀ · m^(2/3))
+              charge  = rate · min(power per block × jump blocks, reactor) / W(g)
+              W(g)    = max(1, g/g_quiet)^p           deeper wells charge slower
+              charging draws reactor power; other systems lose what it takes
 
-Moat:              g ≥ g_jump(m) and g < g_min(m)
-Planet exclusion:  r_ex = (2G·M_planet·L / τ)^(1/3)
+Planet exclusion (grav engine): r_ex = (2G·M_planet·L / τ)^(1/3)
 ```
 
 The well unlocks part of the throttle and never multiplies speed. Above the cap, the ship
-slows at a rate set by its design.
+slows at a rate set by its design. Big ships reach far but can drain their reactors while
+charging, which discourages jumping in combat. The earlier "moat" (a band where neither the
+jump nor the grav engine worked) is retired.
 
 ---
 
@@ -87,7 +97,7 @@ Galaxy_Sim/
                 clusters, bright-star catalogue for each large sector, aggregate light
     gx_system   multiple-star tree → system type → history events → derivation →
                 classification → interest score
-    gx_field    g/T field queries, drive thresholds, moat and exclusion radii
+    gx_field    g/T field queries, drive thresholds, jump-block and exclusion radii
     gx_sim      flight state, pilot commands, cockpit instruments, fixed-tick dynamics and replays
     gx_cli      persistent headless pilot session for interactive and scripted playtests
     gx_stats    headless runner: bulk generation, reports against targets, plots
@@ -148,9 +158,9 @@ you've signed off.
 - Implement the headless interface above and a minimal Godot flight scene backed by the
   same simulation. Use two hand-authored fixtures: a star with a planet and a reachable
   outbound jump target, and an equal-mass binary with a route through its midpoint.
-  Choose provisional ship and drive settings that give the departure a traversable moat.
+  Choose provisional ship and drive settings that make the departure climb, charge and jump playable.
 - **Gate:** starting near the planet, an autonomous pilot can use the cockpit readouts
-  to explain a blocked jump, fly through the moat, recognise jump readiness and jump.
+  to explain a blocked jump, climb clear of the well, recognise jump readiness and jump.
   Replay that flight in Godot, match the CLI state at the jump tick and take over before
   the jump. Run the binary route to inspect the cap and readiness between the stars.
 
@@ -293,8 +303,11 @@ you've signed off.
   meets per 100 jumps.
 
 ### Phase 6: Gravity fields and drives
+- **Spec (revision 2, 11 December 2026):** `specs/phase-6-drives.md`, folding in Phases 0 and 0a
+  as milestones 6.0 (workspace), 6.1 (fixture flight), 6.2 (generated flight) and 6.3 (map and
+  acceptance).
 - `gx_field`: g/T queries, analytic Kepler positions for stable systems, a deterministic
-  fixed-timestep simulation for flagged unstable systems, moat and exclusion radii.
+  fixed-timestep simulation for flagged unstable systems, jump-block and exclusion radii.
 - Extend the Phase 0a CLI and Godot scene to fly the three drives through seeded,
   generated systems. Repeat the fixture departure and binary playtests on generated routes.
 - **Output:** field heatmaps for each system and ship mass, and a test flight build.
@@ -360,7 +373,7 @@ prepare the reports, and you review the results at each gate.
 - A fixed set of review seeds: about 20 hand-picked locations covering the core, arms,
   gaps between arms, halo and solar neighbourhood. They are re-rendered every iteration so
   changes can be compared directly.
-- Godot debug overlays: star type colours, g/T heatmaps, moat shells, stability flags.
+- Godot debug overlays: star type colours, g/T heatmaps, jump-block shells, stability flags.
 
 ### 5.4 Interest review (from Phase 4 onwards)
 - **Postcards:** 50 randomly sampled systems summarised in a single report (stars, bodies,

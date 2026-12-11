@@ -12,3 +12,6 @@ __pycache__/
 # OS clutter
 .DS_Store
 Thumbs.db
+
+# Rust
+/target/
