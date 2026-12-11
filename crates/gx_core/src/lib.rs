@@ -7,6 +7,8 @@
 pub mod hash;
 pub mod space;
 pub mod units;
+pub mod vec3;
 
 pub use hash::{PyValue, Stream, stream_key};
 pub use space::{CELL_PC, SECTOR_PC, cell_of, sector_of};
+pub use vec3::Vec3;

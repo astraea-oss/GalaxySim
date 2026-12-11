@@ -1,0 +1,12 @@
+[package]
+name = "gx_field"
+description = "Bodies on Kepler orbits and their gravity: g, tidal shear T and vector acceleration."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gx_core.workspace = true
+libm.workspace = true
+serde.workspace = true
+serde_json.workspace = true

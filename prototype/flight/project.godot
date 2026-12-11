@@ -2,8 +2,14 @@ config_version=5
 
 [application]
 config/name="Galaxy Sim Flight"
+run/main_scene="res://flight.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=800

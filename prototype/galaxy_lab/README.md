@@ -742,3 +742,16 @@ python3 -m prototype.galaxy_lab.inspection --centre 8178 0 --height 20 --radius 
 python3 -m prototype.galaxy_lab.sectors --point 8178 0 20 --radius 2000
 python3 -m prototype.galaxy_lab.scutum_benchmark
 ```
+
+## Flight (Phase 6, Rust)
+
+The flight simulation lives in the Cargo workspace (`crates/`): `gx_core` (units, keys shared with
+Python, streams, cells), `gx_field` (Kepler orbits and gravity), `gx_sim` (ships, drives, ticks,
+recordings), `gx_cli` (the headless pilot) and `gx_gd` (the Godot extension used by
+`prototype/flight`). Run `just check` for every Rust, Python and Godot check.
+
+```sh
+cargo run --release -p gx_cli -- help     # scenarios, ships, commands and an example departure
+cargo run --release -p gx_cli -- play     # JSON lines on stdin/stdout
+cargo build -p gx_gd && godot --path prototype/flight -- --scenario earth-departure --ship reference
+```

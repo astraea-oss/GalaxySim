@@ -1,0 +1,8 @@
+{"cmd":"load","scenario":"earth-departure","ship":"reference"}
+{"cmd":"select","target":"Red dwarf"}
+{"cmd":"point_away","target":"Earth-like planet"}
+{"cmd":"throttle","value":1}
+{"cmd":"advance","until":"grav_available","limit_ticks":36000}
+{"cmd":"drive","mode":"grav"}
+{"cmd":"advance","until":"spool_ready","limit_ticks":72000}
+{"cmd":"record","path":"prototype/flight/recordings/earth_departure.json"}

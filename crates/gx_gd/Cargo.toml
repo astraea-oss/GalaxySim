@@ -11,3 +11,5 @@ crate-type = ["cdylib"]
 [dependencies]
 godot = "=0.5.5"
 gx_core.workspace = true
+gx_sim.workspace = true
+serde_json.workspace = true

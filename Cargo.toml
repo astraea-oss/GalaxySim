@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/gx_core", "crates/gx_gd"]
+members = ["crates/gx_core", "crates/gx_field", "crates/gx_sim", "crates/gx_cli", "crates/gx_gd"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,8 @@ libm = "0.2.16"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 gx_core = { path = "crates/gx_core" }
+gx_field = { path = "crates/gx_field" }
+gx_sim = { path = "crates/gx_sim" }
 
 [profile.release]
 debug = 1

@@ -1,0 +1,78 @@
+{
+ "schema": "flight pack v1",
+ "seed": 42,
+ "start": "fixture:binary",
+ "systems": [
+  {
+   "schema": "orbits v1",
+   "id": "fixture:binary",
+   "name": "Equal binary",
+   "position_pc": [
+    8178.0,
+    0.0,
+    20.0
+   ],
+   "stars": [
+    {
+     "id": "A",
+     "name": "Star A",
+     "mass_kg": 1.988409870698051e+30,
+     "radius_m": 695700000.0
+    },
+    {
+     "id": "B",
+     "name": "Star B",
+     "mass_kg": 1.988409870698051e+30,
+     "radius_m": 695700000.0,
+     "elements": {
+      "a_m": 149597870700.0,
+      "e": 0.0,
+      "i": 0.0,
+      "node": 0.0,
+      "peri": 0.0,
+      "m0": 0.0,
+      "period_s": 22315014.408025876
+     }
+    }
+   ]
+  },
+  {
+   "schema": "orbits v1",
+   "id": "fixture:red-dwarf",
+   "name": "Red dwarf",
+   "position_pc": [
+    8178.77999394579,
+    1.0399919277205876,
+    20.0
+   ],
+   "stars": [
+    {
+     "id": "A",
+     "name": "Red dwarf",
+     "mass_kg": 2.425860042251622e+29,
+     "radius_m": 107137800.0
+    }
+   ],
+   "planets": [
+    {
+     "id": "b",
+     "name": "Red dwarf b",
+     "host": [
+      0
+     ],
+     "mass_kg": 6.390040000000001e+24,
+     "radius_m": 7008100.000000001,
+     "elements": {
+      "a_m": 7255496728.95,
+      "e": 0.02,
+      "i": 0.0,
+      "node": 0.0,
+      "peri": 0.3,
+      "m0": 1.0,
+      "period_s": 966470.4
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -137,3 +137,32 @@ gravity, relativity, multiplayer and porting the galaxy generator to Rust.
 - `gx_gd` (godot crate 0.5.5 pinned, API 4.6) loads in headless Godot 4.7.2: `prototype/flight/
   load_check.gd` instantiates `FlightSession` and reproduces a Python key.
 - Linux/Windows hash parity: pending until a Windows build runs.
+
+## Milestone 6.1 results (11 December 2026)
+
+- `gx_field` (orbits v1 systems, Kepler positions and velocities, g, T, vector gravity), `gx_sim`
+  (ship presets, drives, 60 Hz ticks, swept collisions and block crossings, jump charging and
+  arrival, events, cockpit/debug readouts, state hash, recordings and replay) and `gx_cli play`
+  (JSON lines; `gx_cli help` lists scenarios, ships, commands, units and an example departure).
+- Fixtures (`crates/gx_sim/fixtures`): a Sun-like star with Earth-like planet, Moon and Jupiter-like
+  planet; an equal 1 M☉ binary 1 au apart; a red dwarf 4.24 ly away as the outbound destination.
+- Measured (fixtures, reference ship unless named):
+  - jump from 400 km altitude refused: "Too close to Earth-like planet's gravity: climb about
+    58,398 km farther out";
+  - conventional climb until the grav engine engages: scout 195 s, reference 274 s, **capital
+    585 s** (above the 2–5 minute target: 10 g thrust and a 3.7 R⊕ exclusion; open tuning point);
+  - clear of the jump-blocked zone 0.8–1.0 s later on the grav engine;
+  - charging for the 4.24 ly jump: scout 46 s, reference 22 s, capital 6 s with its other systems
+    knocked offline (reactor fully drawn), as intended;
+  - 1 au → within 0.1 au of the 5.2 au planet at full throttle: 152 s; at rest within 90 s of
+    cutting the throttle;
+  - binary midpoint: g = 0.04744 m s⁻², S = 1, C ≈ 1, jump permitted; charging for 4.24 ly 33 s
+    (reference) and 8 s (capital); the perpendicular route passes between the stars;
+  - deep space (2,000 au): no grav engine, jump permitted, conventional drive only.
+- Gate tests (`cargo test -p gx_sim`, 12): departure for all three presets, rejected jump leaves the
+  hash unchanged, batch = single ticks, record → replay hash equality and replay-then-take-over,
+  pacing, midpoint, collision, malformed input, already-satisfied waits, field speed following a
+  falling cap.
+- Godot (`prototype/flight`): `flight_check.gd` replays the CLI recording to the jump tick, matches the
+  CLI state hash, takes over and jumps; the flight scene runs from a replay and responds to keys.
+- Speed: the 5-minute departure (17,780 ticks) simulates in about 13 ms (release build).
