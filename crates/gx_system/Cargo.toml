@@ -10,3 +10,6 @@ gx_core.workspace = true
 gx_galaxy.workspace = true
 libm.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+gx_field.workspace = true

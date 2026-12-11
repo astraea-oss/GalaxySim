@@ -89,3 +89,87 @@ pub fn instabilities(seed: u64, members: &[Birth], bodies: &SystemBodies) -> Vec
     }
     result
 }
+
+/// Rough main-sequence lifetime (10 Gyr M^−2.5), for log text only.
+fn main_sequence_myr(mass: f64) -> f64 {
+    1e4 * pow(mass, -2.5)
+}
+
+fn around(members: usize, components: &[u8]) -> String {
+    if members == 1 {
+        return String::new();
+    }
+    let stars: Vec<String> = components.iter().map(|c| (c + 1).to_string()).collect();
+    format!(" around star{} {}", if components.len() > 1 { "s" } else { "" }, stars.join(" and "))
+}
+
+/// How the system got its present form: [(time in Myr, text)], oldest first.
+pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Star], bodies: &SystemBodies, worlds: &[(Vec<u8>, Vec<crate::moons::WorldRow>)]) -> Vec<(f64, String)> {
+    use gx_galaxy::stellar::Kind;
+    let mut events: Vec<(f64, String)> = Vec::new();
+    let age_myr = members[0].age_gyr * 1000.0;
+    let mut rng = Rng::from_key(history_key(seed, &members[0].system_id(), b"history log"));
+    if members.len() > 1 {
+        events.push((0.0, format!("Formed as a {} star system", if members.len() == 2 { "binary" } else { "triple" })));
+    }
+    for entry in bodies.sorted() {
+        let where_ = around(members.len(), &entry.host);
+        let hot: Vec<usize> = (0..entry.planets.len()).filter(|&i| entry.planets[i].population == Population::Giant && entry.planets[i].period_days < 10.0).collect();
+        if !hot.is_empty() {
+            let lonely = !(0..entry.planets.len()).any(|i| entry.planets[i].period_days < 50.0 && !hot.contains(&i));
+            let time = pow(10.0, rng.uniform(1.0, 3.0));
+            let text = if lonely {
+                "A giant planet migrated inward on a stretched orbit, scattering its inner neighbours, and settled as a hot Jupiter"
+            } else {
+                "A giant planet migrated inward through the disc and settled as a hot Jupiter alongside its neighbours"
+            };
+            events.push((time.min(age_myr), format!("{text}{where_}")));
+        }
+    }
+    for event in instabilities(seed, members, bodies) {
+        let where_ = around(members.len(), &event.host);
+        let mut text = format!("The giant planets{where_} became unstable");
+        if let Some(mass) = event.ejected_mass_earth {
+            let size = if mass > 95.0 {
+                "a Jupiter-mass"
+            } else if mass > 10.0 {
+                "a Neptune-mass"
+            } else {
+                "a small"
+            };
+            text += &format!(" and threw {size} planet out of the system");
+        }
+        text += &format!("; the outer belt lost about {:.1}% of its large bodies", 100.0 * (1.0 - 1.0 / event.depletion));
+        let host = bodies.get(&event.host).unwrap();
+        if host.planets.iter().any(|p| p.population != Population::Giant && p.semimajor_au < event.edge_au) {
+            text += ", and the inner planets suffered a heavy bombardment";
+        }
+        events.push((event.time_myr, text));
+    }
+    for (_, rows) in worlds {
+        for row in rows {
+            if row.moons.moons.iter().any(|m| m.origin == "impact") {
+                events.push((pow(10.0, rng.uniform(1.3, 2.0)), format!("A giant impact gave a {} its large moon", row.world.label())));
+            }
+        }
+    }
+    for (birth, star) in members.iter().zip(stars) {
+        if !matches!(star.kind, Kind::Evolved | Kind::WhiteDwarf) {
+            continue;
+        }
+        let name = if members.len() == 1 { "The star".to_string() } else { format!("Star {}", birth.component + 1) };
+        let end = age_myr.min(main_sequence_myr(birth.initial_mass));
+        if star.kind == Kind::Evolved {
+            events.push((end, format!("{name} left the main sequence and began swelling into a giant, swallowing any planets that orbited too close")));
+        } else {
+            events.push((end, format!("{name} swelled into a giant, shed much of its mass and swallowed its closest planets; the survivors' orbits widened")));
+            let mut text = format!("{name} became a white dwarf");
+            if bodies.get(&[birth.component]).is_some_and(|b| !b.belts.is_empty()) {
+                text += "; rubble from its surviving belt could still fall onto it";
+            }
+            events.push((end * 1.02, text));
+        }
+    }
+    events.sort_by(|a, b| a.0.total_cmp(&b.0));
+    events
+}

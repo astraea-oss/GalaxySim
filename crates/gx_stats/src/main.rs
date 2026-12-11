@@ -1,6 +1,9 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
 //!     gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N]
+//!     gx_stats calibrate-interest     # data/interest_reference.json from the reference sample
+//!     gx_stats interest               # trait rates against Python's table, tiers on held-out seeds
+//!     gx_stats region RADIUS_LY OUTPUT [--seed N]
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
@@ -8,6 +11,7 @@
 mod census;
 mod histories;
 mod hosts;
+mod interest;
 mod outer;
 mod planets;
 mod score;
@@ -29,8 +33,35 @@ fn main() {
         .unwrap_or(4);
     match command {
         "scorecard" => scorecard(group, scale),
+        "region" => {
+            // gx_stats region RADIUS_LY OUTPUT [--seed N]: real Sol plus generated systems around it.
+            let radius: f64 = args.get(1).and_then(|v| v.parse().ok()).expect("radius in ly");
+            let output = args.get(2).expect("output path");
+            let seed: u64 = args.iter().position(|a| a == "--seed").and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(42);
+            let pack = gx_system::export::region_pack(seed, radius);
+            std::fs::write(output, serde_json::to_string(&pack).unwrap() + "\n").expect("write region");
+            println!("{output}: {} systems", pack["systems"].as_array().unwrap().len());
+        }
+        "calibrate-interest" => {
+            let started = Instant::now();
+            let table = interest::calibrate(&root().join("data/interest_reference.json"));
+            eprintln!("{} reference systems in {:.1} s", table.systems(), started.elapsed().as_secs_f64());
+        }
+        "interest" => {
+            let rust = gx_system::interest::Table::from_value(
+                serde_json::from_str(&std::fs::read_to_string(root().join("data/interest_reference.json")).unwrap()).unwrap(),
+            )
+            .expect("run gx_stats calibrate-interest first");
+            let python: Value = serde_json::from_str(
+                &std::fs::read_to_string(root().join("prototype/galaxy_lab/data/interest_reference.json")).expect("Python's interest table"),
+            )
+            .unwrap();
+            if !interest::compare(&rust, &python, 52..112) {
+                std::process::exit(1);
+            }
+        }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N] | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N]");
             std::process::exit(2);
         }
     }

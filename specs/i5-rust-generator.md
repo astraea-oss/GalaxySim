@@ -1,6 +1,6 @@
 # I5: the generator in Rust
 
-Status: started 11 December 2026. Decision (user, 11 December): **Rust replaces Python.** The Rust
+Status: started 11 December 2026. I5.1–I5.6 done the same day (see Results). Decision (user, 11 December): **Rust replaces Python.** The Rust
 generator must reproduce the published statistics (the scorecard and the phase reports), not Python's
 individual systems; Python retires when the port is complete. Galaxy Sim stays independent of SM2.
 
@@ -72,3 +72,16 @@ IDs keep Python's shape: `(cell x, y, z, population, index[, component])`, young
 Individual systems change: the M dwarf 4 ly from Sol will be a different star. Saves that name a generated
 system (`travel_galaxy_system`) which no longer exists fall back to the home station, as they already do
 for systems outside the bundled region. Sol is hand-made and unchanged.
+
+## Results
+
+| | Commit | Result |
+|---|---|---|
+| I5.1 | `8b9652a` | Density, arms, warp, IMF, multiples, stellar evolution golden against Python (stellar values within 6×10⁻⁷, from f32 tables). 8/8 census and multiple-system rows match. |
+| I5.2 | `8d29d00` | 12/12 planet rows match (48 seeds against Python's 12). |
+| I5.3 | `e3a9476` | 14/14 outer-system and gameplay rows match. Circumbinary planets (Python 1.01% on 8 seeds) checked over 300 seeds: 0.88% against Python's 0.78% over 60. |
+| I5.4 | `3b6458b` | 8/8 world rows match. |
+| I5.5 | `7232873` | 9/9 history and rogue rows match. 51 of 51 scorecard rows now match. |
+| I5.6 | this commit | System record, history log, interest and `orbits v1` export in Rust. Rust's own table (54,721 systems, 3.9 s against Python's 20 s) gives 1.01% notable and 0.101% remarkable on 327,839 held-out systems. 71 of 72 trait rates match Python's table; metal-rich stars differ only because Python's seed 47 holds one metal-rich young association (without it Python has 3.42%, Rust 3.56%). A 25 ly region (164 systems) generates and loads in `gx_field` in 0.18 s; 50 ly has 1,228 systems (Python 1,259). |
+
+Commands: `gx_stats scorecard [group]`, `gx_stats calibrate-interest`, `gx_stats interest`, `gx_stats region RADIUS_LY OUTPUT`.

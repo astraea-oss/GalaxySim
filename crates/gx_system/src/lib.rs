@@ -3,9 +3,12 @@
 //! bodies are like, how interesting the system is, and its `orbits v1` record for flight.
 
 pub mod belts;
+pub mod export;
 pub mod histories;
+pub mod interest;
 pub mod moons;
 pub mod outer;
 pub mod planets;
+pub mod record;
 pub mod rogues;
 pub mod worlds;
