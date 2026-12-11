@@ -510,6 +510,126 @@
       "rust_seeds": 12,
       "standard_error": 38.93415024827889,
       "tolerance": 116.80245074483668
+    },
+    "world_bryson": {
+      "accepted": [
+        0.16,
+        1.5
+      ],
+      "inside": true,
+      "key": "world_bryson",
+      "label": "Rocky planets 0.5–1.5 R⊕ in the conservative zone per Sun-like star",
+      "matched": true,
+      "python": 0.24846770391324846,
+      "rust": 0.2489118927185037,
+      "rust_seeds": 16,
+      "standard_error": 0.01506315122316306,
+      "tolerance": 0.04518945366948918
+    },
+    "world_dc_conservative": {
+      "accepted": [
+        0.09,
+        0.33
+      ],
+      "inside": true,
+      "key": "world_dc_conservative",
+      "label": "1–1.5 R⊕ planets per M dwarf, moist to maximum greenhouse",
+      "matched": true,
+      "python": 0.2948804946090628,
+      "rust": 0.30053423256166406,
+      "rust_seeds": 16,
+      "standard_error": 0.006698580608905368,
+      "tolerance": 0.020095741826716106
+    },
+    "world_envelope_median": {
+      "accepted": [
+        0.003,
+        0.03
+      ],
+      "inside": true,
+      "key": "world_envelope_median",
+      "label": "Median hydrogen envelope of gas dwarfs",
+      "matched": true,
+      "python": 0.010542090125283263,
+      "rust": 0.010548220814419456,
+      "rust_seeds": 16,
+      "standard_error": 0.00013066078571077633,
+      "tolerance": 0.000391982357132329
+    },
+    "world_galilean": {
+      "accepted": [
+        0.0,
+        0.38
+      ],
+      "inside": true,
+      "key": "world_galilean",
+      "label": "Planets above 2 R⊕ at 0.1–1 au keeping Galilean-like moons",
+      "matched": true,
+      "python": 0.0418851556936622,
+      "rust": 0.04363267376966007,
+      "rust_seeds": 16,
+      "standard_error": 0.0022284644204331647,
+      "tolerance": 0.006685393261299494
+    },
+    "world_rings": {
+      "accepted": [
+        0.0,
+        0.15
+      ],
+      "inside": true,
+      "key": "world_rings",
+      "label": "Giants inside 50 days with rings beyond 2 planet radii",
+      "matched": true,
+      "python": 0.0,
+      "rust": 0.0,
+      "rust_seeds": 16,
+      "standard_error": 0.0,
+      "tolerance": 0.0
+    },
+    "world_rocky_large": {
+      "accepted": [
+        0.0,
+        0.1
+      ],
+      "inside": true,
+      "key": "world_rocky_large",
+      "label": "Planets of 1.75–3 R⊕ that come out rocky",
+      "matched": true,
+      "python": 0.003915586066615815,
+      "rust": 0.0036887033460028663,
+      "rust_seeds": 16,
+      "standard_error": 0.00037395755517648514,
+      "tolerance": 0.0011218726655294554
+    },
+    "world_rocky_small": {
+      "accepted": [
+        0.6,
+        1.0
+      ],
+      "inside": true,
+      "key": "world_rocky_small",
+      "label": "Planets of 1–1.5 R⊕ that come out rocky",
+      "matched": true,
+      "python": 0.8649770399152243,
+      "rust": 0.8629321396753656,
+      "rust_seeds": 16,
+      "standard_error": 0.002216791161015677,
+      "tolerance": 0.017299540798304487
+    },
+    "world_shoreline_fixtures": {
+      "accepted": [
+        11.0,
+        11.0
+      ],
+      "inside": true,
+      "key": "world_shoreline_fixtures",
+      "label": "Planets on the observed side of the 3D cosmic shoreline",
+      "matched": true,
+      "python": 11.0,
+      "rust": 11.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0,
+      "tolerance": 0.22
     }
   },
   "seed_scale": 4
