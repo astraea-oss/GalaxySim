@@ -9,4 +9,4 @@ pub mod multiplicity;
 pub mod sampler;
 pub mod stellar;
 
-pub use sampler::{Birth, SystemId, neighbourhood};
+pub use sampler::{Birth, SystemId, group_systems, neighbourhood};

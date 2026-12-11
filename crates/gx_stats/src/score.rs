@@ -11,8 +11,26 @@ pub enum Estimate {
     Median(Vec<f64>),
     /// A pooled ratio Σ numerator / Σ denominator over seeds.
     Ratio(Vec<(f64, f64)>),
-    /// One value with a known standard error.
+    /// One value with a known standard error (0 for exact rules).
     Value(f64, f64),
+    /// A pooled value with its delete-one-seed jackknife standard error over n seeds.
+    Jackknife(f64, f64, usize),
+}
+
+/// Jackknife over seeds: `metric` computes the statistic from any subset of per-seed data.
+pub fn jackknife<S>(seeds: &[S], metric: impl Fn(&[&S]) -> Option<f64>) -> Estimate {
+    let all: Vec<&S> = seeds.iter().collect();
+    let full = metric(&all).unwrap_or(f64::NAN);
+    let n = seeds.len();
+    let leave_out: Vec<f64> = (0..n)
+        .filter_map(|skip| {
+            let subset: Vec<&S> = seeds.iter().enumerate().filter(|(i, _)| *i != skip).map(|(_, s)| s).collect();
+            metric(&subset)
+        })
+        .collect();
+    let m = leave_out.iter().sum::<f64>() / leave_out.len() as f64;
+    let variance = (n as f64 - 1.0) / n as f64 * leave_out.iter().map(|v| (v - m) * (v - m)).sum::<f64>();
+    Estimate::Jackknife(full, variance.sqrt(), n)
 }
 
 fn mean(values: &[f64]) -> f64 {
@@ -46,6 +64,7 @@ impl Estimate {
                 (ratio, sd(&residuals), pairs.len())
             }
             Estimate::Value(v, se) => (*v, *se, 1),
+            Estimate::Jackknife(v, se, n) => (*v, se * (*n as f64).sqrt(), *n),
         }
     }
 }

@@ -165,6 +165,26 @@ pub fn cell_births(seed: u64, cell: [i64; 3], sphere: Option<([f64; 3], f64)>, s
     }
 }
 
+/// Group objects into systems, each sorted by component, in first-seen order.
+pub fn group_systems(births: Vec<Birth>) -> Vec<Vec<Birth>> {
+    let mut index: std::collections::HashMap<SystemId, usize> = std::collections::HashMap::new();
+    let mut systems: Vec<Vec<Birth>> = Vec::new();
+    for birth in births {
+        let id = birth.system_id();
+        match index.get(&id) {
+            Some(&i) => systems[i].push(birth),
+            None => {
+                index.insert(id, systems.len());
+                systems.push(vec![birth]);
+            }
+        }
+    }
+    for members in &mut systems {
+        members.sort_by_key(|birth| birth.component);
+    }
+    systems
+}
+
 /// Every object within `radius_pc` of `center` (field stars, then young-group members).
 pub fn neighbourhood(seed: u64, radius_pc: f64, center: [f64; 3]) -> Vec<Birth> {
     assert!(radius_pc > 0.0 && radius_pc <= 1000.0, "radius must be in (0, 1000] pc");

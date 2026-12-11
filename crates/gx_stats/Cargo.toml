@@ -12,4 +12,6 @@ path = "src/main.rs"
 [dependencies]
 gx_core.workspace = true
 gx_galaxy.workspace = true
+gx_system.workspace = true
+libm.workspace = true
 serde_json.workspace = true

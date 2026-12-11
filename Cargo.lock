@@ -389,6 +389,18 @@ version = "0.1.0"
 dependencies = [
  "gx_core",
  "gx_galaxy",
+ "gx_system",
+ "libm",
+ "serde_json",
+]
+
+[[package]]
+name = "gx_system"
+version = "0.1.0"
+dependencies = [
+ "gx_core",
+ "gx_galaxy",
+ "libm",
  "serde_json",
 ]
 

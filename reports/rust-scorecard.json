@@ -76,6 +76,186 @@
       "standard_error": 0.0028372894093731216,
       "tolerance": 0.02698618978858899
     },
+    "planet_binary_suppression": {
+      "accepted": [
+        0.28,
+        0.38
+      ],
+      "inside": false,
+      "key": "planet_binary_suppression",
+      "label": "Sun-like primaries whose close planets a companion suppresses",
+      "matched": true,
+      "python": 0.1960049787739182,
+      "rust": 0.20203507311191288,
+      "rust_seeds": 48,
+      "standard_error": 0.00689314336069283,
+      "tolerance": 0.02067943008207849
+    },
+    "planet_giant_metallicity_slope": {
+      "accepted": [
+        0.9,
+        1.5
+      ],
+      "inside": true,
+      "key": "planet_giant_metallicity_slope",
+      "label": "Giant-host fraction vs [Fe/H] (log slope)",
+      "matched": true,
+      "python": 0.969135672116696,
+      "rust": 1.0527305074978541,
+      "rust_seeds": 48,
+      "standard_error": 0.10762721231629963,
+      "tolerance": 0.3228816369488989
+    },
+    "planet_giants_2_8": {
+      "accepted": [
+        12.3,
+        16.1
+      ],
+      "inside": true,
+      "key": "planet_giants_2_8",
+      "label": "Giants per 100 Sun-like stars, 2–8 au",
+      "matched": true,
+      "python": 13.854573885848321,
+      "rust": 13.078023200381375,
+      "rust_seeds": 48,
+      "standard_error": 0.5150483447131317,
+      "tolerance": 1.545145034139395
+    },
+    "planet_giants_8_32": {
+      "accepted": [
+        6.5,
+        11.9
+      ],
+      "inside": false,
+      "key": "planet_giants_8_32",
+      "label": "Giants per 100 Sun-like stars, 8–32 au",
+      "matched": true,
+      "python": 6.051602814698984,
+      "rust": 6.395995550611791,
+      "rust_seeds": 48,
+      "standard_error": 0.29561470075091434,
+      "tolerance": 0.886844102252743
+    },
+    "planet_hill_median": {
+      "accepted": [
+        15.0,
+        30.0
+      ],
+      "inside": false,
+      "key": "planet_hill_median",
+      "label": "Median spacing of adjacent small planets (mutual Hill radii)",
+      "matched": true,
+      "python": 14.453290349786602,
+      "rust": 14.3984416012566,
+      "rust_seeds": 48,
+      "standard_error": 0.04221264453231171,
+      "tolerance": 0.28906580699573203
+    },
+    "planet_hot_jupiters": {
+      "accepted": [
+        0.005,
+        0.012
+      ],
+      "inside": true,
+      "key": "planet_hot_jupiters",
+      "label": "Hot Jupiters around FGK stars",
+      "matched": true,
+      "python": 0.00506425270621004,
+      "rust": 0.005151136884352237,
+      "rust_seeds": 48,
+      "standard_error": 0.0006441033185754804,
+      "tolerance": 0.0019323099557264412
+    },
+    "planet_m_dwarf_giants": {
+      "accepted": [
+        0.01,
+        0.05
+      ],
+      "inside": false,
+      "key": "planet_m_dwarf_giants",
+      "label": "M dwarfs with a giant at 10–100 d",
+      "matched": true,
+      "python": 0.0041140837960625945,
+      "rust": 0.003855186777152479,
+      "rust_seeds": 48,
+      "standard_error": 0.00037678367356651875,
+      "tolerance": 0.0011303510206995561
+    },
+    "planet_m_dwarf_habitable": {
+      "accepted": [
+        0.16,
+        0.55
+      ],
+      "inside": true,
+      "key": "planet_m_dwarf_habitable",
+      "label": "Habitable-zone planets of 1–2 R⊕ per M dwarf",
+      "matched": true,
+      "python": 0.304467440686522,
+      "rust": 0.30463571966651687,
+      "rust_seeds": 48,
+      "standard_error": 0.0029029341594045224,
+      "tolerance": 0.008708802478213568
+    },
+    "planet_outer_larger": {
+      "accepted": [
+        0.55,
+        0.75
+      ],
+      "inside": true,
+      "key": "planet_outer_larger",
+      "label": "Adjacent pairs where the outer planet is larger",
+      "matched": true,
+      "python": 0.5615072659682325,
+      "rust": 0.5621633505551281,
+      "rust_seeds": 48,
+      "standard_error": 0.0019969087499845627,
+      "tolerance": 0.011230145319364651
+    },
+    "planet_radius_valley": {
+      "accepted": [
+        0.0,
+        0.5
+      ],
+      "inside": true,
+      "key": "planet_radius_valley",
+      "label": "Occurrence at 1.5–2.0 R⊕ relative to neighbours",
+      "matched": true,
+      "python": 0.3857525810218225,
+      "rust": 0.39572032617826386,
+      "rust_seeds": 48,
+      "standard_error": 0.011220160816705339,
+      "tolerance": 0.03366048245011602
+    },
+    "planet_small_per_m_dwarf": {
+      "accepted": [
+        2.3,
+        2.7
+      ],
+      "inside": false,
+      "key": "planet_small_per_m_dwarf",
+      "label": "Small planets (1–4 R⊕, P < 200 d) per M dwarf",
+      "matched": true,
+      "python": 2.2531549722362443,
+      "rust": 2.2515113724844746,
+      "rust_seeds": 48,
+      "standard_error": 0.01396791123064916,
+      "tolerance": 0.045063099444724884
+    },
+    "planet_stability_violations": {
+      "accepted": [
+        0.0,
+        0.0
+      ],
+      "inside": true,
+      "key": "planet_stability_violations",
+      "label": "Planets beyond a binary's stability limit",
+      "matched": true,
+      "python": 0.0,
+      "rust": 0.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0,
+      "tolerance": 0.0
+    },
     "stars_25pc": {
       "accepted": [
         4707.0,

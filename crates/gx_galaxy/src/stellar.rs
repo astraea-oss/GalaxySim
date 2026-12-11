@@ -329,6 +329,13 @@ impl StellarGrid {
         blend(&reading(lower), &reading(upper), mass_weight)
     }
 
+    /// Age (Gyr) at which a star of this birth mass and metallicity leaves its pre-remnant track.
+    pub fn pre_remnant_end_gyr(&self, birth: &Birth) -> f64 {
+        let (lo, hi, weight) = bracket(&self.metallicities, birth.feh);
+        let (low, high) = (self.tracks[lo].end_age(birth.initial_mass), self.tracks[hi].end_age(birth.initial_mass));
+        pow(10.0, low + weight * (high - low) - 9.0)
+    }
+
     /// The object a birth has become (Python `StellarGrid.evolve` with every calibration on).
     pub fn evolve(&self, birth: &Birth) -> Star {
         let mass = birth.initial_mass;
