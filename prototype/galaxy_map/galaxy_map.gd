@@ -4,6 +4,9 @@ const StarChart = preload("res://star_chart.gd")
 const CatalogPanel = preload("res://catalog_panel.gd")
 const RegionLoader = preload("res://region_loader.gd")
 const ConstructionPanel = preload("res://construction_panel.gd")
+const SystemLoader = preload("res://system_loader.gd")
+const SystemView = preload("res://system_view.gd")
+const SystemPanel = preload("res://system_panel.gd")
 const MAP_DATA := "res://galaxy_navigation.json"
 const INK := Color("#e5f0f4")
 const MUTED := Color("#9cb8c5")
@@ -30,6 +33,16 @@ var tabs: TabContainer
 var catalog: CatalogPanel
 var constructions: ConstructionPanel
 var region_loader: RegionLoader
+var survey_loader: SystemLoader
+var record_loader: SystemLoader
+var system_view: SystemView
+var system_panel: SystemPanel
+var system_open := false
+var _survey_key := ""
+var _record_key := ""
+var _opening_component := 0
+var _held_region: Dictionary = {}
+var _held_survey: Dictionary = {}
 var seed := "42"
 var model_version := 0
 var solar_pc := Vector2.ZERO
@@ -86,6 +99,7 @@ func _build_interface() -> void:
 	for camera_label in ["3D orbit", "Face-on", "Edge-on"]:
 		camera_view.add_item(camera_label)
 	camera_view.item_selected.connect(func(index: int) -> void:
+		_leave_system()
 		chart.set_view_angles(StarChart.DEFAULT_YAW if index == 0 else 0.0, [StarChart.DEFAULT_TILT, 0.0, 90.0][index])
 	)
 	header.add_child(camera_view)
@@ -113,6 +127,12 @@ func _build_interface() -> void:
 	chart.focus_changed.connect(_refresh_focus)
 	chart.camera_orbited.connect(func() -> void: camera_view.select(0))
 	split.add_child(chart)
+	system_view = SystemView.new()
+	system_view.name = "SystemView"
+	system_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	system_view.visible = false
+	system_view.set_process(false)
+	split.add_child(system_view)
 
 	var sidebar := PanelContainer.new()
 	sidebar.custom_minimum_size.x = 360
@@ -137,6 +157,28 @@ func _build_interface() -> void:
 		chart.queue_redraw()
 	)
 	tabs.add_child(constructions)
+	system_panel = SystemPanel.new()
+	system_panel.name = "System"
+	tabs.add_child(system_panel)
+	system_panel.host_chosen.connect(func(index: int) -> void: system_view.set_host(index))
+	system_view.back_requested.connect(_leave_system)
+	system_view.body_selected.connect(system_panel.show_body)
+	system_view.frame_changed.connect(system_panel.select_host)
+	catalog.open_system_requested.connect(open_system)
+	survey_loader = SystemLoader.new()
+	survey_loader.loaded.connect(_receive_survey)
+	survey_loader.failed.connect(func(_key: String, message: String) -> void:
+		catalog.planet_status.text = message
+	)
+	add_child(survey_loader)
+	record_loader = SystemLoader.new()
+	record_loader.loaded.connect(_receive_record)
+	record_loader.failed.connect(func(key: String, message: String) -> void:
+		if key == _record_key and system_open:
+			system_view.show_loading(message)
+			system_panel.show_loading(message)
+	)
+	add_child(record_loader)
 	tabs.tab_changed.connect(_tab_changed)
 	chart.object_selected.connect(_show_object)
 	chart.builds_selected.connect(func() -> void: tabs.current_tab = 2)
@@ -247,6 +289,7 @@ func _coordinate_input(placeholder: String) -> LineEdit:
 
 
 func _fit_galaxy() -> void:
+	_leave_system()
 	region_loader.cancel_request()
 	chart.focus_at(Vector2.ZERO, 1.0)
 	if tabs.current_tab == 0:
@@ -257,6 +300,7 @@ func _fit_galaxy() -> void:
 
 
 func _inspect_sol() -> void:
+	_leave_system()
 	tabs.current_tab = 0
 	chart.select_point(solar_pc)
 	_request_region(solar_pc, 10.0, solar_height)
@@ -285,9 +329,91 @@ func _receive_region(data: Dictionary) -> void:
 	if int(data["model_version"]) != model_version:
 		catalog.object_status.text = "The map and generator versions differ. Rebuild the map data."
 		return
+	if system_open:
+		_held_region = data  # applied when the player returns to the map
+		return
 	chart.set_region(data)
 	catalog.groups = data["groups"]
 	catalog.set_catalogue(data)
+	_request_survey(data)
+
+
+func _request_survey(data: Dictionary) -> void:
+	var centre: Array = data["centre_pc"]
+	_survey_key = "survey|%s|%s|%s|%s|%s" % [seed, centre[0], centre[1], centre[2], data["radius_pc"]]
+	_held_survey = {}
+	survey_loader.request(_survey_key, PackedStringArray(["survey", "--seed", seed,
+			"--centre", String.num(float(centre[0]), 6), String.num(float(centre[1]), 6),
+			"--height", String.num(float(centre[2]), 6), "--radius", str(data["radius_pc"])]))
+
+
+func _receive_survey(key: String, data: Dictionary) -> void:
+	if key != _survey_key:
+		return
+	if system_open:
+		_held_survey = data
+		return
+	chart.set_survey(data)
+	catalog.set_survey(data)
+
+
+func open_system(object: Dictionary) -> void:
+	## Open the whole system of a star or companion marker, regenerated from its catalogue position.
+	if not object.has("birth_mass"):
+		return
+	var system_id: String = object.get("system_id", catalog.system_id_of(object))
+	var parts := str(object["id"]).split(":")
+	_opening_component = int(parts[5]) if parts.size() == 6 else 0
+	var pc: Array = object["pc"]
+	_record_key = "record|%s|%s" % [seed, system_id]
+	_enter_system()
+	system_view.show_loading("Generating system %s…" % system_id)
+	system_panel.show_loading("Generating system %s…" % system_id)
+	record_loader.request(_record_key, PackedStringArray(["record", "--seed", seed, "--system-id", system_id,
+			"--pc", String.num(float(pc[0]), 6), String.num(float(pc[1]), 6), String.num(float(pc[2]), 6)]))
+
+
+func _receive_record(key: String, data: Dictionary) -> void:
+	if key != _record_key or not system_open:
+		return
+	system_panel.set_record(data)
+	system_view.set_record(data, _opening_component)
+	system_panel.select_host(system_view.host_index)
+
+
+func _enter_system() -> void:
+	tabs.current_tab = tabs.get_tab_idx_from_control(system_panel)
+	if system_open:
+		return
+	system_open = true
+	chart.set_process_input(false)
+	chart.set_process(false)
+	chart._held_focus_keys.clear()
+	chart._drag_button = 0
+	chart.hide()
+	system_view.show()
+	system_view.grab_focus()
+
+
+func _leave_system() -> void:
+	if not system_open:
+		return
+	system_open = false
+	_record_key = ""
+	record_loader.cancel_request()
+	system_view.hide()
+	system_view.set_process(false)
+	chart.show()
+	chart.set_process_input(true)
+	tabs.current_tab = 0
+	if not _held_region.is_empty():
+		var held := _held_region
+		_held_region = {}
+		_receive_region(held)
+	elif not _held_survey.is_empty():
+		var survey := _held_survey
+		_held_survey = {}
+		_receive_survey(_survey_key, survey)
 
 
 func _filter_objects(layer: String, star_kind: String) -> void:
@@ -374,6 +500,7 @@ func _find_coordinates() -> void:
 		coord_error.text = "Choose a sector within the map boundary."
 		return
 	coord_error.text = ""
+	_leave_system()
 	tabs.current_tab = 0
 	_request_region(point, catalog.inspection_radius(), height)
 	chart.grab_focus()

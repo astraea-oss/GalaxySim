@@ -267,6 +267,10 @@ you've signed off.
 - **Phase 4d (first version built):** rogue planets, lonely hot Jupiters, dynamically hot
   systems, giant-planet instabilities with belt depletion, and per-system history logs. See
   `specs/phase-4d-histories.md`.
+- **Phase 4e (first version built):** planetary systems in the Godot map. A region planet
+  survey with planetary-system and rogue-planet layers, and a system view (log-scale orrery,
+  host selector for multiple stars, body cards, history) built from the same record as the
+  postcards. See `specs/phase-4e-system-view.md`.
 - Starting conditions: disc mass, snow line, S-type and P-type stable zones.
 - System type sampling (compact multi-planet, Solar System-like, hot Jupiter, eccentric
   giants, sparse), plus peas-in-a-pod sizing and spacing.

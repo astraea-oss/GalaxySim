@@ -1,0 +1,2729 @@
+{
+"model_version": 27,
+"planet_model_version": 3,
+"outer_model_version": 1,
+"world_model_version": 1,
+"moon_model_version": 1,
+"history_model_version": 1,
+"seed": 42,
+"radius_pc": 50,
+"systems_in_volume": 34381,
+"cards": [
+{
+"id": "511:-1:2:0:338",
+"distance_pc": 23.362034619115693,
+"age_gyr": 8.78969180173128,
+"feh": -0.01522603483695039,
+"snow_line_au": 0.45089690168517294,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.16699885247598997,
+"mass": 0.1669971953323569,
+"temperature": 3175.6308918132645,
+"luminosity": 0.003346806080000825,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "airless rock",
+"population": "small",
+"semimajor_au": 0.06089251874822542,
+"period_days": 13.430104406396909,
+"mass_earth": 0.9225614876712659,
+"radius_earth": 1.052806287772579,
+"mass_jupiter": 0.0029026885053999494,
+"eccentricity": 0.05361122036353149,
+"equilibrium_k": 264.5901431786752,
+"surface_k": 264.5901431786752,
+"atmosphere": "none",
+"surface": "bare rock",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.0883911502384829,
+"period_days": 23.48803358862366,
+"mass_earth": 1.066566607368642,
+"radius_earth": 1.0060625964070593,
+"mass_jupiter": 0.0033557770108820504,
+"eccentricity": 0.009168643628958409,
+"equilibrium_k": 206.16428417881022,
+"surface_k": 232.94872167037371,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.11314409581121225,
+"period_days": 34.01584981225989,
+"mass_earth": 0.517236505410352,
+"radius_earth": 0.8230670298739963,
+"mass_jupiter": 0.00162739988487667,
+"eccentricity": 0.009243136280744501,
+"equilibrium_k": 182.2224785705599,
+"surface_k": 205.8964461846486,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.14483382827259697,
+"period_days": 49.26500105322583,
+"mass_earth": 1.3266628296420877,
+"radius_earth": 1.0823332058651085,
+"mass_jupiter": 0.00417412714231535,
+"eccentricity": 0.019931833388813786,
+"equilibrium_k": 140.0361987370454,
+"surface_k": 158.22941210845275,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.18484503864242494,
+"period_days": 71.03055018701214,
+"mass_earth": 0.4243012236521579,
+"radius_earth": 0.796983701702115,
+"mass_jupiter": 0.0013349942536958685,
+"eccentricity": 0.04851942301096166,
+"equilibrium_k": 123.98746971445968,
+"surface_k": 140.09566539700455,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.23575640147603522,
+"period_days": 102.31250595797772,
+"mass_earth": 0.5298644507740096,
+"radius_earth": 0.799284464433913,
+"mass_jupiter": 0.0016671316451373677,
+"eccentricity": 0.0206728226159133,
+"equilibrium_k": 109.76027982069571,
+"surface_k": 124.02010841139447,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.337165570367351,
+"period_days": 174.9839885601845,
+"mass_earth": 0.47120493187891427,
+"radius_earth": 0.8142855581973303,
+"mass_jupiter": 0.0014825690837205873,
+"eccentricity": 0.0367054423055199,
+"equilibrium_k": 91.79210439616735,
+"surface_k": 103.71754479051725,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "Kuiper belt",
+"inner_au": 2.158190960291,
+"outer_au": 3.596984933818333,
+"mass_earth": 0.020259437821919104,
+"mass_label": "51\u00d7 asteroid belt",
+"composition": "icy",
+"temperature_k": 39.45995092330078,
+"game_belt": true
+}
+],
+"history": [],
+"summary": "M dwarf with 6 frozen worlds, an airless rock and a Kuiper belt"
+},
+{
+"id": "511:1:1:0:87",
+"distance_pc": 24.889397402251674,
+"age_gyr": 0.06520195346125555,
+"feh": -0.2072605518735386,
+"snow_line_au": 0.3023563810787619,
+"stars": [
+{
+"component": 0,
+"kind": "Pre-main sequence",
+"name": "young star",
+"birth_mass": 0.11198384484398588,
+"mass": 0.11198367285285948,
+"temperature": 3112.485472801971,
+"luminosity": 0.004178075117379866,
+"separation_au": null
+},
+{
+"component": 1,
+"kind": "Brown dwarf",
+"name": "brown dwarf",
+"birth_mass": 0.025213899995888658,
+"mass": 0.025213899995888658,
+"temperature": 1915.3803291262466,
+"luminosity": 0.0002085525986772316,
+"separation_au": 0.09692818293158467
+}
+],
+"planets": [],
+"belts": [],
+"history": [
+{
+"myr": 0.0,
+"text": "Formed as a binary star system"
+}
+],
+"summary": "Young star and brown dwarf with no planets or belts"
+},
+{
+"id": "510:-1:-1:0:437",
+"distance_pc": 28.76722295519154,
+"age_gyr": 2.5166195733309427,
+"feh": 0.03599336640492068,
+"snow_line_au": 1.943987972827799,
+"stars": [
+{
+"component": 0,
+"kind": "K",
+"name": "K dwarf",
+"birth_mass": 0.7199955454917774,
+"mass": 0.7199787118309642,
+"temperature": 4500.607196139483,
+"luminosity": 0.16759178760378,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hot gas dwarf",
+"population": "small",
+"semimajor_au": 0.037341274057294066,
+"period_days": 3.1060541110136235,
+"mass_earth": 5.621952519271483,
+"radius_earth": 2.680421864436138,
+"mass_jupiter": 0.017688552116765198,
+"eccentricity": 0.06184872680118922,
+"equilibrium_k": 844.1746359654167,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.13038198053464892,
+"period_days": 20.265236691949664,
+"mass_earth": 1.253254957096018,
+"radius_earth": 1.0798377235752838,
+"mass_jupiter": 0.0039431613035145145,
+"eccentricity": 0.008163879903574714,
+"equilibrium_k": 349.079326170893,
+"surface_k": 1120.084004530216,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.20012782138489466,
+"period_days": 38.53776474757612,
+"mass_earth": 8.938292208955946,
+"radius_earth": 2.486835483863645,
+"mass_jupiter": 0.028122871374495633,
+"eccentricity": 0.04280935474944826,
+"equilibrium_k": 364.55633636447,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.28165737449411693,
+"period_days": 64.34384504276176,
+"mass_earth": 1.1025950694126674,
+"radius_earth": 1.0533059576425976,
+"mass_jupiter": 0.0034691346613367757,
+"eccentricity": 0.030469856006272222,
+"equilibrium_k": 237.53037709603768,
+"surface_k": 762.1590739666275,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.32929105114295315,
+"period_days": 81.33832270613722,
+"mass_earth": 1.2640429336624344,
+"radius_earth": 1.096871985130106,
+"mass_jupiter": 0.003977103903540995,
+"eccentricity": 0.03794003796650146,
+"equilibrium_k": 219.69366433074717,
+"surface_k": 704.9267626723712,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.398077083773484,
+"period_days": 108.11254367316121,
+"mass_earth": 0.39316134831850474,
+"radius_earth": 0.8223348225927758,
+"mass_jupiter": 0.0012370177400450077,
+"eccentricity": 0.05516765004089163,
+"equilibrium_k": 199.85323439702466,
+"surface_k": 641.2651633002968,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.49932728649050717,
+"period_days": 151.88093739919492,
+"mass_earth": 0.4838830120018653,
+"radius_earth": 0.8435287244554891,
+"mass_jupiter": 0.0015224585847838949,
+"eccentricity": 0.07598042183329488,
+"equilibrium_k": 230.90878864020235,
+"surface_k": 260.90798098441064,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "free",
+"day_hours": 24.851476345749898,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.7568178610748244,
+"period_days": 283.4081788075933,
+"mass_earth": 2.6806283467803618,
+"radius_earth": 1.6949585727823666,
+"mass_jupiter": 0.00843415771569821,
+"eccentricity": 0.025298630020385064,
+"equilibrium_k": 187.43810062380388,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 11.138526956200954,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sub-Saturn",
+"population": "giant",
+"semimajor_au": 1.4238929814480108,
+"period_days": 731.3770759806291,
+"mass_earth": 80.2978507879993,
+"radius_earth": 13.26966161873134,
+"mass_jupiter": 0.2526440260139046,
+"eccentricity": 0.040354223695370825,
+"equilibrium_k": 125.64250830299198,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 13.181633894908265,
+"bulk": "sub-Saturn",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 0.01586475179680438,
+"radius_earth": 0.29815865472519193,
+"distance_rp": 8.192585448657328,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.0073972064714933235,
+"radius_earth": 0.2312023477858683,
+"distance_rp": 13.211732119874151,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.008263812642896546,
+"radius_earth": 0.23989976010399075,
+"distance_rp": 22.682272000725053,
+"composition": "rocky",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 35
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sparse asteroid belt",
+"inner_au": 1.0133908227498147,
+"outer_au": 1.094208067707963,
+"mass_earth": 3.509015517229176e-07,
+"mass_label": "0.00088\u00d7 asteroid belt",
+"composition": "rocky",
+"temperature_k": 173.45922707699665,
+"game_belt": false
+}
+],
+"history": [],
+"summary": "K dwarf with 4 hothouse worlds, 2 gas dwarfs, a hot gas dwarf, a frozen world, a sub-Saturn and a sparse asteroid belt"
+},
+{
+"id": "510:-1:2:0:365",
+"distance_pc": 33.36964469993353,
+"age_gyr": 3.392760259096437,
+"feh": 0.02717991285987907,
+"snow_line_au": 0.4974404143991719,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.1842371905182118,
+"mass": 0.18423628893895447,
+"temperature": 3168.94022035931,
+"luminosity": 0.0038623042032211972,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.059342921868688364,
+"period_days": 12.301411945541554,
+"mass_earth": 4.297829117812674,
+"radius_earth": 2.2376621599061837,
+"mass_jupiter": 0.01352241486899498,
+"eccentricity": 0.2095813571356389,
+"equilibrium_k": 262.2534715899332,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "captured",
+"mass_earth": 7.411553182002882e-09,
+"radius_earth": 0.0027809478767953375,
+"distance_rp": 5.556038894736528,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "airless rock",
+"population": "small",
+"semimajor_au": 0.09537083110948007,
+"period_days": 25.062530841911624,
+"mass_earth": 0.91159974000483,
+"radius_earth": 0.9966189582846148,
+"mass_jupiter": 0.0028681991630897965,
+"eccentricity": 0.17941753501638566,
+"equilibrium_k": 219.94892737449837,
+"surface_k": 219.94892737449837,
+"atmosphere": "none",
+"surface": "bare rock",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [
+{
+"origin": "captured",
+"mass_earth": 7.2728531813240836e-09,
+"radius_earth": 0.00276349094598196,
+"distance_rp": 5.600012630852949,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.14286352004277528,
+"period_days": 45.949796603239605,
+"mass_earth": 6.8136094349014735,
+"radius_earth": 2.0914632555265738,
+"mass_jupiter": 0.021437905279241967,
+"eccentricity": 0.17941753501638566,
+"equilibrium_k": 168.7651778436492,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.22355321068034792,
+"period_days": 89.94415391729466,
+"mass_earth": 6.299204251300157,
+"radius_earth": 2.8845666073974208,
+"mass_jupiter": 0.01981941368436006,
+"eccentricity": 0.14294652697655147,
+"equilibrium_k": 134.7092929153338,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.363371031529564,
+"period_days": 186.39189601297943,
+"mass_earth": 2.946663717830629,
+"radius_earth": 1.6097185837808978,
+"mass_jupiter": 0.009271194405281532,
+"eccentricity": 0.21439911612866994,
+"equilibrium_k": 106.00995854107153,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 31.39339252402899,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "captured",
+"mass_earth": 2.767891719340297e-08,
+"radius_earth": 0.004314589391886765,
+"distance_rp": 6.3174353236717025,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "Kuiper belt",
+"inner_au": 1.0791857081748293,
+"outer_au": 1.798642846958049,
+"mass_earth": 0.0018406578417368379,
+"mass_label": "4.6\u00d7 asteroid belt",
+"composition": "icy",
+"temperature_k": 57.83721394858167,
+"game_belt": true
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sparse Kuiper belt",
+"inner_au": 0.5070710063676952,
+"outer_au": 0.6218005179989649,
+"mass_earth": 2.6583397154947885e-07,
+"mass_label": "0.00066\u00d7 asteroid belt",
+"composition": "icy",
+"temperature_k": 92.34588851775246,
+"game_belt": false
+}
+],
+"history": [],
+"summary": "M dwarf with 4 gas dwarfs, an airless rock, a Kuiper belt and a sparse Kuiper belt"
+},
+{
+"id": "511:-2:3:0:112",
+"distance_pc": 39.23116239074598,
+"age_gyr": 1.8271633468364061,
+"feh": 0.23381367533192576,
+"snow_line_au": 0.40842398442414835,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.15126814237931419,
+"mass": 0.1512677080809776,
+"temperature": 2906.3121928542064,
+"luminosity": 0.0021924088256449472,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.037255101476908796,
+"period_days": 6.752974562594626,
+"mass_earth": 2.6862917130341746,
+"radius_earth": 1.3262034104683778,
+"mass_jupiter": 0.008451976569342651,
+"eccentricity": 0.03954477207900732,
+"equilibrium_k": 220.89637241467656,
+"surface_k": 708.7858685716102,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.06103502799397304,
+"period_days": 14.160715903528782,
+"mass_earth": 2.6286449785657204,
+"radius_earth": 1.5346806630997212,
+"mass_jupiter": 0.008270600568120444,
+"eccentricity": 0.04483399227741391,
+"equilibrium_k": 223.25729807763912,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.10562171882186236,
+"period_days": 32.2363849871635,
+"mass_earth": 1.8494225256289334,
+"radius_earth": 1.1752931550876997,
+"mass_jupiter": 0.005818904841043745,
+"eccentricity": 0.03544920897150219,
+"equilibrium_k": 147.54284117443999,
+"surface_k": 166.71130200898955,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.16484449820512204,
+"period_days": 62.85331282026142,
+"mass_earth": 1.433566502775047,
+"radius_earth": 1.246934839337605,
+"mass_jupiter": 0.0045104820274204675,
+"eccentricity": 0.00619371633167342,
+"equilibrium_k": 135.81597686880542,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.2572351784167673,
+"period_days": 122.52142202110893,
+"mass_earth": 8.398891957581974,
+"radius_earth": 2.8600191205204615,
+"mass_jupiter": 0.026425736895768097,
+"eccentricity": 0.03347670044638332,
+"equilibrium_k": 108.73808992029299,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sparse Kuiper belt",
+"inner_au": 0.8924473455172321,
+"outer_au": 1.4874122425287204,
+"mass_earth": 3.618898828470986e-05,
+"mass_label": "0.09\u00d7 asteroid belt",
+"composition": "icy",
+"temperature_k": 55.20557305569454,
+"game_belt": false
+}
+],
+"history": [],
+"summary": "M dwarf with 3 gas dwarfs, a hothouse world, a frozen world and a sparse Kuiper belt"
+},
+{
+"id": "511:2:2:0:267",
+"distance_pc": 41.04388036686607,
+"age_gyr": 2.6484763357385313,
+"feh": 0.07249795657058743,
+"snow_line_au": 2.3616872321853406,
+"stars": [
+{
+"component": 0,
+"kind": "K",
+"name": "K dwarf",
+"birth_mass": 0.8746989748834595,
+"mass": 0.874657750284882,
+"temperature": 5186.373131793228,
+"luminosity": 0.42293382190473433,
+"separation_au": null
+},
+{
+"component": 1,
+"kind": "K",
+"name": "K dwarf",
+"birth_mass": 0.6599797030509721,
+"mass": 0.6599677170065814,
+"temperature": 4207.397810597998,
+"luminosity": 0.10891886377552716,
+"separation_au": 14.673277060163159
+},
+{
+"component": 2,
+"kind": "K",
+"name": "K dwarf",
+"birth_mass": 0.635954458442768,
+"mass": 0.6359442075458925,
+"temperature": 4111.51975683414,
+"luminosity": 0.0924512002687233,
+"separation_au": 228.17613651412356
+}
+],
+"planets": [
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "hot gas dwarf",
+"population": "small",
+"semimajor_au": 0.0451820606236379,
+"period_days": 4.398719488251188,
+"mass_earth": 7.818434079134827,
+"radius_earth": 2.4753733782079186,
+"mass_jupiter": 0.024599421323143904,
+"eccentricity": 0.05226436821203647,
+"equilibrium_k": 661.301083674291,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "hot gas dwarf",
+"population": "small",
+"semimajor_au": 0.06730421930215437,
+"period_days": 7.99724963792758,
+"mass_earth": 15.120229324127235,
+"radius_earth": 3.250398727514836,
+"mass_jupiter": 0.04757332323609236,
+"eccentricity": 0.06334766934877066,
+"equilibrium_k": 541.9146631774495,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.12569715577508453,
+"period_days": 20.41105216116336,
+"mass_earth": 18.419067635743463,
+"radius_earth": 4.319182395750344,
+"mass_jupiter": 0.0579525772763536,
+"eccentricity": 0.07252065543572102,
+"equilibrium_k": 396.6041883374371,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.19344165657719697,
+"period_days": 38.96747096540713,
+"mass_earth": 8.663237889278514,
+"radius_earth": 3.3168091693130606,
+"mass_jupiter": 0.027257458041338185,
+"eccentricity": 0.017974109969675026,
+"equilibrium_k": 319.50400056431926,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "captured",
+"mass_earth": 1.8595281186259914e-07,
+"radius_earth": 0.008141242464101648,
+"distance_rp": 6.231750939195587,
+"composition": "icy",
+"volcanic": false
+},
+{
+"origin": "captured",
+"mass_earth": 2.0958606289114192e-07,
+"radius_earth": 0.008472480391095846,
+"distance_rp": 6.437926491612982,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.26993851879749964,
+"period_days": 64.235410993243,
+"mass_earth": 11.687599640288433,
+"radius_earth": 3.8325184510678127,
+"mass_jupiter": 0.0367731165726597,
+"eccentricity": 0.07428299078643369,
+"equilibrium_k": 270.64606205303727,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 11.996790552803594,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.37610635963347994,
+"period_days": 105.64360968276206,
+"mass_earth": 9.97980737338453,
+"radius_earth": 2.447294371872472,
+"mass_jupiter": 0.031399828126308184,
+"eccentricity": 0.06281776308380492,
+"equilibrium_k": 229.2414070592374,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.5202782709875573,
+"period_days": 171.8821386986239,
+"mass_earth": 9.597721102488292,
+"radius_earth": 2.4717429403194635,
+"mass_jupiter": 0.030197656302074355,
+"eccentricity": 0.04855406710132836,
+"equilibrium_k": 194.86957972471035,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 13.589182474545066,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [
+{
+"origin": "captured",
+"mass_earth": 1.9798585445420045e-08,
+"radius_earth": 0.0038586420546958674,
+"distance_rp": 5.801877681355171,
+"composition": "icy",
+"volcanic": false
+},
+{
+"origin": "captured",
+"mass_earth": 7.413447593139684e-08,
+"radius_earth": 0.005991881003114244,
+"distance_rp": 5.286853365964303,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "gas giant",
+"population": "giant",
+"semimajor_au": 4.441066404180937,
+"period_days": 4286.552200528734,
+"mass_earth": 134.37814675794203,
+"radius_earth": 13.36191960304028,
+"mass_jupiter": 0.42279881306969774,
+"eccentricity": 0.08385480553585083,
+"equilibrium_k": 61.353761143465995,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 12.028345698669035,
+"bulk": "gas giant",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 0.021618527984411138,
+"radius_earth": 0.33055599096795035,
+"distance_rp": 7.653612024464073,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.015399349377570527,
+"radius_earth": 0.3548601485249422,
+"distance_rp": 15.095893222938255,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 27
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "ice giant",
+"population": "cold",
+"semimajor_au": 9.152722894264127,
+"period_days": 12682.436233056444,
+"mass_earth": 10.984236961218011,
+"radius_earth": 3.1486853307690703,
+"mass_jupiter": 0.03456010119000098,
+"eccentricity": 0.06245671794554132,
+"equilibrium_k": 46.469797709668455,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 9.838244647875934,
+"bulk": "ice giant",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 7.916425374711988e-05,
+"radius_earth": 0.05095021648487243,
+"distance_rp": 6.190931378483903,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.00024916208597877454,
+"radius_earth": 0.08975329996212791,
+"distance_rp": 8.968481761855788,
+"composition": "icy",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.00010621641176525445,
+"radius_earth": 0.06754921626395165,
+"distance_rp": 17.25886693183901,
+"composition": "icy",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.0001825468205095674,
+"radius_earth": 0.08091229696553522,
+"distance_rp": 37.38299997625726,
+"composition": "icy",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.00018222955031305623,
+"radius_earth": 0.08086539402680108,
+"distance_rp": 58.15865016869172,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 13
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "asteroid belt (rocky and icy)",
+"inner_au": 2.0608067121838904,
+"outer_au": 3.0688981811060354,
+"mass_earth": 0.0025090115371248093,
+"mass_label": "6.3\u00d7 asteroid belt",
+"composition": "mixed",
+"temperature_k": 140.13612932350517,
+"game_belt": true
+},
+{
+"host": [
+1
+],
+"host_name": "star 2",
+"description": "asteroid belt (rocky and icy)",
+"inner_au": 1.3364588986782184,
+"outer_au": 2.227431497797031,
+"mass_earth": 0.0012750511763067256,
+"mass_label": "3.2\u00d7 asteroid belt",
+"composition": "mixed",
+"temperature_k": 119.76827927914681,
+"game_belt": true
+},
+{
+"host": [
+2
+],
+"host_name": "star 3",
+"description": "asteroid belt (rocky and icy)",
+"inner_au": 1.2178000375807365,
+"outer_au": 2.0296667293012276,
+"mass_earth": 0.0007495636299577908,
+"mass_label": "1.9\u00d7 asteroid belt",
+"composition": "mixed",
+"temperature_k": 120.42980549646772,
+"game_belt": true
+}
+],
+"history": [
+{
+"myr": 0.0,
+"text": "Formed as a triple star system"
+}
+],
+"summary": "Triple: K dwarf, K dwarf, K dwarf with 5 gas dwarfs, 3 asteroid belt (rocky and icy)s, 2 hot gas dwarfs, a gas giant and an ice giant"
+},
+{
+"id": "510:-2:3:0:98",
+"distance_pc": 43.91064862286537,
+"age_gyr": 8.678306648193308,
+"feh": -0.05838514248745919,
+"snow_line_au": 1.3707496590770083,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.5076850589174104,
+"mass": 0.5076687288659486,
+"temperature": 3837.185546832361,
+"luminosity": 0.04570115663520649,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.03279430554430552,
+"period_days": 3.0443227379221294,
+"mass_earth": 1.2958851580215112,
+"radius_earth": 1.063369394544322,
+"mass_jupiter": 0.004077290243279462,
+"eccentricity": 0.05590149122625837,
+"equilibrium_k": 503.17447654254875,
+"surface_k": 1614.5260988250616,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.05157952160739152,
+"period_days": 6.00494450383157,
+"mass_earth": 2.9706714965171814,
+"radius_earth": 1.3436877335734294,
+"mass_jupiter": 0.009346730945842688,
+"eccentricity": 0.035562572968341595,
+"equilibrium_k": 401.1233623731851,
+"surface_k": 1287.076685307997,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.11646479142159442,
+"period_days": 20.37440868324902,
+"mass_earth": 7.116458833389807,
+"radius_earth": 2.3429380933964805,
+"mass_jupiter": 0.022390771272031613,
+"eccentricity": 0.0699438298130947,
+"equilibrium_k": 345.4668052157505,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.17203055202906384,
+"period_days": 36.57643786960189,
+"mass_earth": 7.856790176702894,
+"radius_earth": 2.423743818606599,
+"mass_jupiter": 0.024720102497256063,
+"eccentricity": 0.013924026136962576,
+"equilibrium_k": 284.08294046981666,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "temperate world",
+"population": "small",
+"semimajor_au": 0.23772672235362763,
+"period_days": 59.41690656597634,
+"mass_earth": 0.40326656536495925,
+"radius_earth": 0.7783364844204226,
+"mass_jupiter": 0.0012688121491519343,
+"eccentricity": 0.05549733653896066,
+"equilibrium_k": 241.74966314985224,
+"surface_k": 273.1572794934656,
+"atmosphere": "substantial",
+"surface": "land and seas",
+"water": "liquid possible",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": true,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.27839907124984004,
+"period_days": 75.29995325396376,
+"mass_earth": 0.3410040127593941,
+"radius_earth": 0.7475882615954189,
+"mass_jupiter": 0.0010729132327325745,
+"eccentricity": 0.04603690652758848,
+"equilibrium_k": 223.36684313443655,
+"surface_k": 252.38620151385996,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.32885300023356046,
+"period_days": 96.67089647978685,
+"mass_earth": 0.5925232314036148,
+"radius_earth": 0.9156876408613687,
+"mass_jupiter": 0.001864277228089277,
+"eccentricity": 0.01415235007950225,
+"equilibrium_k": 205.4695122200782,
+"surface_k": 232.16368637542092,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.4454428654094623,
+"period_days": 152.39862349686317,
+"mass_earth": 0.9407916229469433,
+"radius_earth": 1.0026833505762893,
+"mass_jupiter": 0.002960046637972952,
+"eccentricity": 0.06062765012897999,
+"equilibrium_k": 153.56131217368505,
+"surface_k": 173.51168031539095,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sub-Saturn",
+"population": "giant",
+"semimajor_au": 1.0297337945286724,
+"period_days": 535.6492267991749,
+"mass_earth": 36.46813487847222,
+"radius_earth": 8.49383814730687,
+"mass_jupiter": 0.11474100896225096,
+"eccentricity": 0.18365865877989332,
+"equilibrium_k": 107.20268043393878,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 15.456272741494478,
+"bulk": "sub-Saturn",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 0.00139864614480879,
+"radius_earth": 0.1327004137948213,
+"distance_rp": 8.059055492889232,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.0013801844461059636,
+"radius_earth": 0.1321139576199678,
+"distance_rp": 12.442527116902587,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.004296071536448242,
+"radius_earth": 0.192897601541992,
+"distance_rp": 24.564612464197804,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.0019356316254951769,
+"radius_earth": 0.14788038162756828,
+"distance_rp": 41.75727713737719,
+"composition": "rocky",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sub-Saturn",
+"population": "giant",
+"semimajor_au": 11.880011956814878,
+"period_days": 20990.285709984404,
+"mass_earth": 34.48501937276728,
+"radius_earth": 5.151538417207532,
+"mass_jupiter": 0.10850146107279768,
+"eccentricity": 0.5941536161240786,
+"equilibrium_k": 33.184516247894635,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 14.462753573680407,
+"bulk": "sub-Saturn",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 0.0017823636845630286,
+"radius_earth": 0.14386940070792784,
+"distance_rp": 8.788242886508584,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.0023617521107886447,
+"radius_earth": 0.189947920458362,
+"distance_rp": 14.866023348533224,
+"composition": "icy",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.002040383791804618,
+"radius_earth": 0.18090909214183676,
+"distance_rp": 32.39290510164529,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 29
+}
+],
+"belts": [],
+"history": [
+{
+"myr": 158.66570662535167,
+"text": "The giant planets became unstable and threw a Jupiter-mass planet out of the system; the outer belt lost about 95.4% of its large bodies, and the inner planets suffered a heavy bombardment"
+}
+],
+"summary": "M dwarf with 3 frozen worlds, 2 hothouse worlds, 2 gas dwarfs, 2 sub-Saturns and a temperate world"
+},
+{
+"id": "512:-3:0:0:59",
+"distance_pc": 44.81047069665409,
+"age_gyr": 9.57134975515772,
+"feh": -0.013768336922810126,
+"snow_line_au": 0.36502454920489846,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.1351942774832957,
+"mass": 0.13519305007488433,
+"temperature": 3065.808507953277,
+"luminosity": 0.002045445159324957,
+"separation_au": null
+},
+{
+"component": 1,
+"kind": "Brown dwarf",
+"name": "brown dwarf",
+"birth_mass": 0.03808182384077058,
+"mass": 0.03808182384077058,
+"temperature": 602.4017626091604,
+"luminosity": 8.580399818493787e-07,
+"separation_au": 82.30163955878126
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.04291848353957712,
+"period_days": 8.832377498650379,
+"mass_earth": 4.339790519814504,
+"radius_earth": 1.6325391087480912,
+"mass_jupiter": 0.013654439542568368,
+"eccentricity": 0.06092010450741387,
+"equilibrium_k": 202.32182661043004,
+"surface_k": 649.1860868401502,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.08277980924588184,
+"period_days": 23.659071785463905,
+"mass_earth": 5.272650992216633,
+"radius_earth": 2.006960907457997,
+"mass_jupiter": 0.016589532115334087,
+"eccentricity": 0.16671856005266938,
+"equilibrium_k": 189.0256083919824,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "airless rock",
+"population": "small",
+"semimajor_au": 0.12042137453600932,
+"period_days": 41.51131012240521,
+"mass_earth": 0.34142217064531905,
+"radius_earth": 0.7160026871061208,
+"mass_jupiter": 0.001074228897981056,
+"eccentricity": 0.10723283738227599,
+"equilibrium_k": 166.53854413513122,
+"surface_k": 166.53854413513122,
+"atmosphere": "none",
+"surface": "bare rock",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.15299872203948256,
+"period_days": 59.448756516407336,
+"mass_earth": 0.36440983140356203,
+"radius_earth": 0.7497156899139942,
+"mass_jupiter": 0.0011465558046866628,
+"eccentricity": 0.10723283738227599,
+"equilibrium_k": 120.63602612703693,
+"surface_k": 136.3088091888586,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "airless rock",
+"population": "small",
+"semimajor_au": 0.1948942134627083,
+"period_days": 85.46917015128882,
+"mass_earth": 0.5379666124857421,
+"radius_earth": 0.8477599141291339,
+"mass_jupiter": 0.001692623768951144,
+"eccentricity": 0.1083837538306831,
+"equilibrium_k": 130.91237789754527,
+"surface_k": 130.91237789754527,
+"atmosphere": "none",
+"surface": "bare rock",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "airless rock",
+"population": "small",
+"semimajor_au": 0.25549603526953824,
+"period_days": 128.2883790873009,
+"mass_earth": 0.6837753623456694,
+"radius_earth": 0.8711111971309613,
+"mass_jupiter": 0.0021513871011096166,
+"eccentricity": 0.09856768408181941,
+"equilibrium_k": 114.30799943575317,
+"surface_k": 114.30799943575317,
+"atmosphere": "none",
+"surface": "bare rock",
+"water": "ice",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "star 1",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.3183426462394315,
+"period_days": 178.424013039336,
+"mass_earth": 0.7145965872334855,
+"radius_earth": 0.905103416549238,
+"mass_jupiter": 0.0022483610333621294,
+"eccentricity": 0.09856768408181941,
+"equilibrium_k": 83.61335810844426,
+"surface_k": 94.47623269720158,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "free",
+"day_hours": 19.366961055490687,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "impact",
+"mass_earth": 0.014961574951808729,
+"radius_earth": 0.2923897184620255,
+"distance_rp": 62.07769809975619,
+"composition": "rocky",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+}
+],
+"belts": [],
+"history": [
+{
+"myr": 0.0,
+"text": "Formed as a binary star system"
+},
+{
+"myr": 29.641240446381243,
+"text": "A giant impact gave a frozen world its large moon"
+}
+],
+"summary": "M dwarf and brown dwarf with 3 airless rocks, 2 frozen worlds, a hothouse world and a gas dwarf"
+},
+{
+"id": "509:-2:-1:0:224",
+"distance_pc": 45.793053967106324,
+"age_gyr": 0.7936927338148804,
+"feh": -0.16704851930587966,
+"snow_line_au": 2.0379437155488684,
+"stars": [
+{
+"component": 0,
+"kind": "K",
+"name": "K dwarf",
+"birth_mass": 0.7547939687218032,
+"mass": 0.7547852969455209,
+"temperature": 4894.640284195569,
+"luminosity": 0.24461142279496034,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hot airless rock",
+"population": "small",
+"semimajor_au": 0.10117490574866266,
+"period_days": 13.529608404280953,
+"mass_earth": 0.5380971548483098,
+"radius_earth": 0.8115338704379618,
+"mass_jupiter": 0.0016930344990979762,
+"eccentricity": 0.15232076619652662,
+"equilibrium_k": 601.7261728139403,
+"surface_k": 601.7261728139403,
+"atmosphere": "none",
+"surface": "bare rock",
+"water": "none",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.14239857083589827,
+"period_days": 22.59094820609848,
+"mass_earth": 0.6715138755344106,
+"radius_earth": 0.8837264918732135,
+"mass_jupiter": 0.0021128083426184144,
+"eccentricity": 0.15232076619652662,
+"equilibrium_k": 368.21956942708255,
+"surface_k": 1181.498928608475,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.23267070154676991,
+"period_days": 47.18332724966311,
+"mass_earth": 6.270676282802885,
+"radius_earth": 2.4728968759084746,
+"mass_jupiter": 0.019729655107456456,
+"eccentricity": 0.21578491669307623,
+"equilibrium_k": 373.7596918890445,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.37942814427232785,
+"period_days": 98.25854449398672,
+"mass_earth": 4.928299028631748,
+"radius_earth": 2.394554572133105,
+"mass_jupiter": 0.015506085104086298,
+"eccentricity": 0.11555863828209213,
+"equilibrium_k": 291.43375607487803,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "captured",
+"mass_earth": 1.0926367718984038e-08,
+"radius_earth": 0.003165058270155377,
+"distance_rp": 3.2932234961814557,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "hothouse world",
+"population": "small",
+"semimajor_au": 0.4912177612348737,
+"period_days": 144.73951270890058,
+"mass_earth": 3.7485718210279195,
+"radius_earth": 1.392866527448116,
+"mass_jupiter": 0.01179426681253475,
+"eccentricity": 0.11555863828209213,
+"equilibrium_k": 198.00587938869234,
+"surface_k": 635.3375914265364,
+"atmosphere": "substantial",
+"surface": "scorched rock under clouds",
+"water": "steam",
+"spin": "free",
+"day_hours": 20.46102497632399,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "impact",
+"mass_earth": 0.03589965193486884,
+"radius_earth": 0.3914410841077874,
+"distance_rp": 38.59093572715731,
+"composition": "rocky",
+"volcanic": false
+}
+],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.7662106395042584,
+"period_days": 281.9669985171163,
+"mass_earth": 0.9957491187060117,
+"radius_earth": 1.010701282196665,
+"mass_jupiter": 0.003132961390384834,
+"eccentricity": 0.09079658780961122,
+"equilibrium_k": 204.9510336332049,
+"surface_k": 231.5778481226572,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "free",
+"day_hours": 26.92172899476162,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 0.9381558156178721,
+"period_days": 382.022090364008,
+"mass_earth": 1.667375875827908,
+"radius_earth": 1.1714945791705533,
+"mass_jupiter": 0.005246124896416034,
+"eccentricity": 0.0890938469636611,
+"equilibrium_k": 161.03135165164915,
+"surface_k": 181.95221187569607,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "free",
+"day_hours": 10.57722333218384,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "frozen world",
+"population": "small",
+"semimajor_au": 1.144305221074367,
+"period_days": 514.6225746290969,
+"mass_earth": 1.7593093908471296,
+"radius_earth": 1.1909253218999634,
+"mass_jupiter": 0.005535378632750621,
+"eccentricity": 0.0890938469636611,
+"equilibrium_k": 145.80653390839504,
+"surface_k": 164.74941729329677,
+"atmosphere": "substantial",
+"surface": "frozen rock and ice",
+"water": "ice",
+"spin": "free",
+"day_hours": 11.708753538253784,
+"bulk": "Earth-like rock",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "sparse asteroid belt",
+"inner_au": 1.3645087097541067,
+"outer_au": 1.5251834331679275,
+"mass_earth": 5.815206321623548e-06,
+"mass_label": "0.015\u00d7 asteroid belt",
+"composition": "rocky",
+"temperature_k": 162.82519203494948,
+"game_belt": false
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "asteroid belt (rocky and icy)",
+"inner_au": 1.5284577866616513,
+"outer_au": 2.5474296444360855,
+"mass_earth": 0.005394341157160001,
+"mass_label": "13\u00d7 asteroid belt",
+"composition": "mixed",
+"temperature_k": 137.09963452892222,
+"game_belt": true
+}
+],
+"history": [
+{
+"myr": 45.627746038819,
+"text": "A giant impact gave a hothouse world its large moon"
+}
+],
+"summary": "K dwarf with 3 frozen worlds, 2 hothouse worlds, 2 gas dwarfs, a hot airless rock, a sparse asteroid belt and an asteroid belt (rocky and icy)"
+},
+{
+"id": "511:-3:1:0:301",
+"distance_pc": 46.04585986789275,
+"age_gyr": 3.5913523644747896,
+"feh": 0.17381001954971215,
+"snow_line_au": 2.9869598727393996,
+"stars": [
+{
+"component": 0,
+"kind": "G",
+"name": "G star",
+"birth_mass": 1.1062814343479257,
+"mass": 1.1061046182584835,
+"temperature": 5903.176931953138,
+"luminosity": 1.4449543391559077,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas giant",
+"population": "giant",
+"semimajor_au": 1.1103880270107223,
+"period_days": 406.321280006063,
+"mass_earth": 596.3986493082028,
+"radius_earth": 12.242420582343966,
+"mass_jupiter": 1.8764705953125975,
+"eccentricity": 0.11227836489665581,
+"equilibrium_k": 244.1397368608109,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 12.694422812582783,
+"bulk": "gas giant",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 0.028193830717668587,
+"radius_earth": 0.36115005792211274,
+"distance_rp": 8.320781823764841,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.025106384208076694,
+"radius_earth": 0.3474543205604955,
+"distance_rp": 13.03801487648483,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.06291973212559558,
+"radius_earth": 0.4719528516864823,
+"distance_rp": 30.098069298104125,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "regular",
+"mass_earth": 0.04022706371799424,
+"radius_earth": 0.4065766539485452,
+"distance_rp": 66.60734167579578,
+"composition": "rocky",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 35
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "asteroid belt (rocky and icy)",
+"inner_au": 2.289071505072557,
+"outer_au": 3.8151191751209286,
+"mass_earth": 0.005506274972676863,
+"mass_label": "14\u00d7 asteroid belt",
+"composition": "mixed",
+"temperature_k": 174.65365930447425,
+"game_belt": true
+}
+],
+"history": [],
+"summary": "G star with a gas giant and an asteroid belt (rocky and icy)"
+},
+{
+"id": "512:2:1:0:71",
+"distance_pc": 46.60500496655418,
+"age_gyr": 3.021021347461277,
+"feh": 0.11535323944245644,
+"snow_line_au": 0.6392789617010293,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.236769985815196,
+"mass": 0.23676884942376775,
+"temperature": 3170.618048034735,
+"luminosity": 0.005806154306041196,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.04241054524860634,
+"period_days": 6.5559809734490715,
+"mass_earth": 2.05928007078369,
+"radius_earth": 1.8018025625981968,
+"mass_jupiter": 0.006479187209463204,
+"eccentricity": 0.0491207653035343,
+"equilibrium_k": 341.6819065045622,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.06706842008799943,
+"period_days": 13.03779098567943,
+"mass_earth": 6.546126702174566,
+"radius_earth": 3.4269659421624357,
+"mass_jupiter": 0.020596314703377798,
+"eccentricity": 0.20270640380297383,
+"equilibrium_k": 273.0527093318343,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.14565974322402345,
+"period_days": 41.72883024177262,
+"mass_earth": 5.853070959748349,
+"radius_earth": 2.317171881480319,
+"mass_jupiter": 0.018415728407476795,
+"eccentricity": 0.2341901734118202,
+"equilibrium_k": 185.61801247277492,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.2481276827543135,
+"period_days": 92.77687286745554,
+"mass_earth": 10.449742268473896,
+"radius_earth": 3.4553720073394736,
+"mass_jupiter": 0.03287840124744013,
+"eccentricity": 0.1818389672939603,
+"equilibrium_k": 141.8128282802846,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 9.51853022237969,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.37377995163077354,
+"period_days": 171.53427282076825,
+"mass_earth": 2.8553509090604523,
+"radius_earth": 1.5858818603505906,
+"mass_jupiter": 0.00898389361942061,
+"eccentricity": 0.1818389672939603,
+"equilibrium_k": 115.54339565508967,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 10.106648100212734,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "Kuiper belt",
+"inner_au": 401.39219130947777,
+"outer_au": 668.9869855157963,
+"mass_earth": 0.792533003880819,
+"mass_label": "0.79 M\u2295",
+"composition": "icy",
+"temperature_k": 3.320714371280419,
+"game_belt": true
+}
+],
+"history": [],
+"summary": "M dwarf with 5 gas dwarfs and a Kuiper belt"
+},
+{
+"id": "512:-3:2:0:223",
+"distance_pc": 47.1079412682645,
+"age_gyr": 2.0883817726101452,
+"feh": 0.09924601056196243,
+"snow_line_au": 0.25507059684888633,
+"stars": [
+{
+"component": 0,
+"kind": "M",
+"name": "M dwarf",
+"birth_mass": 0.09447059142551345,
+"mass": 0.09447059142551345,
+"temperature": 2716.4563462609162,
+"luminosity": 0.0006838191157732787,
+"separation_au": null
+}
+],
+"planets": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.04241674182459539,
+"period_days": 10.38120736579807,
+"mass_earth": 5.86181842996283,
+"radius_earth": 2.169851680787769,
+"mass_jupiter": 0.018443250888723,
+"eccentricity": 0.0462948888238415,
+"equilibrium_k": 200.14223797096693,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": true,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.07422255528825704,
+"period_days": 24.02955677556328,
+"mass_earth": 5.618794370056275,
+"radius_earth": 2.4749629052684994,
+"mass_jupiter": 0.017678615517906664,
+"eccentricity": 0.03889370876348687,
+"equilibrium_k": 151.2882374884895,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "gas dwarf",
+"population": "small",
+"semimajor_au": 0.1421943684919409,
+"period_days": 63.718494013489654,
+"mass_earth": 9.295801689957456,
+"radius_earth": 3.028548191829685,
+"mass_jupiter": 0.029247716357667482,
+"eccentricity": 0.02897629301513561,
+"equilibrium_k": 109.29375133770685,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "tidally locked",
+"day_hours": null,
+"bulk": "gas dwarf",
+"habitable": false,
+"habitable_zone": false,
+"moons": [],
+"rings": "none",
+"irregular_moons": 0
+},
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "ice giant",
+"population": "small",
+"semimajor_au": 0.29759657533067385,
+"period_days": 192.92290872285292,
+"mass_earth": 19.633572225174643,
+"radius_earth": 4.325159126167481,
+"mass_jupiter": 0.061773816899520634,
+"eccentricity": 0.07204982436198998,
+"equilibrium_k": 75.58915896767687,
+"surface_k": null,
+"atmosphere": "hydrogen envelope",
+"surface": "no solid surface",
+"water": "unknown",
+"spin": "free",
+"day_hours": 10.36927041439721,
+"bulk": "ice giant",
+"habitable": false,
+"habitable_zone": false,
+"moons": [
+{
+"origin": "regular",
+"mass_earth": 0.0026783633442895097,
+"radius_earth": 0.1647882179146092,
+"distance_rp": 7.633265774165004,
+"composition": "rocky",
+"volcanic": false
+},
+{
+"origin": "captured retrograde",
+"mass_earth": 0.004123050167286675,
+"radius_earth": 0.22871570079656517,
+"distance_rp": 16.484236230432472,
+"composition": "icy",
+"volcanic": false
+}
+],
+"rings": "faint",
+"irregular_moons": 0
+}
+],
+"belts": [
+{
+"host": [
+0
+],
+"host_name": "",
+"description": "Kuiper belt",
+"inner_au": 2.6874848870403008,
+"outer_au": 4.479141478400502,
+"mass_earth": 0.005775397523723712,
+"mass_label": "14\u00d7 asteroid belt",
+"composition": "icy",
+"temperature_k": 23.77421204736788,
+"game_belt": true
+}
+],
+"history": [],
+"summary": "M dwarf with 3 gas dwarfs, an ice giant and a Kuiper belt"
+}
+]
+}

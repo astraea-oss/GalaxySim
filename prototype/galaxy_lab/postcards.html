@@ -84,7 +84,7 @@ function card(c) {
     (s.separation_au ? ` (${num(s.separation_au, 1)} au)` : "")).join(" · ");
   const dots = c.planets.map((p) => {
     const size = Math.max(5, Math.min(16, 4 + 3 * Math.log2(1 + p.radius_earth)));
-    return `<i class="dot ${p.habitable ? "hz" : ""}" title="${p.description}, ${num(p.semimajor_au)} au"
+    return `<i class="dot ${p.potentially_habitable ? "hz" : ""}" title="${p.description}, ${num(p.semimajor_au)} au"
       style="left:${position(p.semimajor_au)}%;width:${size}px;height:${size}px;top:${-size / 2}px"></i>`;
   }).join("");
   const bands = c.belts.map((b) => {
@@ -103,7 +103,7 @@ function card(c) {
     if (p.rings !== "none") parts.push(`${p.rings} rings`);
     return parts.join(", ") || "–";
   };
-  const rows = c.planets.map((p) => `<tr><td>${p.description}${p.habitable ? ' <span class="hzlabel">habitable?</span>' : ""}${where(p)}</td>
+  const rows = c.planets.map((p) => `<tr><td>${p.description}${p.potentially_habitable ? ' <span class="hzlabel">habitable?</span>' : ""}${where(p)}</td>
     <td>${num(p.semimajor_au)}</td><td>${num(p.period_days, 1)}</td>
     <td>${p.mass_earth >= 95 ? `${num(p.mass_jupiter)} M<sub>J</sub>` : `${num(p.mass_earth, 1)} M⊕`}</td>
     <td>${num(p.radius_earth, 1)}</td><td>${p.surface_k ? Math.round(p.surface_k) : p.equilibrium_k ? Math.round(p.equilibrium_k) : "–"}</td>

@@ -698,6 +698,20 @@ save in this workspace and shows placed block counts and saved build modes.
 Legacy system 1 is Sol. Builds with other or missing system addresses have no
 assigned position in the procedural galaxy map.
 
+**Planetary systems (Phase 4e).** After a local catalogue loads, the map surveys
+the same sphere for planets: how many systems have planets, belts and a world in
+the habitable zone, and how many rogue planets drift between the stars. The
+**Planetary systems** layer shows the nearest 400 systems with planets, and
+**Rogue planets** the nearest 400 rogues. Select any star, companion or bright
+star and press **Open system** for a top-down view of its stars, planets,
+belts, habitable zone and snow line on a log distance scale, with planets moving
+on their orbits. Click a body for its card (moons, rings, air, water,
+temperatures, day length); the **System** tab also holds the history log. In a
+binary or triple, the orbit-centre menu switches between each star and each
+pair. Orbit orientations and positions along orbits are for display only.
+**Back to galaxy** (or Escape) returns to the unchanged map. Both the map and
+the postcards report build systems with `system_view.system_record`.
+
 The Godot project calls Python 3 when it loads a local catalogue. Regenerate
 its overview seed data with `python3 -m prototype.galaxy_lab.navigation --seed 42`.
 Run the scripted navigation and inspection checks from the project root.
@@ -706,6 +720,9 @@ Run the scripted navigation and inspection checks from the project root.
 godot --headless --path prototype/galaxy_map --script res://navigation_check.gd
 godot --headless --path prototype/galaxy_map --script res://inspection_check.gd
 godot --headless --path prototype/galaxy_map --script res://orbit_check.gd
+godot --headless --path prototype/galaxy_map --script res://system_check.gd
+python3 -m prototype.galaxy_lab.system_view survey --centre 8178 0 --height 20 --radius 10
+python3 -m prototype.galaxy_lab.system_view record --system-id 509:-1:0:0:302 --pc 8156.415522 -3.031944 15.193068
 python3 -m prototype.galaxy_lab.inspection --centre 8178 0 --height 20 --radius 10
 python3 -m prototype.galaxy_lab.sectors --point 8178 0 20 --radius 2000
 python3 -m prototype.galaxy_lab.scutum_benchmark

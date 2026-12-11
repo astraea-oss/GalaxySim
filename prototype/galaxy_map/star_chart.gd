@@ -18,6 +18,7 @@ const TARGET := Color("#ffce86")
 const ORIGIN := Color("#82e9c2")
 const NEBULA := Color("#ec89b7")
 const FITTED := Color("#78bfe5")
+const ROGUE := Color("#9fb4c8")
 const INFERRED := Color("#7895a6")
 const OLD_STAR_COLORS := [Color("#284557"), Color("#385d70"), Color("#648192"), Color("#a6b9bf")]
 const YOUNG_STAR_COLORS := [Color("#91d5ef"), Color("#f0deaf")]
@@ -60,6 +61,7 @@ var nebula_catalogue: Array = []
 var bright_catalogue: Array = []
 var light_sectors: SectorIndex
 var region: Dictionary = {}
+var survey: Dictionary = {}
 var layer_filter := "All objects"
 var star_filter := ""
 var saved_build_count := 0
@@ -210,6 +212,7 @@ func set_filters(layer: String, kind: String) -> void:
 
 func set_region(data: Dictionary) -> void:
 	region = data
+	survey = {}
 	_refresh_star_markers()
 	var centre := _read_point(data["centre_pc"])
 	focus_at(centre, 0.92 * overview_radius / float(data["radius_pc"]), float(data["centre_pc"][2]))
@@ -219,11 +222,20 @@ func _refresh_star_markers() -> void:
 	_visible_stars.clear()
 	if layer_filter == "Bright stars":
 		_visible_stars.assign(region.get("bright_stars", []))
+	elif layer_filter == "Planetary systems":
+		_visible_stars.assign(survey.get("planetary_systems", []))
 	elif layer_filter in ["All objects", "Stars"]:
 		for star: Dictionary in region.get("stars", []):
 			if star_filter.is_empty() or star["kind"] == star_filter:
 				_visible_stars.append(star)
 	_set_object_layer("stars", _visible_stars, 3.8)
+	_set_object_layer("rogues", survey.get("rogues", []), 2.6)
+
+
+func set_survey(data: Dictionary) -> void:
+	survey = data
+	_refresh_star_markers()
+	_sync_view()
 
 
 func _set_object_layer(key: String, objects: Array, diameter: float) -> void:
@@ -233,7 +245,7 @@ func _set_object_layer(key: String, objects: Array, diameter: float) -> void:
 	for object: Dictionary in objects:
 		var pc: Array = object["pc"]
 		positions.append(GalaxySpace.world_point(_read_point(pc), float(pc[2])))
-		colors.append(NEBULA if key == "nebulae" else STAR_COLORS.get(object["kind"], Color("#ccc7d7")))
+		colors.append(NEBULA if key == "nebulae" else ROGUE if key == "rogues" else STAR_COLORS.get(object["kind"], Color("#ccc7d7")))
 		var light: Variant = object.get("luminosity")
 		var factor := clampf(1.0 + 0.2 * log(1.0 + float(light)) if light != null else 1.0, 1.0, 2.2)
 		sizes.append(factor)
@@ -241,6 +253,8 @@ func _set_object_layer(key: String, objects: Array, diameter: float) -> void:
 
 
 func _object_displayed(object: Dictionary) -> bool:
+	if object.has("rogue"):
+		return zoom >= LOCAL_ZOOM and layer_filter == "Rogue planets"
 	if object.has("ionizing_stars"):
 		return layer_filter == "Nebulae"
 	if object.has("birth_mass"):
@@ -269,9 +283,11 @@ func _pick_marker(pixel: Vector2) -> bool:
 	match layer_filter:
 		"Nebulae": candidates = region.get("nebulae", []) if local else nebula_catalogue
 		"Bright stars": candidates = _visible_stars if local else bright_catalogue
+		"Rogue planets": candidates = survey.get("rogues", []) if local else []
 		_: candidates = _visible_stars + region.get("groups", []) if local else group_catalogue
 	for object: Dictionary in candidates:
-		if not object.has("birth_mass") and not object.has("ionizing_stars") and not _group_displayed(object):
+		if not object.has("birth_mass") and not object.has("ionizing_stars") and not object.has("rogue") \
+				and not _group_displayed(object):
 			continue
 		var pc: Array = object["pc"]
 		var depth := GalaxySpace.world_point(_read_point(pc), float(pc[2])).dot(_basis.z)
@@ -404,7 +420,8 @@ func _sync_view() -> void:
 	_space.set_layer_visible("cloud", not local and layer_filter == "All objects")
 	_space.set_layer_visible("clusters", not local and layer_filter in ["All objects", "Compact clusters"])
 	_space.set_layer_visible("associations", not local and layer_filter in ["All objects", "Associations"])
-	_space.set_layer_visible("stars", local and layer_filter in ["All objects", "Stars", "Bright stars"])
+	_space.set_layer_visible("stars", local and layer_filter in ["All objects", "Stars", "Bright stars", "Planetary systems"])
+	_space.set_layer_visible("rogues", local and layer_filter == "Rogue planets")
 	_space.set_layer_visible("nebulae", not local and layer_filter == "Nebulae")
 	_space.set_layer_visible("bright", not local and layer_filter == "Bright stars")
 	_space.set_camera(size, _scale(), GalaxySpace.world_point(camera_pc, camera_height_pc), _basis, local)
