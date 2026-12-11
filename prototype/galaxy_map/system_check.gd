@@ -175,6 +175,23 @@ func _run() -> void:
 		_check(chart.selected_object.get("id") == rogues[0]["id"] and "internal heat" in catalog.selection.text
 				and not catalog.open_button.visible, "clicking a rogue planet shows its details")
 
+	_choose_layer(map, "Notable systems")
+	var notable: Array = survey["notable_systems"]
+	var ordered := true
+	for index in notable.size():
+		ordered = ordered and float(notable[index]["interest"]) >= 2.0 \
+				and (index == 0 or float(notable[index]["interest"]) <= float(notable[index - 1]["interest"]))
+	_check(catalog.object_list.item_count == notable.size() and ordered,
+			"the notable layer lists notable systems, most unusual first")
+	if not notable.is_empty():
+		_check(await _open_and_wait(map, notable[0]), "a notable system opens")
+		var result: Dictionary = view.record["interest"]
+		_check(is_equal_approx(float(result["interest"]), float(notable[0]["interest"]))
+				and str(result["tier"]).capitalize() in map.system_panel.interest.text
+				and str(result["reasons"][0]["label"]) in map.system_panel.interest.text,
+				"the System tab shows the same interest and its reasons")
+		map._leave_system()
+
 	map._fit_galaxy()
 	var bright: Dictionary = chart.bright_catalogue[0]
 	_check(await _open_and_wait(map, bright), "an overview bright star opens its system")

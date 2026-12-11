@@ -92,6 +92,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.007787555306342,
      "gravity_m_s2": 8.822752093727189,
      "flux_earth": 1.5487650126680839,
@@ -131,6 +132,7 @@
      "spin": "free",
      "day_hours": 9.17409138689896,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.7414597715137945,
      "gravity_m_s2": 13.612876120083062,
      "flux_earth": 0.3149789823374411,
@@ -145,7 +147,8 @@
        "distance_rp": 6.4123022501065705,
        "period_hours": 32.37203488282051,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -180,6 +183,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.476912191571696,
      "gravity_m_s2": 10.92696552716339,
      "flux_earth": 0.1071583952570313,
@@ -219,6 +223,7 @@
      "spin": "free",
      "day_hours": 14.201287055696314,
      "bulk": "gas dwarf",
+     "composition_status": "unresolved",
      "density_g_cm3": 0.7600109633439229,
      "gravity_m_s2": 7.709446071339716,
      "flux_earth": 0.03457964983176195,
@@ -233,7 +238,8 @@
        "distance_rp": 4.394465643985286,
        "period_hours": 34.88101734706495,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -268,6 +274,7 @@
      "spin": "free",
      "day_hours": 15.880934149066297,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 0.9428185139571478,
      "gravity_m_s2": 6.74046581859459,
      "flux_earth": 0.001139903209259879,
@@ -282,7 +289,8 @@
        "distance_rp": 6.748833437544505,
        "period_hours": 59.60265094737701,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -291,7 +299,8 @@
        "distance_rp": 11.894093834301268,
        "period_hours": 139.44896119383188,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -300,7 +309,8 @@
        "distance_rp": 27.263097823483204,
        "period_hours": 483.9291286486994,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -309,7 +319,8 @@
        "distance_rp": 51.6812955789413,
        "period_hours": 1263.0366348794075,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -318,7 +329,8 @@
        "distance_rp": 99.56766637914198,
        "period_hours": 3377.5335996727486,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "bright",
@@ -346,11 +358,43 @@
      "temperature_k": 73.28896189117498,
      "game_belt": true,
      "largest_body_km": 510.89697745069276,
-     "large_bodies": 6
+     "large_bodies": 6,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 4 gas dwarfs, an ice giant and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 4 gas dwarfs, an ice giant and a Kuiper belt",
+   "interest": {
+    "raw": 1.187734,
+    "interest": 0.34,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "bright_rings",
+      "label": "bright rings",
+      "frequency": "1 in 15 systems",
+      "where": [
+       "f"
+      ]
+     }
+    ],
+    "badges": {
+     "f": [
+      "bright rings"
+     ]
+    },
+    "traits": [
+     "bright_rings",
+     "dwarf_planets",
+     "many_moons",
+     "world_gas_dwarf",
+     "world_ice_giant"
+    ],
+    "rarity": "more unusual than 54% of systems near the Sun"
+   }
   },
   {
    "id": "510:0:0:0:118",
@@ -430,6 +474,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.8258208082226788,
      "gravity_m_s2": 11.939995086386524,
      "flux_earth": 2.3931548744211915,
@@ -444,7 +489,8 @@
        "distance_rp": 6.759482628371443,
        "period_hours": 42.93199492506216,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -479,6 +525,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.5208819354567134,
      "gravity_m_s2": 8.548897382717769,
      "flux_earth": 0.8634278209956588,
@@ -493,7 +540,8 @@
        "distance_rp": 3.132501589631112,
        "period_hours": 14.839838024233295,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -528,6 +576,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.5719299419156625,
      "gravity_m_s2": 6.412900368474103,
      "flux_earth": 0.3642404222196235,
@@ -567,6 +616,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.023917158286701,
      "gravity_m_s2": 9.983861634848473,
      "flux_earth": 0.12526188193373985,
@@ -606,6 +656,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.882648870283359,
      "gravity_m_s2": 9.88814848499982,
      "flux_earth": 0.05159377793981227,
@@ -645,6 +696,7 @@
      "spin": "free",
      "day_hours": 12.219559794455545,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.2856379318105549,
      "gravity_m_s2": 9.590724331217986,
      "flux_earth": 0.0009813709996027114,
@@ -659,7 +711,8 @@
        "distance_rp": 7.979186751445739,
        "period_hours": 65.61694009876445,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -668,7 +721,8 @@
        "distance_rp": 14.55820451988084,
        "period_hours": 161.70802221437026,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -677,7 +731,8 @@
        "distance_rp": 29.224590289698142,
        "period_hours": 459.936609724098,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -705,11 +760,28 @@
      "temperature_k": 58.33991029467675,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 63
+     "large_bodies": 63,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 5 gas dwarfs, an ice giant and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 5 gas dwarfs, an ice giant and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_gas_dwarf",
+     "world_ice_giant"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "511:-1:2:0:338",
@@ -789,6 +861,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.35885908788739,
      "gravity_m_s2": 8.173418119058804,
      "flux_earth": 0.9039151958397875,
@@ -828,6 +901,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.774785961207837,
      "gravity_m_s2": 10.347687670925582,
      "flux_earth": 0.4283820190813717,
@@ -867,6 +941,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.114538731390342,
      "gravity_m_s2": 7.497631537565702,
      "flux_earth": 0.26144799154533216,
@@ -906,6 +981,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.768999902442231,
      "gravity_m_s2": 11.121002313000133,
      "flux_earth": 0.15957939486970651,
@@ -945,6 +1021,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.621137408195823,
      "gravity_m_s2": 6.559651082255679,
      "flux_earth": 0.09806787144377542,
@@ -984,6 +1061,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.721153321042084,
      "gravity_m_s2": 8.144555273468356,
      "flux_earth": 0.060227714427036984,
@@ -1023,6 +1101,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.811744391151679,
      "gravity_m_s2": 6.978493814005802,
      "flux_earth": 0.029460279727666825,
@@ -1055,11 +1134,28 @@
      "temperature_k": 39.45995092330078,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 1192
+     "large_bodies": 1192,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 6 frozen worlds, an airless rock and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 6 frozen worlds, an airless rock and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_airless_rock",
+     "world_frozen_world"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "511:-2:0:0:157",
@@ -1139,6 +1235,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.707477595062312,
      "gravity_m_s2": 10.921912854816357,
      "flux_earth": 2.6366291873980727,
@@ -1178,6 +1275,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.4564328643393365,
      "gravity_m_s2": 6.780262036095608,
      "flux_earth": 1.5595498671123846,
@@ -1217,6 +1315,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.705645179904651,
      "gravity_m_s2": 10.68932484661621,
      "flux_earth": 0.7028731457456973,
@@ -1256,6 +1355,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.431354367114663,
      "gravity_m_s2": 10.78440038884184,
      "flux_earth": 0.38022215637228884,
@@ -1270,7 +1370,8 @@
        "distance_rp": 4.399736249558564,
        "period_hours": 13.071512904722482,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured",
@@ -1279,7 +1380,8 @@
        "distance_rp": 6.084753189854569,
        "period_hours": 21.25936764982362,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -1314,6 +1416,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.906198034108639,
      "gravity_m_s2": 8.21087791126122,
      "flux_earth": 0.221882272858021,
@@ -1353,6 +1456,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.452778156204158,
      "gravity_m_s2": 14.5511065731651,
      "flux_earth": 0.13532719331117352,
@@ -1392,6 +1496,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.512504261948898,
      "gravity_m_s2": 10.969372443116123,
      "flux_earth": 0.0791793114093467,
@@ -1424,11 +1529,30 @@
      "temperature_k": 78.30970628241005,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 15
+     "large_bodies": 15,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 4 frozen worlds, a hothouse world, an airless rock, a gas dwarf and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 4 frozen worlds, a hothouse world, an airless rock, a gas dwarf and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "510:1:0:1:51",
@@ -1500,11 +1624,41 @@
      "temperature_k": 60.267229376224364,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 36
+     "large_bodies": 36,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with a Kuiper belt",
+   "interest": {
+    "raw": 1.326475,
+    "interest": 0.436,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "very_old",
+      "label": "older than 10 billion years",
+      "frequency": "1 in 17 systems",
+      "where": []
+     },
+     {
+      "trait": "metal_poor",
+      "label": "metal-poor stars (iron below a third of the Sun's)",
+      "frequency": "1 in 11 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "metal_poor",
+     "very_old"
+    ],
+    "rarity": "more unusual than 63% of systems near the Sun"
+   }
   },
   {
    "id": "511:1:1:0:87",
@@ -1645,7 +1799,22 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "Young star and brown dwarf with no planets or belts"
+   "instabilities": [],
+   "summary": "Young star and brown dwarf with no planets or belts",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "binary",
+     "star_young"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "509:0:1:0:118",
@@ -1719,7 +1888,8 @@
      "temperature_k": 358.4039345672064,
      "game_belt": false,
      "largest_body_km": 287.2984833353665,
-     "large_bodies": 1
+     "large_bodies": 1,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -1736,7 +1906,8 @@
      "temperature_k": 221.2627887990838,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 50
+     "large_bodies": 50,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -1745,7 +1916,29 @@
      "text": "The star left the main sequence and began swelling into a giant, swallowing any planets that orbited too close"
     }
    ],
-   "summary": "Giant star with a sparse asteroid belt and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "Giant star with a sparse asteroid belt and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 2.219383,
+    "interest": 1.405,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "star_giant",
+      "label": "giant star",
+      "frequency": "1 in 166 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "star_giant"
+    ],
+    "rarity": "about 1 in 25 systems near the Sun are this unusual"
+   }
   },
   {
    "id": "510:1:2:0:26",
@@ -1894,7 +2087,8 @@
      "temperature_k": 32.944508161485935,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 1832989
+     "large_bodies": 1832989,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -1903,7 +2097,33 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "K dwarf and M dwarf with a Kuiper belt"
+   "instabilities": [],
+   "summary": "K dwarf and M dwarf with a Kuiper belt",
+   "interest": {
+    "raw": 1.082399,
+    "interest": 0.305,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "eccentric_binary",
+      "label": "stars on a very stretched orbit (e > 0.8)",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "star B"
+      ]
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "binary",
+     "dwarf_planets",
+     "eccentric_binary",
+     "massive_belt"
+    ],
+    "rarity": "more unusual than 50% of systems near the Sun"
+   }
   },
   {
    "id": "511:0:-1:0:236",
@@ -1983,6 +2203,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.7290851467166757,
      "gravity_m_s2": 8.690007869040242,
      "flux_earth": 11.060123270374408,
@@ -1997,7 +2218,8 @@
        "distance_rp": 3.2104373450146433,
        "period_hours": 14.440361627674827,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -2032,6 +2254,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.9577665563324482,
      "gravity_m_s2": 8.486619459412585,
      "flux_earth": 4.969559214727995,
@@ -2071,6 +2294,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.9231314999665652,
      "gravity_m_s2": 10.138765824534484,
      "flux_earth": 1.9901056640540216,
@@ -2110,6 +2334,7 @@
      "spin": "free",
      "day_hours": 16.133182524928838,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.9511198281397035,
      "gravity_m_s2": 11.962321182154243,
      "flux_earth": 0.7721837296628296,
@@ -2149,6 +2374,7 @@
      "spin": "free",
      "day_hours": 10.360204000248125,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 0.7737827855929343,
      "gravity_m_s2": 7.73193368663271,
      "flux_earth": 0.24044374548719577,
@@ -2188,6 +2414,7 @@
      "spin": "free",
      "day_hours": 23.808124997420315,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.5583115476594271,
      "gravity_m_s2": 8.634629730947065,
      "flux_earth": 0.09728934516508594,
@@ -2202,7 +2429,8 @@
        "distance_rp": 6.757305896559818,
        "period_hours": 46.44865882517858,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured",
@@ -2211,7 +2439,8 @@
        "distance_rp": 2.928284557365035,
        "period_hours": 13.250514211044091,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -2239,11 +2468,27 @@
      "temperature_k": 105.03550127700899,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 9
+     "large_bodies": 9,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 6 gas dwarfs and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "M dwarf with 6 gas dwarfs and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "510:-1:-1:0:437",
@@ -2323,6 +2568,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.609535783555214,
      "gravity_m_s2": 7.6839796323015666,
      "flux_earth": 120.42224198739761,
@@ -2362,6 +2608,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.487655805859001,
      "gravity_m_s2": 10.554259690236842,
      "flux_earth": 9.858981663434005,
@@ -2401,6 +2648,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.2043230982723356,
      "gravity_m_s2": 14.192724501431336,
      "flux_earth": 4.188283936257087,
@@ -2440,6 +2688,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.202059830248908,
      "gravity_m_s2": 9.759156896550666,
      "flux_earth": 2.113548294331843,
@@ -2479,6 +2728,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.2810090343911495,
      "gravity_m_s2": 10.317043735770811,
      "flux_earth": 1.5466985326316782,
@@ -2518,6 +2768,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.8980525586255346,
      "gravity_m_s2": 5.709246423846849,
      "flux_earth": 1.0592055990887883,
@@ -2557,6 +2808,7 @@
      "spin": "free",
      "day_hours": 24.851476345749898,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.444917101010157,
      "gravity_m_s2": 6.677992984222756,
      "flux_earth": 0.6741233393491062,
@@ -2596,6 +2848,7 @@
      "spin": "free",
      "day_hours": 11.138526956200954,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.0351646872234905,
      "gravity_m_s2": 9.162706286637535,
      "flux_earth": 0.2926907588566721,
@@ -2635,6 +2888,7 @@
      "spin": "free",
      "day_hours": 13.181633894908265,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.1894729840361857,
      "gravity_m_s2": 4.478056408935214,
      "flux_earth": 0.08272788839917784,
@@ -2649,7 +2903,8 @@
        "distance_rp": 8.192585448657328,
        "period_hours": 177.8094692411748,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -2658,7 +2913,8 @@
        "distance_rp": 13.211732119874151,
        "period_hours": 364.1547257079687,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -2667,7 +2923,8 @@
        "distance_rp": 22.682272000725053,
        "period_hours": 819.1695473313636,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -2695,11 +2952,55 @@
      "temperature_k": 173.45922707699665,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "K dwarf with 4 hothouse worlds, 2 gas dwarfs, a hot gas dwarf, a frozen world, a sub-Saturn and a sparse asteroid belt"
+   "instabilities": [],
+   "summary": "K dwarf with 4 hothouse worlds, 2 gas dwarfs, a hot gas dwarf, a frozen world, a sub-Saturn and a sparse asteroid belt",
+   "interest": {
+    "raw": 1.357227,
+    "interest": 0.496,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_hot_gas_dwarf",
+      "label": "hot gas dwarf",
+      "frequency": "1 in 18 systems",
+      "where": [
+       "b"
+      ]
+     },
+     {
+      "trait": "world_sub_Saturn",
+      "label": "sub-Saturn",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "j"
+      ]
+     }
+    ],
+    "badges": {
+     "b": [
+      "hot gas dwarf"
+     ],
+     "j": [
+      "sub-Saturn"
+     ]
+    },
+    "traits": [
+     "planets_8",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hot_gas_dwarf",
+     "world_hothouse_world",
+     "world_sub_Saturn"
+    ],
+    "rarity": "more unusual than 68% of systems near the Sun"
+   }
   },
   {
    "id": "509:1:2:0:308",
@@ -2855,6 +3156,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.77476409496681,
      "gravity_m_s2": 9.770214193857727,
      "flux_earth": 16.20761572838695,
@@ -2894,6 +3196,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 5.018609497190596,
      "gravity_m_s2": 15.268708428457074,
      "flux_earth": 4.372749071148879,
@@ -2908,7 +3211,8 @@
        "distance_rp": 6.129801820022934,
        "period_hours": 22.362374135623394,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -2943,6 +3247,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.1647839684296843,
      "gravity_m_s2": 8.849677088211742,
      "flux_earth": 2.2607959741415375,
@@ -2982,6 +3287,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.2393176119087506,
      "gravity_m_s2": 6.947248278078154,
      "flux_earth": 1.171429798929466,
@@ -3021,6 +3327,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.9644563444743515,
      "gravity_m_s2": 9.586933424591244,
      "flux_earth": 0.5236046046079234,
@@ -3060,6 +3367,7 @@
      "spin": "free",
      "day_hours": 14.325939451195731,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.4780831278970012,
      "gravity_m_s2": 18.563891198686747,
      "flux_earth": 0.17441419815437306,
@@ -3099,6 +3407,7 @@
      "spin": "free",
      "day_hours": 10.285816088678718,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.4490061939375258,
      "gravity_m_s2": 7.140246778205602,
      "flux_earth": 0.007089782706341712,
@@ -3113,7 +3422,8 @@
        "distance_rp": 7.188350580594067,
        "period_hours": 94.93790259357084,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -3122,7 +3432,8 @@
        "distance_rp": 11.355190423838568,
        "period_hours": 188.49631167013573,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -3131,7 +3442,8 @@
        "distance_rp": 24.509444586353716,
        "period_hours": 597.7381216126606,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -3159,7 +3471,8 @@
      "temperature_k": 113.77047404254603,
      "game_belt": false,
      "largest_body_km": 510.89697745069276,
-     "large_bodies": 3
+     "large_bodies": 3,
+     "dwarf_planets": true
     },
     {
      "host": [
@@ -3176,7 +3489,8 @@
      "temperature_k": 75.22327957831448,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 14
+     "large_bodies": 14,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -3185,7 +3499,49 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "M dwarf and M dwarf with 5 gas dwarfs, a hot gas dwarf, a sub-Saturn, a sparse asteroid belt and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf and M dwarf with 5 gas dwarfs, a hot gas dwarf, a sub-Saturn, a sparse asteroid belt and a Kuiper belt",
+   "interest": {
+    "raw": 1.357227,
+    "interest": 0.496,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_hot_gas_dwarf",
+      "label": "hot gas dwarf",
+      "frequency": "1 in 18 systems",
+      "where": [
+       "A b"
+      ]
+     },
+     {
+      "trait": "world_sub_Saturn",
+      "label": "sub-Saturn",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "A h"
+      ]
+     }
+    ],
+    "badges": {
+     "A b": [
+      "hot gas dwarf"
+     ],
+     "A h": [
+      "sub-Saturn"
+     ]
+    },
+    "traits": [
+     "binary",
+     "dwarf_planets",
+     "world_gas_dwarf",
+     "world_hot_gas_dwarf",
+     "world_sub_Saturn"
+    ],
+    "rarity": "more unusual than 68% of systems near the Sun"
+   }
   },
   {
    "id": "511:-2:2:0:164",
@@ -3265,6 +3621,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.044830927345299,
      "gravity_m_s2": 5.748305211218152,
      "flux_earth": 0.46015676797478905,
@@ -3304,6 +3661,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.093353048819562,
      "gravity_m_s2": 7.054934492771562,
      "flux_earth": 0.2663019617872749,
@@ -3343,6 +3701,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 4.336818709091245,
      "gravity_m_s2": 10.548763873649326,
      "flux_earth": 0.1259613619564716,
@@ -3382,6 +3741,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.304371461755664,
      "gravity_m_s2": 12.589065016499118,
      "flux_earth": 0.039863679985894164,
@@ -3421,6 +3781,7 @@
      "spin": "free",
      "day_hours": 10.11007880810597,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.600300081717444,
      "gravity_m_s2": 8.479757720754417,
      "flux_earth": 0.02197174909083582,
@@ -3460,6 +3821,7 @@
      "spin": "free",
      "day_hours": 14.537017619427207,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.003637226611842,
      "gravity_m_s2": 8.843869526265637,
      "flux_earth": 0.012516144812299358,
@@ -3474,7 +3836,8 @@
        "distance_rp": 5.290587022789576,
        "period_hours": 17.957788303693146,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -3502,11 +3865,30 @@
      "temperature_k": 31.531006922414328,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 5921
+     "large_bodies": 5921,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "Young star with 3 frozen worlds, 2 airless rocks, a gas dwarf and a Kuiper belt"
+   "instabilities": [],
+   "summary": "Young star with 3 frozen worlds, 2 airless rocks, a gas dwarf and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "star_young",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "510:-1:-1:0:228",
@@ -3586,6 +3968,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.8415458791654498,
      "gravity_m_s2": 11.496484599417341,
      "flux_earth": 7.100057702681657,
@@ -3625,6 +4008,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.1527657073858255,
      "gravity_m_s2": 11.483745776664668,
      "flux_earth": 0.8969089954061561,
@@ -3664,6 +4048,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.4299800270923835,
      "gravity_m_s2": 12.046878611621638,
      "flux_earth": 0.1516555606642246,
@@ -3703,6 +4088,7 @@
      "spin": "free",
      "day_hours": 10.355448861686645,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.609945428927105,
      "gravity_m_s2": 9.54182261706334,
      "flux_earth": 0.043846019822738044,
@@ -3742,6 +4128,7 @@
      "spin": "free",
      "day_hours": 14.44528868494534,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.980897652606518,
      "gravity_m_s2": 14.613689276281832,
      "flux_earth": 0.008567909630660238,
@@ -3756,7 +4143,8 @@
        "distance_rp": 5.4468929664072006,
        "period_hours": 17.15852836966528,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -3784,11 +4172,28 @@
      "temperature_k": 56.875705544686426,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 168
+     "large_bodies": 168,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 4 gas dwarfs, a frozen world and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 4 gas dwarfs, a frozen world and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "511:-1:-1:1:42",
@@ -3927,7 +4332,36 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "K dwarf and K dwarf with no planets or belts"
+   "instabilities": [],
+   "summary": "K dwarf and K dwarf with no planets or belts",
+   "interest": {
+    "raw": 1.326475,
+    "interest": 0.436,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "very_old",
+      "label": "older than 10 billion years",
+      "frequency": "1 in 17 systems",
+      "where": []
+     },
+     {
+      "trait": "metal_poor",
+      "label": "metal-poor stars (iron below a third of the Sun's)",
+      "frequency": "1 in 11 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "binary",
+     "metal_poor",
+     "very_old"
+    ],
+    "rarity": "more unusual than 63% of systems near the Sun"
+   }
   },
   {
    "id": "510:-1:2:0:365",
@@ -4007,6 +4441,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.1148935329082446,
      "gravity_m_s2": 8.428794075166225,
      "flux_earth": 1.1216632609888673,
@@ -4021,7 +4456,8 @@
        "distance_rp": 5.556038894736528,
        "period_hours": 29.726489353054482,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -4056,6 +4492,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.077380120528084,
      "gravity_m_s2": 9.012623716030113,
      "flux_earth": 0.43163875954515407,
@@ -4070,7 +4507,8 @@
        "distance_rp": 5.600012630852949,
        "period_hours": 19.413490643357566,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -4105,6 +4543,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 4.106288297203098,
      "gravity_m_s2": 15.29614856320972,
      "flux_earth": 0.19235739066765295,
@@ -4144,6 +4583,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.4469945457701003,
      "gravity_m_s2": 7.434125398837273,
      "flux_earth": 0.07808502214696009,
@@ -4183,6 +4623,7 @@
      "spin": "free",
      "day_hours": 31.39339252402899,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.894965548204637,
      "gravity_m_s2": 11.166986605176364,
      "flux_earth": 0.02994774801766093,
@@ -4197,7 +4638,8 @@
        "distance_rp": 6.3174353236717025,
        "period_hours": 26.558243967135056,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -4225,7 +4667,8 @@
      "temperature_k": 57.83721394858167,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 98
+     "large_bodies": 98,
+     "dwarf_planets": true
     },
     {
      "host": [
@@ -4242,11 +4685,28 @@
      "temperature_k": 92.34588851775246,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 4 gas dwarfs, an airless rock, a Kuiper belt and a sparse Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 4 gas dwarfs, an airless rock, a Kuiper belt and a sparse Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_airless_rock",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "512:-1:1:0:8",
@@ -4326,6 +4786,7 @@
      "spin": "free",
      "day_hours": 10.541246492147614,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.2393806404540224,
      "gravity_m_s2": 8.101634479768313,
      "flux_earth": 0.029506211892032206,
@@ -4358,11 +4819,27 @@
      "temperature_k": 85.55350524823776,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 28
+     "large_bodies": 28,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with a gas dwarf and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with a gas dwarf and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "510:-2:2:1:34",
@@ -4442,6 +4919,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.069192630716526,
      "gravity_m_s2": 7.566763226022497,
      "flux_earth": 0.7733842531824396,
@@ -4456,7 +4934,8 @@
        "distance_rp": 5.2082270179132575,
        "period_hours": 17.42630939890493,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -4491,6 +4970,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.621766137166646,
      "gravity_m_s2": 7.5383883854104,
      "flux_earth": 0.3909047219933315,
@@ -4530,6 +5010,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.353709689029173,
      "gravity_m_s2": 5.340159384577605,
      "flux_earth": 0.1737022699155382,
@@ -4569,6 +5050,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.356405818402046,
      "gravity_m_s2": 11.738848965140564,
      "flux_earth": 0.09436897049120994,
@@ -4608,6 +5090,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.85065398941471,
      "gravity_m_s2": 10.596652907688739,
      "flux_earth": 0.053231994701290704,
@@ -4647,6 +5130,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.05613005576726,
      "gravity_m_s2": 10.61716017567106,
      "flux_earth": 0.021063558430211717,
@@ -4686,6 +5170,7 @@
      "spin": "free",
      "day_hours": 13.410874094364203,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.4289675198323182,
      "gravity_m_s2": 7.372490432029933,
      "flux_earth": 0.0004290466261831952,
@@ -4718,7 +5203,8 @@
      "temperature_k": 12.644235041091461,
      "game_belt": true,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -4735,11 +5221,37 @@
      "temperature_k": 92.54830664661182,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 airless rocks, 2 frozen worlds, 2 gas dwarfs, a Kuiper belt and a sparse Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 3 airless rocks, 2 frozen worlds, 2 gas dwarfs, a Kuiper belt and a sparse Kuiper belt",
+   "interest": {
+    "raw": 1.052788,
+    "interest": 0.272,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "metal_poor",
+      "label": "metal-poor stars (iron below a third of the Sun's)",
+      "frequency": "1 in 11 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "massive_belt",
+     "metal_poor",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "more unusual than 47% of systems near the Sun"
+   }
   },
   {
    "id": "512:-1:2:0:12",
@@ -4819,6 +5331,7 @@
      "spin": "free",
      "day_hours": 15.137592373415897,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 2.974035405608277,
      "gravity_m_s2": 13.727425793876108,
      "flux_earth": 0.006509485501071922,
@@ -4858,6 +5371,7 @@
      "spin": "free",
      "day_hours": 11.517385561673413,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.4133925308522364,
      "gravity_m_s2": 6.564448478609886,
      "flux_earth": 0.00020016263545021907,
@@ -4872,7 +5386,8 @@
        "distance_rp": 6.402382820858199,
        "period_hours": 83.16953585622966,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -4881,7 +5396,8 @@
        "distance_rp": 8.037769213540587,
        "period_hours": 116.99111623751004,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -4890,7 +5406,8 @@
        "distance_rp": 14.553337625033224,
        "period_hours": 285.0357674214015,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -4899,7 +5416,8 @@
        "distance_rp": 27.139545555241977,
        "period_hours": 725.860772985553,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "bright",
@@ -4927,11 +5445,51 @@
      "temperature_k": 72.19445324925547,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with a gas dwarf, a sub-Saturn and a sparse Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with a gas dwarf, a sub-Saturn and a sparse Kuiper belt",
+   "interest": {
+    "raw": 1.294228,
+    "interest": 0.43,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "bright_rings",
+      "label": "bright rings",
+      "frequency": "1 in 15 systems",
+      "where": [
+       "c"
+      ]
+     },
+     {
+      "trait": "world_sub_Saturn",
+      "label": "sub-Saturn",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "c"
+      ]
+     }
+    ],
+    "badges": {
+     "c": [
+      "sub-Saturn",
+      "bright rings"
+     ]
+    },
+    "traits": [
+     "bright_rings",
+     "many_moons",
+     "world_gas_dwarf",
+     "world_sub_Saturn"
+    ],
+    "rarity": "more unusual than 63% of systems near the Sun"
+   }
   },
   {
    "id": "510:1:-1:0:432",
@@ -5011,6 +5569,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.4398053830882165,
      "gravity_m_s2": 10.620317442155292,
      "flux_earth": 0.7401214723111522,
@@ -5050,6 +5609,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.488391443515871,
      "gravity_m_s2": 6.948045044047717,
      "flux_earth": 0.3413658581335916,
@@ -5089,6 +5649,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.255874074950338,
      "gravity_m_s2": 12.73091977215498,
      "flux_earth": 0.17545170167642452,
@@ -5128,6 +5689,7 @@
      "spin": "free",
      "day_hours": 11.341389132475728,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 2.6514813549049756,
      "gravity_m_s2": 10.244614503421463,
      "flux_earth": 0.05399546031115473,
@@ -5142,7 +5704,8 @@
        "distance_rp": 5.669355480488054,
        "period_hours": 27.365047323041402,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -5177,6 +5740,7 @@
      "spin": "free",
      "day_hours": 19.964282251132655,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.780705052457771,
      "gravity_m_s2": 8.712142871845028,
      "flux_earth": 0.022973969701244035,
@@ -5209,7 +5773,8 @@
      "temperature_k": 50.25928179273673,
      "game_belt": true,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -5226,11 +5791,38 @@
      "temperature_k": 100.28662306848788,
      "game_belt": true,
      "largest_body_km": 618.9658188912606,
-     "large_bodies": 4
+     "large_bodies": 4,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "Young star with 2 gas dwarfs, 2 frozen worlds, 2 Kuiper belts and an airless rock"
+   "instabilities": [],
+   "summary": "Young star with 2 gas dwarfs, 2 frozen worlds, 2 Kuiper belts and an airless rock",
+   "interest": {
+    "raw": 1.228659,
+    "interest": 0.359,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "two_belts",
+      "label": "two asteroid belts around one star (Solar-like layout)",
+      "frequency": "1 in 17 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "star_young",
+     "two_belts",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "more unusual than 56% of systems near the Sun"
+   }
   },
   {
    "id": "511:-2:3:0:112",
@@ -5310,6 +5902,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.349589800944926,
      "gravity_m_s2": 14.99816844345082,
      "flux_earth": 1.5808471425535566,
@@ -5349,6 +5942,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 4.009597608087294,
      "gravity_m_s2": 10.959764644830177,
      "flux_earth": 0.5891151203463858,
@@ -5388,6 +5982,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.280879205503208,
      "gravity_m_s2": 13.147678163267223,
      "flux_earth": 0.19664736404006108,
@@ -5427,6 +6022,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.0767068707776035,
      "gravity_m_s2": 9.053899330441025,
      "flux_earth": 0.08068279942143425,
@@ -5466,6 +6062,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.9794206807809491,
      "gravity_m_s2": 10.082992791690298,
      "flux_earth": 0.03315158609617763,
@@ -5498,11 +6095,28 @@
      "temperature_k": 55.20557305569454,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 gas dwarfs, a hothouse world, a frozen world and a sparse Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 3 gas dwarfs, a hothouse world, a frozen world and a sparse Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "511:2:2:0:267",
@@ -5736,6 +6350,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.841976939066938,
      "gravity_m_s2": 12.529786825196144,
      "flux_earth": 45.34970320897748,
@@ -5775,6 +6390,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.427567858769283,
      "gravity_m_s2": 14.053692110922885,
      "flux_earth": 20.450367698239894,
@@ -5814,6 +6430,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.2603348004409154,
      "gravity_m_s2": 9.695492823784312,
      "flux_earth": 5.866873128476512,
@@ -5853,6 +6470,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.3090061973337959,
      "gravity_m_s2": 7.73293936323988,
      "flux_earth": 2.471056714594417,
@@ -5867,7 +6485,8 @@
        "distance_rp": 6.231750939195587,
        "period_hours": 44.88324388354723,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured",
@@ -5876,7 +6495,8 @@
        "distance_rp": 6.437926491612982,
        "period_hours": 47.128989228521824,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -5911,6 +6531,7 @@
      "spin": "free",
      "day_hours": 11.996790552803594,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.1447100134880175,
      "gravity_m_s2": 7.813797517386717,
      "flux_earth": 1.2722848662006798,
@@ -5950,6 +6571,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.7539323601979833,
      "gravity_m_s2": 16.362703891048003,
      "flux_earth": 0.6548619747910808,
@@ -5989,6 +6611,7 @@
      "spin": "free",
      "day_hours": 13.589182474545066,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.5041374826314597,
      "gravity_m_s2": 15.426480560156364,
      "flux_earth": 0.34194299061183203,
@@ -6003,7 +6626,8 @@
        "distance_rp": 5.801877681355171,
        "period_hours": 24.643491878550783,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured",
@@ -6012,7 +6636,8 @@
        "distance_rp": 5.286853365964303,
        "period_hours": 21.43607605688198,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -6047,6 +6672,7 @@
      "spin": "free",
      "day_hours": 12.028345698669035,
      "bulk": "gas giant",
+     "composition_status": "resolved",
      "density_g_cm3": 0.3105596316657443,
      "gravity_m_s2": 7.3908820925290755,
      "flux_earth": 0.004704032485944865,
@@ -6061,7 +6687,8 @@
        "distance_rp": 7.653612024464073,
        "period_hours": 125.41000747525732,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6070,7 +6697,8 @@
        "distance_rp": 15.095893222938255,
        "period_hours": 347.40078880556354,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -6105,6 +6733,7 @@
      "spin": "free",
      "day_hours": 9.838244647875934,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.9400147387225353,
      "gravity_m_s2": 10.87969465799895,
      "flux_earth": 0.0011057593984379755,
@@ -6119,7 +6748,8 @@
        "distance_rp": 6.190931378483903,
        "period_hours": 36.50647224085856,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6128,7 +6758,8 @@
        "distance_rp": 8.968481761855788,
        "period_hours": 63.65183310988975,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6137,7 +6768,8 @@
        "distance_rp": 17.25886693183901,
        "period_hours": 169.92362632767924,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6146,7 +6778,8 @@
        "distance_rp": 37.38299997625726,
        "period_hours": 541.6828228941772,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6155,7 +6788,8 @@
        "distance_rp": 58.15865016869172,
        "period_hours": 1051.127314969894,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -6183,7 +6817,8 @@
      "temperature_k": 140.13612932350517,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 92
+     "large_bodies": 92,
+     "dwarf_planets": true
     },
     {
      "host": [
@@ -6200,7 +6835,8 @@
      "temperature_k": 119.76827927914681,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 37
+     "large_bodies": 37,
+     "dwarf_planets": true
     },
     {
      "host": [
@@ -6217,7 +6853,8 @@
      "temperature_k": 120.42980549646772,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 26
+     "large_bodies": 26,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -6226,7 +6863,62 @@
      "text": "Formed as a triple star system"
     }
    ],
-   "summary": "Triple: K dwarf, K dwarf, K dwarf with 5 gas dwarfs, 3 asteroid belt (rocky and icy)s, 2 hot gas dwarfs, a gas giant and an ice giant"
+   "instabilities": [],
+   "summary": "Triple: K dwarf, K dwarf, K dwarf with 5 gas dwarfs, 3 asteroid belt (rocky and icy)s, 2 hot gas dwarfs, a gas giant and an ice giant",
+   "interest": {
+    "raw": 1.418247,
+    "interest": 0.539,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "triple",
+      "label": "triple star",
+      "frequency": "1 in 19 systems",
+      "where": []
+     },
+     {
+      "trait": "world_hot_gas_dwarf",
+      "label": "hot gas dwarf",
+      "frequency": "1 in 18 systems",
+      "where": [
+       "C b",
+       "C c"
+      ]
+     },
+     {
+      "trait": "world_gas_giant",
+      "label": "gas giant",
+      "frequency": "1 in 10 systems",
+      "where": [
+       "C i"
+      ]
+     }
+    ],
+    "badges": {
+     "C b": [
+      "hot gas dwarf"
+     ],
+     "C c": [
+      "hot gas dwarf"
+     ],
+     "C i": [
+      "gas giant"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "many_moons",
+     "planets_8",
+     "triple",
+     "world_gas_dwarf",
+     "world_gas_giant",
+     "world_hot_gas_dwarf",
+     "world_ice_giant"
+    ],
+    "rarity": "more unusual than 71% of systems near the Sun"
+   }
   },
   {
    "id": "511:-1:3:0:5",
@@ -6306,6 +6998,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.224628887763352,
      "gravity_m_s2": 12.418201358500216,
      "flux_earth": 0.624812802832698,
@@ -6320,7 +7013,8 @@
        "distance_rp": 6.434645201234362,
        "period_hours": 21.595841815950664,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -6355,6 +7049,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.575834182356332,
      "gravity_m_s2": 12.07201137733396,
      "flux_earth": 0.24513988822275387,
@@ -6394,6 +7089,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.588529400129557,
      "gravity_m_s2": 7.870000954162423,
      "flux_earth": 0.12511802490857485,
@@ -6433,6 +7129,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.558811619291714,
      "gravity_m_s2": 14.139056122334688,
      "flux_earth": 0.06353570385145252,
@@ -6472,6 +7169,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.756333587525617,
      "gravity_m_s2": 4.496362043175599,
      "flux_earth": 0.03392306789378978,
@@ -6511,6 +7209,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.9528975967300366,
      "gravity_m_s2": 10.495145644465898,
      "flux_earth": 0.018097269986768087,
@@ -6550,6 +7249,7 @@
      "spin": "free",
      "day_hours": 14.883072981410006,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.724650988052916,
      "gravity_m_s2": 10.370241066208816,
      "flux_earth": 0.008292253948360601,
@@ -6589,6 +7289,7 @@
      "spin": "free",
      "day_hours": 17.68197911352637,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.936175899245128,
      "gravity_m_s2": 18.277012206611555,
      "flux_earth": 0.00011044648654183234,
@@ -6603,7 +7304,8 @@
        "distance_rp": 5.319168382195553,
        "period_hours": 20.41114651930595,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6612,7 +7314,8 @@
        "distance_rp": 11.40615184242433,
        "period_hours": 64.09256702276583,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6621,7 +7324,8 @@
        "distance_rp": 19.09043233016917,
        "period_hours": 138.77666694288902,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6630,7 +7334,8 @@
        "distance_rp": 46.882161929613574,
        "period_hours": 534.0775053871488,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -6658,11 +7363,31 @@
      "temperature_k": 36.50188566389474,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 5 airless rocks, a gas dwarf, a frozen world, an ice giant and a sparse Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 5 airless rocks, a gas dwarf, a frozen world, an ice giant and a sparse Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "many_moons",
+     "planets_8",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_ice_giant"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "511:0:3:0:285",
@@ -6742,6 +7467,7 @@
      "spin": "free",
      "day_hours": 11.127955399539676,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 2.680669293457996,
      "gravity_m_s2": 13.30424578940796,
      "flux_earth": 0.0006538206852917631,
@@ -6756,7 +7482,8 @@
        "distance_rp": 6.315424674165261,
        "period_hours": 31.996811369405638,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6765,7 +7492,8 @@
        "distance_rp": 11.583908089231514,
        "period_hours": 79.48776431397533,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6774,7 +7502,8 @@
        "distance_rp": 28.136634430259036,
        "period_hours": 300.89739310968656,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -6783,7 +7512,8 @@
        "distance_rp": 60.905530399859614,
        "period_hours": 958.2965391039014,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured retrograde",
@@ -6792,7 +7522,8 @@
        "distance_rp": 19.329487428647848,
        "period_hours": 171.31810127545955,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "bright",
@@ -6827,6 +7558,7 @@
      "spin": "free",
      "day_hours": 15.079255106775502,
      "bulk": "gas giant",
+     "composition_status": "resolved",
      "density_g_cm3": 0.14827860820453406,
      "gravity_m_s2": 4.479043185628754,
      "flux_earth": 9.980853222313582e-05,
@@ -6841,7 +7573,8 @@
        "distance_rp": 7.44301799165828,
        "period_hours": 174.04961681376062,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "bright",
@@ -6869,11 +7602,68 @@
      "temperature_k": 87.73028391066781,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 81
+     "large_bodies": 81,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with an ice giant, a gas giant and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "M dwarf with an ice giant, a gas giant and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 1.672977,
+    "interest": 0.786,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "retrograde_moon",
+      "label": "captured moon orbiting backwards",
+      "frequency": "1 in 33 systems",
+      "where": [
+       "b"
+      ]
+     },
+     {
+      "trait": "giant_10",
+      "label": "giant planet beyond 10 au",
+      "frequency": "1 in 23 systems",
+      "where": [
+       "c"
+      ]
+     },
+     {
+      "trait": "bright_rings",
+      "label": "bright rings",
+      "frequency": "1 in 15 systems",
+      "where": [
+       "b",
+       "c"
+      ]
+     }
+    ],
+    "badges": {
+     "c": [
+      "giant planet beyond 10 au",
+      "gas giant",
+      "bright rings"
+     ],
+     "b": [
+      "bright rings",
+      "captured moon orbiting backwards"
+     ]
+    },
+    "traits": [
+     "bright_rings",
+     "dwarf_planets",
+     "giant_10",
+     "many_moons",
+     "retrograde_moon",
+     "world_gas_giant",
+     "world_ice_giant"
+    ],
+    "rarity": "more unusual than 84% of systems near the Sun"
+   }
   },
   {
    "id": "511:1:-1:1:41",
@@ -7030,6 +7820,7 @@
      "spin": "free",
      "day_hours": 13.335542170662336,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 0.6426442456291241,
      "gravity_m_s2": 6.4156811408420715,
      "flux_earth": 0.7808111617979523,
@@ -7044,7 +7835,8 @@
        "distance_rp": 5.779610408251506,
        "period_hours": 57.21402408721939,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -7080,6 +7872,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.6420541321309434,
      "gravity_m_s2": 9.885648126474518,
      "flux_earth": 0.22542263840083873,
@@ -7113,7 +7906,8 @@
      "temperature_k": 35.214131151901874,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 183010
+     "large_bodies": 183010,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -7122,7 +7916,58 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "K dwarf and K dwarf with 2 gas dwarfs and a Kuiper belt"
+   "instabilities": [],
+   "summary": "K dwarf and K dwarf with 2 gas dwarfs and a Kuiper belt",
+   "interest": {
+    "raw": 2.165512,
+    "interest": 1.355,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "close_binary",
+      "label": "stars orbiting each other in under 10 days",
+      "frequency": "1 in 101 systems",
+      "where": [
+       "star B"
+      ]
+     },
+     {
+      "trait": "circumbinary",
+      "label": "planets orbiting two stars at once",
+      "frequency": "1 in 34 systems",
+      "where": [
+       "AB b",
+       "AB c"
+      ]
+     },
+     {
+      "trait": "metal_poor",
+      "label": "metal-poor stars (iron below a third of the Sun's)",
+      "frequency": "1 in 11 systems",
+      "where": []
+     }
+    ],
+    "badges": {
+     "AB b": [
+      "planets orbiting two stars at once"
+     ],
+     "AB c": [
+      "planets orbiting two stars at once"
+     ]
+    },
+    "traits": [
+     "binary",
+     "circumbinary",
+     "close_binary",
+     "dwarf_planets",
+     "massive_belt",
+     "metal_poor",
+     "world_gas_dwarf"
+    ],
+    "rarity": "about 1 in 23 systems near the Sun are this unusual"
+   }
   },
   {
    "id": "513:-1:2:0:202",
@@ -7202,6 +8047,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.4439376928040004,
      "gravity_m_s2": 9.72097939727868,
      "flux_earth": 1.530193627867922,
@@ -7241,6 +8087,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.8881007018121867,
      "gravity_m_s2": 13.346256080337909,
      "flux_earth": 0.49629288075259903,
@@ -7280,6 +8127,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.3192615908453873,
      "gravity_m_s2": 11.100577666223318,
      "flux_earth": 0.21621790744029726,
@@ -7319,6 +8167,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 2.3386648971926274,
      "gravity_m_s2": 10.288237701868603,
      "flux_earth": 0.09416176101002792,
@@ -7358,6 +8207,7 @@
      "spin": "free",
      "day_hours": 10.704486746600628,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.9834390448323154,
      "gravity_m_s2": 17.719756851594568,
      "flux_earth": 0.04026771513669588,
@@ -7397,6 +8247,7 @@
      "spin": "free",
      "day_hours": 12.244820659682748,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.6708709907581826,
      "gravity_m_s2": 8.36007542900659,
      "flux_earth": 0.009541827849618264,
@@ -7411,7 +8262,8 @@
        "distance_rp": 8.372106258616025,
        "period_hours": 97.61468563885884,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -7446,6 +8298,7 @@
      "spin": "free",
      "day_hours": 10.15534028329041,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.27591096929310205,
      "gravity_m_s2": 5.812406201623945,
      "flux_earth": 0.0011137630219769077,
@@ -7460,7 +8313,8 @@
        "distance_rp": 5.975765605510047,
        "period_hours": 91.79825846747768,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7469,7 +8323,8 @@
        "distance_rp": 8.972408119180058,
        "period_hours": 168.89250938839797,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7478,7 +8333,8 @@
        "distance_rp": 15.537800689322907,
        "period_hours": 384.88566650579725,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7487,7 +8343,8 @@
        "distance_rp": 32.7174968761237,
        "period_hours": 1176.0328457326168,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -7522,6 +8379,7 @@
      "spin": "free",
      "day_hours": 15.346209176226091,
      "bulk": "gas giant",
+     "composition_status": "resolved",
      "density_g_cm3": 0.3897257599393626,
      "gravity_m_s2": 9.444293113580747,
      "flux_earth": 0.00012186321660811233,
@@ -7536,7 +8394,8 @@
        "distance_rp": 7.798180840935555,
        "period_hours": 115.13831210234571,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7545,7 +8404,8 @@
        "distance_rp": 13.105819324113147,
        "period_hours": 250.86293199627417,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -7564,7 +8424,70 @@
      "text": "The giant planets became unstable and threw a Jupiter-mass planet out of the system; the outer belt lost about 99.9% of its large bodies, and the inner planets suffered a heavy bombardment"
     }
    ],
-   "summary": "M dwarf with 5 gas dwarfs, 2 sub-Saturns and a gas giant"
+   "instabilities": [
+    {
+     "host": [
+      0
+     ],
+     "time_myr": 77.95552041118694,
+     "trigger": "eccentric giant",
+     "ejected_mass_earth": 267.49074414879834
+    }
+   ],
+   "summary": "M dwarf with 5 gas dwarfs, 2 sub-Saturns and a gas giant",
+   "interest": {
+    "raw": 2.012984,
+    "interest": 1.177,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "ejected_giant",
+      "label": "a giant planet was thrown out of the system",
+      "frequency": "1 in 67 systems",
+      "where": []
+     },
+     {
+      "trait": "eccentric_planet",
+      "label": "planet on a very stretched orbit (e > 0.5)",
+      "frequency": "1 in 50 systems",
+      "where": [
+       "h"
+      ]
+     },
+     {
+      "trait": "metal_rich",
+      "label": "metal-rich stars (iron twice the Sun's)",
+      "frequency": "1 in 19 systems",
+      "where": []
+     }
+    ],
+    "badges": {
+     "g": [
+      "sub-Saturn"
+     ],
+     "h": [
+      "sub-Saturn",
+      "planet on a very stretched orbit (e > 0.5)"
+     ],
+     "i": [
+      "gas giant"
+     ]
+    },
+    "traits": [
+     "eccentric_planet",
+     "ejected_giant",
+     "ejection",
+     "many_moons",
+     "metal_rich",
+     "planets_8",
+     "world_gas_dwarf",
+     "world_gas_giant",
+     "world_sub_Saturn"
+    ],
+    "rarity": "about 1 in 15 systems near the Sun are this unusual"
+   }
   },
   {
    "id": "510:-2:3:0:98",
@@ -7644,6 +8567,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.942059073182314,
      "gravity_m_s2": 11.25391260523634,
      "flux_earth": 42.56081707191399,
@@ -7683,6 +8607,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.751223571655864,
      "gravity_m_s2": 16.157094289752955,
      "flux_earth": 17.188871748858443,
@@ -7722,6 +8647,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.050734542228231,
      "gravity_m_s2": 12.730564149906806,
      "flux_earth": 3.3775579313059407,
@@ -7761,6 +8687,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.0423412800034897,
      "gravity_m_s2": 13.133396665887973,
      "flux_earth": 1.5443940863151933,
@@ -7800,6 +8727,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.715339529450498,
      "gravity_m_s2": 6.536763535343498,
      "flux_earth": 0.809917946031072,
@@ -7839,6 +8767,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.499818401733033,
      "gravity_m_s2": 5.991559516579162,
      "flux_earth": 0.5902722097311858,
@@ -7878,6 +8807,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.254869492784132,
      "gravity_m_s2": 6.939305586610007,
      "flux_earth": 0.4226365683024258,
@@ -7917,6 +8847,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.145468803980924,
      "gravity_m_s2": 9.18906174638279,
      "flux_earth": 0.2307505890052738,
@@ -7956,6 +8887,7 @@
      "spin": "free",
      "day_hours": 15.456272741494478,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.3281138234688001,
      "gravity_m_s2": 4.963761719691835,
      "flux_earth": 0.04384581273669692,
@@ -7970,7 +8902,8 @@
        "distance_rp": 8.059055492889232,
        "period_hours": 131.8395127582807,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7979,7 +8912,8 @@
        "distance_rp": 12.442527116902587,
        "period_hours": 252.91953446032244,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7988,7 +8922,8 @@
        "distance_rp": 24.564612464197804,
        "period_hours": 701.5635133127164,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -7997,7 +8932,8 @@
        "distance_rp": 41.75727713737719,
        "period_hours": 1554.9428458729694,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -8032,6 +8968,7 @@
      "spin": "free",
      "day_hours": 14.462753573680407,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 1.3907291710750416,
      "gravity_m_s2": 12.76033052425145,
      "flux_earth": 0.00040257565799848037,
@@ -8046,7 +8983,8 @@
        "distance_rp": 8.788242886508584,
        "period_hours": 72.92232948159794,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -8055,7 +8993,8 @@
        "distance_rp": 14.866023348533224,
        "period_hours": 160.4338569560727,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -8064,7 +9003,8 @@
        "distance_rp": 32.39290510164529,
        "period_hours": 516.0368078788341,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -8083,7 +9023,79 @@
      "text": "The giant planets became unstable and threw a Jupiter-mass planet out of the system; the outer belt lost about 95.4% of its large bodies, and the inner planets suffered a heavy bombardment"
     }
    ],
-   "summary": "M dwarf with 3 frozen worlds, 2 hothouse worlds, 2 gas dwarfs, 2 sub-Saturns and a temperate world"
+   "instabilities": [
+    {
+     "host": [
+      0
+     ],
+     "time_myr": 158.66570662535167,
+     "trigger": "eccentric giant",
+     "ejected_mass_earth": 3465.8383884171994
+    }
+   ],
+   "summary": "M dwarf with 3 frozen worlds, 2 hothouse worlds, 2 gas dwarfs, 2 sub-Saturns and a temperate world",
+   "interest": {
+    "raw": 2.015357,
+    "interest": 1.189,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "ejected_giant",
+      "label": "a giant planet was thrown out of the system",
+      "frequency": "1 in 67 systems",
+      "where": []
+     },
+     {
+      "trait": "eccentric_planet",
+      "label": "planet on a very stretched orbit (e > 0.5)",
+      "frequency": "1 in 50 systems",
+      "where": [
+       "k"
+      ]
+     },
+     {
+      "trait": "locked_temperate",
+      "label": "tidally locked temperate world",
+      "frequency": "1 in 31 systems",
+      "where": [
+       "f"
+      ]
+     }
+    ],
+    "badges": {
+     "k": [
+      "giant planet beyond 10 au",
+      "sub-Saturn",
+      "planet on a very stretched orbit (e > 0.5)"
+     ],
+     "j": [
+      "sub-Saturn"
+     ],
+     "f": [
+      "temperate world with land and seas",
+      "potentially habitable world",
+      "tidally locked temperate world"
+     ]
+    },
+    "traits": [
+     "eccentric_planet",
+     "ejected_giant",
+     "ejection",
+     "giant_10",
+     "locked_temperate",
+     "many_moons",
+     "planets_8",
+     "potentially_habitable",
+     "temperate_world",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world",
+     "world_sub_Saturn"
+    ],
+    "rarity": "about 1 in 15 systems near the Sun are this unusual"
+   }
   },
   {
    "id": "510:0:3:0:263",
@@ -8163,6 +9175,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.654841334975059,
      "gravity_m_s2": 15.754428975302257,
      "flux_earth": 1.4606336830959648,
@@ -8202,6 +9215,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.2374505222674053,
      "gravity_m_s2": 11.53085580013442,
      "flux_earth": 0.6592458640609058,
@@ -8216,7 +9230,8 @@
        "distance_rp": 4.842212826050768,
        "period_hours": 23.51413741577734,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured",
@@ -8225,7 +9240,8 @@
        "distance_rp": 4.310865627408758,
        "period_hours": 19.751949627033035,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -8260,6 +9276,7 @@
      "spin": "free",
      "day_hours": 17.425969597612195,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.106187928479676,
      "gravity_m_s2": 11.1668474271496,
      "flux_earth": 0.2713765733664052,
@@ -8299,6 +9316,7 @@
      "spin": "free",
      "day_hours": 17.738176684537272,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.645951387833437,
      "gravity_m_s2": 9.740196735428862,
      "flux_earth": 0.08676496847941177,
@@ -8338,6 +9356,7 @@
      "spin": "free",
      "day_hours": 28.12593001425011,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.082155649374072,
      "gravity_m_s2": 7.83674909915958,
      "flux_earth": 0.041659338843193755,
@@ -8370,11 +9389,29 @@
      "temperature_k": 74.51700661220757,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 15
+     "large_bodies": 15,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 gas dwarfs, a hothouse world, a frozen world and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 3 gas dwarfs, a hothouse world, a frozen world and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "510:2:2:0:8",
@@ -8530,6 +9567,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.237609049431261,
      "gravity_m_s2": 13.452948732849697,
      "flux_earth": 40.251807095546994,
@@ -8569,6 +9607,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "iron-rich rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.619068035245152,
      "gravity_m_s2": 10.44920293771794,
      "flux_earth": 13.886020050817937,
@@ -8608,6 +9647,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.066174052646434,
      "gravity_m_s2": 9.557051985287382,
      "flux_earth": 3.2476227999072522,
@@ -8647,6 +9687,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.7915956308250434,
      "gravity_m_s2": 9.030002083392983,
      "flux_earth": 1.9915494759640529,
@@ -8686,6 +9727,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.263619785928336,
      "gravity_m_s2": 11.51786916396375,
      "flux_earth": 0.8866182718820392,
@@ -8725,6 +9767,7 @@
      "spin": "free",
      "day_hours": 10.493918323874778,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.563411291633096,
      "gravity_m_s2": 13.212540793079354,
      "flux_earth": 0.4152222330734315,
@@ -8764,6 +9807,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.2452375346580835,
      "gravity_m_s2": 8.04679578755876,
      "flux_earth": 9.330779837893823,
@@ -8803,6 +9847,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.270463033403131,
      "gravity_m_s2": 9.601737660213793,
      "flux_earth": 3.8486211170242077,
@@ -8842,6 +9887,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "unresolved",
      "density_g_cm3": 3.445626167046807,
      "gravity_m_s2": 4.745472452727043,
      "flux_earth": 2.5619846519656884,
@@ -8881,6 +9927,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.208575606739327,
      "gravity_m_s2": 7.137181938573361,
      "flux_earth": 1.2831356508128966,
@@ -8920,6 +9967,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.235701103216828,
      "gravity_m_s2": 11.014808053264572,
      "flux_earth": 0.9363078467331352,
@@ -8959,6 +10007,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.439217559816711,
      "gravity_m_s2": 8.73678616833229,
      "flux_earth": 0.6748824431336214,
@@ -8998,6 +10047,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.220865409800779,
      "gravity_m_s2": 6.067955203215554,
      "flux_earth": 0.4968145182850643,
@@ -9037,6 +10087,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.456758356376334,
      "gravity_m_s2": 6.14945363823532,
      "flux_earth": 0.3697663195102515,
@@ -9076,6 +10127,7 @@
      "spin": "free",
      "day_hours": 19.218314065707954,
      "bulk": "iron-rich rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 8.786892197396728,
      "gravity_m_s2": 21.754553615723065,
      "flux_earth": 0.2406323381642567,
@@ -9108,7 +10160,8 @@
      "temperature_k": 157.77108859237396,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -9125,7 +10178,8 @@
      "temperature_k": 134.93561367431624,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 3
+     "large_bodies": 3,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -9134,7 +10188,62 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "K dwarf and K dwarf with 5 hothouse worlds, 5 frozen worlds, 3 gas dwarfs, a sparse asteroid belt (rocky and icy), an airless rock, a temperate world and an asteroid belt"
+   "instabilities": [],
+   "summary": "K dwarf and K dwarf with 5 hothouse worlds, 5 frozen worlds, 3 gas dwarfs, a sparse asteroid belt (rocky and icy), an airless rock, a temperate world and an asteroid belt",
+   "interest": {
+    "raw": 1.808155,
+    "interest": 0.866,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "earth_analogue",
+      "label": "Earth-sized rocky world with possible liquid water",
+      "frequency": "1 in 45 systems",
+      "where": [
+       "B f"
+      ]
+     },
+     {
+      "trait": "both_stars",
+      "label": "planets around both stars of a binary",
+      "frequency": "1 in 27 systems",
+      "where": []
+     },
+     {
+      "trait": "planets_12",
+      "label": "12 or more planets",
+      "frequency": "1 in 25 systems",
+      "where": []
+     }
+    ],
+    "badges": {
+     "B f": [
+      "temperate world with land and seas",
+      "potentially habitable world",
+      "Earth-sized rocky world with possible liquid water",
+      "tidally locked temperate world"
+     ]
+    },
+    "traits": [
+     "binary",
+     "both_stars",
+     "dwarf_planets",
+     "earth_analogue",
+     "eccentric_binary",
+     "locked_temperate",
+     "planets_12",
+     "planets_8",
+     "potentially_habitable",
+     "temperate_world",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world"
+    ],
+    "rarity": "more unusual than 86% of systems near the Sun"
+   }
   },
   {
    "id": "512:-3:0:0:59",
@@ -9292,6 +10401,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.499217585455592,
      "gravity_m_s2": 15.98994294930712,
      "flux_earth": 1.1125165799969765,
@@ -9331,6 +10441,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.596128521439409,
      "gravity_m_s2": 12.854539833525747,
      "flux_earth": 0.30273322665519997,
@@ -9370,6 +10481,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.128267623475368,
      "gravity_m_s2": 6.539849438783897,
      "flux_earth": 0.14187049933774945,
@@ -9409,6 +10521,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.767856815762115,
      "gravity_m_s2": 6.366521661229794,
      "flux_earth": 0.08788679981213082,
@@ -9448,6 +10561,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.868101332297955,
      "gravity_m_s2": 7.350466519712861,
      "flux_earth": 0.05416963235874599,
@@ -9487,6 +10601,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.703160299861597,
      "gravity_m_s2": 8.848539448376195,
      "flux_earth": 0.03148759843776073,
@@ -9526,6 +10641,7 @@
      "spin": "free",
      "day_hours": 19.366961055490687,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.3136047149616825,
      "gravity_m_s2": 8.565838157076671,
      "flux_earth": 0.020282347748687698,
@@ -9540,7 +10656,8 @@
        "distance_rp": 62.07769809975619,
        "period_hours": 693.1851579163342,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -9563,7 +10680,48 @@
      "text": "A giant impact gave a frozen world its large moon"
     }
    ],
-   "summary": "M dwarf and brown dwarf with 3 airless rocks, 2 frozen worlds, a hothouse world and a gas dwarf"
+   "instabilities": [],
+   "summary": "M dwarf and brown dwarf with 3 airless rocks, 2 frozen worlds, a hothouse world and a gas dwarf",
+   "interest": {
+    "raw": 1.462146,
+    "interest": 0.567,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "impact_moon",
+      "label": "large moon from a giant impact (Moon-like)",
+      "frequency": "1 in 23 systems",
+      "where": [
+       "A h"
+      ]
+     },
+     {
+      "trait": "eccentric_binary",
+      "label": "stars on a very stretched orbit (e > 0.8)",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "star B"
+      ]
+     }
+    ],
+    "badges": {
+     "A h": [
+      "large moon from a giant impact (Moon-like)"
+     ]
+    },
+    "traits": [
+     "binary",
+     "eccentric_binary",
+     "impact_moon",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world"
+    ],
+    "rarity": "more unusual than 73% of systems near the Sun"
+   }
   },
   {
    "id": "512:2:2:0:282",
@@ -9635,11 +10793,26 @@
      "temperature_k": 5.561026705354686,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 3264
+     "large_bodies": 3264,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "509:-3:1:0:113",
@@ -9719,6 +10892,7 @@
      "spin": "free",
      "day_hours": 22.829494957290333,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.2422464404466473,
      "gravity_m_s2": 14.514104483768783,
      "flux_earth": 0.01458510797386401,
@@ -9751,11 +10925,27 @@
      "temperature_k": 49.20570489566949,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 969
+     "large_bodies": 969,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with a gas dwarf and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with a gas dwarf and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "509:0:3:0:334",
@@ -9835,6 +11025,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "iron-rich rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 9.544130435188528,
      "gravity_m_s2": 17.91288370092149,
      "flux_earth": 1.7824444598660698,
@@ -9874,6 +11065,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.329153762816172,
      "gravity_m_s2": 9.368183442025769,
      "flux_earth": 0.5465894910726493,
@@ -9913,6 +11105,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.185391765246409,
      "gravity_m_s2": 10.001288860665975,
      "flux_earth": 0.19244986282408796,
@@ -9952,6 +11145,7 @@
      "spin": "free",
      "day_hours": 26.791179544177876,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.347183489796157,
      "gravity_m_s2": 13.220917322489443,
      "flux_earth": 0.0731369628335921,
@@ -9991,6 +11185,7 @@
      "spin": "free",
      "day_hours": 14.670000470355209,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.189703486271914,
      "gravity_m_s2": 10.688444970761992,
      "flux_earth": 0.03694965564040172,
@@ -10030,6 +11225,7 @@
      "spin": "free",
      "day_hours": 13.084294797837195,
      "bulk": "iron-rich rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.6298218191385505,
      "gravity_m_s2": 11.401345138847901,
      "flux_earth": 0.0025234460750464434,
@@ -10044,7 +11240,8 @@
        "distance_rp": 24.723300949329214,
        "period_hours": 157.50597667431373,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -10072,7 +11269,8 @@
      "temperature_k": 74.37184587293042,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 115
+     "large_bodies": 115,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -10081,7 +11279,39 @@
      "text": "A giant impact gave a frozen world its large moon"
     }
    ],
-   "summary": "Young star with 3 frozen worlds, 2 gas dwarfs, a hothouse world and a Kuiper belt"
+   "instabilities": [],
+   "summary": "Young star with 3 frozen worlds, 2 gas dwarfs, a hothouse world and a Kuiper belt",
+   "interest": {
+    "raw": 1.353906,
+    "interest": 0.477,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "impact_moon",
+      "label": "large moon from a giant impact (Moon-like)",
+      "frequency": "1 in 23 systems",
+      "where": [
+       "g"
+      ]
+     }
+    ],
+    "badges": {
+     "g": [
+      "large moon from a giant impact (Moon-like)"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "impact_moon",
+     "star_young",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hothouse_world"
+    ],
+    "rarity": "more unusual than 67% of systems near the Sun"
+   }
   },
   {
    "id": "509:-1:-1:1:35",
@@ -10161,6 +11391,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.8707258288270525,
      "gravity_m_s2": 13.797975063986613,
      "flux_earth": 133.38173990118543,
@@ -10200,6 +11431,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.2063496604014712,
      "gravity_m_s2": 10.76353648533688,
      "flux_earth": 50.68164212424981,
@@ -10214,7 +11446,8 @@
        "distance_rp": 2.131092586507371,
        "period_hours": 9.349897175835277,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured",
@@ -10223,7 +11456,8 @@
        "distance_rp": 3.3018736298810833,
        "period_hours": 18.0320054574373,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -10258,6 +11492,7 @@
      "spin": "free",
      "day_hours": 18.04558212948004,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.6986191798398562,
      "gravity_m_s2": 10.429201496476654,
      "flux_earth": 1.4794081925692426,
@@ -10297,6 +11532,7 @@
      "spin": "free",
      "day_hours": 14.878791473793878,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.1097610015536972,
      "gravity_m_s2": 9.934045034637256,
      "flux_earth": 0.5822478209798281,
@@ -10311,7 +11547,8 @@
        "distance_rp": 8.369126421240336,
        "period_hours": 75.86568847544117,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -10346,6 +11583,7 @@
      "spin": "free",
      "day_hours": 22.921277444630178,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.7543551794746266,
      "gravity_m_s2": 14.841486987512202,
      "flux_earth": 0.00417149369240359,
@@ -10378,11 +11616,52 @@
      "temperature_k": 172.57650586966264,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 19
+     "large_bodies": 19,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "G star with 3 gas dwarfs, 2 hot gas dwarfs and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "G star with 3 gas dwarfs, 2 hot gas dwarfs and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 1.356012,
+    "interest": 0.494,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_hot_gas_dwarf",
+      "label": "hot gas dwarf",
+      "frequency": "1 in 18 systems",
+      "where": [
+       "b",
+       "c"
+      ]
+     },
+     {
+      "trait": "metal_poor",
+      "label": "metal-poor stars (iron below a third of the Sun's)",
+      "frequency": "1 in 11 systems",
+      "where": []
+     }
+    ],
+    "badges": {
+     "b": [
+      "hot gas dwarf"
+     ],
+     "c": [
+      "hot gas dwarf"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "metal_poor",
+     "world_gas_dwarf",
+     "world_hot_gas_dwarf"
+    ],
+    "rarity": "more unusual than 68% of systems near the Sun"
+   }
   },
   {
    "id": "512:2:0:0:12",
@@ -10464,6 +11743,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.1709344934594148,
      "gravity_m_s2": 6.626538973376263,
      "flux_earth": 0.1939371739298525,
@@ -10503,6 +11783,7 @@
      "spin": "free",
      "day_hours": 10.200779051377367,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 0.8550884634567197,
      "gravity_m_s2": 8.450970121335883,
      "flux_earth": 0.02921298832979376,
@@ -10542,6 +11823,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.631001562665659,
      "gravity_m_s2": 8.993690708859736,
      "flux_earth": 0.005510123329072838,
@@ -10574,11 +11856,26 @@
      "temperature_k": 20.752169582904703,
      "game_belt": true,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 gas dwarfs and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 3 gas dwarfs and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "509:-2:-1:0:224",
@@ -10658,6 +11955,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.550903318560841,
      "gravity_m_s2": 8.023294439753295,
      "flux_earth": 24.178460814441546,
@@ -10697,6 +11995,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.364438699302758,
      "gravity_m_s2": 8.443540246552415,
      "flux_earth": 12.205708851119219,
@@ -10736,6 +12035,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.2862266465194065,
      "gravity_m_s2": 10.0694953307958,
      "flux_earth": 4.627509979066142,
@@ -10775,6 +12075,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.9789998096580583,
      "gravity_m_s2": 8.440203311637408,
      "flux_earth": 1.710554540899665,
@@ -10789,7 +12090,8 @@
        "distance_rp": 3.2932234961814557,
        "period_hours": 14.023256992251985,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -10824,6 +12126,7 @@
      "spin": "free",
      "day_hours": 20.46102497632399,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 7.648217842756058,
      "gravity_m_s2": 18.973706044928583,
      "flux_earth": 1.0205819586389024,
@@ -10838,7 +12141,8 @@
        "distance_rp": 38.59093572715731,
        "period_hours": 284.78564937051414,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -10873,6 +12177,7 @@
      "spin": "free",
      "day_hours": 26.92172899476162,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.31746205330445,
      "gravity_m_s2": 9.572153022339299,
      "flux_earth": 0.4183867896097014,
@@ -10912,6 +12217,7 @@
      "spin": "free",
      "day_hours": 10.57722333218384,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.717887183630036,
      "gravity_m_s2": 11.930490035194433,
      "flux_earth": 0.2790341212144923,
@@ -10951,6 +12257,7 @@
      "spin": "free",
      "day_hours": 11.708753538253784,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.742639462526148,
      "gravity_m_s2": 12.180875300902935,
      "flux_earth": 0.18755277950660618,
@@ -10983,7 +12290,8 @@
      "temperature_k": 162.82519203494948,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -11000,7 +12308,8 @@
      "temperature_k": 137.09963452892222,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 387
+     "large_bodies": 387,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -11009,7 +12318,51 @@
      "text": "A giant impact gave a hothouse world its large moon"
     }
    ],
-   "summary": "K dwarf with 3 frozen worlds, 2 hothouse worlds, 2 gas dwarfs, a hot airless rock, a sparse asteroid belt and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "K dwarf with 3 frozen worlds, 2 hothouse worlds, 2 gas dwarfs, a hot airless rock, a sparse asteroid belt and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 1.983486,
+    "interest": 1.098,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_hot_airless_rock",
+      "label": "hot airless rock",
+      "frequency": "1 in 70 systems",
+      "where": [
+       "b"
+      ]
+     },
+     {
+      "trait": "impact_moon",
+      "label": "large moon from a giant impact (Moon-like)",
+      "frequency": "1 in 23 systems",
+      "where": [
+       "f"
+      ]
+     }
+    ],
+    "badges": {
+     "b": [
+      "hot airless rock"
+     ],
+     "f": [
+      "large moon from a giant impact (Moon-like)"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "impact_moon",
+     "planets_8",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_hot_airless_rock",
+     "world_hothouse_world"
+    ],
+    "rarity": "about 1 in 13 systems near the Sun are this unusual"
+   }
   },
   {
    "id": "511:-3:1:0:301",
@@ -11089,6 +12442,7 @@
      "spin": "free",
      "day_hours": 12.694422812582783,
      "bulk": "gas giant",
+     "composition_status": "resolved",
      "density_g_cm3": 1.7920811991930272,
      "gravity_m_s2": 39.07575659984972,
      "flux_earth": 1.1793954171832315,
@@ -11103,7 +12457,8 @@
        "distance_rp": 8.320781823764841,
        "period_hours": 59.18301104394521,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -11112,7 +12467,8 @@
        "distance_rp": 13.03801487648483,
        "period_hours": 116.08315076137113,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -11121,7 +12477,8 @@
        "distance_rp": 30.098069298104125,
        "period_hours": 407.1422467759714,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -11130,7 +12487,8 @@
        "distance_rp": 66.60734167579578,
        "period_hours": 1340.3852052802795,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -11158,11 +12516,41 @@
      "temperature_k": 174.65365930447425,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 205
+     "large_bodies": 205,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "G star with a gas giant and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "G star with a gas giant and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 1.01486,
+    "interest": 0.267,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_gas_giant",
+      "label": "gas giant",
+      "frequency": "1 in 10 systems",
+      "where": [
+       "b"
+      ]
+     }
+    ],
+    "badges": {
+     "b": [
+      "gas giant"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "many_moons",
+     "world_gas_giant"
+    ],
+    "rarity": "more unusual than 46% of systems near the Sun"
+   }
   },
   {
    "id": "511:2:0:0:139",
@@ -11242,6 +12630,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.6343931459316865,
      "gravity_m_s2": 9.769766264348657,
      "flux_earth": 1.428916062337227,
@@ -11256,7 +12645,8 @@
        "distance_rp": 5.473778124193199,
        "period_hours": 17.809313215079605,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -11291,6 +12681,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.705257368467968,
      "gravity_m_s2": 8.245263756480544,
      "flux_earth": 0.7639802255175502,
@@ -11330,6 +12721,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.282954365889535,
      "gravity_m_s2": 10.432893039429135,
      "flux_earth": 0.494211057601146,
@@ -11369,6 +12761,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.761568477095539,
      "gravity_m_s2": 6.100109566874354,
      "flux_earth": 0.32929018915391,
@@ -11383,7 +12776,8 @@
        "distance_rp": 5.614135928241311,
        "period_hours": 20.122841929648853,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -11418,6 +12812,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.217558334031871,
      "gravity_m_s2": 7.323022253870814,
      "flux_earth": 0.21367078681279847,
@@ -11457,6 +12852,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.5839804014221603,
      "gravity_m_s2": 8.05128796806896,
      "flux_earth": 0.1088742372692941,
@@ -11496,6 +12892,7 @@
      "spin": "free",
      "day_hours": 16.539741297746847,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.9405803051823085,
      "gravity_m_s2": 15.793847911114094,
      "flux_earth": 0.05528017912988646,
@@ -11528,7 +12925,8 @@
      "temperature_k": 36.17769121451757,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 147484
+     "large_bodies": 147484,
+     "dwarf_planets": true
     },
     {
      "host": [
@@ -11545,11 +12943,38 @@
      "temperature_k": 97.00010108967123,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 16
+     "large_bodies": 16,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 airless rocks, 3 frozen worlds, a gas dwarf, a Kuiper belt and an asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "M dwarf with 3 airless rocks, 3 frozen worlds, a gas dwarf, a Kuiper belt and an asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 1.228659,
+    "interest": 0.359,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "two_belts",
+      "label": "two asteroid belts around one star (Solar-like layout)",
+      "frequency": "1 in 17 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "massive_belt",
+     "two_belts",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "more unusual than 56% of systems near the Sun"
+   }
   },
   {
    "id": "512:2:1:0:71",
@@ -11629,6 +13054,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.9409606658579903,
      "gravity_m_s2": 6.228828182123621,
      "flux_earth": 3.2319559906406186,
@@ -11668,6 +13094,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 0.8967635767909646,
      "gravity_m_s2": 5.473563560169761,
      "flux_earth": 1.318145866612838,
@@ -11707,6 +13134,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.593772961262845,
      "gravity_m_s2": 10.704653770546223,
      "flux_earth": 0.28148676766452446,
@@ -11746,6 +13174,7 @@
      "spin": "free",
      "day_hours": 9.51853022237969,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.3965100515384548,
      "gravity_m_s2": 8.594513404193313,
      "flux_earth": 0.09590463259559338,
@@ -11785,6 +13214,7 @@
      "spin": "free",
      "day_hours": 10.106648100212734,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.9470253205064747,
      "gravity_m_s2": 11.148672571571105,
      "flux_earth": 0.0422627758449035,
@@ -11817,11 +13247,28 @@
      "temperature_k": 3.320714371280419,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 208604
+     "large_bodies": 208604,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 5 gas dwarfs and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 5 gas dwarfs and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "massive_belt",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "512:0:-1:1:12",
@@ -11901,6 +13348,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 4.292660240109741,
      "gravity_m_s2": 15.586615219934556,
      "flux_earth": 2.040274946092384,
@@ -11940,6 +13388,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.6036116103629476,
      "gravity_m_s2": 7.437812289577688,
      "flux_earth": 0.8076505877935326,
@@ -11979,6 +13428,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.4739830561664,
      "gravity_m_s2": 9.608041159972881,
      "flux_earth": 0.34320319369992885,
@@ -12018,6 +13468,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "iron-rich rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.413355566796515,
      "gravity_m_s2": 10.031751883872804,
      "flux_earth": 0.16497907162472492,
@@ -12057,6 +13508,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.455585908327188,
      "gravity_m_s2": 10.6293349106239,
      "flux_earth": 0.09684750125479892,
@@ -12096,6 +13548,7 @@
      "spin": "free",
      "day_hours": 25.634507636484337,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 6.148648698052715,
      "gravity_m_s2": 14.268763779294856,
      "flux_earth": 0.059199099925937845,
@@ -12128,7 +13581,8 @@
      "temperature_k": 45.57274289938975,
      "game_belt": true,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -12145,11 +13599,27 @@
      "temperature_k": 103.43707482642132,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 gas dwarfs, 3 frozen worlds, a Kuiper belt and a sparse asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "M dwarf with 3 gas dwarfs, 3 frozen worlds, a Kuiper belt and a sparse asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "511:-3:2:0:287",
@@ -12298,7 +13768,8 @@
      "temperature_k": 33.153997452578224,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 44122163
+     "large_bodies": 44122163,
+     "dwarf_planets": true
     }
    ],
    "history": [
@@ -12307,7 +13778,34 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "G star and young star with a Kuiper belt"
+   "instabilities": [],
+   "summary": "G star and young star with a Kuiper belt",
+   "interest": {
+    "raw": 1.082399,
+    "interest": 0.305,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "eccentric_binary",
+      "label": "stars on a very stretched orbit (e > 0.8)",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "star B"
+      ]
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "binary",
+     "dwarf_planets",
+     "eccentric_binary",
+     "massive_belt",
+     "star_young"
+    ],
+    "rarity": "more unusual than 50% of systems near the Sun"
+   }
   },
   {
    "id": "508:0:2:0:23",
@@ -12387,6 +13885,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 4.790868511120466,
      "gravity_m_s2": 12.040432330823547,
      "flux_earth": 1.0513236460954798,
@@ -12426,6 +13925,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.204997054967264,
      "gravity_m_s2": 12.965484887415208,
      "flux_earth": 0.4331112425468549,
@@ -12465,6 +13965,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.8611904081370882,
      "gravity_m_s2": 8.94905572583371,
      "flux_earth": 0.16227325496433428,
@@ -12504,6 +14005,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.3364681191256595,
      "gravity_m_s2": 14.250192666195531,
      "flux_earth": 0.054876206042933785,
@@ -12543,6 +14045,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.1776664185616186,
      "gravity_m_s2": 10.229538193814076,
      "flux_earth": 0.021989992239260864,
@@ -12582,6 +14085,7 @@
      "spin": "free",
      "day_hours": 12.546588254296735,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.6310063992943675,
      "gravity_m_s2": 9.143066125473904,
      "flux_earth": 0.01094129654154062,
@@ -12621,6 +14125,7 @@
      "spin": "free",
      "day_hours": 30.981004804838307,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.214943579673105,
      "gravity_m_s2": 4.8324463641031095,
      "flux_earth": 0.00020284922609675277,
@@ -12653,11 +14158,29 @@
      "temperature_k": 19.866654005484403,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 183195
+     "large_bodies": 183195,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 4 frozen worlds, 3 gas dwarfs and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 4 frozen worlds, 3 gas dwarfs and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "massive_belt",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "512:-3:2:0:223",
@@ -12737,6 +14260,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 3.1634802980769328,
      "gravity_m_s2": 12.225808801730626,
      "flux_earth": 0.3804806006050697,
@@ -12776,6 +14300,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.04343098719819,
      "gravity_m_s2": 9.007641345570091,
      "flux_earth": 0.12422189929007436,
@@ -12815,6 +14340,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.8450421943658009,
      "gravity_m_s2": 9.95229425184883,
      "flux_earth": 0.03383442828574741,
@@ -12854,6 +14380,7 @@
      "spin": "free",
      "day_hours": 10.36927041439721,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.3378763373643412,
      "gravity_m_s2": 10.306245406253302,
      "flux_earth": 0.007741329706527008,
@@ -12868,7 +14395,8 @@
        "distance_rp": 7.633265774165004,
        "period_hours": 60.18218212444913,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "captured retrograde",
@@ -12877,7 +14405,8 @@
        "distance_rp": 16.484236230432472,
        "period_hours": 190.9807628820317,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -12905,11 +14434,41 @@
      "temperature_k": 23.77421204736788,
      "game_belt": true,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 gas dwarfs, an ice giant and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 3 gas dwarfs, an ice giant and a Kuiper belt",
+   "interest": {
+    "raw": 1.523006,
+    "interest": 0.607,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "retrograde_moon",
+      "label": "captured moon orbiting backwards",
+      "frequency": "1 in 33 systems",
+      "where": [
+       "e"
+      ]
+     }
+    ],
+    "badges": {
+     "e": [
+      "captured moon orbiting backwards"
+     ]
+    },
+    "traits": [
+     "retrograde_moon",
+     "world_gas_dwarf",
+     "world_ice_giant"
+    ],
+    "rarity": "more unusual than 75% of systems near the Sun"
+   }
   },
   {
    "id": "512:1:-1:0:164",
@@ -12989,6 +14548,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.5169876717918123,
      "gravity_m_s2": 7.4315355741899,
      "flux_earth": 0.2974814679575501,
@@ -13028,6 +14588,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.386785241335667,
      "gravity_m_s2": 12.197995673114576,
      "flux_earth": 0.05832591117457302,
@@ -13067,6 +14628,7 @@
      "spin": "free",
      "day_hours": 10.893201849903722,
      "bulk": "water-rich",
+     "composition_status": "resolved",
      "density_g_cm3": 4.694317223583091,
      "gravity_m_s2": 13.76440129027733,
      "flux_earth": 0.023258378969060637,
@@ -13106,6 +14668,7 @@
      "spin": "free",
      "day_hours": 16.368544897940595,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.7186407346031116,
      "gravity_m_s2": 10.013423958824225,
      "flux_earth": 0.007546320914471767,
@@ -13120,7 +14683,8 @@
        "distance_rp": 7.2290343264092884,
        "period_hours": 48.939841546763,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -13129,7 +14693,8 @@
        "distance_rp": 14.304435467551778,
        "period_hours": 136.2227176828788,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -13138,7 +14703,8 @@
        "distance_rp": 22.07483901735486,
        "period_hours": 261.15006703289765,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -13173,6 +14739,7 @@
      "spin": "free",
      "day_hours": 10.99789999141582,
      "bulk": "ice giant",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.0159372207165542,
      "gravity_m_s2": 7.719657341849686,
      "flux_earth": 0.0005620983882425488,
@@ -13187,7 +14754,8 @@
        "distance_rp": 7.1056112422565265,
        "period_hours": 62.028645932143334,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -13196,7 +14764,8 @@
        "distance_rp": 14.459297453878353,
        "period_hours": 180.06223630414476,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       },
       {
        "origin": "regular",
@@ -13205,7 +14774,8 @@
        "distance_rp": 34.46929245474815,
        "period_hours": 662.7417883643899,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -13240,6 +14810,7 @@
      "spin": "free",
      "day_hours": 18.334723458294363,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 5.632682183967431,
      "gravity_m_s2": 10.76505338012451,
      "flux_earth": 0.00016892328791980483,
@@ -13272,11 +14843,43 @@
      "temperature_k": 36.83599026296187,
      "game_belt": true,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "Young star with 2 frozen worlds, 2 ice giants, a gas dwarf, a frozen water world and a Kuiper belt"
+   "instabilities": [],
+   "summary": "Young star with 2 frozen worlds, 2 ice giants, a gas dwarf, a frozen water world and a Kuiper belt",
+   "interest": {
+    "raw": 1.460841,
+    "interest": 0.546,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_frozen_water_world",
+      "label": "frozen water world",
+      "frequency": "1 in 29 systems",
+      "where": [
+       "d"
+      ]
+     }
+    ],
+    "badges": {
+     "d": [
+      "frozen water world"
+     ]
+    },
+    "traits": [
+     "star_young",
+     "world_frozen_water_world",
+     "world_frozen_world",
+     "world_gas_dwarf",
+     "world_ice_giant"
+    ],
+    "rarity": "more unusual than 72% of systems near the Sun"
+   }
   },
   {
    "id": "510:2:-1:0:282",
@@ -13415,7 +15018,21 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "M dwarf and M dwarf with no planets or belts"
+   "instabilities": [],
+   "summary": "M dwarf and M dwarf with no planets or belts",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "binary"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "510:2:3:0:355",
@@ -13565,7 +15182,8 @@
      "temperature_k": 86.75286014608302,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     },
     {
      "host": [
@@ -13582,7 +15200,8 @@
      "temperature_k": 85.15212947916089,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [
@@ -13591,7 +15210,29 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "M dwarf and M dwarf with 2 sparse asteroid belt (rocky and icy)s"
+   "instabilities": [],
+   "summary": "M dwarf and M dwarf with 2 sparse asteroid belt (rocky and icy)s",
+   "interest": {
+    "raw": 1.287841,
+    "interest": 0.402,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "metal_rich",
+      "label": "metal-rich stars (iron twice the Sun's)",
+      "frequency": "1 in 19 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "binary",
+     "metal_rich"
+    ],
+    "rarity": "more unusual than 60% of systems near the Sun"
+   }
   },
   {
    "id": "509:1:-1:0:0",
@@ -13671,6 +15312,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 0.7764436791554284,
      "gravity_m_s2": 5.907567615579319,
      "flux_earth": 0.9770889824657186,
@@ -13685,7 +15327,8 @@
        "distance_rp": 6.161913736488376,
        "period_hours": 57.30049890910268,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -13720,6 +15363,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 2.4258410298210156,
      "gravity_m_s2": 11.014258077093485,
      "flux_earth": 0.2682809649131076,
@@ -13734,7 +15378,8 @@
        "distance_rp": 2.7691371613097653,
        "period_hours": 9.766197315850242,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -13769,6 +15414,7 @@
      "spin": "free",
      "day_hours": 16.27895750652842,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 1.3882932862761728,
      "gravity_m_s2": 9.468073727946178,
      "flux_earth": 0.08086159913547362,
@@ -13808,6 +15454,7 @@
      "spin": "free",
      "day_hours": 9.221729969552463,
      "bulk": "sub-Saturn",
+     "composition_status": "resolved",
      "density_g_cm3": 0.5347917041432183,
      "gravity_m_s2": 6.781287050054712,
      "flux_earth": 0.003573078386925773,
@@ -13822,7 +15469,8 @@
        "distance_rp": 7.7772224422028,
        "period_hours": 97.8945536646205,
        "composition": "rocky",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "faint",
@@ -13850,11 +15498,41 @@
      "temperature_k": 59.3228487797387,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 67
+     "large_bodies": 67,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 3 gas dwarfs, a sub-Saturn and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 3 gas dwarfs, a sub-Saturn and a Kuiper belt",
+   "interest": {
+    "raw": 1.064934,
+    "interest": 0.295,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_sub_Saturn",
+      "label": "sub-Saturn",
+      "frequency": "1 in 12 systems",
+      "where": [
+       "e"
+      ]
+     }
+    ],
+    "badges": {
+     "e": [
+      "sub-Saturn"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "world_gas_dwarf",
+     "world_sub_Saturn"
+    ],
+    "rarity": "more unusual than 49% of systems near the Sun"
+   }
   },
   {
    "id": "508:0:0:1:31",
@@ -13934,6 +15612,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.3737035279285175,
      "gravity_m_s2": 8.425579271370436,
      "flux_earth": 4.042545984854435,
@@ -13948,7 +15627,8 @@
        "distance_rp": 5.883736167199203,
        "period_hours": 40.195111720511626,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -13983,6 +15663,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.0954756781608517,
      "gravity_m_s2": 7.445853668831122,
      "flux_earth": 1.523773160027039,
@@ -14022,6 +15703,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 1.8582196316775121,
      "gravity_m_s2": 9.528896828480795,
      "flux_earth": 0.5384300888683733,
@@ -14061,6 +15743,7 @@
      "spin": "free",
      "day_hours": 9.283881641580777,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 0.6755224107118211,
      "gravity_m_s2": 5.735751481856849,
      "flux_earth": 0.22715823965503515,
@@ -14100,6 +15783,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 2.4933008816277704,
      "gravity_m_s2": 8.074754000713959,
      "flux_earth": 0.09292411283754981,
@@ -14132,7 +15816,8 @@
      "temperature_k": 56.6608373177122,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 520
+     "large_bodies": 520,
+     "dwarf_planets": true
     },
     {
      "host": [
@@ -14149,11 +15834,35 @@
      "temperature_k": 109.66731524643768,
      "game_belt": false,
      "largest_body_km": 100.0,
-     "large_bodies": 0
+     "large_bodies": 0,
+     "dwarf_planets": false
     }
    ],
    "history": [],
-   "summary": "M dwarf with 5 gas dwarfs, a Kuiper belt and a sparse asteroid belt (rocky and icy)"
+   "instabilities": [],
+   "summary": "M dwarf with 5 gas dwarfs, a Kuiper belt and a sparse asteroid belt (rocky and icy)",
+   "interest": {
+    "raw": 1.052788,
+    "interest": 0.272,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "metal_poor",
+      "label": "metal-poor stars (iron below a third of the Sun's)",
+      "frequency": "1 in 11 systems",
+      "where": []
+     }
+    ],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "metal_poor",
+     "world_gas_dwarf"
+    ],
+    "rarity": "more unusual than 47% of systems near the Sun"
+   }
   },
   {
    "id": "509:-3:0:0:391",
@@ -14235,6 +15944,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "resolved",
      "density_g_cm3": 4.228537138812405,
      "gravity_m_s2": 10.32836239733227,
      "flux_earth": 0.2447296434904446,
@@ -14274,6 +15984,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "resolved",
      "density_g_cm3": 4.8636049325801265,
      "gravity_m_s2": 9.86159909982738,
      "flux_earth": 0.07881649466966867,
@@ -14313,6 +16024,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "outside model grid",
      "density_g_cm3": 2.9847814060211966,
      "gravity_m_s2": 11.022155605770662,
      "flux_earth": 0.032790774907893866,
@@ -14352,6 +16064,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "water-rich",
+     "composition_status": "resolved",
      "density_g_cm3": 4.172467596214722,
      "gravity_m_s2": 11.118155851045692,
      "flux_earth": 0.008386328647894885,
@@ -14384,11 +16097,43 @@
      "temperature_k": 15.641955820552386,
      "game_belt": true,
      "largest_body_km": 908.5175756516867,
-     "large_bodies": 138801
+     "large_bodies": 138801,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 2 gas dwarfs, an airless rock, a frozen water world and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 2 gas dwarfs, an airless rock, a frozen water world and a Kuiper belt",
+   "interest": {
+    "raw": 1.460841,
+    "interest": 0.546,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [
+     {
+      "trait": "world_frozen_water_world",
+      "label": "frozen water world",
+      "frequency": "1 in 29 systems",
+      "where": [
+       "e"
+      ]
+     }
+    ],
+    "badges": {
+     "e": [
+      "frozen water world"
+     ]
+    },
+    "traits": [
+     "dwarf_planets",
+     "massive_belt",
+     "world_airless_rock",
+     "world_frozen_water_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "more unusual than 72% of systems near the Sun"
+   }
   },
   {
    "id": "514:-1:1:0:234",
@@ -14527,7 +16272,21 @@
      "text": "Formed as a binary star system"
     }
    ],
-   "summary": "M dwarf and M dwarf with no planets or belts"
+   "instabilities": [],
+   "summary": "M dwarf and M dwarf with no planets or belts",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "binary"
+    ],
+    "rarity": "an ordinary system"
+   }
   },
   {
    "id": "512:-2:3:0:324",
@@ -14607,6 +16366,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "unresolved",
      "density_g_cm3": 2.931855268641149,
      "gravity_m_s2": 3.6008606061746025,
      "flux_earth": 0.9964274703389869,
@@ -14646,6 +16406,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "iron-rich rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 6.277737147173022,
      "gravity_m_s2": 8.758778299119951,
      "flux_earth": 0.6318482049410016,
@@ -14685,6 +16446,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.650366108134765,
      "gravity_m_s2": 7.183875856245858,
      "flux_earth": 0.3035454755528167,
@@ -14724,6 +16486,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "gas dwarf",
+     "composition_status": "unresolved",
      "density_g_cm3": 3.7119873219810064,
      "gravity_m_s2": 4.432859096347945,
      "flux_earth": 0.14171444773390757,
@@ -14763,6 +16526,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 3.7206115733764564,
      "gravity_m_s2": 4.46240970510344,
      "flux_earth": 0.10539352099053594,
@@ -14802,6 +16566,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.722570392026529,
      "gravity_m_s2": 6.113638429228946,
      "flux_earth": 0.07161000730637648,
@@ -14841,6 +16606,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.794675830817634,
      "gravity_m_s2": 9.353492289466057,
      "flux_earth": 0.047618295001308084,
@@ -14855,7 +16621,8 @@
        "distance_rp": 5.663565208690614,
        "period_hours": 18.482480072410574,
        "composition": "icy",
-       "volcanic": false
+       "volcanic": false,
+       "locked": true
       }
      ],
      "rings": "none",
@@ -14890,6 +16657,7 @@
      "spin": "tidally locked",
      "day_hours": null,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 4.6094443193923045,
      "gravity_m_s2": 6.293207267634254,
      "flux_earth": 0.030370264343417004,
@@ -14929,6 +16697,7 @@
      "spin": "free",
      "day_hours": 34.94646277295351,
      "bulk": "Earth-like rock",
+     "composition_status": "outside model grid",
      "density_g_cm3": 5.579929030213032,
      "gravity_m_s2": 8.157157981398507,
      "flux_earth": 0.020410667961147853,
@@ -14961,11 +16730,30 @@
      "temperature_k": 56.86635798355606,
      "game_belt": true,
      "largest_body_km": 749.8942093324558,
-     "large_bodies": 29
+     "large_bodies": 29,
+     "dwarf_planets": true
     }
    ],
    "history": [],
-   "summary": "M dwarf with 4 airless rocks, 3 frozen worlds, 2 gas dwarfs and a Kuiper belt"
+   "instabilities": [],
+   "summary": "M dwarf with 4 airless rocks, 3 frozen worlds, 2 gas dwarfs and a Kuiper belt",
+   "interest": {
+    "raw": 0,
+    "interest": 0.0,
+    "tier": "",
+    "above_reference": false,
+    "reference_systems": 55683,
+    "reasons": [],
+    "badges": {},
+    "traits": [
+     "dwarf_planets",
+     "planets_8",
+     "world_airless_rock",
+     "world_frozen_world",
+     "world_gas_dwarf"
+    ],
+    "rarity": "an ordinary system"
+   }
   }
  ]
 }

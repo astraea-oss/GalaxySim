@@ -8,7 +8,7 @@ signal open_system_requested(object: Dictionary)
 const KIND_ORDER := ["O", "B", "A", "F", "G", "K", "M", "L", "Pre-main sequence",
 		"Evolved", "Wolf–Rayet", "White dwarf", "Brown dwarf", "Neutron star", "Black hole"]
 const LAYERS := ["All objects", "Stars", "Compact clusters", "Associations", "Saved builds", "Nebulae", "Bright stars",
-		"Planetary systems", "Rogue planets"]
+		"Planetary systems", "Rogue planets", "Notable systems"]
 const MUTED := Color("#a5bec9")
 const StarChart = preload("res://star_chart.gd")
 const NumberFormat = preload("res://number_format.gd")
@@ -233,9 +233,12 @@ func set_survey(data: Dictionary) -> void:
 	var totals: Dictionary = data["totals"]
 	var systems := int(totals.get("systems", 0))
 	planet_status.text = ("%d of %d systems have planets · %d have belts\n%d with a world in the habitable zone "
-			+ "(%d potentially habitable)\n%s rogue planets between the stars") % [
+			+ "(%d potentially habitable)\n%d notable systems (%d remarkable) · %s rogue planets") % [
 			totals.get("with_planets", 0), systems, totals.get("with_belts", 0), totals.get("with_hz_world", 0),
-			totals.get("with_potentially_habitable", 0), _thousands(int(data["rogue_count"]))]
+			totals.get("with_potentially_habitable", 0), totals.get("notable", 0), totals.get("remarkable", 0),
+			_thousands(int(data["rogue_count"]))]
+	if data.get("interest_problem") != null:
+		planet_status.text += "\nInterest scores unavailable: %s" % data["interest_problem"]
 	planet_status.show()
 	refresh_list()
 	if not _shown.is_empty():
@@ -257,14 +260,18 @@ func refresh_list() -> void:
 	object_list.clear()
 	_listed.clear()
 	var layer: String = LAYERS[object_filter.selected]
-	if layer in ["Planetary systems", "Rogue planets"]:
+	if layer in ["Planetary systems", "Rogue planets", "Notable systems"]:
 		if survey.is_empty():
 			listing_status.text = "Surveying planets…" if not catalogue.is_empty() else "Inspect a region to survey its planets"
 			return
-		var objects: Array = survey["planetary_systems"] if layer == "Planetary systems" else survey["rogues"]
+		var key: String = {"Planetary systems": "planetary_systems", "Rogue planets": "rogues",
+				"Notable systems": "notable_systems"}[layer]
+		var objects: Array = survey.get(key, [])
 		for object: Dictionary in objects:
 			_add_object(object)
-		if layer == "Planetary systems":
+		if layer == "Notable systems":
+			listing_status.text = "%d notable systems in this sphere, most unusual first" % objects.size()
+		elif layer == "Planetary systems":
 			listing_status.text = "%d nearest of %d systems with planets" % [objects.size(), survey["totals"].get("with_planets", 0)]
 		else:
 			listing_status.text = "%d nearest of %s rogue planets" % [objects.size(), _thousands(int(survey["rogue_count"]))]
@@ -311,6 +318,8 @@ func _add_object(object: Dictionary) -> void:
 	var label := "%s · %.2f M☉" % [object["kind"], float(object.get("mass", object.get("target_mass", 0)))]
 	if object.has("rogue"):
 		label = "%s · %s M⊕" % [str(object["label"]).left(1).to_upper() + str(object["label"]).substr(1), NumberFormat.sig(object["mass_earth"], 2)]
+	elif object.has("summary") and LAYERS[object_filter.selected] == "Notable systems":
+		label = "%s · %s" % [str(object["tier"]).capitalize(), object["reasons"][0] if not object["reasons"].is_empty() else object["kind"]]
 	elif object.has("summary"):
 		label = "%s · %d planet%s" % [object["kind"], object["planets"], "" if int(object["planets"]) == 1 else "s"]
 	elif object.has("ionizing_stars"):
@@ -355,11 +364,17 @@ func show_object(object: Dictionary) -> void:
 
 
 func _system_line(object: Dictionary) -> String:
-	if object.has("summary"):
-		return "[color=#7fe4bf]%s[/color]" % object["summary"]
 	var row: Variant = survey.get("by_system", {}).get(system_id_of(object))
+	if object.has("summary"):
+		var text := "[color=#7fe4bf]%s[/color]" % object["summary"]
+		if str(object.get("tier", "")) != "":
+			text += "\n[color=#ffce86]%s: %s[/color]" % [str(object["tier"]).capitalize(), " · ".join(object["reasons"])]
+		return text
 	if row is Array:
-		return "[color=#7fe4bf]%s[/color]" % row[3]
+		var text := "[color=#7fe4bf]%s[/color]" % row[3]
+		if row.size() > 6 and str(row[5]) != "":
+			text += "\n[color=#ffce86]%s: %s[/color]" % [str(row[5]).capitalize(), row[6]]
+		return text
 	if not catalogue.is_empty() and survey.is_empty():
 		return "[color=#a5bec9]Surveying planets…[/color]"
 	return "[color=#a5bec9]Open the system to see its planets.[/color]"

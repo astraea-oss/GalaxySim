@@ -18,7 +18,7 @@ from string import ascii_lowercase
 from struct import pack
 
 from .belts import describe_belt, mass_label, snow_line_au
-from .histories import HISTORY_MODEL_VERSION, system_log
+from .histories import HISTORY_MODEL_VERSION, instabilities, system_log
 from .inspection import star_record
 from .model import CELL_PC, MODEL_VERSION, SUN, neighbourhood
 from .moons import MOON_MODEL_VERSION, system_worlds
@@ -27,7 +27,7 @@ from .outer import OUTER_MODEL_VERSION, dynamical_hosts, system_bodies
 from .planets import EARTH_PER_JUPITER, PLANET_MODEL_VERSION
 from .rogues import ROGUE_MODEL_VERSION, neighbourhood_rogues
 from .stellar import load_grid
-from .worlds import WORLD_MODEL_VERSION, derive, host_for, hz_limit
+from .worlds import WORLD_MODEL_VERSION, host_for, hz_limit
 
 SYSTEM_VIEW_VERSION = 1
 DISPLAY_STREAM = b"display v1"  # visual only: orbit orientation and phase at the display epoch
@@ -144,13 +144,14 @@ def _planet(seed, planet, world, moons, components, stars, letters, order):
         "equilibrium_k": world.equilibrium_k, "surface_k": world.surface_temperature_k,
         "atmosphere": world.atmosphere, "surface": world.surface, "water": world.water, "climate": world.climate,
         "spin": world.spin, "day_hours": world.day_hours, "bulk": world.bulk,
+        "composition_status": world.composition_status,
         "density_g_cm3": world.density_g_cm3, "gravity_m_s2": world.gravity_m_s2, "flux_earth": world.flux_earth,
         "habitable_zone": world.habitable_zone,
         "in_habitable_zone": world.habitable_zone == "conservative" and planet.population != "giant",
         "potentially_habitable": world.potentially_habitable,
         "moons": [{"origin": m.origin, "mass_earth": m.mass_earth, "radius_earth": m.radius_earth,
                    "distance_rp": m.distance_rp, "period_hours": m.period_hours, "composition": m.composition,
-                   "volcanic": m.tidal_heat_w_m2 > 1.0} for m in moons.moons],
+                   "volcanic": m.tidal_heat_w_m2 > 1.0, "locked": m.locked} for m in moons.moons],
         "rings": moons.rings, "ring_outer_rp": moons.ring_outer_rp, "irregular_moons": moons.irregular_moons,
         "display": {"periapse_deg": periapse, "mean_anomaly_deg": anomaly},
     }
@@ -161,7 +162,8 @@ def _belt(belt, components, stars):
             "kind": belt.kind, "inner_au": belt.inner_au, "outer_au": belt.outer_au, "mass_earth": belt.mass_earth,
             "mass_label": mass_label(belt.mass_earth), "composition": belt.composition,
             "temperature_k": belt.temperature_k, "game_belt": belt.is_game_belt,
-            "largest_body_km": belt.largest_body_km, "large_bodies": belt.large_bodies}
+            "largest_body_km": belt.largest_body_km, "large_bodies": belt.large_bodies,
+            "dwarf_planets": belt.has_dwarf_planets}
 
 
 def system_record(seed, members, grid):
@@ -214,37 +216,38 @@ def system_record(seed, members, grid):
         "snow_line_au": snow_line_au(lead.initial_mass),
         "stars": star_rows, "hosts": hosts, "planets": planets, "belts": belts,
         "history": [{"myr": t, "text": text} for t, text in system_log(seed, members, stars, bodies, worlds)],
+        "instabilities": [{"host": list(event.host), "time_myr": event.time_myr, "trigger": event.trigger,
+                           "ejected_mass_earth": event.ejected_mass_earth}
+                          for event in instabilities(seed, members, bodies).values()],
         "summary": summary(stars, labels),
     }
 
 
+def interest_table():
+    """The Phase 5a reference table, or None with the reason when it is missing or stale."""
+    from .interest import StaleTable, load_table
+    try:
+        return load_table(), None
+    except (OSError, ValueError, StaleTable) as error:
+        return None, str(error)
+
+
+def interest_of(record, table, problem=None):
+    from .interest import rarity_text, score
+    if table is None:
+        return {"error": problem or "no interest reference"}
+    result = score(record, table)
+    result["rarity"] = rarity_text(result)
+    return result
+
+
 def open_system(seed, system_id, pc, grid=None):
     record = system_record(seed, find_members(seed, system_id, pc), grid or load_grid())
-    return {"versions": versions(), "seed": str(seed), **record}
+    table, problem = interest_table()
+    return {"versions": versions(), "seed": str(seed), **record, "interest": interest_of(record, table, problem)}
 
 
 # --- Region survey ------------------------------------------------------------------------
-
-def system_overview(seed, members, grid):
-    """Counts and one-line summary for a system, without moons or history (region survey)."""
-    stars = [grid.evolve(birth) for birth in members]
-    bodies = system_bodies(seed, members, grid)
-    labels, planets, belts, game_belts, in_hz, habitable = [], 0, 0, 0, 0, 0
-    for components, entry in bodies.items():
-        host = host_for(components, members, stars) if entry.planets else None
-        for planet in entry.planets:
-            world = derive(seed, planet, host)
-            labels.append(world.label)
-            planets += 1
-            in_hz += world.habitable_zone == "conservative" and planet.population != "giant"
-            habitable += world.potentially_habitable
-        for belt in entry.belts:
-            labels.append(describe_belt(belt))
-            belts += 1
-            game_belts += belt.is_game_belt
-    return {"planets": planets, "belts": belts, "game_belts": game_belts, "hz_worlds": in_hz,
-            "potentially_habitable": habitable, "summary": summary(stars, labels)}
-
 
 def rogue_record(rogue):
     return {"id": ":".join(map(str, rogue.id)), "kind": "Rogue planet", "rogue": True, "label": rogue.label,
@@ -262,32 +265,48 @@ def _keep_nearest(heap, distance, key, item, limit=MARKER_LIMIT):
 
 
 def region_survey(seed, centre, radius, grid=None):
-    """Planet statistics for every system in a sphere, plus its rogue planets."""
+    """Planet statistics and interest for every system in a sphere, plus its rogue planets.
+
+    Every system gets its full record (moons, rings and instabilities included), so the survey scores
+    exactly what the system view shows.
+    """
     grid = grid or load_grid()
+    table, problem = interest_table()
     systems = defaultdict(list)
     for birth in neighbourhood(seed, radius, centre):
         systems[birth.system_id].append(birth)
-    by_system, nearest = {}, []
+    by_system, nearest, notable = {}, [], []
     totals = Counter()
-    for system_id, members in systems.items():
-        members.sort(key=lambda birth: birth.component)
-        overview = system_overview(seed, members, grid)
-        key = ":".join(map(str, system_id))
-        by_system[key] = [overview["planets"], overview["belts"], int(overview["hz_worlds"] > 0),
-                          overview["summary"]]
+    for system_id in sorted(systems):
+        members = sorted(systems[system_id], key=lambda birth: birth.component)
+        record = system_record(seed, members, grid)
+        key = record["id"]
+        planets, belts = record["planets"], record["belts"]
+        hz_worlds = sum(p["in_habitable_zone"] for p in planets)
+        interest = interest_of(record, table, problem)
+        level = interest.get("interest", 0.0)
+        reason = interest["reasons"][0]["label"] if interest.get("reasons") else ""
+        by_system[key] = [len(planets), len(belts), int(hz_worlds > 0), record["summary"], level,
+                          interest.get("tier", ""), reason]
         totals["systems"] += 1
-        totals["planets"] += overview["planets"]
-        totals["with_planets"] += overview["planets"] > 0
-        totals["with_belts"] += overview["belts"] > 0
-        totals["with_game_belts"] += overview["game_belts"] > 0
-        totals["with_hz_world"] += overview["hz_worlds"] > 0
-        totals["with_potentially_habitable"] += overview["potentially_habitable"] > 0
-        if overview["planets"]:
-            lead = members[0]
-            record = star_record(lead, grid.evolve(lead))
-            record.update(system_id=key, planets=overview["planets"], belts=overview["belts"],
-                          hz_worlds=overview["hz_worlds"], summary=overview["summary"], system_size=len(members))
-            _keep_nearest(nearest, dist(lead.position_pc, centre), key, record)
+        totals["planets"] += len(planets)
+        totals["with_planets"] += bool(planets)
+        totals["with_belts"] += bool(belts)
+        totals["with_game_belts"] += any(b["game_belt"] for b in belts)
+        totals["with_hz_world"] += hz_worlds > 0
+        totals["with_potentially_habitable"] += any(p["potentially_habitable"] for p in planets)
+        totals["notable"] += level >= 2
+        totals["remarkable"] += level >= 3
+        lead = members[0]
+        marker = star_record(lead, grid.evolve(lead))
+        marker.update(system_id=key, planets=len(planets), belts=len(belts), hz_worlds=hz_worlds,
+                      summary=record["summary"], system_size=len(members), interest=level,
+                      tier=interest.get("tier", ""), rarity=interest.get("rarity", ""),
+                      reasons=[f"{r['label']} · {r['frequency']}" for r in interest.get("reasons", [])])
+        if planets:
+            _keep_nearest(nearest, dist(lead.position_pc, centre), key, marker)
+        if level >= 2:
+            notable.append((-level, key, marker))
     rogues, rogue_count, rogue_mass = [], 0, Counter()
     for rogue in neighbourhood_rogues(seed, radius, centre):
         rogue_count += 1
@@ -296,7 +315,9 @@ def region_survey(seed, centre, radius, grid=None):
         _keep_nearest(rogues, dist(rogue.position_pc, centre), record["id"], record)
     return {"versions": versions(), "seed": str(seed), "centre_pc": list(centre), "radius_pc": radius,
             "marker_limit": MARKER_LIMIT, "totals": dict(totals), "by_system": by_system,
+            "interest_problem": problem,
             "planetary_systems": [item for *_, item in sorted(nearest, reverse=True)],
+            "notable_systems": [marker for *_, marker in sorted(notable)[:MARKER_LIMIT]],
             "rogue_count": rogue_count, "rogue_kinds": dict(rogue_mass),
             "rogues": [item for *_, item in sorted(rogues, reverse=True)]}
 

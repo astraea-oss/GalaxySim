@@ -224,6 +224,8 @@ func _refresh_star_markers() -> void:
 		_visible_stars.assign(region.get("bright_stars", []))
 	elif layer_filter == "Planetary systems":
 		_visible_stars.assign(survey.get("planetary_systems", []))
+	elif layer_filter == "Notable systems":
+		_visible_stars.assign(survey.get("notable_systems", []))
 	elif layer_filter in ["All objects", "Stars"]:
 		for star: Dictionary in region.get("stars", []):
 			if star_filter.is_empty() or star["kind"] == star_filter:
@@ -420,7 +422,8 @@ func _sync_view() -> void:
 	_space.set_layer_visible("cloud", not local and layer_filter == "All objects")
 	_space.set_layer_visible("clusters", not local and layer_filter in ["All objects", "Compact clusters"])
 	_space.set_layer_visible("associations", not local and layer_filter in ["All objects", "Associations"])
-	_space.set_layer_visible("stars", local and layer_filter in ["All objects", "Stars", "Bright stars", "Planetary systems"])
+	_space.set_layer_visible("stars", local and layer_filter in ["All objects", "Stars", "Bright stars", "Planetary systems",
+			"Notable systems"])
 	_space.set_layer_visible("rogues", local and layer_filter == "Rogue planets")
 	_space.set_layer_visible("nebulae", not local and layer_filter == "Nebulae")
 	_space.set_layer_visible("bright", not local and layer_filter == "Bright stars")

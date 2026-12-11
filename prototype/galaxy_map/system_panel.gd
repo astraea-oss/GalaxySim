@@ -9,6 +9,7 @@ const MUTED := Color("#a5bec9")
 
 var title: Label
 var facts: Label
+var interest: RichTextLabel
 var hosts: ItemList
 var details: RichTextLabel
 var history_toggle: Button
@@ -22,6 +23,11 @@ func _ready() -> void:
 	add_child(title)
 	facts = _label("Select a star in the Inspect tab and press Open system.", 13, MUTED)
 	add_child(facts)
+	interest = RichTextLabel.new()
+	interest.bbcode_enabled = true
+	interest.fit_content = true
+	interest.scroll_active = false
+	add_child(interest)
 	hosts = ItemList.new()
 	hosts.auto_height = true
 	hosts.item_selected.connect(func(index: int) -> void: host_chosen.emit(index))
@@ -69,6 +75,7 @@ func show_loading(text: String) -> void:
 	record = {}
 	title.text = text
 	facts.text = ""
+	interest.text = ""
 	hosts.clear()
 	details.text = ""
 	history.text = ""
@@ -79,6 +86,7 @@ func set_record(data: Dictionary) -> void:
 	title.text = data["summary"]
 	facts.text = "System %s · %.2f pc from Sol\nAge %.2f Gyr · Iron abundance %+.2f dex" % [
 			data["id"], data["distance_pc"], data["age_gyr"], data["feh"]]
+	interest.text = interest_text(data.get("interest", {}))
 	hosts.clear()
 	for host: Dictionary in data["hosts"]:
 		var line := "%s · %d planet%s" % [host["label"], host["planets"], "" if int(host["planets"]) == 1 else "s"]
@@ -106,8 +114,22 @@ func show_body(body: Dictionary) -> void:
 			details.text = _star_card(data)
 		"planet":
 			details.text = _planet_card(data)
+			var badges: Array = record.get("interest", {}).get("badges", {}).get(data["designation"], [])
+			if not badges.is_empty():
+				details.text += "\n[color=#ffce86]Notable: %s[/color]" % ", ".join(badges)
 		_:
 			details.text = _belt_card(data)
+
+
+static func interest_text(result: Dictionary) -> String:
+	if result.is_empty() or result.has("error"):
+		return "[color=#a5bec9]Interest not scored%s[/color]" % (": " + str(result["error"]) if result.has("error") else "")
+	var head := str(result["tier"]).capitalize() if str(result["tier"]) != "" else "Ordinary"
+	var lines := ["[color=#ffce86][b]%s[/b][/color] · %s" % [head, result["rarity"]]]
+	for reason: Dictionary in result["reasons"]:
+		var where := " (%s)" % ", ".join(reason["where"]) if not reason["where"].is_empty() else ""
+		lines.append("• %s%s · %s" % [reason["label"], where, reason["frequency"]])
+	return "\n".join(lines)
 
 
 static func _time(myr: Variant) -> String:

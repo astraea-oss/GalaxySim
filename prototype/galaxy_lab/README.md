@@ -173,6 +173,21 @@ for every orbit centre. Design and review changes: `specs/phase-4c-worlds.md`.
 python3 -m prototype.galaxy_lab.world_benchmark     # checks and world types, reports/worlds.html
 ```
 
+## Interest (Phase 5a)
+
+`interest.py` reads each system record for yes/no traits (rare stars, circumbinary planets, ocean
+worlds, Moon-like impact moons, extreme temperatures and so on), grouped in families so one discovery
+is never counted twice. A system's raw score adds the family-best surprisals, rarest first, with
+weights 1, 0.1, 0.01, …; its interest is the empirical rarity of that score among 55,683 reference
+systems within 25 pc of the Sun (seeds 42–51): notable from 1 in 100, remarkable from 1 in 1,000,
+exceptional (provisional) from 1 in 10,000. The table in `data/interest_reference.json` is tied to
+the generator, trait-schema and scorer versions and refused when stale.
+
+```sh
+python3 -m prototype.galaxy_lab.interest calibrate      # rebuild the reference table (about 20 s)
+python3 -m prototype.galaxy_lab.interest_benchmark      # reports/interest.html (about 2 minutes)
+```
+
 ## Histories and rogue planets (Phase 4d)
 
 Planets and belts already come from surveys of present-day systems, so history is not applied

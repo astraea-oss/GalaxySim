@@ -7,7 +7,7 @@ from random import Random
 
 from .model import MODEL_VERSION, neighbourhood
 from .stellar import load_grid
-from .system_view import STAR_NAMES, host_name, summary, system_record, versions  # noqa: F401 (re-exported)
+from .system_view import STAR_NAMES, host_name, interest_of, interest_table, summary, system_record, versions  # noqa: F401 (re-exported)
 
 RADIUS_PC = 50
 COUNT = 50
@@ -22,7 +22,12 @@ def postcards(seed=42, radius=RADIUS_PC, count=COUNT):
     candidates = sorted(key for key, members in systems.items()
                         if min(members, key=lambda b: b.component).initial_mass >= 0.075)
     chosen = Random(f"postcards:{seed}").sample(candidates, min(count, len(candidates)))
-    cards = [system_record(seed, systems[key], grid) for key in chosen]
+    table, problem = interest_table()
+    cards = []
+    for key in chosen:
+        card = system_record(seed, systems[key], grid)
+        card["interest"] = interest_of(card, table, problem)
+        cards.append(card)
     cards.sort(key=lambda card: card["distance_pc"])
     return {"model_version": MODEL_VERSION, "versions": versions(), "seed": seed, "radius_pc": radius,
             "systems_in_volume": len(candidates), "cards": cards}

@@ -9,7 +9,7 @@ from prototype.galaxy_lab.postcards import postcards
 from prototype.galaxy_lab.rogues import neighbourhood_rogues
 from prototype.galaxy_lab.stellar import load_grid
 from prototype.galaxy_lab.system_view import (find_members, open_system, parse_system_id, region_survey,
-                                              system_overview, system_record)
+                                              system_record)
 
 SEED = 42
 FIXTURE = Path(__file__).parent / "fixtures" / "postcards_seed42_12.json"
@@ -134,14 +134,6 @@ class RegionSurveyTest(unittest.TestCase):
         nearest = sorted(rogues, key=lambda r: (dist(r.position_pc, centre), ":".join(map(str, r.id))))
         self.assertEqual([r["id"] for r in survey["rogues"]],
                          [":".join(map(str, r.id)) for r in nearest[:survey["marker_limit"]]])
-
-    def test_overview_matches_record_for_a_rich_system(self):
-        grid = load_grid()
-        members = find_members(SEED, *CIRCUMBINARY)
-        overview = system_overview(SEED, members, grid)
-        record = system_record(SEED, members, grid)
-        self.assertEqual(overview["summary"], record["summary"])
-        self.assertEqual(overview["planets"], len(record["planets"]))
 
 
 if __name__ == "__main__":

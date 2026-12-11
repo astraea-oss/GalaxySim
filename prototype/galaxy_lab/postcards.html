@@ -117,6 +117,7 @@ function card(c) {
   return `<article class="card" data-planets="${c.planets.length}">
     <h2>${c.summary}</h2>
     <div class="meta">${num(c.distance_pc, 1)} pc away · ${num(c.age_gyr, 1)} billion years old · [Fe/H] ${num(c.feh)}</div>
+    ${c.interest && c.interest.reasons ? `<div class="meta"><b>${c.interest.tier ? c.interest.tier[0].toUpperCase() + c.interest.tier.slice(1) : "Interest"}</b> · ${c.interest.rarity}${c.interest.reasons.length ? ": " + c.interest.reasons.map((r) => `${r.label}${r.where.length ? " (" + r.where.join(", ") + ")" : ""}, ${r.frequency}`).join("; ") : ""}</div>` : ""}
     <div class="stars">${stars}</div>
     ${any ? `<div class="line">${bands}${snow}${dots}</div><div class="axis"><span>0.01</span><span>0.1</span><span>1</span><span>10</span><span>100</span><span>1000 au</span></div>
     <table><thead><tr><th>Planet</th><th>au</th><th>days</th><th>mass</th><th>R⊕</th><th>K</th><th>air</th><th>day</th><th>moons</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
