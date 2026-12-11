@@ -192,6 +192,17 @@ impl Session {
         self.tick as f64 * DT
     }
 
+    /// Add a jump destination to the pack (a galaxy that grows as the ship explores). Existing
+    /// systems keep their indices, so targets and replays are unaffected. Returns the new index.
+    pub fn add_system(&mut self, record: SystemRecord) -> Result<usize, Rejection> {
+        if self.pack.systems.iter().any(|s| s.id == record.id) {
+            return Err(reject("bad_pack", format!("system {} is already in the pack", record.id)));
+        }
+        self.systems.push(System::load(record.clone()).map_err(|e| reject("bad_system", e.to_string()))?);
+        self.pack.systems.push(record);
+        Ok(self.systems.len() - 1)
+    }
+
     pub fn system(&self) -> &System {
         &self.systems[self.current]
     }

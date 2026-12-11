@@ -137,14 +137,34 @@ pub fn game_system(seed: u64, members: &[gx_galaxy::Birth], grid: &StellarGrid) 
     flight
 }
 
+/// Every generated system within `radius_ly` of `centre_pc` that `known` does not already have, as
+/// game systems sorted by ID (the order is part of the seed's contract: replays rebuild it).
+pub fn generate_region(seed: u64, centre_pc: [f64; 3], radius_ly: f64, known: impl Fn(&str) -> bool) -> Vec<Value> {
+    let grid = StellarGrid::get();
+    let mut grouped: Vec<Vec<gx_galaxy::Birth>> = group_systems(neighbourhood(seed, radius_ly * LY_M / PC_M, centre_pc))
+        .into_iter()
+        .filter(|members| !known(&crate::record::id_text(&members[0].system_id())))
+        .collect();
+    grouped.sort_by(|a, b| a[0].system_id().cmp(&b[0].system_id()));
+    grouped.iter().map(|members| game_system(seed, members, grid)).collect()
+}
+
 /// Real Sol plus every generated system within `radius_ly` of it: a game region.
 pub fn region_pack(seed: u64, radius_ly: f64) -> Value {
-    let grid = StellarGrid::get();
     let mut sol: Value = serde_json::from_str(SOL_RECORD).expect("Sol record");
     sol["about"] = json!({"summary": "The Sun with eight planets", "interest": null, "rarity": "home", "reasons": []});
     let mut systems = vec![sol];
-    let mut grouped = group_systems(neighbourhood(seed, radius_ly * LY_M / PC_M, SUN));
-    grouped.sort_by(|a, b| a[0].system_id().cmp(&b[0].system_id()));
-    systems.extend(grouped.iter().map(|members| game_system(seed, members, grid)));
+    systems.extend(generate_region(seed, SUN, radius_ly, |_| false));
     json!({"schema": PACK_SCHEMA, "seed": seed, "start": "sol", "radius_ly": radius_ly, "systems": systems})
+}
+
+/// Where a generated system's ID says it is, roughly: the centre of its 16 pc cell (field stars).
+/// None for Sol, young-group members (their tile is too large to search) and malformed IDs.
+pub fn approximate_position_pc(record_id: &str) -> Option<[f64; 3]> {
+    let parts: Vec<i64> = record_id.split(':').map(str::parse).collect::<Result<_, _>>().ok()?;
+    if parts.len() != 5 || parts[4] < 0 {
+        return None;
+    }
+    let cell = gx_galaxy::model::CELL_PC;
+    Some([0, 1, 2].map(|i| (parts[i] as f64 + 0.5) * cell))
 }
