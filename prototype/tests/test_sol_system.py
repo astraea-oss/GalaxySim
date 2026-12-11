@@ -30,6 +30,11 @@ class SolSystemTest(unittest.TestCase):
         self.assertEqual(pack["systems"][0]["name"], "Sol")
         self.assertGreater(len(pack["systems"]), 1)
         self.assertEqual(len({s["id"] for s in pack["systems"]}), len(pack["systems"]))
+        # Every body says what it looks like (extra field for the game's rendering).
+        for system in pack["systems"]:
+            self.assertTrue(all("temperature_k" in star["look"] for star in system["stars"]))
+            self.assertTrue(all("class" in planet["look"] for planet in system["planets"]))
+            self.assertTrue(all("composition" in moon["look"] for moon in system.get("moons", [])))
 
 
 if __name__ == "__main__":

@@ -12,7 +12,12 @@
    "id": "A",
    "name": "Sun",
    "mass_kg": 1.988409870698051e+30,
-   "radius_m": 696340000.0
+   "radius_m": 696340000.0,
+   "look": {
+    "kind": "G",
+    "temperature_k": 5772.0,
+    "luminosity_lsun": 1.0
+   }
   }
  ],
  "planets": [
@@ -32,6 +37,20 @@
     "peri": 0.5083625809358163,
     "m0": 3.0507051078708107,
     "period_s": 7600561.226751882
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "airless rock",
+    "tint": [
+     0.55,
+     0.52,
+     0.5
+    ]
    }
   },
   {
@@ -50,6 +69,20 @@
     "peri": 0.9585806336304323,
     "m0": 0.8792381000505896,
     "period_s": 19414287.289981607
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "hothouse world",
+    "tint": [
+     0.93,
+     0.86,
+     0.66
+    ]
    }
   },
   {
@@ -68,6 +101,15 @@
     "peri": 1.7966014740491711,
     "m0": 6.2400213902032,
     "period_s": 31558272.176763628
+   },
+   "look": {
+    "surface": "land and seas",
+    "climate": "",
+    "atmosphere": "",
+    "water": "liquid possible",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "temperate world"
    }
   },
   {
@@ -86,6 +128,20 @@
     "peri": 5.0003130062064045,
     "m0": 0.33842278968510486,
     "period_s": 59356149.689752474
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "thin",
+    "water": "",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "airless rock",
+    "tint": [
+     0.77,
+     0.42,
+     0.25
+    ]
    }
   },
   {
@@ -104,6 +160,25 @@
     "peri": 4.7866452480567006,
     "m0": 0.3432706710187829,
     "period_s": 374344591.69504493
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "faint",
+    "ring_outer_rp": 1.8,
+    "class": "gas giant",
+    "tint": [
+     0.84,
+     0.74,
+     0.6
+    ],
+    "tint2": [
+     0.62,
+     0.45,
+     0.33
+    ]
    }
   },
   {
@@ -122,6 +197,25 @@
     "peri": 5.915557074367245,
     "m0": 5.538896034175403,
     "period_s": 929277987.8046541
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "bright",
+    "ring_outer_rp": 2.27,
+    "class": "gas giant",
+    "tint": [
+     0.9,
+     0.82,
+     0.62
+    ],
+    "tint2": [
+     0.76,
+     0.66,
+     0.46
+    ]
    }
   },
   {
@@ -140,6 +234,20 @@
     "peri": 1.6918759478238068,
     "m0": 2.4833212746064905,
     "period_s": 2652691788.290531
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "faint",
+    "ring_outer_rp": 2.0,
+    "class": "ice giant",
+    "tint": [
+     0.66,
+     0.86,
+     0.9
+    ]
    }
   },
   {
@@ -158,6 +266,20 @@
     "peri": 4.767899814813145,
     "m0": 4.536376156304037,
     "period_s": 5203546673.577542
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "faint",
+    "ring_outer_rp": 2.5,
+    "class": "ice giant",
+    "tint": [
+     0.3,
+     0.46,
+     0.86
+    ]
    }
   },
   {
@@ -177,6 +299,20 @@
     "peri": 1.2845099695902666,
     "m0": 0.10471975511965978,
     "period_s": 145292639.5231394
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "airless rock",
+    "tint": [
+     0.45,
+     0.44,
+     0.42
+    ]
    }
   },
   {
@@ -196,6 +332,20 @@
     "peri": 1.9855734648661878,
     "m0": 0.2593580568461764,
     "period_s": 7829117491.986862
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "frozen world",
+    "tint": [
+     0.86,
+     0.76,
+     0.64
+    ]
    }
   },
   {
@@ -215,6 +365,20 @@
     "peri": 2.6465998244316817,
     "m0": 3.5779249665883754,
     "period_s": 17642955901.660645
+   },
+   "look": {
+    "surface": "",
+    "climate": "",
+    "atmosphere": "",
+    "water": "",
+    "rings": "none",
+    "ring_outer_rp": null,
+    "class": "frozen world",
+    "tint": [
+     0.92,
+     0.92,
+     0.9
+    ]
    }
   }
  ],
@@ -233,6 +397,15 @@
     "peri": 5.5527650152199595,
     "m0": 2.3609068791727297,
     "period_s": 2357358.0240484374
+   },
+   "look": {
+    "composition": "rocky",
+    "volcanic": false,
+    "tint": [
+     0.62,
+     0.61,
+     0.59
+    ]
    }
   },
   {
@@ -249,6 +422,15 @@
     "peri": 0.0,
     "m0": 3.822271061867582,
     "period_s": 109114.61217285041
+   },
+   "look": {
+    "composition": "rocky",
+    "volcanic": false,
+    "tint": [
+     0.5,
+     0.45,
+     0.4
+    ]
    }
   },
   {
@@ -265,6 +447,15 @@
     "peri": 0.0,
     "m0": 0.4014257279586958,
     "period_s": 152862.5872853152
+   },
+   "look": {
+    "composition": "rocky",
+    "volcanic": true,
+    "tint": [
+     0.93,
+     0.83,
+     0.42
+    ]
    }
   },
   {
@@ -281,6 +472,15 @@
     "peri": 0.0,
     "m0": 2.076941809873252,
     "period_s": 306889.0476641388
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.88,
+     0.84,
+     0.76
+    ]
    }
   },
   {
@@ -297,6 +497,15 @@
     "peri": 0.0,
     "m0": 3.6826447217080354,
     "period_s": 618170.4214855459
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.6,
+     0.57,
+     0.52
+    ]
    }
   },
   {
@@ -313,6 +522,15 @@
     "peri": 0.0,
     "m0": 5.3930673886624785,
     "period_s": 1442000.4580879593
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.42,
+     0.38,
+     0.33
+    ]
    }
   },
   {
@@ -329,6 +547,10 @@
     "peri": 2.775557561562892e-17,
     "m0": 0.33161255787892263,
     "period_s": 49808.62588411419
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -345,6 +567,10 @@
     "peri": 0.0,
     "m0": 1.3439035240356338,
     "period_s": 81531.54986163146
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -361,6 +587,15 @@
     "peri": 2.775557561562892e-17,
     "m0": 2.234021442552742,
     "period_s": 118482.23543394584
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.96,
+     0.96,
+     0.98
+    ]
    }
   },
   {
@@ -377,6 +612,10 @@
     "peri": 0.0,
     "m0": 3.1590459461097367,
     "period_s": 163185.27409667464
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -393,6 +632,10 @@
     "peri": 2.775557561562892e-17,
     "m0": 4.084070449666731,
     "period_s": 236538.15864919653
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -409,6 +652,10 @@
     "peri": 0.0,
     "m0": 5.009094953223726,
     "period_s": 390410.4423208187
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -425,6 +672,16 @@
     "peri": 0.0,
     "m0": 5.846852994181004,
     "period_s": 1377713.7968020602
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.86,
+     0.62,
+     0.3
+    ],
+    "atmosphere": "substantial"
    }
   },
   {
@@ -441,6 +698,15 @@
     "peri": 0.0,
     "m0": 0.7155849933176751,
     "period_s": 6854838.638659813
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.55,
+     0.5,
+     0.42
+    ]
    }
   },
   {
@@ -457,6 +723,10 @@
     "peri": 3.469446951953615e-18,
     "m0": 0.4363323129985824,
     "period_s": 65837.00967446525
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -473,6 +743,10 @@
     "peri": 0.0,
     "m0": 1.6231562043547265,
     "period_s": 121490.69958207507
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -489,6 +763,10 @@
     "peri": 3.469446951953615e-18,
     "m0": 2.600540585471551,
     "period_s": 217924.97514909238
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -505,6 +783,10 @@
     "peri": 0.0,
     "m0": 3.612831551628262,
     "period_s": 358712.03391844797
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -521,6 +803,10 @@
     "peri": 0.0,
     "m0": 4.694935687864747,
     "period_s": 751239.7409183474
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -537,6 +823,10 @@
     "peri": 0.0,
     "m0": 5.777039824101231,
     "period_s": 1163504.8776025588
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -553,6 +843,10 @@
     "peri": 0.0,
     "m0": 0.9075712110370514,
     "period_s": 50756266.482756115
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -569,6 +863,10 @@
     "peri": 0.0,
     "m0": 0.5934119456780721,
     "period_s": 28930.833906339474
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -585,6 +883,10 @@
     "peri": 5.551115123125783e-17,
     "m0": 1.5533430342749532,
     "period_s": 37058.93804279589
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -601,6 +903,10 @@
     "peri": 0.0,
     "m0": 2.548180707911721,
     "period_s": 47935.333654771326
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -617,6 +923,10 @@
     "peri": 5.551115123125783e-17,
     "m0": 3.543018381548489,
     "period_s": 96977.42646370293
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   },
   {
@@ -633,6 +943,15 @@
     "peri": 3.141592653589793,
     "m0": 4.5553093477052,
     "period_s": 507755.01975070394
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false,
+    "tint": [
+     0.85,
+     0.8,
+     0.78
+    ]
    }
   },
   {
@@ -649,6 +968,10 @@
     "peri": 0.0,
     "m0": 5.550147021341968,
     "period_s": 31112051.538881294
+   },
+   "look": {
+    "composition": "icy",
+    "volcanic": false
    }
   }
  ],

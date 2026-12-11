@@ -77,6 +77,44 @@ RETROGRADE_ROTATORS = {"Uranus"}
 ECLIPTIC_MOONS = {"Moon": (125.08, 318.15), "Nereid": (0.0, 0.0), "Caliban": (0.0, 0.0)}  # node, peri (deg)
 
 
+# What the bodies look like (the same "look" vocabulary as the region pack, plus real colours as "tint").
+PLANET_LOOKS = {
+    "Mercury": {"class": "airless rock", "tint": [0.55, 0.52, 0.50]},
+    "Venus": {"class": "hothouse world", "tint": [0.93, 0.86, 0.66]},
+    "Earth": {"class": "temperate world", "surface": "land and seas", "water": "liquid possible"},
+    "Mars": {"class": "airless rock", "atmosphere": "thin", "tint": [0.77, 0.42, 0.25]},
+    "Jupiter": {"class": "gas giant", "rings": "faint", "ring_outer_rp": 1.8, "tint": [0.84, 0.74, 0.60],
+                "tint2": [0.62, 0.45, 0.33]},
+    "Saturn": {"class": "gas giant", "rings": "bright", "ring_outer_rp": 2.27, "tint": [0.90, 0.82, 0.62],
+               "tint2": [0.76, 0.66, 0.46]},
+    "Uranus": {"class": "ice giant", "rings": "faint", "ring_outer_rp": 2.0, "tint": [0.66, 0.86, 0.90]},
+    "Neptune": {"class": "ice giant", "rings": "faint", "ring_outer_rp": 2.5, "tint": [0.30, 0.46, 0.86]},
+    "Ceres": {"class": "airless rock", "tint": [0.45, 0.44, 0.42]},
+    "Pluto": {"class": "frozen world", "tint": [0.86, 0.76, 0.64]},
+    "Eris": {"class": "frozen world", "tint": [0.92, 0.92, 0.90]},
+}
+MOON_TINTS = {"Moon": [0.62, 0.61, 0.59], "Io": [0.93, 0.83, 0.42], "Europa": [0.88, 0.84, 0.76],
+              "Ganymede": [0.60, 0.57, 0.52], "Callisto": [0.42, 0.38, 0.33], "Titan": [0.86, 0.62, 0.30],
+              "Enceladus": [0.96, 0.96, 0.98], "Triton": [0.85, 0.80, 0.78], "Deimos": [0.50, 0.45, 0.40],
+              "Iapetus": [0.55, 0.50, 0.42]}
+ROCKY_MOONS = {"Moon", "Io", "Deimos"}
+
+
+def planet_look(name):
+    look = {"surface": "", "climate": "", "atmosphere": "", "water": "", "rings": "none", "ring_outer_rp": None}
+    look.update(PLANET_LOOKS[name])
+    return look
+
+
+def moon_look(name):
+    look = {"composition": "rocky" if name in ROCKY_MOONS else "icy", "volcanic": name == "Io"}
+    if name in MOON_TINTS:
+        look["tint"] = MOON_TINTS[name]
+    if name == "Titan":
+        look["atmosphere"] = "substantial"
+    return look
+
+
 def _wrap(angle):
     return angle % (2 * pi)
 
@@ -145,13 +183,13 @@ def sol_record():
         i, node, long_peri, mean_long = (radians(v) for v in (i, node, long_peri, mean_long))
         planets.append({"id": name, "name": name, "host": [0], "mass_kg": mass, "radius_m": radius * KM,
                         "elements": _elements(a * AU, e, i, node, long_peri - node, mean_long - long_peri,
-                                              GM_SUN + G * mass)})
+                                              GM_SUN + G * mass), "look": planet_look(name)})
         masses[name] = mass
     for name, (a, e, i, node, peri, mean, mass, radius) in DWARF_PLANETS.items():
         planets.append({"id": name, "name": name, "class": "dwarf planet", "host": [0], "mass_kg": mass,
                         "radius_m": radius * KM,
                         "elements": _elements(a * AU, e, radians(i), radians(node), radians(peri), radians(mean),
-                                              GM_SUN + G * mass)})
+                                              GM_SUN + G * mass), "look": planet_look(name)})
     for planet, entries in MOONS.items():
         for name, a_km, e, inc, mean, mass, radius in entries:
             if name in ECLIPTIC_MOONS:
@@ -161,9 +199,10 @@ def sol_record():
                 i, node, peri = equatorial_to_ecliptic(_ecliptic_pole(planet), radians(inc), 0.0, 0.0)
             moons.append({"id": name, "name": name, "planet": planet, "mass_kg": mass, "radius_m": radius * KM,
                           "elements": _elements(a_km * KM, e, i, node, peri, radians(mean),
-                                                G * (masses[planet] + mass))})
+                                                G * (masses[planet] + mass)), "look": moon_look(name)})
     return {"schema": SCHEMA, "id": "sol", "name": "Sol", "position_pc": list(SUN),
-            "stars": [{"id": "A", "name": "Sun", "mass_kg": M_SUN, "radius_m": 696_340.0 * KM}],
+            "stars": [{"id": "A", "name": "Sun", "mass_kg": M_SUN, "radius_m": 696_340.0 * KM,
+                       "look": {"kind": "G", "temperature_k": 5772.0, "luminosity_lsun": 1.0}}],
             "planets": planets, "moons": moons, "stability": "stable"}
 
 

@@ -111,10 +111,32 @@ def region_pack(seed, radius_ly, grid=None):
     records = [sol]
     for key in sorted(systems):
         record = system_record(seed, systems[key], grid)
-        flight = flight_record(record)
+        flight = with_looks(flight_record(record), record)
         flight["about"] = about(record, interest_of(record, table, problem))
         records.append(flight)
     return {"schema": PACK_SCHEMA, "seed": seed, "start": "sol", "radius_ly": radius_ly, "systems": records}
+
+
+def with_looks(flight, record):
+    """Add what each body looks like (extra "look" fields, ignored by the flight simulation): star type and
+    temperature; planet class, surface, climate, temperature and rings; moon make-up."""
+    for entry, star in zip(flight["stars"], record["stars"]):
+        entry["look"] = {"kind": star["kind"], "temperature_k": star["temperature"], "luminosity_lsun": star["luminosity"]}
+    planets = {planet["designation"]: planet for planet in record["planets"]}
+    for entry in flight["planets"]:
+        planet = planets[entry["id"]]
+        entry["look"] = {"class": planet["description"], "surface": planet["surface"], "climate": planet["climate"],
+                         "temperature_k": planet["surface_k"] or planet["equilibrium_k"], "atmosphere": planet["atmosphere"],
+                         "water": planet["water"], "rings": planet["rings"], "ring_outer_rp": planet["ring_outer_rp"]}
+    moons = {}
+    for planet in record["planets"]:
+        for moon in planet["moons"]:
+            index = moon["index"]
+            moons[f"{planet['designation']} {ROMAN[index] if index < len(ROMAN) else index + 1}"] = moon
+    for entry in flight["moons"]:
+        moon = moons[entry["id"]]
+        entry["look"] = {"composition": moon["composition"], "volcanic": moon["volcanic"]}
+    return flight
 
 
 def about(record, interest):
