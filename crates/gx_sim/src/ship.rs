@@ -22,7 +22,7 @@ impl ShipConfig {
         let (mass_t, thrust_g, jump_blocks, reactor_mw, systems_mw) = match name {
             "scout" => (10.0, 30.0, 1.0, 2.0, 0.5),
             "reference" => (1_000.0, 25.0, 50.0, 80.0, 20.0),
-            "capital" => (1_000_000.0, 10.0, 50_000.0, 20_000.0, 5_000.0),
+            "capital" => (1_000_000.0, 2.5, 50_000.0, 20_000.0, 5_000.0),
             _ => return None,
         };
         Some(ShipConfig { name: name.into(), mass_t, thrust_n: thrust_g * STANDARD_GRAVITY * mass_t * TONNE,

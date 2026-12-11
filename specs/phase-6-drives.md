@@ -28,7 +28,7 @@ supplies real builds (5% of blocks as jump drives):
 |---|---|---|---|---|---|
 | Scout | 10 t | 30 g | 1 | 2 MW | 0.5 MW |
 | Reference | 1,000 t | 25 g | 50 | 80 MW | 20 MW |
-| Capital | 1,000,000 t | 10 g | 50,000 | 20,000 MW | 5,000 MW |
+| Capital | 1,000,000 t | 2.5 g | 50,000 | 20,000 MW | 5,000 MW |
 
 ## 2. Drives
 
@@ -149,8 +149,9 @@ gravity, relativity, multiplayer and porting the galaxy generator to Rust.
 - Measured (fixtures, reference ship unless named):
   - jump from 400 km altitude refused: "Too close to Earth-like planet's gravity: climb about
     58,398 km farther out";
-  - conventional climb until the grav engine engages: scout 195 s, reference 274 s, **capital
-    585 s** (above the 2–5 minute target: 10 g thrust and a 3.7 R⊕ exclusion; open tuning point);
+  - conventional climb until the grav engine engages: scout 195 s, reference 274 s, capital
+    about 20 minutes (user, 11 December: huge ships should be slow out of wells to favour landers,
+    runners and transports; capital thrust lowered from 10 g to 2.5 g, 9.8 → 19.7 minutes);
   - clear of the jump-blocked zone 0.8–1.0 s later on the grav engine;
   - charging for the 4.24 ly jump: scout 46 s, reference 22 s, capital 6 s with its other systems
     knocked offline (reactor fully drawn), as intended;
