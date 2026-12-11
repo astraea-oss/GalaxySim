@@ -1,10 +1,10 @@
-# Galaxy Sim × Godot SM 2 integration plan (draft for discussion)
+# Galaxy Sim × SM2 integration plan
 
-Status: draft, 11 December 2026. Written with the user; decisions below were made on 11 December.
+Status: agreed 11 December 2026 (decisions below made with the user that day). I0 done 11 December.
 
 ## Where the two projects stand
 
-| | Galaxy Sim | Godot SM 2 |
+| | Galaxy Sim | SM2 (StarMade 2 in Godot) |
 |---|---|---|
 | Purpose | Seeded Milky Way: stars, multiples, planets, moons, belts, histories, interest; drive model and flight sim | The game: block-built ships, building, combat, shields, weapons, local flight, travel HUD |
 | Code | Python generator (`prototype/galaxy_lab`); Rust flight crates `gx_core`, `gx_field`, `gx_sim`, `gx_cli`, `gx_gd` (godot 0.5.5) | Rust extension `godot_sm_2` (godot 0.5.3, 3,950 lines) + `main.gd` (12,500 lines), Godot 4.6 |
@@ -19,6 +19,11 @@ Status: draft, 11 December 2026. Written with the user; decisions below were mad
    commit in SM2's repository (it has none yet), add Galaxy Sim as a submodule, add Linux libraries to
    `RustExtension.gdextension` and `just` recipes; align both on godot crate 0.5.5. Gate: SM2 opens on
    Linux with the saved world and builds against the submodule's crates.
+   **Done 11 December:** SM2 now lives in `~/Desktop/Projects/SM2` (own repository: `9ba7d46` the July
+   prototype unchanged, `aa2a7ec` I0) with Galaxy Sim at `SM2/galaxy_sim/`. The extension links `gx_core`,
+   `gx_field` and `gx_sim` (godot 0.5.5); its 50 Rust tests pass; `just check` in SM2 loads the extension
+   headless, reads Galaxy Sim's version through it, loads the saved world (23 ships) and runs the main
+   scene, restoring `world.json` byte for byte (the game saves on exit).
 2. **I1 — Generated systems in SM2.** SM2's Rust depends on `gx_core` and `gx_field`. SM2's `StarSystem`
    is built from `orbits v1` records; bodies move on their orbits; local sky, orbit lines and labels read
    positions from `gx_field` snapshots (camera-relative f64 → f32). Sol stays hand-made but converted to
@@ -41,9 +46,8 @@ Status: draft, 11 December 2026. Written with the user; decisions below were mad
 1. **Code layout: Galaxy Sim is an independent repository that SM2 includes.** Galaxy Sim must stay useful
    and workable on its own (generator, reports, map, flight sandbox) and never depends on SM2. SM2 is the
    game and pulls Galaxy Sim in at a pinned revision (git submodule, e.g. `SM2/galaxy_sim/`), with Cargo
-   path dependencies on its crates (`gx_core`, `gx_field`, `gx_sim`). Today SM2's folder sits inside
-   Galaxy Sim (ignored by its git); the plan inverts that: SM2 moves to its own folder and contains Galaxy
-   Sim. Until Galaxy Sim has a remote, the submodule can point at the local repository.
+   path dependencies on its crates (`gx_core`, `gx_field`, `gx_sim`). SM2 lives in its own folder and
+   contains Galaxy Sim (done in I0). Until Galaxy Sim has a remote, the submodule can point at the local repository.
 2. **Travel: Galaxy Sim drives plus an autopilot.** The grav engine and the block/reactor jump replace SM2's
    supercruise, system warp and jump; SM2's "warp to a body" becomes an autopilot that flies the grav
    engine there.
@@ -62,6 +66,6 @@ Status: draft, 11 December 2026. Written with the user; decisions below were mad
 
 - `main.gd` is 12,500 lines and owns travel, HUD and rendering together; I1–I2 touch much of it. Work in
   small, tested steps, keeping SM2's own behaviour for anything not yet migrated.
-- Two godot crate versions (0.5.3 in SM2, 0.5.5 here): align on one before linking.
+- Two GDExtensions (SM2's and `gx_gd`) must not both load in one project; SM2 calls the crates directly.
 - Scale: SM2 positions are f64 km with 10⁶ km sectors; `gx_sim` uses f64 metres about the barycentre;
   rendering must stay camera-relative.

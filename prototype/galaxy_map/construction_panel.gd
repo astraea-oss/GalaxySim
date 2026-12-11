@@ -2,7 +2,8 @@ extends VBoxContainer
 
 signal builds_updated(sol_count: int)
 
-const LEGACY_SAVE := "Godot SM 2/godot/SaveData/world.json"
+## SM2's save, looked up beside this workspace (../SM2) or, when Galaxy Sim is SM2's submodule, in SM2 itself.
+const SM2_SAVES := ["../SM2/godot/SaveData/world.json", "../godot/SaveData/world.json"]
 
 var sol_build_count := 0
 var saved_entities: Array[Dictionary] = []
@@ -39,9 +40,13 @@ func read_save() -> void:
 	build_list.clear()
 	sol_build_count = 0
 	var workspace := ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
-	var save_path := workspace.path_join(LEGACY_SAVE)
-	if not FileAccess.file_exists(save_path):
-		status.text = "No flagship save found in this workspace."
+	var save_path := ""
+	for candidate: String in SM2_SAVES:
+		if FileAccess.file_exists(workspace.path_join(candidate).simplify_path()):
+			save_path = workspace.path_join(candidate).simplify_path()
+			break
+	if save_path.is_empty():
+		status.text = "No SM2 save found next to this workspace."
 		details.text = ""
 		builds_updated.emit(sol_build_count)
 		return

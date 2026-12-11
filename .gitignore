@@ -1,6 +1,3 @@
-# Original StarMade 2 prototype, kept locally for reference and not tracked yet.
-/Godot SM 2/
-
 # Python
 __pycache__/
 *.py[cod]
