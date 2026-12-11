@@ -330,8 +330,12 @@ def _poisson_count(mean, rng):
     return count
 
 
-def large_bodies(initial_cascade, budget, radius, width, birth_mass, age_myr, scenario, rng):
-    """Surviving large bodies: (mass in M⊕, count, largest km, self-limited flag)."""
+def large_bodies(initial_cascade, budget, radius, width, birth_mass, age_myr, scenario, rng, extra_loss=1.0):
+    """Surviving large bodies: (mass in M⊕, count, largest km, self-limited flag).
+
+    ``extra_loss`` (≥ 1) is an additional depletion from a giant-planet instability (Phase 4d),
+    applied once to every size bin before the bodies are drawn.
+    """
     bins = large_birth_bins(scenario)
     if not bins or initial_cascade <= 0:
         return 0.0, 0, 0.0, False
@@ -352,7 +356,7 @@ def large_bodies(initial_cascade, budget, radius, width, birth_mass, age_myr, sc
     mass, count, largest = 0.0, 0, 0.0
     for diameter, share in bins:
         survive = exp(-hazard_ratio(diameter, x, scenario) * decay) if x < 1 else 1.0
-        expected = initial_cascade * share * scale * survive * self_decay / body_mass_earth(diameter)
+        expected = initial_cascade * share * scale * survive * self_decay / body_mass_earth(diameter) / extra_loss
         n = _poisson_count(expected, rng)
         if n:
             mass += n * body_mass_earth(diameter)
@@ -362,14 +366,14 @@ def large_bodies(initial_cascade, budget, radius, width, birth_mass, age_myr, sc
 
 
 def build_belt(host, kind, inner, outer, initial_mass, *, birth_mass, luminosity, age_myr, scenario, snow,
-               widening=1.0, rng=None):
+               widening=1.0, rng=None, extra_loss=1.0):
     """Evolve a sculpted annulus and package it. Grinding uses the birth mass of the host."""
     radius = (inner + outer) / 2
     width = (outer - inner) / radius
     cascade = evolved_mass(initial_mass, radius, width, birth_mass, age_myr, scenario)
     budget = solids_budget_earth(inner, outer, birth_mass, snow)
     large, count, largest, limited = large_bodies(initial_mass, budget, radius, width, birth_mass, age_myr,
-                                                  scenario, rng or Random(0))
+                                                  scenario, rng or Random(0), extra_loss)
     inner_now, outer_now = inner * widening, outer * widening
     radius_now = radius * widening
     return Belt(host, kind, inner_now, outer_now, initial_mass, cascade + large,

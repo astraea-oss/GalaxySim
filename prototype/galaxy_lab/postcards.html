@@ -52,6 +52,9 @@
   td:first-child, th:first-child { text-align: left; }
   th { font-weight: 600; }
   .hzlabel { color: var(--hz); font-weight: 600; }
+  .history { font-size: .8rem; margin-top: .45rem; }
+  .history summary { cursor: pointer; color: var(--muted); }
+  .history ul { margin: .3rem 0 0; padding-left: 1.1rem; }
 </style>
 <main>
   <h1>System postcards</h1>
@@ -108,12 +111,16 @@ function card(c) {
     c.belts.map((b) => `<tr><td>${b.description}${where(b)}</td><td>${num(b.inner_au, 1)}–${num(b.outer_au, 1)}</td><td>–</td>
     <td>${b.mass_label}</td><td>–</td><td>${b.temperature_k ? Math.round(b.temperature_k) : "–"}</td><td>–</td><td>–</td><td>–</td></tr>`).join("");
   const any = c.planets.length || c.belts.length;
+  const when = (myr) => myr < 1 ? "at birth" : myr < 1000 ? `${Math.round(myr)} million years` : `${(myr / 1000).toFixed(1)} billion years`;
+  const history = c.history && c.history.length ? `<details class="history"><summary>History</summary><ul>${c.history.map(
+    (h) => `<li><b>${when(h.myr)}:</b> ${h.text}</li>`).join("")}</ul></details>` : "";
   return `<article class="card" data-planets="${c.planets.length}">
     <h2>${c.summary}</h2>
     <div class="meta">${num(c.distance_pc, 1)} pc away · ${num(c.age_gyr, 1)} billion years old · [Fe/H] ${num(c.feh)}</div>
     <div class="stars">${stars}</div>
     ${any ? `<div class="line">${bands}${snow}${dots}</div><div class="axis"><span>0.01</span><span>0.1</span><span>1</span><span>10</span><span>100</span><span>1000 au</span></div>
     <table><thead><tr><th>Planet</th><th>au</th><th>days</th><th>mass</th><th>R⊕</th><th>K</th><th>air</th><th>day</th><th>moons</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+    ${history}
   </article>`;
 }
 const container = document.getElementById("cards");

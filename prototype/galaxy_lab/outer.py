@@ -386,7 +386,8 @@ def _to_planets(host_id, bodies, start_index, luminosity, current_mass, widening
 
 
 def system_bodies(seed, members, grid, *, scenario=DEFAULT_SCENARIO, cold_outer=COLD_OUTER_SNOW,
-                  warm_belt_probability=WARM_BELT_PROBABILITY, radius_factor=1.0, belt_mass_index=0.0, record=None):
+                  warm_belt_probability=WARM_BELT_PROBABILITY, radius_factor=1.0, belt_mass_index=0.0, history=True,
+                  record=None):
     """Planets and belts for every orbit centre of one system, keyed by component tuple."""
     ordered = sorted(members, key=lambda birth: birth.component)
     stars = {birth.component: grid.evolve(birth) for birth in ordered}
@@ -448,8 +449,12 @@ def system_bodies(seed, members, grid, *, scenario=DEFAULT_SCENARIO, cold_outer=
         birth_frame[host.components] = survivors
         host.floor_evolved, host.widening = floor, widening
 
+    events = None
+    if history:  # Phase 4d: giant instabilities, worked out from the planets before belts are built
+        from .histories import instabilities
+        events = instabilities(seed, ordered, result)
     _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, warm_belt_probability, radius_factor,
-                 belt_mass_index, record)
+                 belt_mass_index, record, events)
     return result
 
 
@@ -504,7 +509,7 @@ def circumbinary_planets(seed, host, ordered, record, cold_outer):
 
 
 def _place_belt(seed, birth, kind, annulus, initial, hosts, stars, birth_frame, result, taken, age_myr, scenario,
-                record):
+                record, events=None):
     """Put one reservoir drawn by ``birth`` on the orbit centre where most of it survives.
 
     ``annulus(host)`` gives the birth-frame inner and outer radius around that host. A shared
@@ -537,12 +542,16 @@ def _place_belt(seed, birth, kind, annulus, initial, hosts, stars, birth_frame, 
     if host.shared:
         taken.add((host.components, kind))
     _count(record, f"{kind}_belts_kept")
+    event = (events or {}).get(host.components)
+    extra_loss = event.depletion if event and low >= event.edge_au / host.widening else 1.0
+    if extra_loss > 1:
+        _count(record, "belts_depleted")
     result[host.components].belts.append(_belt(seed, host, kind, low, high, initial * fraction, stars, None,
-                                               age_myr, scenario))
+                                               age_myr, scenario, extra_loss))
 
 
 def _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, warm_belt_probability, radius_factor,
-                 belt_mass_index, record):
+                 belt_mass_index, record, events=None):
     age_myr = ordered[0].age_gyr * 1000
     taken = set()
     eligible = [birth for birth in ordered if _eligible(birth, stars[birth.component])]
@@ -550,7 +559,7 @@ def _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, war
         radius, initial = draw_main_belt(seed, birth.id, scenario, radius_factor)
         initial *= birth.initial_mass ** belt_mass_index  # sensitivity option; the published fit has none
         _place_belt(seed, birth, "main", lambda host: (0.75 * radius, 1.25 * radius), initial, hosts, stars,
-                    birth_frame, result, taken, age_myr, scenario, record)
+                    birth_frame, result, taken, age_myr, scenario, record, events)
     # Second, warm belts centred on the formation snow line, drawn independently for a share of
     # stars. Motivation, not measurement: two-component discs are 74 of 225 Spitzer excess sources
     # (32.9%) or 74 of 174 with cold dust (42.5%) in Ballering et al. (2013); warm components
@@ -564,15 +573,15 @@ def _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, war
         initial = sample_initial_mass(rng, scenario) * birth.initial_mass ** belt_mass_index
         snow = lambda host: snow_line_au(host.birth_mass)
         _place_belt(seed, birth, "warm", lambda host: (0.75 * snow(host), 1.25 * snow(host)), initial, hosts, stars,
-                    birth_frame, result, taken, age_myr, scenario, record)
+                    birth_frame, result, taken, age_myr, scenario, record, events)
 
 
 def _host_luminosity(host, stars):
     return sum(stars[c].luminosity or 0.0 for c in host.components)
 
 
-def _belt(seed, host, kind, low, high, initial, stars, ordered, age_myr, scenario):
+def _belt(seed, host, kind, low, high, initial, stars, ordered, age_myr, scenario, extra_loss=1.0):
     rng = Random(belt_key(seed, (*host.lead.id, *host.components, kind), b"large bodies"))
     return build_belt(host.components, kind, low, high, initial, birth_mass=host.birth_mass,
                       luminosity=_host_luminosity(host, stars), age_myr=age_myr, scenario=scenario,
-                      snow=snow_line_au(host.birth_mass), widening=host.widening, rng=rng)
+                      snow=snow_line_au(host.birth_mass), widening=host.widening, rng=rng, extra_loss=extra_loss)

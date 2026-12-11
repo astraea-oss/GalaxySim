@@ -17,7 +17,7 @@ from struct import pack
 from .photometry import DATA
 
 # Version of the planet stream. Planets never change stars, so this is separate from MODEL_VERSION.
-PLANET_MODEL_VERSION = 2  # 2: M sin i projection; microlensing giants replace part of the M-dwarf giants
+PLANET_MODEL_VERSION = 3  # 2: M sin i, microlensing giants for M dwarfs; 3: lonely hot Jupiters, hot singles
 EARTH_PER_JUPITER = 317.83
 EARTH_PER_SUN = 332946.0
 DAYS_PER_YEAR = 365.25
@@ -51,7 +51,21 @@ SIZE_CORRELATION = 0.5
 MIN_PERIOD_RATIO = 1.2
 MIN_HILL_SPACING = 10.0
 GIANT_CLEARANCE_HILL = 8.0
-SMALL_ECCENTRICITY_SIGMA = 0.03
+# Rayleigh scale for small planets in calm systems: Mills et al. (2019) multis, 0.0355 ± 0.012.
+SMALL_ECCENTRICITY_SIGMA = 0.0355
+# Phase 4d: dynamically hot systems (and intrinsic singles) use a larger Rayleigh scale. Detected Kepler
+# singles have Rayleigh scale 0.167 (Mills et al.) or half-normal 0.32 (Van Eylen et al. 2019, mean 0.255);
+# detected singles mix hot and calm systems, so the hot scale sits above them (provisional).
+SINGLE_ECCENTRICITY_SIGMA = 0.25
+SINGLE_ECCENTRICITY_CAP = 0.8
+MIN_PERICENTRE_STELLAR_RADII = 2.0  # no orbit grazes the star (provisional tidal-disruption margin)
+TIDAL_CIRCULAR_DAYS = 10.0  # closer orbits are tidally circularised (provisional)
+HOT_SYSTEM_SHARE = 0.3  # He, Ford & Ragozzine (2019) high-inclination population (provisional)
+HOT_MUTUAL_INCLINATION_DEG = 10.0  # provisional
+# Phase 4d: lonely hot Jupiters (Huang, Wu & Triaud 2016).
+HOT_JUPITER_DAYS = 10.0
+LONELY_WITHIN_DAYS = 50.0
+DISC_MIGRATION_SHARE = 0.05  # provisional: WASP-47-like systems keep their neighbours
 MUTUAL_INCLINATION_SIGMA_DEG = 1.5
 # Weiss et al. (2018): the outer planet of an adjacent pair is larger in about 65% of Kepler
 # pairs (not corrected for detection efficiency). Provisional: when the inner planet is
@@ -588,8 +602,22 @@ def planets_for_host(seed, host, members, star, grid=None, *, table=None, giant_
         return (host_mass * (period_days / DAYS_PER_YEAR) ** 2) ** (1 / 3)
 
     kept = []
+    # Dynamically hot systems (He, Ford & Ragozzine 2019: about 30% of systems; Van Eylen et al. 2019
+    # σ_e = 0.32 for singles): stretched, tilted orbits that never cross their neighbours. Drawn on a
+    # separate stream so the main draws are unchanged; orbits inside 10 days stay tidally circular.
+    hot_rng = Random(blake2b(host_key(seed, host.id), person=b"hot systems", digest_size=16).digest())
+    hot = hot_rng.random() < HOT_SYSTEM_SHARE or len(small) == 1
+    axes = sorted(a for _, _, _, a in small)
+    stellar_radius_au = ((star.radius or 1.0) if star.kind not in EVOLVED_KINDS else host_mass ** 0.8) / 215.032
     for radius, period, mass, a in small:
-        e = min(0.3, SMALL_ECCENTRICITY_SIGMA * sqrt(-2 * log(1 - rng.random())))  # Rayleigh
+        u = rng.random()
+        if hot and period >= TIDAL_CIRCULAR_DAYS:
+            neighbours = [b for b in axes if b != a]
+            cap = min([SINGLE_ECCENTRICITY_CAP, 1 - MIN_PERICENTRE_STELLAR_RADII * stellar_radius_au / a]
+                      + [0.9 * abs(b - a) / (a + b) for b in neighbours])
+            e = max(0.0, min(cap, SINGLE_ECCENTRICITY_SIGMA * sqrt(-2 * log(1 - u))))
+        else:
+            e = min(0.3, SMALL_ECCENTRICITY_SIGMA * sqrt(-2 * log(1 - u)))  # Rayleigh
         kept.append(["small", mass, radius, a, period, e])
     for mass, a in sorted(giants, key=lambda item: item[1]):
         period = DAYS_PER_YEAR * sqrt(a ** 3 / host_mass)
@@ -621,6 +649,16 @@ def planets_for_host(seed, host, members, star, grid=None, *, table=None, giant_
             continue
         final.append(planet)
 
+    # Lonely hot Jupiters: high-eccentricity migration clears planets inside 50 days
+    # (Huang, Wu & Triaud 2016); a small share arrived by disc migration and keep them.
+    if any(p[0] == "giant" and p[4] < HOT_JUPITER_DAYS for p in final):
+        hj_rng = Random(blake2b(host_key(seed, host.id), person=b"hot jupiters", digest_size=16).digest())
+        if hj_rng.random() >= DISC_MIGRATION_SHARE:
+            before = len(final)
+            final = [p for p in final if (p[0] == "giant" and p[4] < HOT_JUPITER_DAYS) or p[4] >= LONELY_WITHIN_DAYS]
+            if record is not None:
+                record["hot_jupiter_cleared"] = record.get("hot_jupiter_cleared", 0) + before - len(final)
+
     # Binary stability ceiling (Holman & Wiegert) on apocentre.
     if apply_binaries and outer_limit != float("inf"):
         before = len(final)
@@ -641,9 +679,11 @@ def planets_for_host(seed, host, members, star, grid=None, *, table=None, giant_
     planets = []
     for index, (population, mass, radius, a, _, e) in enumerate(sorted(final, key=lambda p: p[3])):
         period = DAYS_PER_YEAR * sqrt(a ** 3 / current_mass)
-        tilt = inclination + rng.gauss(0, MUTUAL_INCLINATION_SIGMA_DEG)
+        offset = rng.gauss(0, MUTUAL_INCLINATION_SIGMA_DEG)
+        if hot and population == "small":
+            offset *= HOT_MUTUAL_INCLINATION_DEG / MUTUAL_INCLINATION_SIGMA_DEG
         planets.append(Planet(tuple(host.id), index, population, mass, radius, a, period, e,
-                              tilt, equilibrium_temperature(star, a)))
+                              inclination + offset, equilibrium_temperature(star, a)))
     return planets
 
 

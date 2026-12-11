@@ -1,0 +1,295 @@
+{
+  "model_version": 27,
+  "planet_model_version": 3,
+  "history_model_version": 1,
+  "rogue_model_version": 1,
+  "seeds": [
+    42,
+    43,
+    44,
+    45
+  ],
+  "sources": {
+    "sumi": "https://arxiv.org/abs/2303.08280",
+    "mroz": "https://arxiv.org/abs/1707.07634",
+    "huang": "https://arxiv.org/abs/1601.05095",
+    "mills": "https://arxiv.org/abs/1903.07186",
+    "van_eylen": "https://arxiv.org/abs/1807.00549",
+    "yelverton": "https://arxiv.org/abs/2005.03573",
+    "meshkat": "https://arxiv.org/abs/1710.04185",
+    "rosenthal": "https://arxiv.org/abs/2112.03399",
+    "solar": "https://arxiv.org/abs/1811.05191",
+    "lissauer": "https://arxiv.org/abs/1102.0543",
+    "juric": "https://arxiv.org/abs/astro-ph/0703160"
+  },
+  "checks": [
+    {
+      "key": "rogues_per_object",
+      "label": "Rogue planets per star, brown dwarf or white dwarf, 0.33 M\u2295 to 0.01 M\u2609",
+      "value": 19.986754966887418,
+      "accepted": [
+        7.92,
+        43.56
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/2303.08280",
+      "note": "Sumi et al. 21 (+23/\u221213) per reference object, of which 99% are taken as unbound; 66,396 rogues, 3,322 reference objects within 12 pc.",
+      "status": "implementation",
+      "inside": true
+    },
+    {
+      "key": "rogue_slope",
+      "label": "Rogue mass-function slope (dN/d log M \u221d M^\u2212k)",
+      "value": 0.9556326083984312,
+      "accepted": [
+        0.69,
+        1.43
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/2303.08280",
+      "note": "0.96 (+0.47/\u22120.27).",
+      "status": "implementation",
+      "inside": true
+    },
+    {
+      "key": "rogue_jupiters",
+      "label": "Rogues per dex near Jupiter's mass (0.5\u20132 M_J), per reference object",
+      "value": 0.061998658002112114,
+      "accepted": null,
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1707.07634",
+      "note": "Context: Mr\u00f3z et al. fit a delta function at 1 M_J, 0.05 per main-sequence star (\u2264 0.25 at 95%); not directly comparable without OGLE's efficiency.",
+      "status": "context",
+      "inside": null
+    },
+    {
+      "key": "hot_jupiter_neighbours",
+      "label": "Hot Jupiters (8\u201320 R\u2295) with a close companion (P < 50 d, R > 2 R\u2295)",
+      "value": 0.0,
+      "accepted": [
+        0.0,
+        0.07865426194064076
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1601.05095",
+      "note": "0 of 45 in Kepler (later timing work: at least 12 \u00b1 6% under its own selection). 32 hot Jupiters; the 5% disc-migration share is a model choice.",
+      "status": "implementation",
+      "inside": true
+    },
+    {
+      "key": "warm_jupiter_neighbours",
+      "label": "Warm Jupiters (10\u2013200 d, 8\u201320 R\u2295) with a close companion",
+      "value": 0.19727891156462585,
+      "accepted": [
+        0.21532287067936856,
+        0.5577109537655369
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1601.05095",
+      "note": "10 of 27. 147 warm Jupiters.",
+      "status": "held out (tests Phase 4a architecture)",
+      "inside": false
+    },
+    {
+      "key": "single_share",
+      "label": "Detected systems with one detected small planet",
+      "value": 0.691888557623111,
+      "accepted": [
+        0.75,
+        0.9
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1102.0543",
+      "note": "Kepler's first catalogue: 827 of 997 systems (83%). Approximate detection model (60 ppm noise, S/N > 7.1).",
+      "status": "held out (approximate)",
+      "inside": false
+    },
+    {
+      "key": "single_rayleigh",
+      "label": "Rayleigh scale of detected single small planets",
+      "value": 0.0795013329717201,
+      "accepted": [
+        0.159,
+        0.18
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1903.07186",
+      "note": "Mills et al. 0.167 (+0.013/\u22120.008).",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "multi_rayleigh",
+      "label": "Rayleigh scale of small planets in detected multis",
+      "value": 0.047350260057573305,
+      "accepted": [
+        0.0235,
+        0.0475
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1903.07186",
+      "note": "Mills et al. 0.0355 \u00b1 0.012; the calm-system scale is taken from this value.",
+      "status": "calibration",
+      "inside": true
+    },
+    {
+      "key": "single_half_normal",
+      "label": "Half-normal scale of detected single small planets",
+      "value": 0.11243186331534588,
+      "accepted": [
+        0.2,
+        0.44
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1807.00549",
+      "note": "Van Eylen et al. 0.32 \u00b1 0.06 (2\u03c3 range).",
+      "status": "held out",
+      "inside": false
+    },
+    {
+      "key": "multi_half_normal",
+      "label": "Half-normal scale of small planets in detected multis",
+      "value": 0.06696337995531322,
+      "accepted": [
+        0.043,
+        0.113
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1807.00549",
+      "note": "Van Eylen et al. 0.083 (+0.015/\u22120.020) (2\u03c3 range); differs from Mills et al.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "debris_giants",
+      "label": "Detectable debris discs with vs without an RV giant (ratio)",
+      "value": 1.0455712297789077,
+      "accepted": [
+        0.7,
+        3.1
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/2005.03573",
+      "note": "Yelverton et al.: 26/201 RV planet hosts vs 25/294 controls (ratio 1.5, wide uncertainty). Dust cannot test the large-body depletion. 978 F, G, K systems with a giant inside 10 au.",
+      "status": "context",
+      "inside": true
+    },
+    {
+      "key": "inner_overall",
+      "label": "F, G, K hosts (0.8\u20131.5 M\u2609) with an inner small planet (M sin i 2\u201330 M\u2295, 0.023\u20131 au)",
+      "value": 0.30704225352112674,
+      "accepted": [
+        0.228,
+        0.334
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/2112.03399",
+      "note": "Rosenthal et al. 27.6% (+5.8/\u22124.8).",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "inner_given_cold",
+      "label": "Hosts of a cold giant with an inner small planet",
+      "value": 0.3905325443786982,
+      "accepted": [
+        0.29,
+        0.59
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/2112.03399",
+      "note": "Rosenthal et al. 42% (+17/\u221213); the model draws them independently, so any enhancement comes from shared host properties.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "imaged_debris",
+      "label": "Debris-disc systems with a 5\u201320 M_J giant at 10\u20131000 au",
+      "value": 0.00322061191626409,
+      "accepted": null,
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1710.04185",
+      "note": "Context: Meshkat et al. 6.3% vs 0.7%; the model's giants stop at 300 au and 18.9 M_J. Model 0.65% around stars without detectable discs.",
+      "status": "context",
+      "inside": null
+    },
+    {
+      "key": "kuiper_unstable",
+      "label": "Kuiper belt's place among Sun-like belts at 30\u201350 au after a giant instability",
+      "value": 0.0,
+      "accepted": null,
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1811.05191",
+      "note": "3 belts. Only large bodies are depleted; the dust-fitted cascade alone is about 1 M\u2295 at the median.",
+      "status": "diagnostic",
+      "inside": null
+    }
+  ],
+  "rogues": {
+    "reference_objects": 3322,
+    "rogues": 66396,
+    "per_object": 19.986754966887418,
+    "mass_per_object": 72.18263470323694,
+    "jupiter_per_dex": 0.061998658002112114,
+    "slope": 0.9556326083984312,
+    "labels": {
+      "frozen rogue world": 63913,
+      "rogue ice giant": 2195,
+      "rogue gas giant": 288
+    }
+  },
+  "eccentricities": {
+    "single_planets": 6730,
+    "multi_planets": 7537,
+    "single_mean": 0.08801706049579291,
+    "multi_mean": 0.05384042215413154,
+    "single_rayleigh": 0.0795013329717201,
+    "multi_rayleigh": 0.047350260057573305,
+    "single_half_normal": 0.11243186331534588,
+    "multi_half_normal": 0.06696337995531322,
+    "single_share": 0.691888557623111
+  },
+  "jupiters": {
+    "hot": 32,
+    "hot_share": 0.0,
+    "warm": 147,
+    "warm_share": 0.19727891156462585
+  },
+  "debris": {
+    "with": 0.1667337246312919,
+    "without": 0.1594666340107204,
+    "n_with": 978,
+    "ratio": 1.0455712297789077,
+    "imaged_debris": 0.00322061191626409,
+    "imaged_quiet": 0.006493506493506494
+  },
+  "cold_giants": {
+    "p_inner": 0.30704225352112674,
+    "p_inner_given_cold": 0.3905325443786982,
+    "cold_hosts": 507
+  },
+  "belts": {
+    "systems_with_giants": 3544,
+    "unstable": 1688,
+    "unstable_share": 0.4762979683972912,
+    "kuiper_percentile": 0.0,
+    "kuiper_belts": 3
+  },
+  "history_effect": {
+    "with history": {
+      "belts": 10269,
+      "median_mass": 0.002791289115084067,
+      "large_bodies_mean": 261101.0022397507,
+      "game_belts": 0.7661895023858214
+    },
+    "without history": {
+      "belts": 10269,
+      "median_mass": 0.003001072178146405,
+      "large_bodies_mean": 302213.6331677865,
+      "game_belts": 0.7705716233323595
+    }
+  },
+  "placement": {
+    "belts_depleted": 677
+  }
+}

@@ -119,6 +119,19 @@ def world_metrics():
     return {f"world_{key}": checks[key]["value"] for key in WORLD_CHECKS}, checks
 
 
+def record_later(version=MODEL_VERSION):
+    """Refresh every row that depends on planets (Phases 4a–4d) without re-measuring the galaxy."""
+    history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    planets, checks = planet_metrics()
+    history["versions"][str(version)]["values"].update(planets)
+    history["planet_checks"] = [{key: checks[name][key] for key in ("key", "label", "unit", "accepted", "source",
+                                                                    "note")} for name in PLANET_CHECKS]
+    HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    record_outer(version)
+    record_worlds(version)
+    return record_histories(version)
+
+
 def record_worlds(version=MODEL_VERSION):
     """Add the world rows to an already recorded version."""
     history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
@@ -134,6 +147,33 @@ def world_rows(history):
     return tuple((f"world_{check['key']}", "Worlds and moons", check["label"],
                   {"number": "ratio"}.get(check["unit"], check["unit"]), None, check["accepted"], check["source"],
                   check["note"]) for check in history.get("world_checks", ()))
+
+
+HISTORY_CHECKS = ("rogues_per_object", "rogue_slope", "hot_jupiter_neighbours", "warm_jupiter_neighbours",
+                  "single_share", "single_rayleigh", "multi_rayleigh", "inner_overall", "inner_given_cold")
+
+
+def history_metrics():
+    from .history_benchmark import benchmark
+
+    checks = {check["key"]: check for check in benchmark()["checks"]}
+    return {f"history_{key}": checks[key]["value"] for key in HISTORY_CHECKS}, checks
+
+
+def record_histories(version=MODEL_VERSION):
+    history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
+    values, checks = history_metrics()
+    history["versions"][str(version)]["values"].update(values)
+    history["history_checks"] = [{key: checks[name][key] for key in ("key", "label", "unit", "accepted", "source",
+                                                                     "note")} for name in HISTORY_CHECKS]
+    HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return history
+
+
+def history_rows(history):
+    return tuple((f"history_{check['key']}", "Histories and rogue planets", check["label"],
+                  {"number": "ratio"}.get(check["unit"], check["unit"]), None, check["accepted"], check["source"],
+                  check["note"]) for check in history.get("history_checks", ()))
 
 
 def outer_rows(history):
@@ -246,7 +286,8 @@ def scorecard(history):
     versions = sorted(history["versions"], key=int)
     rows = []
     for key, group, label, unit, reference, accepted, source, note in (METRICS + planet_rows(history)
-                                                                         + outer_rows(history) + world_rows(history)):
+                                                                         + outer_rows(history) + world_rows(history)
+                                                                         + history_rows(history)):
         cells = []
         for version in versions:
             entry = history["versions"][version]
@@ -274,6 +315,8 @@ def main():
     parser.add_argument("--record", action="store_true", help="measure the current model and save it")
     parser.add_argument("--record-outer", action="store_true", help="add outer-system rows to the current version")
     parser.add_argument("--record-worlds", action="store_true", help="add world and moon rows to the current version")
+    parser.add_argument("--record-later", action="store_true",
+                        help="refresh planet, outer, world and history rows for the current version")
     parser.add_argument("--output", type=Path, default=REPORTS / "scorecard.json")
     args = parser.parse_args()
     if args.record:
@@ -282,6 +325,8 @@ def main():
         history = record_outer()
     elif args.record_worlds:
         history = record_worlds()
+    elif args.record_later:
+        history = record_later()
     else:
         history = json.loads(HISTORY_PATH.read_text(encoding="utf-8"))
     print(write_report(scorecard(history), args.output))

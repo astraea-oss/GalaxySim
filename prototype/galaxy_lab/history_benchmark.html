@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Histories and rogue planets</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff; --ink: #1b2230; --muted: #5b6675; --rule: #d6dce3; --link: #1f5fa8;
+    --good: #e3f3e8; --good-ink: #1d6b37; --bad: #fbe9e4; --bad-ink: #a33a1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+      --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0;
+    --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 62rem; padding: 0 16px 2rem; }
+  h1 { font-size: 1.3rem; margin: .7em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.6em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+  .tile { border: 1px solid var(--rule); padding: .55rem .7rem; }
+  .tile b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: .8rem; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+  td.in { background: var(--good); color: var(--good-ink); white-space: nowrap; }
+  td.out { background: var(--bad); color: var(--bad-ink); white-space: nowrap; }
+  td.status { text-align: left; color: var(--muted); font-size: .8rem; }
+  .note { display: block; font-size: .76rem; color: var(--muted); }
+</style>
+<main>
+  <h1>Histories and rogue planets</h1>
+  <p class="small" id="intro"></p>
+  <div class="tiles" id="tiles"></div>
+  <h2>Checks</h2>
+  <p class="small">Green means inside the published range, red outside it. Context rows have no range: the survey
+    measures something the model cannot reproduce directly.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Published range</th><th>Model</th><th>Status</th></tr></thead>
+    <tbody id="checks"></tbody>
+  </table></div>
+  <h2>What histories change</h2>
+  <p class="small">The same seeds with giant-planet instabilities switched on and off. Only the large bodies of
+    belts beyond unstable giants change; dust and planets do not.</p>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Belts</th><th>Median belt mass (M⊕)</th><th>Mean bodies above 100 km</th><th>Belts above the gameplay threshold</th></tr></thead>
+    <tbody id="effect"></tbody>
+  </table></div>
+</main>
+<script>
+const data = <!-- HISTORY_DATA -->;
+const pct = (v, d = 1) => v == null ? "–" : `${(100 * v).toFixed(v < 0.01 && v > 0 ? 2 : d)}%`;
+const fmt = (value, unit) => value == null ? "–" : unit === "percent" ? pct(value) : value.toFixed(3);
+const r = data.rogues, b = data.belts;
+document.getElementById("intro").textContent =
+  `Seeds ${data.seeds.join(", ")} (Model ${data.model_version}, planet stream ${data.planet_model_version}, ` +
+  `histories ${data.history_model_version}, rogues ${data.rogue_model_version}).`;
+const tiles = [
+  [r.per_object.toFixed(1), "rogue planets per star, brown dwarf or white dwarf"],
+  [(r.labels["rogue gas giant"] || 0).toLocaleString(), "rogue gas giants nearby"],
+  [pct(b.unstable_share, 0), "of systems with giants had an instability"],
+  [pct(data.eccentricities.single_share, 0), "of simulated Kepler detections are single"],
+];
+document.getElementById("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+const range = (c) => c.accepted ? `${fmt(c.accepted[0], c.unit)} – ${fmt(c.accepted[1], c.unit)}` : "–";
+document.getElementById("checks").innerHTML = data.checks.map((c) => `
+  <tr><td><a href="${c.source}">${c.label}</a><span class="note">${c.note}</span></td><td>${range(c)}</td>
+  <td class="${c.inside === true ? "in" : c.inside === false ? "out" : ""}">${fmt(c.value, c.unit)} ${c.inside === true ? "✓" : c.inside === false ? "✕" : ""}</td>
+  <td class="status">${c.status}</td></tr>`).join("");
+document.getElementById("effect").innerHTML = Object.entries(data.history_effect).map(([k, v]) => `<tr><td>${k}</td>
+  <td>${v.belts.toLocaleString()}</td><td>${v.median_mass.toExponential(2)}</td><td>${Math.round(v.large_bodies_mean).toLocaleString()}</td>
+  <td>${pct(v.game_belts)}</td></tr>`).join("");
+</script>

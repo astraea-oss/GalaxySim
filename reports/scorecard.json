@@ -485,7 +485,7 @@
         },
         {
           "version": 27,
-          "value": 0.005000949547382415,
+          "value": 0.00506425270621004,
           "inside": true,
           "measured_on": null
         }
@@ -518,7 +518,7 @@
         },
         {
           "version": 27,
-          "value": 2.2553508329126704,
+          "value": 2.2531549722362443,
           "inside": false,
           "measured_on": null
         }
@@ -551,7 +551,7 @@
         },
         {
           "version": 27,
-          "value": 13.964034401876466,
+          "value": 13.854573885848321,
           "inside": true,
           "measured_on": null
         }
@@ -584,7 +584,7 @@
         },
         {
           "version": 27,
-          "value": 6.067240031274433,
+          "value": 6.051602814698984,
           "inside": false,
           "measured_on": null
         }
@@ -617,7 +617,7 @@
         },
         {
           "version": 27,
-          "value": 0.30403836446239274,
+          "value": 0.304467440686522,
           "inside": true,
           "measured_on": null
         }
@@ -683,7 +683,7 @@
         },
         {
           "version": 27,
-          "value": 0.9678090659916907,
+          "value": 0.969135672116696,
           "inside": true,
           "measured_on": null
         }
@@ -716,7 +716,7 @@
         },
         {
           "version": 27,
-          "value": 0.3890494508770947,
+          "value": 0.3857525810218225,
           "inside": true,
           "measured_on": null
         }
@@ -749,7 +749,7 @@
         },
         {
           "version": 27,
-          "value": 14.457258389848743,
+          "value": 14.453290349786602,
           "inside": false,
           "measured_on": null
         }
@@ -782,7 +782,7 @@
         },
         {
           "version": 27,
-          "value": 0.5624186001640056,
+          "value": 0.5615072659682325,
           "inside": true,
           "measured_on": null
         }
@@ -881,7 +881,7 @@
         },
         {
           "version": 27,
-          "value": 0.05587981693970949,
+          "value": 0.05551502288253631,
           "inside": false,
           "measured_on": null
         }
@@ -914,7 +914,7 @@
         },
         {
           "version": 27,
-          "value": 0.0850633415135637,
+          "value": 0.08443324268753731,
           "inside": false,
           "measured_on": null
         }
@@ -947,7 +947,7 @@
         },
         {
           "version": 27,
-          "value": 0.780838403628333,
+          "value": 0.7799201735751607,
           "inside": true,
           "measured_on": null
         }
@@ -964,7 +964,7 @@
         0.019
       ],
       "source": "https://arxiv.org/abs/2007.06573",
-      "note": "SHINE 0.7% (0.3\u20132.9%) at 3\u2013100 au under its uniform-in-log comparison model, which puts two thirds of it (0.46%, 0.2\u20131.9%) at 10\u2013100 au, where SHINE is most complete. Intrinsic model rate; at 3\u2013100 au the model has 3.1%.",
+      "note": "SHINE 0.7% (0.3\u20132.9%) at 3\u2013100 au under its uniform-in-log comparison model, which puts two thirds of it (0.46%, 0.2\u20131.9%) at 10\u2013100 au, where SHINE is most complete. Intrinsic model rate; at 3\u2013100 au the model has 3.0%.",
       "cells": [
         {
           "version": 25,
@@ -980,7 +980,7 @@
         },
         {
           "version": 27,
-          "value": 0.01370769521648705,
+          "value": 0.013613159387407828,
           "inside": true,
           "measured_on": null
         }
@@ -1013,7 +1013,7 @@
         },
         {
           "version": 27,
-          "value": 0.014501379795465614,
+          "value": 0.014203776851901953,
           "inside": true,
           "measured_on": null
         }
@@ -1030,7 +1030,7 @@
         0.28
       ],
       "source": "https://arxiv.org/abs/1404.5617",
-      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Single F, G, K, M stars in the model reach 0.7% in the same window, so most of the gap is a shortage of close-in sub-Saturns generally. 694 pairs.",
+      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Single F, G, K, M stars in the model reach 0.6% in the same window, so most of the gap is a shortage of close-in sub-Saturns generally. 694 pairs.",
       "cells": [
         {
           "version": 25,
@@ -1046,7 +1046,7 @@
         },
         {
           "version": 27,
-          "value": 0.007204610951008645,
+          "value": 0.010086455331412104,
           "inside": false,
           "measured_on": null
         }
@@ -1079,7 +1079,7 @@
         },
         {
           "version": 27,
-          "value": 0.1539851393669654,
+          "value": 0.15405498554254338,
           "inside": true,
           "measured_on": null
         }
@@ -1112,7 +1112,7 @@
         },
         {
           "version": 27,
-          "value": 0.08317484336625057,
+          "value": 0.08318163358863215,
           "inside": false,
           "measured_on": null
         }
@@ -1145,7 +1145,7 @@
         },
         {
           "version": 27,
-          "value": 0.06598350769255915,
+          "value": 0.0653133496518919,
           "inside": false,
           "measured_on": null
         }
@@ -1244,7 +1244,7 @@
         },
         {
           "version": 27,
-          "value": 0.8272461522206177,
+          "value": 0.8229284103720406,
           "inside": true,
           "measured_on": null
         }
@@ -1277,7 +1277,7 @@
         },
         {
           "version": 27,
-          "value": 0.9118796886556546,
+          "value": 0.9112880496054115,
           "inside": true,
           "measured_on": null
         }
@@ -1310,7 +1310,7 @@
         },
         {
           "version": 27,
-          "value": 0.5216426584017188,
+          "value": 0.5185667981961668,
           "inside": true,
           "measured_on": null
         }
@@ -1343,7 +1343,7 @@
         },
         {
           "version": 27,
-          "value": 0.2428099952852428,
+          "value": 0.24846770391324846,
           "inside": true,
           "measured_on": null
         }
@@ -1376,7 +1376,7 @@
         },
         {
           "version": 27,
-          "value": 0.2955590741159617,
+          "value": 0.2948804946090628,
           "inside": true,
           "measured_on": null
         }
@@ -1409,7 +1409,7 @@
         },
         {
           "version": 27,
-          "value": 0.862854875683301,
+          "value": 0.8649770399152243,
           "inside": true,
           "measured_on": null
         }
@@ -1442,7 +1442,7 @@
         },
         {
           "version": 27,
-          "value": 0.004161802771151601,
+          "value": 0.003915586066615815,
           "inside": true,
           "measured_on": null
         }
@@ -1475,7 +1475,7 @@
         },
         {
           "version": 27,
-          "value": 0.010488371522756178,
+          "value": 0.010542090125283263,
           "inside": true,
           "measured_on": null
         }
@@ -1508,7 +1508,7 @@
         },
         {
           "version": 27,
-          "value": 0.042304462959374796,
+          "value": 0.0418851556936622,
           "inside": true,
           "measured_on": null
         }
@@ -1575,6 +1575,303 @@
         {
           "version": 27,
           "value": 11,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_rogues_per_object",
+      "group": "Histories and rogue planets",
+      "label": "Rogue planets per star, brown dwarf or white dwarf, 0.33 M\u2295 to 0.01 M\u2609",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        7.92,
+        43.56
+      ],
+      "source": "https://arxiv.org/abs/2303.08280",
+      "note": "Sumi et al. 21 (+23/\u221213) per reference object, of which 99% are taken as unbound; 66,396 rogues, 3,322 reference objects within 12 pc.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 19.986754966887418,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_rogue_slope",
+      "group": "Histories and rogue planets",
+      "label": "Rogue mass-function slope (dN/d log M \u221d M^\u2212k)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.69,
+        1.43
+      ],
+      "source": "https://arxiv.org/abs/2303.08280",
+      "note": "0.96 (+0.47/\u22120.27).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.9556326083984312,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_hot_jupiter_neighbours",
+      "group": "Histories and rogue planets",
+      "label": "Hot Jupiters (8\u201320 R\u2295) with a close companion (P < 50 d, R > 2 R\u2295)",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.07865426194064076
+      ],
+      "source": "https://arxiv.org/abs/1601.05095",
+      "note": "0 of 45 in Kepler (later timing work: at least 12 \u00b1 6% under its own selection). 32 hot Jupiters; the 5% disc-migration share is a model choice.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.0,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_warm_jupiter_neighbours",
+      "group": "Histories and rogue planets",
+      "label": "Warm Jupiters (10\u2013200 d, 8\u201320 R\u2295) with a close companion",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.21532287067936856,
+        0.5577109537655369
+      ],
+      "source": "https://arxiv.org/abs/1601.05095",
+      "note": "10 of 27. 147 warm Jupiters.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.19727891156462585,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_single_share",
+      "group": "Histories and rogue planets",
+      "label": "Detected systems with one detected small planet",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.75,
+        0.9
+      ],
+      "source": "https://arxiv.org/abs/1102.0543",
+      "note": "Kepler's first catalogue: 827 of 997 systems (83%). Approximate detection model (60 ppm noise, S/N > 7.1).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.691888557623111,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_single_rayleigh",
+      "group": "Histories and rogue planets",
+      "label": "Rayleigh scale of detected single small planets",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.159,
+        0.18
+      ],
+      "source": "https://arxiv.org/abs/1903.07186",
+      "note": "Mills et al. 0.167 (+0.013/\u22120.008).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.0795013329717201,
+          "inside": false,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_multi_rayleigh",
+      "group": "Histories and rogue planets",
+      "label": "Rayleigh scale of small planets in detected multis",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.0235,
+        0.0475
+      ],
+      "source": "https://arxiv.org/abs/1903.07186",
+      "note": "Mills et al. 0.0355 \u00b1 0.012; the calm-system scale is taken from this value.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.047350260057573305,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_inner_overall",
+      "group": "Histories and rogue planets",
+      "label": "F, G, K hosts (0.8\u20131.5 M\u2609) with an inner small planet (M sin i 2\u201330 M\u2295, 0.023\u20131 au)",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.228,
+        0.334
+      ],
+      "source": "https://arxiv.org/abs/2112.03399",
+      "note": "Rosenthal et al. 27.6% (+5.8/\u22124.8).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.30704225352112674,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "history_inner_given_cold",
+      "group": "Histories and rogue planets",
+      "label": "Hosts of a cold giant with an inner small planet",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.29,
+        0.59
+      ],
+      "source": "https://arxiv.org/abs/2112.03399",
+      "note": "Rosenthal et al. 42% (+17/\u221213); the model draws them independently, so any enhancement comes from shared host properties.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.3905325443786982,
           "inside": true,
           "measured_on": null
         }

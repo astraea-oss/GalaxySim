@@ -264,6 +264,9 @@ you've signed off.
 - **Phase 4c (first version built):** composition, atmospheres, climate, water, spin and tides
   for every planet, plus moons and rings, with player-facing world types. See
   `specs/phase-4c-worlds.md`.
+- **Phase 4d (first version built):** rogue planets, lonely hot Jupiters, dynamically hot
+  systems, giant-planet instabilities with belt depletion, and per-system history logs. See
+  `specs/phase-4d-histories.md`.
 - Starting conditions: disc mass, snow line, S-type and P-type stable zones.
 - System type sampling (compact multi-planet, Solar System-like, hot Jupiter, eccentric
   giants, sparse), plus peas-in-a-pod sizing and spacing.

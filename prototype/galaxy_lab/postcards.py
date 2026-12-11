@@ -8,6 +8,7 @@ from random import Random
 
 from .belts import describe_belt, mass_label, snow_line_au
 from .model import MODEL_VERSION, SUN, neighbourhood
+from .histories import HISTORY_MODEL_VERSION, system_log
 from .moons import MOON_MODEL_VERSION, system_worlds
 from .outer import OUTER_MODEL_VERSION, system_bodies
 from .planets import EARTH_PER_JUPITER, PLANET_MODEL_VERSION
@@ -97,12 +98,14 @@ def postcards(seed=42, radius=RADIUS_PC, count=COUNT):
                        "separation_au": b.orbit.semimajor_au if b.orbit else None}
                       for b, s in zip(members, stars)],
             "planets": planets, "belts": belts,
+            "history": [{"myr": t, "text": text} for t, text in system_log(seed, members, stars, bodies, worlds)],
             "summary": summary(stars, labels),
         })
     cards.sort(key=lambda card: card["distance_pc"])
     return {"model_version": MODEL_VERSION, "planet_model_version": PLANET_MODEL_VERSION,
             "outer_model_version": OUTER_MODEL_VERSION, "world_model_version": WORLD_MODEL_VERSION,
-            "moon_model_version": MOON_MODEL_VERSION, "seed": seed, "radius_pc": radius,
+            "moon_model_version": MOON_MODEL_VERSION, "history_model_version": HISTORY_MODEL_VERSION,
+            "seed": seed, "radius_pc": radius,
             "systems_in_volume": len(candidates), "cards": cards}
 
 

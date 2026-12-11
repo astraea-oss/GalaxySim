@@ -1,6 +1,6 @@
 {
   "model_version": 27,
-  "planet_model_version": 2,
+  "planet_model_version": 3,
   "outer_model_version": 1,
   "world_model_version": 1,
   "moon_model_version": 1,
@@ -29,7 +29,7 @@
     {
       "key": "bryson",
       "label": "Rocky planets 0.5\u20131.5 R\u2295 in the conservative habitable zone per Sun-like star (4800\u20136300 K)",
-      "value": 0.2428099952852428,
+      "value": 0.24846770391324846,
       "accepted": [
         0.16,
         1.5
@@ -43,7 +43,7 @@
     {
       "key": "dc_conservative",
       "label": "1\u20131.5 R\u2295 planets per M dwarf, moist to maximum greenhouse (Kopparapu 2013)",
-      "value": 0.2955590741159617,
+      "value": 0.2948804946090628,
       "accepted": [
         0.09,
         0.33
@@ -57,7 +57,7 @@
     {
       "key": "dc_optimistic",
       "label": "1\u20131.5 R\u2295 planets per M dwarf, recent Venus to early Mars",
-      "value": 0.41868355575661614,
+      "value": 0.41890974892558247,
       "accepted": [
         0.16,
         0.42
@@ -85,7 +85,7 @@
     {
       "key": "rocky_small",
       "label": "Planets of 1\u20131.5 R\u2295 that come out rocky",
-      "value": 0.862854875683301,
+      "value": 0.8649770399152243,
       "accepted": [
         0.6,
         1.0
@@ -99,7 +99,7 @@
     {
       "key": "rocky_large",
       "label": "Planets of 1.75\u20133 R\u2295 that come out rocky",
-      "value": 0.004161802771151601,
+      "value": 0.003915586066615815,
       "accepted": [
         0.0,
         0.1
@@ -113,7 +113,7 @@
     {
       "key": "envelope_median",
       "label": "Median hydrogen envelope of gas dwarfs (fraction of mass)",
-      "value": 0.010488371522756178,
+      "value": 0.010542090125283263,
       "accepted": [
         0.003,
         0.03
@@ -127,7 +127,7 @@
     {
       "key": "jupiter_heavy",
       "label": "Jupiter-mass planets with 11\u201330 M\u2295 of heavy elements (Juno-based range)",
-      "value": 0.13448275862068965,
+      "value": 0.13043478260869565,
       "accepted": [
         0.05,
         0.5
@@ -141,7 +141,7 @@
     {
       "key": "moon_ratio",
       "label": "Median regular-moon mass relative to the giant planet",
-      "value": 0.00019299295615636547,
+      "value": 0.00019337444293833478,
       "accepted": [
         0.0001,
         0.00026
@@ -155,7 +155,7 @@
     {
       "key": "galilean",
       "label": "Planets above 2 R\u2295 at 0.1\u20131 au keeping Galilean-like moon mass (\u2265 10\u207b\u2074 of the planet)",
-      "value": 0.042304462959374796,
+      "value": 0.0418851556936622,
       "accepted": [
         0.0,
         0.38
@@ -169,7 +169,7 @@
     {
       "key": "impact_moons",
       "label": "Rocky planets given a large impact moon at formation",
-      "value": 0.08368902439024391,
+      "value": 0.08357223525323604,
       "accepted": [
         0.022222222222222223,
         0.25
@@ -183,7 +183,7 @@
     {
       "key": "impact_moons_kept",
       "label": "Rocky planets still keeping that moon today",
-      "value": 0.021711672473867596,
+      "value": 0.021653201285726696,
       "accepted": null,
       "unit": "percent",
       "source": "https://arxiv.org/abs/1105.4616",
@@ -281,71 +281,71 @@
     }
   },
   "summary": {
-    "planets": 87251,
+    "planets": 87232,
     "labels_by_host": {
       "other": {
-        "gas dwarf": 4054,
-        "frozen world": 3124,
-        "airless rock": 2400,
-        "hothouse world": 630,
-        "ice giant": 338,
-        "gas giant": 255,
-        "sub-Saturn": 197,
-        "hot gas dwarf": 183,
+        "gas dwarf": 4075,
+        "frozen world": 3122,
+        "airless rock": 2384,
+        "hothouse world": 633,
+        "ice giant": 335,
+        "gas giant": 250,
+        "sub-Saturn": 192,
+        "hot gas dwarf": 185,
         "frozen water world": 133,
-        "temperate world": 57,
-        "water world": 45,
+        "temperate world": 56,
+        "water world": 44,
         "hot airless rock": 22,
-        "desert world": 11,
+        "desert world": 9,
         "hot Jupiter": 5,
         "lava world": 5,
         "hot sub-Saturn": 3,
         "ocean world": 1
       },
       "F, G, K": {
-        "gas dwarf": 6825,
-        "hothouse world": 4606,
-        "frozen world": 2763,
-        "hot gas dwarf": 1271,
-        "gas giant": 1148,
-        "airless rock": 928,
-        "ice giant": 692,
-        "sub-Saturn": 679,
-        "temperate world": 373,
-        "hot airless rock": 197,
-        "desert world": 136,
-        "frozen water world": 102,
-        "water world": 86,
-        "lava world": 27,
+        "gas dwarf": 6774,
+        "hothouse world": 4607,
+        "frozen world": 2767,
+        "hot gas dwarf": 1269,
+        "gas giant": 1134,
+        "airless rock": 959,
+        "ice giant": 695,
+        "sub-Saturn": 668,
+        "temperate world": 370,
+        "hot airless rock": 194,
+        "desert world": 133,
+        "frozen water world": 100,
+        "water world": 84,
         "hot Jupiter": 25,
+        "lava world": 25,
         "hot sub-Saturn": 8,
         "ocean world": 6
       },
       "M dwarf": {
-        "gas dwarf": 20589,
-        "frozen world": 15139,
-        "airless rock": 9367,
-        "hothouse world": 3814,
-        "ice giant": 1639,
-        "sub-Saturn": 1162,
-        "gas giant": 843,
-        "frozen water world": 499,
-        "temperate world": 453,
-        "hot gas dwarf": 221,
-        "water world": 206,
-        "hot airless rock": 85,
-        "desert world": 18,
+        "gas dwarf": 20504,
+        "frozen world": 15152,
+        "airless rock": 9451,
+        "hothouse world": 3846,
+        "ice giant": 1645,
+        "sub-Saturn": 1170,
+        "gas giant": 833,
+        "frozen water world": 492,
+        "temperate world": 467,
+        "hot gas dwarf": 225,
+        "water world": 204,
+        "hot airless rock": 80,
+        "desert world": 15,
         "ocean world": 9,
         "lava world": 1
       },
       "white dwarf": {
-        "gas dwarf": 828,
-        "frozen world": 622,
-        "gas giant": 199,
-        "ice giant": 85,
-        "sub-Saturn": 81,
+        "gas dwarf": 827,
+        "frozen world": 619,
+        "gas giant": 197,
+        "ice giant": 86,
+        "sub-Saturn": 82,
         "airless rock": 25,
-        "frozen water world": 23,
+        "frozen water world": 22,
         "hothouse world": 5,
         "temperate world": 2,
         "hot gas dwarf": 1
@@ -353,53 +353,53 @@
     },
     "composition_status": {
       "inner and giants": {
-        "resolved": 36463,
-        "outside model grid": 40166,
-        "unresolved": 1924,
-        "rocky within scatter": 733
+        "unresolved": 1915,
+        "rocky within scatter": 729,
+        "outside model grid": 40203,
+        "resolved": 36412
       },
       "cold (mass-selected)": {
-        "outside model grid": 6421,
+        "outside model grid": 6431,
         "resolved": 1044,
         "rocky within scatter": 56,
-        "unresolved": 430,
+        "unresolved": 428,
         "denser than pure iron": 14
       }
     },
     "moons_per_planet": {
-      "Earth-like rock": 0.18964747880410532,
-      "iron-rich rock": 0.17535227018564079,
-      "gas dwarf": 0.22188861415283173,
-      "gas giant": 2.646868686868687,
-      "sub-Saturn": 2.820657276995305,
-      "ice giant": 3.261437908496732,
-      "water-rich": 0.23672367236723674
+      "gas dwarf": 0.22141169521559362,
+      "Earth-like rock": 0.18982372981780476,
+      "gas giant": 2.6485270049099836,
+      "iron-rich rock": 0.1769473210265646,
+      "sub-Saturn": 2.8299576071596797,
+      "ice giant": 3.260775081492213,
+      "water-rich": 0.23448905109489052
     },
     "rings": {
-      "none": 79892,
-      "faint": 5850,
-      "bright": 1509
+      "none": 79904,
+      "faint": 5814,
+      "bright": 1514
     },
-    "potentially_habitable": 901,
-    "systems_with_habitable": 892,
-    "tidally_locked": 0.6474195138164606,
+    "potentially_habitable": 911,
+    "systems_with_habitable": 903,
+    "tidally_locked": 0.6478127292736611,
     "atmospheres": {
-      "substantial": 31588,
-      "none": 13220,
-      "hydrogen envelope": 41331,
-      "thin": 1112
+      "hydrogen envelope": 41188,
+      "substantial": 31627,
+      "none": 13306,
+      "thin": 1111
     }
   },
   "sensitivity": [
     {
       "variant": "Water-rich prior even (0.5 inside and beyond the snow line)",
-      "label_changes": 0.03183333333333333,
-      "moons_relative": 0.9948886454910552
+      "label_changes": 0.032,
+      "moons_relative": 0.9959721713658001
     },
     {
       "variant": "Planet tidal Q ten times higher",
       "label_changes": 0.0,
-      "moons_relative": 1.2113910186199344
+      "moons_relative": 1.212376418894178
     }
   ]
 }

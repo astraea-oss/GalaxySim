@@ -173,6 +173,21 @@ for every orbit centre. Design and review changes: `specs/phase-4c-worlds.md`.
 python3 -m prototype.galaxy_lab.world_benchmark     # checks and world types, reports/worlds.html
 ```
 
+## Histories and rogue planets (Phase 4d)
+
+Planets and belts already come from surveys of present-day systems, so history is not applied
+twice. `planets.py` (stream 3) adds what the surveys show and the model lacked: lonely hot
+Jupiters (Huang, Wu & Triaud 2016) and dynamically hot systems with tilted, eccentric orbits
+(He, Ford & Ragozzine 2019; Mills et al. 2019). `histories.py` assigns giant-planet
+instabilities consistent with each system's giants and removes large bodies (not dust) from
+belts beyond them, and writes a history log. `rogues.py` adds rogue planets between the stars
+from the Sumi et al. (2023) mass function. Design and review: `specs/phase-4d-histories.md`.
+
+```sh
+python3 -m prototype.galaxy_lab.history_benchmark   # checks, reports/histories.html
+python3 -m prototype.galaxy_lab.scorecard --record-later   # refresh all planet-dependent scorecard rows
+```
+
 ## Scorecard
 
 `python3 -m prototype.galaxy_lab.scorecard --record` measures the current model on a fixed

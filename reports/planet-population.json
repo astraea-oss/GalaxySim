@@ -31,7 +31,7 @@
     {
       "key": "hot_jupiters",
       "label": "Hot Jupiters around FGK stars",
-      "value": 0.005000949547382415,
+      "value": 0.00506425270621004,
       "accepted": [
         0.005,
         0.012
@@ -44,7 +44,7 @@
     {
       "key": "small_per_m_dwarf",
       "label": "Small planets (1\u20134 R\u2295, P < 200 d) per M dwarf",
-      "value": 2.2553508329126704,
+      "value": 2.2531549722362443,
       "accepted": [
         2.3,
         2.7
@@ -57,7 +57,7 @@
     {
       "key": "giants_2_8",
       "label": "Giants per 100 Sun-like stars, 2\u20138 au (calibrated)",
-      "value": 13.964034401876466,
+      "value": 13.854573885848321,
       "accepted": [
         12.3,
         16.1
@@ -70,7 +70,7 @@
     {
       "key": "giants_8_32",
       "label": "Giants per 100 Sun-like stars, 8\u201332 au (not fitted)",
-      "value": 6.067240031274433,
+      "value": 6.051602814698984,
       "accepted": [
         6.5,
         11.9
@@ -83,7 +83,7 @@
     {
       "key": "m_dwarf_habitable",
       "label": "Habitable-zone planets of 1\u20132 R\u2295 per M dwarf",
-      "value": 0.30403836446239274,
+      "value": 0.304467440686522,
       "accepted": [
         0.16,
         0.55
@@ -109,7 +109,7 @@
     {
       "key": "giant_metallicity_slope",
       "label": "Giant-host fraction vs [Fe/H] (log slope)",
-      "value": 0.9678090659916907,
+      "value": 0.969135672116696,
       "accepted": [
         0.9,
         1.5
@@ -122,7 +122,7 @@
     {
       "key": "radius_valley",
       "label": "Occurrence at 1.5\u20132.0 R\u2295 relative to neighbours, P < 100 d",
-      "value": 0.3890494508770947,
+      "value": 0.3857525810218225,
       "accepted": [
         0.0,
         0.5
@@ -148,7 +148,7 @@
     {
       "key": "hill_median",
       "label": "Median spacing of adjacent small planets around FGK stars (mutual Hill radii)",
-      "value": 14.457258389848743,
+      "value": 14.453290349786602,
       "accepted": [
         15.0,
         30.0
@@ -161,7 +161,7 @@
     {
       "key": "size_correlation",
       "label": "Correlation of adjacent planet sizes around FGK stars (log R)",
-      "value": 0.4975538811087095,
+      "value": 0.4988967469119535,
       "accepted": [
         0.2,
         1.0
@@ -174,7 +174,7 @@
     {
       "key": "outer_larger",
       "label": "Adjacent pairs around FGK stars where the outer planet is larger",
-      "value": 0.5624186001640056,
+      "value": 0.5615072659682325,
       "accepted": [
         0.55,
         0.75
@@ -213,18 +213,19 @@
   ],
   "population": {
     "hosts": 88275,
-    "small_planets": 227405,
-    "giants": 6272,
+    "small_planets": 227507,
+    "giants": 6189,
     "white_dwarfs": 3336,
-    "white_dwarfs_with_planets": 1211,
+    "white_dwarfs_with_planets": 1205,
     "pruning": {
-      "stability_drops": 1458,
-      "spacing_drops": 385934,
+      "stability_drops": 1495,
+      "spacing_drops": 387019,
       "suppressed_systems": 18965,
-      "cleared_by_giants": 4943,
-      "giant_drops": 715,
-      "engulfed": 352
+      "cleared_by_giants": 4927,
+      "giant_drops": 700,
+      "hot_jupiter_cleared": 167,
+      "engulfed": 365
     }
   },
-  "calibration_giant_rate": 0.5778193675255372
+  "calibration_giant_rate": 0.5692177422149055
 }
