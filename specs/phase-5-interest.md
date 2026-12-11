@@ -163,8 +163,8 @@ systems restored to its checklist; Trojans wait for co-orbital modelling.
 - **Regions (seed 52, 20 pc spheres):** notable share 1.0% inner disc, 0.7% solar neighbourhood,
   1.6% outer disc (386 systems), 1.2% thick disc (87 systems) and 1.2% at the nearest association.
 - **Finds per 100 jumps (2–8 pc jumps, 10 routes each):** median 0–1 notable systems per 100 jumps;
-  30–60% of routes find none; every thick-disc route was stranded within 2 jumps because 8 pc jumps
-  cannot reach the next star 1.5 kpc above the plane.
+  30–60% of routes find none; every thick-disc route (1.5 kpc above the plane, typical neighbour
+  13 light years away) ran out of unvisited systems within 8 pc after about 42 jumps.
 - Commonest notable reasons: two or more potentially habitable worlds, B stars, hot Jupiters, the
   hottest surfaces, ocean worlds, black holes, tidally heated icy moons, belts with extreme mass.
 - Never seen in the reference: O stars, Wolf–Rayet stars and resolved iron-rich worlds (weighted as
