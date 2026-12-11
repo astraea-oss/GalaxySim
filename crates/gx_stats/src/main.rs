@@ -1,11 +1,12 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
-//!     gx_stats scorecard [census|planets|outer|worlds|all] [--seeds N]
+//!     gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N]
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
 
 mod census;
+mod histories;
 mod hosts;
 mod outer;
 mod planets;
@@ -29,7 +30,7 @@ fn main() {
     match command {
         "scorecard" => scorecard(group, scale),
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|planets|outer|worlds|all] [--seeds N]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|planets|outer|worlds|histories|all] [--seeds N]");
             std::process::exit(2);
         }
     }
@@ -61,6 +62,10 @@ fn scorecard(group: &str, scale: u64) {
     if matches!(group, "worlds" | "all") {
         rows.extend(worlds::rows(42..42 + 4 * scale));
         eprintln!("worlds measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "histories" | "all") {
+        rows.extend(histories::rows(42..42 + 4 * scale));
+        eprintln!("histories measured in {:.1} s", started.elapsed().as_secs_f64());
     }
     let (out, all) = score::compare(&rows, &card);
     let path = root().join("reports/rust-scorecard.json");

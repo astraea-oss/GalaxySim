@@ -7,4 +7,5 @@ pub mod histories;
 pub mod moons;
 pub mod outer;
 pub mod planets;
+pub mod rogues;
 pub mod worlds;

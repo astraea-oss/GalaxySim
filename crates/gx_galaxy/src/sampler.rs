@@ -187,6 +187,11 @@ pub fn group_systems(births: Vec<Birth>) -> Vec<Vec<Birth>> {
 
 /// Every object within `radius_pc` of `center` (field stars, then young-group members).
 pub fn neighbourhood(seed: u64, radius_pc: f64, center: [f64; 3]) -> Vec<Birth> {
+    neighbourhood_with(seed, radius_pc, center, true)
+}
+
+/// As `neighbourhood`; `structured` false gives the smooth model (no arms, warp or young groups).
+pub fn neighbourhood_with(seed: u64, radius_pc: f64, center: [f64; 3], structured: bool) -> Vec<Birth> {
     assert!(radius_pc > 0.0 && radius_pc <= 1000.0, "radius must be in (0, 1000] pc");
     let mut out = Vec::new();
     let range = |axis: f64| floor((axis - radius_pc) / CELL_PC) as i64..=floor((axis + radius_pc) / CELL_PC) as i64;
@@ -201,10 +206,13 @@ pub fn neighbourhood(seed: u64, radius_pc: f64, center: [f64; 3]) -> Vec<Birth> 
                     })
                     .collect();
                 if sqrt(minimum[0] * minimum[0] + minimum[1] * minimum[1] + minimum[2] * minimum[2]) <= radius_pc {
-                    cell_births(seed, cell, Some((center, radius_pc)), true, &mut out);
+                    cell_births(seed, cell, Some((center, radius_pc)), structured, &mut out);
                 }
             }
         }
+    }
+    if !structured {
+        return out;
     }
     for group in groups_in_sphere(seed, center, radius_pc) {
         out.extend(member_births(&group, 0.0).into_iter().filter(|birth| birth.distance_to(center) <= radius_pc));

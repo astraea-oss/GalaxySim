@@ -61,6 +61,141 @@
       "standard_error": 0.001933887345454313,
       "tolerance": 0.018225760992108233
     },
+    "history_hot_jupiter_neighbours": {
+      "accepted": [
+        0.0,
+        0.07865426194064076
+      ],
+      "inside": true,
+      "key": "history_hot_jupiter_neighbours",
+      "label": "Hot Jupiters with a close companion",
+      "matched": true,
+      "python": 0.0,
+      "rust": 0.0,
+      "rust_seeds": 16,
+      "standard_error": 0.0,
+      "tolerance": 0.0
+    },
+    "history_inner_given_cold": {
+      "accepted": [
+        0.29,
+        0.59
+      ],
+      "inside": true,
+      "key": "history_inner_given_cold",
+      "label": "Hosts of a cold giant with an inner small planet",
+      "matched": true,
+      "python": 0.3905325443786982,
+      "rust": 0.35386168601716306,
+      "rust_seeds": 16,
+      "standard_error": 0.027618707717316063,
+      "tolerance": 0.0828561231519482
+    },
+    "history_inner_overall": {
+      "accepted": [
+        0.228,
+        0.334
+      ],
+      "inside": true,
+      "key": "history_inner_overall",
+      "label": "Sun-like hosts with an inner small planet",
+      "matched": true,
+      "python": 0.30704225352112674,
+      "rust": 0.28956069910250354,
+      "rust_seeds": 16,
+      "standard_error": 0.013206269237370633,
+      "tolerance": 0.0396188077121119
+    },
+    "history_multi_rayleigh": {
+      "accepted": [
+        0.0235,
+        0.0475
+      ],
+      "inside": true,
+      "key": "history_multi_rayleigh",
+      "label": "Rayleigh scale of small planets in detected multis",
+      "matched": true,
+      "python": 0.047350260057573305,
+      "rust": 0.045669243040245666,
+      "rust_seeds": 16,
+      "standard_error": 0.001303097889138507,
+      "tolerance": 0.003909293667415521
+    },
+    "history_rogue_slope": {
+      "accepted": [
+        0.69,
+        1.43
+      ],
+      "inside": true,
+      "key": "history_rogue_slope",
+      "label": "Rogue mass-function slope",
+      "matched": true,
+      "python": 0.9556326083984312,
+      "rust": 0.9626356201351189,
+      "rust_seeds": 16,
+      "standard_error": 0.00693744484672367,
+      "tolerance": 0.02081233454017101
+    },
+    "history_rogues_per_object": {
+      "accepted": [
+        7.92,
+        43.56
+      ],
+      "inside": true,
+      "key": "history_rogues_per_object",
+      "label": "Rogue planets per reference object",
+      "matched": true,
+      "python": 19.986754966887418,
+      "rust": 20.41218776583404,
+      "rust_seeds": 16,
+      "standard_error": 0.47071001015121183,
+      "tolerance": 1.4121300304536355
+    },
+    "history_single_rayleigh": {
+      "accepted": [
+        0.159,
+        0.18
+      ],
+      "inside": false,
+      "key": "history_single_rayleigh",
+      "label": "Rayleigh scale of detected single small planets",
+      "matched": true,
+      "python": 0.0795013329717201,
+      "rust": 0.08061537641582471,
+      "rust_seeds": 16,
+      "standard_error": 0.0026528128649380184,
+      "tolerance": 0.007958438594814056
+    },
+    "history_single_share": {
+      "accepted": [
+        0.75,
+        0.9
+      ],
+      "inside": false,
+      "key": "history_single_share",
+      "label": "Detected systems with one detected small planet",
+      "matched": true,
+      "python": 0.691888557623111,
+      "rust": 0.6838847711469397,
+      "rust_seeds": 16,
+      "standard_error": 0.008534120683997977,
+      "tolerance": 0.025602362051993934
+    },
+    "history_warm_jupiter_neighbours": {
+      "accepted": [
+        0.21532287067936856,
+        0.5577109537655369
+      ],
+      "inside": false,
+      "key": "history_warm_jupiter_neighbours",
+      "label": "Warm Jupiters with a close companion",
+      "matched": true,
+      "python": 0.19727891156462585,
+      "rust": 0.15492957746478872,
+      "rust_seeds": 16,
+      "standard_error": 0.03799673742672191,
+      "tolerance": 0.11399021228016573
+    },
     "low_mass_stars_20pc": {
       "accepted": [
         2079.7200000000003,
