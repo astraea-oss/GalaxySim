@@ -17,7 +17,7 @@ from statistics import mean, median
 from .belts import (DEFAULT_SCENARIO, GAME_BELT_EARTH, MASS_SIGMA_DEX, Scenario, body_mass_earth, build_belt,
                     planck_ratio, sample_radius, snow_line_au)
 from .model import MODEL_VERSION, SUN, neighbourhood
-from .outer import (COLD_MAX_EARTH, OUTER_MODEL_VERSION, SUZUKI, _power_integral, draw_projected_separation,
+from .outer import (COLD_MAX_EARTH, OUTER_MODEL_VERSION, WARM_BELT_PROBABILITY, SUZUKI, _power_integral, draw_projected_separation,
                     projection_factor, system_bodies)
 from .planets import EARTH_PER_JUPITER, EARTH_PER_SUN, PLANET_MODEL_VERSION
 from .photometry import DATA
@@ -111,25 +111,30 @@ def all_belts(system):
 # --- Gameplay (definitions fixed before any result was examined) -----------------------
 
 def gameplay_flags(system):
-    """Asteroid analogue: a belt ≥ 10⁻⁴ M⊕ with part of it inside its host's formation snow line.
-    Outer object: a planet beyond the snow line, or a belt ≥ 10⁻⁴ M⊕ centred beyond it, distinct
-    from the asteroid analogue used."""
-    asteroid, game_belts, outer = [], [], []
-    for components, belt in all_belts(system):
+    """Gameplay features of one system (definitions agreed with the user, 10 December 2026).
+
+    Asteroid belt: any belt, rocky or icy, of at least 10⁻⁴ M⊕ (a quarter of the asteroid belt).
+    Outer object: a planet beyond the formation snow line, or a counted belt centred beyond it.
+    Warm belt: a counted belt reaching inside the snow line, like the Solar System's.
+    Two belts: around one orbit centre, a warm belt plus a separate counted belt lying wholly
+    beyond the snow line (the Solar System's layout).
+    """
+    belts, outer, warm_belt, two_belts = [], [], False, False
+    for components, entry in system["bodies"].items():
         snow = snow_line_au(host_mass(system, components))
-        if belt.mass_earth >= GAME_BELT_EARTH:
-            game_belts.append(belt)
-            if belt.inner_au / _widening(system, components) < snow:
-                asteroid.append(belt)
-            if belt.radius_au / _widening(system, components) > snow:
-                outer.append(belt)
-    for components, planet in all_planets(system):
-        if planet.semimajor_au / _widening(system, components) > snow_line_au(host_mass(system, components)):
-            outer.append(planet)
-    joint_asteroid = any(any(o is not a for o in outer) for a in asteroid)
-    joint_belt = any(any(o is not b for o in outer) for b in game_belts)
-    return {"game_belt": bool(game_belts), "asteroid": bool(asteroid), "outer": bool(outer),
-            "belt_and_outer": joint_belt, "asteroid_and_outer": joint_asteroid}
+        widening = _widening(system, components)
+        counted = [b for b in entry.belts if b.mass_earth >= GAME_BELT_EARTH]
+        warm = [b for b in counted if b.inner_au / widening < snow]
+        cold = [b for b in counted if b.inner_au / widening >= snow * (1 - 1e-9)]
+        belts += counted
+        outer += [b for b in counted if b.radius_au / widening > snow]
+        outer += [p for p in entry.planets if p.semimajor_au / widening > snow]
+        warm_belt |= bool(warm)
+        two_belts |= any(c is not w for w in warm for c in cold)
+    return {"has_planets": any(True for _ in all_planets(system)),
+            "game_belt": bool(belts), "outer": bool(outer),
+            "belt_and_outer": any(any(o is not b for o in outer) for b in belts),
+            "warm_belt": warm_belt, "two_belts": two_belts}
 
 
 def _widening(system, components):
@@ -140,36 +145,47 @@ def _widening(system, components):
 
 
 def threshold_table(systems):
-    """Share of all star systems by belt mass threshold (a game-design choice, not a survey check)."""
+    """Share of systems with planets by belt mass threshold (a game-design choice, not a survey check)."""
     rows = []
+    systems = [s for s in systems if any(True for _ in all_planets(s))]
+    if not systems:
+        return rows
     for threshold in GAME_THRESHOLDS:
-        any_belt = asteroid = joint = 0
+        any_belt = warm_count = joint = 0
         for system in systems:
-            belts = [(c, b) for c, b in all_belts(system) if b.mass_earth >= threshold and b.mass_earth > 0]
-            warm = [b for c, b in belts if b.inner_au / _widening(system, c) < snow_line_au(host_mass(system, c))]
-            outer = [b for c, b in belts if b.radius_au / _widening(system, c) > snow_line_au(host_mass(system, c))]
-            outer += [p for c, p in all_planets(system)
-                      if p.semimajor_au / _widening(system, c) > snow_line_au(host_mass(system, c))]
+            belts, warm, outer = [], [], []
+            for c, entry in system["bodies"].items():
+                snow, widening = snow_line_au(host_mass(system, c)), _widening(system, c)
+                kept = [b for b in entry.belts if b.mass_earth >= threshold and b.mass_earth > 0]
+                belts += kept
+                warm += [b for b in kept if b.inner_au / widening < snow]
+                outer += [b for b in kept if b.radius_au / widening > snow]
+                outer += [p for p in entry.planets if p.semimajor_au / widening > snow]
             any_belt += bool(belts)
-            asteroid += bool(warm)
-            joint += any(any(o is not w for o in outer) for w in warm)
-        rows.append({"threshold_earth": threshold, "belt": any_belt / len(systems), "asteroid": asteroid / len(systems),
-                     "asteroid_and_outer": joint / len(systems)})
+            warm_count += bool(warm)
+            joint += any(any(o is not b for o in outer) for b in belts)
+        rows.append({"threshold_earth": threshold, "belt": any_belt / len(systems),
+                     "warm_belt": warm_count / len(systems), "belt_and_outer": joint / len(systems)})
     return rows
 
 
 def gameplay(systems):
-    groups = {"All star systems": systems,
-              "F, G and K primaries": [s for s in systems if s["primary_kind"] in FGK],
-              "M-dwarf primaries": [s for s in systems if s["primary_kind"] == "M"],
-              "White-dwarf primaries": [s for s in systems if s["primary_kind"] == "White dwarf"]}
+    """Shares among systems with at least one planet (the target), and among all star systems."""
     rows = []
+    with_planets = [s for s in systems if gameplay_flags(s)["has_planets"]]
+    groups = {"Systems with planets": with_planets,
+              "F, G and K primaries with planets": [s for s in with_planets if s["primary_kind"] in FGK],
+              "M-dwarf primaries with planets": [s for s in with_planets if s["primary_kind"] == "M"],
+              "White-dwarf primaries with planets": [s for s in with_planets if s["primary_kind"] == "White dwarf"],
+              "All star systems": systems,
+              "Star systems without planets": [s for s in systems if not gameplay_flags(s)["has_planets"]]}
     for name, members in groups.items():
         if not members:
             continue
         flags = [gameplay_flags(s) for s in members]
         rows.append({"group": name, "systems": len(members),
-                     **{key: sum(f[key] for f in flags) / len(flags) for key in flags[0]}})
+                     **{key: sum(f[key] for f in flags) / len(flags)
+                        for key in ("game_belt", "outer", "belt_and_outer", "warm_belt", "two_belts")}})
     return rows
 
 
@@ -271,9 +287,12 @@ def radial_velocity(systems):
 def circumbinary(systems):
     pairs = [s for s in systems if s["binary_au"] is not None and s["members"][1].orbit.period_days < CB_SAMPLE_DAYS
              and s["stars"][0].kind in FGK | {"M"}]
-    hits = sum(1 for s in pairs if any(6 <= p.radius_earth < 10 and p.period_days < 300
-                                       for p in s["bodies"][(0, 1)].planets))
-    return {"pairs": len(pairs), "share": hits / len(pairs) if pairs else None}
+    window = lambda p: 6 <= p.radius_earth < 10 and p.period_days < 300
+    hits = sum(1 for s in pairs if any(window(p) for p in s["bodies"][(0, 1)].planets))
+    singles = [s for s in systems if len(s["members"]) == 1 and s["primary_kind"] in FGK | {"M"}]
+    single_hits = sum(1 for s in singles if any(window(p) for p in s["bodies"][(0,)].planets))
+    return {"pairs": len(pairs), "share": hits / len(pairs) if pairs else None,
+            "single_share": single_hits / len(singles) if singles else None}
 
 
 # --- Debris-disc forward models --------------------------------------------------------
@@ -532,7 +551,8 @@ def benchmark(seeds=SEEDS, variants=True):
               [0.0, 0.069], "percent", "nielsen", "GPIES: none in 177 stars, 95% upper limit 6.9%.", "held out"),
         check("circumbinary", "Binaries under 100 days with a 6–10 R⊕ circumbinary planet inside 300 days", cb["share"],
               [0.035, 0.28], "percent", "armstrong", "10% (+18/−6.5, 95%) from Kepler eclipsing binaries, coplanar case. "
-              "Rates for circumbinary planets are provisional in this model.", "held out"),
+              f"Single F, G, K, M stars in the model reach {100 * cb['single_share']:.1f}% in the same window, so most of "
+              f"the gap is a shortage of close-in sub-Saturns generally. {cb['pairs']} pairs.", "held out"),
         check("debris_total", "DEBRIS F, G, K stars with a 100 µm excess (χ > 3)",
               totals["expected"] / totals["stars"], wilson(totals["observed"], totals["stars"]), "percent", "sibthorpe",
               f"Forward model of each of the {totals['stars']} observed stars' photosphere and noise; observed "
@@ -578,7 +598,10 @@ def benchmark(seeds=SEEDS, variants=True):
         "model_version": MODEL_VERSION, "planet_model_version": PLANET_MODEL_VERSION,
         "outer_model_version": OUTER_MODEL_VERSION, "seeds": list(seeds), "radius_pc": RADIUS_PC,
         "scenario": {"d_c_km": DEFAULT_SCENARIO.d_c_km, "eccentricity": DEFAULT_SCENARIO.eccentricity,
-                     "m_mid": DEFAULT_SCENARIO.m_mid, "q_d": DEFAULT_SCENARIO.q_d},
+                     "m_mid": DEFAULT_SCENARIO.m_mid, "q_d": DEFAULT_SCENARIO.q_d,
+                     "large_slope": DEFAULT_SCENARIO.large_slope,
+                     "strength_index": DEFAULT_SCENARIO.strength_index,
+                     "warm_belt_probability": WARM_BELT_PROBABILITY},
         "checks": checks, "gameplay": play, "thresholds": threshold_table(systems), "solar": solar,
         "solar_analogues": solar_analogues(systems),
         "population": population_summary(systems, record),
@@ -609,15 +632,16 @@ def variant_rows():
                           ("Steep main-belt-like large bodies", {"scenario": Scenario(large_slope=5.5)}),
                           ("Cascade top 10 km", {"scenario": Scenario(10.0)}),
                           ("Cascade top 1000 km", {"scenario": Scenario(1000.0)}),
-                          ("Plus inner belts inside giants", {"inner_belts": True}),
+                          ("No second warm belts", {"warm_belt_probability": 0.0}),
+                          ("Second warm belts for two thirds of stars", {"warm_belt_probability": 2 / 3}),
                           ("Belt birth mass ∝ star mass", {"belt_mass_index": 1.0}),
                           ("Cold planets out to 30 snow lines", {"cold_outer": 30.0})):
         systems, _ = collect(VARIANT_SEEDS, **options)
-        totals = gameplay(systems)[0]
+        totals = gameplay(systems)[0]  # systems with planets
         debris, _ = debris_forward(systems)
         observed = sum(d["expected"] for d in debris.values()) / sum(d["stars"] for d in debris.values())
-        rows.append({"variant": name, **{k: totals[k] for k in ("game_belt", "asteroid", "outer", "belt_and_outer",
-                                                                "asteroid_and_outer")},
+        rows.append({"variant": name, **{k: totals[k] for k in ("game_belt", "warm_belt", "outer", "belt_and_outer",
+                                                                "two_belts")},
                      "debris_detectable": observed})
     return rows
 

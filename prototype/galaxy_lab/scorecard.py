@@ -79,9 +79,9 @@ def planet_metrics():
 
 OUTER_CHECKS = ("cassan_jupiters", "poleski", "seam_ratio", "shine", "gpies", "circumbinary", "debris_total",
                 "debris_m", "binary_middle", "white_dwarf_reservoir", "kuiper_percentile")
-GAMEPLAY_ROWS = (("game_belt", "Star systems with a belt (≥ 10⁻⁴ M⊕ grinding mass)"),
-                 ("outer", "Star systems with a planet or belt beyond the snow line"),
-                 ("belt_and_outer", "Star systems with a belt and a separate outer object"))
+GAMEPLAY_ROWS = (("game_belt", "Planet systems with an asteroid belt of any kind (≥ 10⁻⁴ M⊕)"),
+                 ("outer", "Planet systems with a planet or belt beyond the snow line"),
+                 ("belt_and_outer", "Planet systems with a belt and a separate outer object"))
 
 
 def outer_metrics():
@@ -91,7 +91,7 @@ def outer_metrics():
     result = benchmark(variants=False)
     checks = {check["key"]: check for check in result["checks"]}
     values = {f"outer_{key}": checks[key]["value"] for key in OUTER_CHECKS}
-    everyone = next(row for row in result["gameplay"] if row["group"] == "All star systems")
+    everyone = next(row for row in result["gameplay"] if row["group"] == "Systems with planets")
     values.update({f"gameplay_{key}": everyone[key] for key, _ in GAMEPLAY_ROWS})
     return values, checks
 
@@ -113,8 +113,9 @@ def outer_rows(history):
                   check["note"]) for check in history.get("outer_checks", ()))
     if not history.get("outer_checks"):
         return rows
-    return rows + tuple((f"gameplay_{key}", "Gameplay targets", label, "percent", None, [0.5, 1.0], "",
-                         "Design target from the game: more than half of star systems.") for key, label in GAMEPLAY_ROWS)
+    return rows + tuple((f"gameplay_{key}", "Gameplay targets", label, "percent", None, [1 / 3, 1.0], "",
+                         "Design target from the game: more than a third of systems that have planets.")
+                        for key, label in GAMEPLAY_ROWS)
 
 
 def local_metrics(grid=None, **generator):

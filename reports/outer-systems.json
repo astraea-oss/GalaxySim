@@ -17,7 +17,10 @@
     "d_c_km": 100.0,
     "eccentricity": 0.05,
     "m_mid": 1.0,
-    "q_d": 1220.0432768786977
+    "q_d": 1220.0432768786977,
+    "large_slope": 3.5,
+    "strength_index": 1.36,
+    "warm_belt_probability": 0.3333333333333333
   },
   "checks": [
     {
@@ -191,21 +194,21 @@
     {
       "key": "circumbinary",
       "label": "Binaries under 100 days with a 6\u201310 R\u2295 circumbinary planet inside 300 days",
-      "value": 0.001440922190201729,
+      "value": 0.007204610951008645,
       "accepted": [
         0.035,
         0.28
       ],
       "unit": "percent",
       "source": "https://arxiv.org/abs/1404.5617",
-      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Rates for circumbinary planets are provisional in this model.",
+      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Single F, G, K, M stars in the model reach 0.7% in the same window, so most of the gap is a shortage of close-in sub-Saturns generally. 694 pairs.",
       "status": "held out",
       "inside": false
     },
     {
       "key": "debris_total",
       "label": "DEBRIS F, G, K stars with a 100 \u00b5m excess (\u03c7 > 3)",
-      "value": 0.15054561902867042,
+      "value": 0.1539851393669654,
       "accepted": [
         0.09995143866408472,
         0.18122595664066715
@@ -219,7 +222,7 @@
     {
       "key": "debris_f",
       "label": "DEBRIS F stars with a 100 \u00b5m excess",
-      "value": 0.13719879945139152,
+      "value": 0.14496697009709408,
       "accepted": [
         0.12470043241202647,
         0.2825046827945932
@@ -233,7 +236,7 @@
     {
       "key": "debris_g",
       "label": "DEBRIS G stars with a 100 \u00b5m excess",
-      "value": 0.17238590964363293,
+      "value": 0.17379332995629262,
       "accepted": [
         0.0629073263742009,
         0.19668745420453468
@@ -247,7 +250,7 @@
     {
       "key": "debris_k",
       "label": "DEBRIS K stars with a 100 \u00b5m excess",
-      "value": 0.143212162612709,
+      "value": 0.14414543760330717,
       "accepted": [
         0.052908040587209215,
         0.17738752591525386
@@ -261,7 +264,7 @@
     {
       "key": "debris_m",
       "label": "Nearest M dwarfs with a 100 \u00b5m excess",
-      "value": 0.08323521167366192,
+      "value": 0.08317484336625057,
       "accepted": [
         0.014,
         0.048
@@ -275,7 +278,7 @@
     {
       "key": "binary_close",
       "label": "Binaries closer than 25 au (projected) with a detectable disc",
-      "value": 0.09394802011735517,
+      "value": 0.09739805872206311,
       "accepted": [
         0.05,
         0.12
@@ -289,7 +292,7 @@
     {
       "key": "binary_middle",
       "label": "Binaries 25\u2013135 au apart with a detectable disc",
-      "value": 0.06480210867411426,
+      "value": 0.06598350769255915,
       "accepted": [
         0.0,
         0.038
@@ -303,7 +306,7 @@
     {
       "key": "binary_wide",
       "label": "Binaries wider than 135 au with a detectable disc",
-      "value": 0.21594650325399758,
+      "value": 0.21970412422316649,
       "accepted": [
         0.14,
         0.27
@@ -317,7 +320,7 @@
     {
       "key": "matra_slope",
       "label": "Detectable belt radius vs stellar luminosity (log slope)",
-      "value": 0.13533650658827756,
+      "value": 0.11717982707855676,
       "accepted": [
         0.11,
         0.27
@@ -331,7 +334,7 @@
     {
       "key": "white_dwarf_reservoir",
       "label": "White dwarfs keeping a belt or planet",
-      "value": 0.7109340416113324,
+      "value": 0.7144754316069057,
       "accepted": [
         0.27,
         1.0
@@ -345,14 +348,14 @@
     {
       "key": "white_dwarf_feed",
       "label": "White dwarfs with a belt able to feed 10\u2076 g/s for 100 Myr (5\u00d710\u207b\u2077 M\u2295)",
-      "value": 0.5613103142983621,
+      "value": 0.5980522355024347,
       "accepted": [
         0.27,
         1.0
       ],
       "unit": "percent",
       "source": "https://arxiv.org/abs/1404.2617",
-      "note": "Delivery efficiency and duty cycle not modelled; 45% could feed 10\u2078 g/s.",
+      "note": "Delivery efficiency and duty cycle not modelled; 52% could feed 10\u2078 g/s.",
       "status": "held out (one-sided)",
       "inside": true
     },
@@ -401,72 +404,90 @@
   ],
   "gameplay": [
     {
+      "group": "Systems with planets",
+      "systems": 28393,
+      "game_belt": 0.8272461522206177,
+      "outer": 0.9118796886556546,
+      "belt_and_outer": 0.5216426584017188,
+      "warm_belt": 0.21343288838798297,
+      "two_belts": 0.07146127566653752
+    },
+    {
+      "group": "F, G and K primaries with planets",
+      "systems": 6541,
+      "game_belt": 0.8014065127656321,
+      "outer": 0.8498700504510014,
+      "belt_and_outer": 0.5560311878917596,
+      "warm_belt": 0.43846506650359274,
+      "two_belts": 0.10732303929062835
+    },
+    {
+      "group": "M-dwarf primaries with planets",
+      "systems": 16102,
+      "game_belt": 0.8239349149174016,
+      "outer": 0.9387032666749472,
+      "belt_and_outer": 0.48695814184573344,
+      "warm_belt": 0.10284436715935909,
+      "two_belts": 0.050614830455843994
+    },
+    {
+      "group": "White-dwarf primaries with planets",
+      "systems": 1221,
+      "game_belt": 0.800982800982801,
+      "outer": 0.7436527436527437,
+      "belt_and_outer": 0.5438165438165438,
+      "warm_belt": 0.5995085995085995,
+      "two_belts": 0.08517608517608517
+    },
+    {
       "group": "All star systems",
       "systems": 35891,
-      "game_belt": 0.7496586888077791,
-      "asteroid": 0.122537683541835,
-      "outer": 0.8086428352511772,
-      "belt_and_outer": 0.3788136301579783,
-      "asteroid_and_outer": 0.06703630436599704
+      "game_belt": 0.7660694881725224,
+      "outer": 0.8151625755760497,
+      "belt_and_outer": 0.4259285057535315,
+      "warm_belt": 0.20272491711013904,
+      "two_belts": 0.06464016048591568
     },
     {
-      "group": "F, G and K primaries",
-      "systems": 8100,
-      "game_belt": 0.7277777777777777,
-      "asteroid": 0.295679012345679,
-      "outer": 0.7535802469135803,
-      "belt_and_outer": 0.4041975308641975,
-      "asteroid_and_outer": 0.1717283950617284
-    },
-    {
-      "group": "M-dwarf primaries",
-      "systems": 20168,
-      "game_belt": 0.753371677905593,
-      "asteroid": 0.041600555335184454,
-      "outer": 0.8425723919079731,
-      "belt_and_outer": 0.3631991273304244,
-      "asteroid_and_outer": 0.02117215390717969
-    },
-    {
-      "group": "White-dwarf primaries",
-      "systems": 1748,
-      "game_belt": 0.6853546910755148,
-      "asteroid": 0.4267734553775744,
-      "outer": 0.5818077803203662,
-      "belt_and_outer": 0.3266590389016018,
-      "asteroid_and_outer": 0.20080091533180777
+      "group": "Star systems without planets",
+      "systems": 7498,
+      "game_belt": 0.5344091757802081,
+      "outer": 0.44891971192317953,
+      "belt_and_outer": 0.06348359562550013,
+      "warm_belt": 0.16217658042144573,
+      "two_belts": 0.038810349426513735
     }
   ],
   "thresholds": [
     {
       "threshold_earth": 0.0,
-      "belt": 0.8349168315176506,
-      "asteroid": 0.17982223955866372,
-      "asteroid_and_outer": 0.10019224875316932
+      "belt": 0.9192406579086394,
+      "warm_belt": 0.39685838058676437,
+      "belt_and_outer": 0.6456520973479378
     },
     {
       "threshold_earth": 1e-06,
-      "belt": 0.8248028753726561,
-      "asteroid": 0.16809227940152127,
-      "asteroid_and_outer": 0.0945362347106517
+      "belt": 0.9052935582714049,
+      "warm_belt": 0.31447892086077556,
+      "belt_and_outer": 0.6011340823442398
     },
     {
       "threshold_earth": 1e-05,
-      "belt": 0.8028196483798167,
-      "asteroid": 0.15062271878743974,
-      "asteroid_and_outer": 0.08350282800702126
+      "belt": 0.8826823512837672,
+      "warm_belt": 0.27496213855527774,
+      "belt_and_outer": 0.5740851618356637
     },
     {
       "threshold_earth": 0.0001,
-      "belt": 0.7496586888077791,
-      "asteroid": 0.122537683541835,
-      "asteroid_and_outer": 0.06703630436599704
+      "belt": 0.8272461522206177,
+      "warm_belt": 0.21343288838798297,
+      "belt_and_outer": 0.5216426584017188
     },
     {
       "threshold_earth": 0.001,
-      "belt": 0.6269816945752417,
-      "asteroid": 0.05968069989691009,
-      "asteroid_and_outer": 0.032626563762503134
+      "belt": 0.6950656852040996,
+      "warm_belt": 0.1054133060965731,
+      "belt_and_outer": 0.4219349839749234
     }
   ],
   "solar": {
@@ -480,13 +501,13 @@
   "solar_analogues": [
     {
       "radius": "2\u20133.5 au",
-      "belts": 15,
-      "total_median": 0.000997225428710456,
-      "cascade_median": 2.5570048501806237e-05,
-      "large_bodies_median": 37,
-      "largest_fraction_median": 0.10580758491863046,
-      "self_limited": 0.8,
-      "percentile_of_solar": 0.2
+      "belts": 39,
+      "total_median": 0.0014314361482397,
+      "cascade_median": 3.653589554213498e-05,
+      "large_bodies_median": 58,
+      "largest_fraction_median": 0.0800311607853467,
+      "self_limited": 0.8461538461538461,
+      "percentile_of_solar": 0.1282051282051282
     },
     {
       "radius": "30\u201350 au",
@@ -502,122 +523,136 @@
   "population": {
     "systems": 35891,
     "planets": {
-      "small": 152555,
-      "giant": 9610,
-      "cold": 16526
+      "small": 154444,
+      "giant": 9721,
+      "cold": 16537
     },
-    "belts": 33142,
-    "game_belts": 29158,
-    "belts_with_large_bodies": 27784,
-    "belts_with_dwarf_planets": 27555,
-    "belts_over_budget": 4847,
-    "belts_self_limited": 18801,
-    "circumbinary_planets": 1194,
+    "belts": 42889,
+    "game_belts": 32890,
+    "belts_with_large_bodies": 32851,
+    "belts_with_dwarf_planets": 32245,
+    "belts_over_budget": 7653,
+    "belts_self_limited": 25592,
+    "circumbinary_planets": 3205,
     "placement": {
-      "belts_kept": 33142,
+      "main_belts_kept": 33071,
       "wide_giant_proposed": 506,
       "wide_giant_placed": 500,
+      "warm_belts_kept": 9818,
       "cold_proposed": 16174,
       "cold_placed": 15981,
       "microlensing_giant_proposed": 4490,
       "microlensing_giant_placed": 4407,
-      "belts_removed": 13952,
-      "circumbinary_small_proposed": 1877,
-      "circumbinary_small_placed": 221,
-      "circumbinary_cold_proposed": 550,
-      "circumbinary_cold_placed": 545,
+      "main_belts_removed": 14023,
+      "warm_belts_duplicate": 2119,
+      "warm_belts_removed": 3876,
+      "circumbinary_giant_proposed": 649,
+      "circumbinary_giant_placed": 496,
+      "circumbinary_small_proposed": 7412,
+      "circumbinary_small_placed": 2118,
       "cold_dropped": 193,
       "outer_engulfed": 0,
-      "circumbinary_giant_proposed": 730,
-      "circumbinary_giant_placed": 389,
+      "circumbinary_small_parked": 6427,
+      "circumbinary_cold_proposed": 575,
+      "circumbinary_cold_placed": 556,
+      "circumbinary_giant_parked": 217,
       "microlensing_giant_dropped": 83,
-      "wide_giant_dropped": 6,
-      "circumbinary_wide_giant_proposed": 40,
-      "circumbinary_wide_giant_placed": 40,
-      "circumbinary_cold_dropped": 5
+      "circumbinary_cold_dropped": 19,
+      "circumbinary_wide_giant_proposed": 44,
+      "circumbinary_wide_giant_placed": 44,
+      "wide_giant_dropped": 6
     }
   },
   "variants": [
     {
       "variant": "Baseline",
-      "game_belt": 0.749095388405574,
-      "asteroid": 0.11979367156825006,
-      "outer": 0.8067595657864347,
-      "belt_and_outer": 0.38086072830856876,
-      "asteroid_and_outer": 0.06751866964354454,
-      "debris_detectable": 0.1501271313491727
+      "game_belt": 0.8302959043699785,
+      "warm_belt": 0.21075837742504408,
+      "outer": 0.9139721732314325,
+      "belt_and_outer": 0.5234175974916716,
+      "two_belts": 0.07054673721340388,
+      "debris_detectable": 0.15385960342833965
     },
     {
       "variant": "Cascade only, no large bodies",
-      "game_belt": 0.5310647470936947,
-      "asteroid": 0.022172607591038573,
-      "outer": 0.7202248056047424,
-      "belt_and_outer": 0.2644545384556163,
-      "asteroid_and_outer": 0.011625221341134806,
-      "debris_detectable": 0.1501271313491727
+      "game_belt": 0.5895551636292377,
+      "warm_belt": 0.043993729178914365,
+      "outer": 0.8313737017440721,
+      "belt_and_outer": 0.35057809131883205,
+      "two_belts": 0.009112286890064668,
+      "debris_detectable": 0.15385960342833965
     },
     {
       "variant": "Large bodies with constant strength",
-      "game_belt": 0.6141350373392871,
-      "asteroid": 0.038879051505119715,
-      "outer": 0.7588728924474556,
-      "belt_and_outer": 0.3085687889752868,
-      "asteroid_and_outer": 0.020324890291785358,
-      "debris_detectable": 0.1501271313491727
+      "game_belt": 0.6838134430727023,
+      "warm_belt": 0.07495590828924162,
+      "outer": 0.8683127572016461,
+      "belt_and_outer": 0.41289437585733885,
+      "two_belts": 0.019008426415833824,
+      "debris_detectable": 0.15385960342833965
     },
     {
       "variant": "Steep main-belt-like large bodies",
-      "game_belt": 0.7019016090538147,
-      "asteroid": 0.08522596042805451,
-      "outer": 0.7929016860420356,
-      "belt_and_outer": 0.3551466625606282,
-      "asteroid_and_outer": 0.04804064978058357,
-      "debris_detectable": 0.1501271313491727
+      "game_belt": 0.7784636488340192,
+      "warm_belt": 0.14609053497942387,
+      "outer": 0.9014305310601607,
+      "belt_and_outer": 0.4794238683127572,
+      "two_belts": 0.04242602390750539,
+      "debris_detectable": 0.15385960342833965
     },
     {
       "variant": "Cascade top 10 km",
-      "game_belt": 0.7998306259142351,
-      "asteroid": 0.1642158749711294,
-      "outer": 0.8168450227115251,
-      "belt_and_outer": 0.4090384171221803,
-      "asteroid_and_outer": 0.09261682962506737,
-      "debris_detectable": 0.14250104939717395
+      "game_belt": 0.887517146776406,
+      "warm_belt": 0.34901038604742307,
+      "outer": 0.9258279443464629,
+      "belt_and_outer": 0.6073878110915147,
+      "two_belts": 0.16196355085243974,
+      "debris_detectable": 0.14590062758370656
     },
     {
       "variant": "Cascade top 1000 km",
-      "game_belt": 0.6416968203864809,
-      "asteroid": 0.05327584879513435,
-      "outer": 0.7706520902301948,
-      "belt_and_outer": 0.31996304565401495,
-      "asteroid_and_outer": 0.027638771267995996,
-      "debris_detectable": 0.15673334608875736
+      "game_belt": 0.7128159905937683,
+      "warm_belt": 0.09318048206937096,
+      "outer": 0.8801685283166765,
+      "belt_and_outer": 0.42759161277679797,
+      "two_belts": 0.023319615912208505,
+      "debris_detectable": 0.16070870054215836
     },
     {
-      "variant": "Plus inner belts inside giants",
-      "game_belt": 0.761182539071522,
-      "asteroid": 0.12926322272692278,
-      "outer": 0.8067595657864347,
-      "belt_and_outer": 0.3929478789745169,
-      "asteroid_and_outer": 0.07698822080221726,
-      "debris_detectable": 0.17222968099902006
+      "variant": "No second warm belts",
+      "game_belt": 0.8136390358612581,
+      "warm_belt": 0.125416421712718,
+      "outer": 0.9114246521653929,
+      "belt_and_outer": 0.48540074466000394,
+      "two_belts": 0.0,
+      "debris_detectable": 0.15087765092577093
+    },
+    {
+      "variant": "Second warm belts for two thirds of stars",
+      "game_belt": 0.844013325494807,
+      "warm_belt": 0.29061336468743876,
+      "outer": 0.9168136390358612,
+      "belt_and_outer": 0.5620223398001176,
+      "two_belts": 0.138252008622379,
+      "debris_detectable": 0.15562627738295934
     },
     {
       "variant": "Belt birth mass \u221d star mass",
-      "game_belt": 0.7718069135422281,
-      "asteroid": 0.12402802371237201,
-      "outer": 0.8180768342443606,
-      "belt_and_outer": 0.39279390253291246,
-      "asteroid_and_outer": 0.07013626915081993,
-      "debris_detectable": 0.1472969489491608
+      "game_belt": 0.8543993729178915,
+      "warm_belt": 0.2237899274936312,
+      "outer": 0.9252400548696845,
+      "belt_and_outer": 0.5420340975896532,
+      "two_belts": 0.0800509504213208,
+      "debris_detectable": 0.15103104834596115
     },
     {
       "variant": "Cold planets out to 30 snow lines",
-      "game_belt": 0.7432442836246055,
-      "asteroid": 0.11840788359381015,
-      "outer": 0.833474478404804,
-      "belt_and_outer": 0.5051967049041497,
-      "asteroid_and_outer": 0.07991377319270151,
-      "debris_detectable": 0.14851667466384966
+      "game_belt": 0.8255399061032864,
+      "warm_belt": 0.20892018779342722,
+      "outer": 0.9391549295774648,
+      "belt_and_outer": 0.6429107981220658,
+      "two_belts": 0.07089201877934272,
+      "debris_detectable": 0.15185412759473257
     }
   ]
 }

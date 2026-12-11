@@ -75,7 +75,7 @@ DEFAULT_SCENARIO = Scenario()
 @dataclass(frozen=True, slots=True)
 class Belt:
     host: tuple  # component numbers the belt orbits, e.g. (0,) or (0, 1)
-    kind: str  # "main" or "inner"
+    kind: str  # "main" (Sibthorpe population) or "warm" (second belt at the snow line)
     inner_au: float
     outer_au: float
     initial_mass_earth: float  # cascade at birth, after sculpting

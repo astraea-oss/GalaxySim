@@ -403,3 +403,58 @@ vs 0.17); Poleski 0.09 (Suzuki extrapolation itself gives 0.4); Fulton 8–32 au
 3–9%; Bonfils 10–100 d 0.4% against 1–5%; circumbinary 0.1%; DEBRIS M dwarfs 8.3%;
 binaries 25–135 au 6.5%; Kuiper belt at the 3rd percentile (no dynamical depletion yet);
 hot Jupiters 0.50%, at the edge of 0.5–1.2%.
+
+## Phase 4b.3: second warm belts and gameplay definitions (for review)
+
+**Gameplay definitions, agreed with the user on 10 December 2026.** The target is more
+than a third of **systems that have at least one planet**. An asteroid belt is any belt, rocky
+or icy, of at least 10⁻⁴ M⊕ (cascade plus surviving large bodies); icy Kuiper-type belts count
+as asteroid fields in the game. Reported alongside: outer object, belt plus a separate outer
+object, warm belt (reaching inside the formation snow line) and two belts (warm plus a
+separate cold one, the Solar System's layout). The user wants Solar-System-like two-belt
+systems to occur, but not to dominate.
+
+**Second warm belts.** The giant-triggered inner-belt variant is replaced. Each eligible
+star independently gets a second, warm belt with probability 1/3 (provisional). That is the
+two-temperature share among Spitzer excess sources, 74 of 225 (Ballering et al. 2013). Chen
+et al. (2014) fit about 66% with two temperatures; Kennedy & Wyatt (2014) argue most
+two-temperature discs are two spatial belts. The warm belt is centred on the formation snow
+line, 2.7 au (M★/M☉), with full width r/2 (2.0–3.4 au for the Sun). Warm dust temperatures
+cluster near 190 K across stellar types (Morales et al. 2011), and warm components follow the
+primordial snow line (Ballering et al. 2017). Its birth mass comes from the same log-normal,
+and it is sculpted, evolved and given large bodies like the main belt. If it overlaps a belt
+already on that host, it is treated as that belt (merged). A shared pair or triple gets at
+most one warm reservoir.
+
+Two-seed check, systems with planets: asteroid belt 83%, outer object 91%, belt plus outer
+object 53%, warm belt 21%, two belts 10%. DEBRIS F, G, K detections stay inside their
+intervals. Star systems without planets: 23% of all systems (12% of single stars, 72% of
+multiples closer than 10 au), and 54% of those keep a belt.
+
+### Review changes for 4b.3 (Astra 6.2) and the circumbinary fix
+
+1. **Two belts are counted around one orbit centre:** a warm belt plus a separate counted
+   belt lying wholly beyond that host's snow line. Pooling belts across the stars of a
+   multiple had inflated the share from about 6.8% to 10%.
+2. **Duplicate suppression after sculpting.** The host is chosen on the sculpted annulus
+   first. Only a surviving annulus that overlaps a belt already on that host is suppressed, and
+   the first belt keeps its mass and edges.
+3. **What the surveys measure.** Ballering et al. (2013): 100 cold-only, 51 warm-only and 74
+   two-component excess sources, that is 32.9% of excess sources or 42.5% of those with cold
+   dust. Neither is a rate per star. The 1/3 birth probability, its independence from the main
+   belt, its use for M dwarfs and the reuse of the main-belt mass distribution are assumptions.
+4. **Snow-line centre.** Ballering et al. (2017) fit single-component warm belts at
+   3.68 au (M★/M☉)^1.08 with 0.16 dex scatter (29 systems). The 2.7 au (M★/M☉) centre and
+   full width r/2 are modelling choices; the dust temperature at the solar centre is 169 K,
+   against Morales et al.'s 190 K. Still to do: a Spitzer warm/cold forward model scored
+   against the 100/51/74 split. HOSTS (10/38 with N-band excess) stays as context.
+5. **Debris checks.** The warm belts barely move the existing debris checks (M dwarfs
+   7.94 → 7.97%, binaries 25–135 au 4.48 → 4.49% on seeds 42–43). Both failures predate them.
+
+**Circumbinary planets.** Draws whose orbits fall inside the binary's stability limit were
+being deleted. Migrating circumbinary planets stall at the cavity edge, which is why Kepler's
+sit at about 1.1–1.5 times the critical semimajor axis (Welsh et al. 2014; Pierens & Nelson
+2013). They are now parked there on near-circular orbits. Small circumbinary planets use the
+single-star rate, since Armstrong et al. (2014) find only those above 10 R⊕ rarer. The
+Armstrong window (6–10 R⊕, under 300 days) stays low because single stars in the model reach
+only about 1.5% there: close-in sub-Saturns are scarce generally (a Phase 4a item).

@@ -49,20 +49,22 @@
   <div class="tiles" id="tiles"></div>
 
   <h2>Gameplay targets</h2>
-  <p class="small">Share of star systems with each feature. A belt counts if its mass (the grinding cascade up to
-    100 km plus the large bodies that survive) is at least 10⁻⁴ Earth masses, a quarter of the asteroid belt. An asteroid belt is a counted belt
-    with part of it inside the snow line where the system formed; an outer object is a planet beyond the snow line or
-    a counted belt centred beyond it. The joint columns need two different objects.</p>
+  <p class="small">Target: more than a third of systems that have planets. An asteroid belt is any belt, rocky or
+    icy, holding at least 10⁻⁴ Earth masses (a quarter of the asteroid belt). An outer object is a planet beyond the
+    snow line where the system formed, or a belt centred beyond it. "Warm belt" means a belt reaching inside the snow
+    line, like the Solar System's; "two belts" means a warm belt plus a separate belt wholly beyond the snow line around
+    the same star or pair, the Solar System's layout.</p>
   <div class="scroll"><table>
-    <thead><tr><th>Systems</th><th>Count</th><th>Any belt</th><th>Asteroid belt</th><th>Outer object</th>
-      <th>Belt and outer object</th><th>Asteroid belt and outer object</th></tr></thead>
+    <thead><tr><th>Systems</th><th>Count</th><th>Asteroid belt</th><th>Outer object</th>
+      <th>Belt and outer object</th><th>Warm belt</th><th>Two belts</th></tr></thead>
     <tbody id="gameplay"></tbody>
   </table></div>
 
   <h2>How the belt threshold changes the answer</h2>
-  <p class="small">The threshold is a game-design choice. The asteroid belt holds about 4×10⁻⁴ Earth masses.</p>
+  <p class="small">Systems with planets. The threshold is a game-design choice; the asteroid belt holds about 4×10⁻⁴
+    Earth masses.</p>
   <div class="scroll"><table>
-    <thead><tr><th>Belt mass at least</th><th>Any belt</th><th>Asteroid belt</th><th>Asteroid belt and outer object</th></tr></thead>
+    <thead><tr><th>Belt mass at least</th><th>Any belt</th><th>Warm belt</th><th>Belt and outer object</th></tr></thead>
     <tbody id="thresholds"></tbody>
   </table></div>
 
@@ -88,8 +90,8 @@
   <h2>Sensitivity</h2>
   <p class="small" id="variant-intro"></p>
   <div class="scroll"><table>
-    <thead><tr><th>Variant</th><th>Any belt</th><th>Asteroid belt</th><th>Outer object</th><th>Belt and outer object</th>
-      <th>DEBRIS F, G, K detectable</th></tr></thead>
+    <thead><tr><th>Variant (systems with planets)</th><th>Asteroid belt</th><th>Warm belt</th><th>Outer object</th>
+      <th>Belt and outer object</th><th>Two belts</th><th>DEBRIS F, G, K detectable</th></tr></thead>
     <tbody id="variants"></tbody>
   </table></div>
 </main>
@@ -116,15 +118,13 @@ const tiles = [
   [pop.circumbinary_planets.toLocaleString(), "planets orbiting both stars of a pair"],
 ];
 document.getElementById("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
-const good = (v) => `class="${v >= 0.5 ? "in" : "out"}"`;
+const good = (v) => `class="${v > 1 / 3 ? "in" : "out"}"`;
 document.getElementById("gameplay").innerHTML = data.gameplay.map((g) => `<tr><td>${g.group}</td>
-  <td>${g.systems.toLocaleString()}</td><td ${good(g.game_belt)}>${pct(g.game_belt)}</td><td ${good(g.asteroid)}>${pct(g.asteroid)}</td>
-  <td ${good(g.outer)}>${pct(g.outer)}</td><td ${good(g.belt_and_outer)}>${pct(g.belt_and_outer)}</td>
-  <td ${good(g.asteroid_and_outer)}>${pct(g.asteroid_and_outer)}</td></tr>`).join("");
+  <td>${g.systems.toLocaleString()}</td><td ${good(g.game_belt)}>${pct(g.game_belt)}</td><td ${good(g.outer)}>${pct(g.outer)}</td>
+  <td ${good(g.belt_and_outer)}>${pct(g.belt_and_outer)}</td><td>${pct(g.warm_belt)}</td><td>${pct(g.two_belts)}</td></tr>`).join("");
 document.getElementById("thresholds").innerHTML = data.thresholds.map((t) => `<tr>
   <td>${t.threshold_earth ? `${t.threshold_earth.toExponential(0)} Earth masses` : "any surviving belt"}</td>
-  <td ${good(t.belt)}>${pct(t.belt)}</td><td ${good(t.asteroid)}>${pct(t.asteroid)}</td>
-  <td ${good(t.asteroid_and_outer)}>${pct(t.asteroid_and_outer)}</td></tr>`).join("");
+  <td ${good(t.belt)}>${pct(t.belt)}</td><td>${pct(t.warm_belt)}</td><td ${good(t.belt_and_outer)}>${pct(t.belt_and_outer)}</td></tr>`).join("");
 const range = (c) => {
   if (!c.accepted) return "–";
   const [a, b] = c.accepted;
@@ -145,7 +145,7 @@ if (data.variants) {
     "Each row reruns three seeds with one assumption changed. The cascade top size is left free by the debris-disc fit; " +
     "the large bodies above it follow an assumed birth size distribution and a strength that rises with size.";
   document.getElementById("variants").innerHTML = data.variants.map((v) => `<tr><td>${v.variant}</td>
-    <td>${pct(v.game_belt)}</td><td>${pct(v.asteroid)}</td><td>${pct(v.outer)}</td><td>${pct(v.belt_and_outer)}</td>
-    <td>${pct(v.debris_detectable)}</td></tr>`).join("");
+    <td>${pct(v.game_belt)}</td><td>${pct(v.warm_belt)}</td><td>${pct(v.outer)}</td><td>${pct(v.belt_and_outer)}</td>
+    <td>${pct(v.two_belts)}</td><td>${pct(v.debris_detectable)}</td></tr>`).join("");
 }
 </script>

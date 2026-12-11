@@ -55,8 +55,11 @@ KPC_AU = 2.06265e8
 
 WIDE_GIANT_RANGE = (30.0, 300.0)
 CIRCUMBINARY_MAX_AU = 1.0
-CIRCUMBINARY_SMALL_FRACTION = 0.25  # provisional
-INNER_BELT_RESONANCES = (4 ** (-2 / 3), 2 ** (-2 / 3))  # 4:1 and 2:1 interior resonances
+# Same small-planet rate as single stars: Armstrong et al. (2014) find circumbinary planets
+# common, with only the largest (> 10 R⊕) rarer than around single stars.
+CIRCUMBINARY_SMALL_FRACTION = 1.0
+CAVITY_EDGE = (1.1, 1.5)  # parking range in units of the critical circumbinary semimajor axis
+WARM_BELT_PROBABILITY = 1 / 3  # provisional birth probability (see _place_belts)
 
 
 # --- Lens geometry ---------------------------------------------------------------------
@@ -383,7 +386,7 @@ def _to_planets(host_id, bodies, start_index, luminosity, current_mass, widening
 
 
 def system_bodies(seed, members, grid, *, scenario=DEFAULT_SCENARIO, cold_outer=COLD_OUTER_SNOW,
-                  inner_belts=False, radius_factor=1.0, belt_mass_index=0.0, record=None):
+                  warm_belt_probability=WARM_BELT_PROBABILITY, radius_factor=1.0, belt_mass_index=0.0, record=None):
     """Planets and belts for every orbit centre of one system, keyed by component tuple."""
     ordered = sorted(members, key=lambda birth: birth.component)
     stars = {birth.component: grid.evolve(birth) for birth in ordered}
@@ -445,7 +448,7 @@ def system_bodies(seed, members, grid, *, scenario=DEFAULT_SCENARIO, cold_outer=
         birth_frame[host.components] = survivors
         host.floor_evolved, host.widening = floor, widening
 
-    _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, inner_belts, radius_factor,
+    _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, warm_belt_probability, radius_factor,
                  belt_mass_index, record)
     return result
 
@@ -464,7 +467,13 @@ def _shared_evolution(grid, births, stars):
 
 
 def circumbinary_planets(seed, host, ordered, record, cold_outer):
-    """Planets around a close pair: 4a-style draws scaled to the pair, outside the P-type limit."""
+    """Planets around a close pair: single-star draws scaled to the pair, outside the P-type limit.
+
+    Planets drawn inside the stability limit are not lost: migrating circumbinary planets stall
+    at the edge of the binary's cleared cavity, which is why the Kepler circumbinary planets sit
+    at about 1.1–1.5 times the critical semimajor axis (Welsh et al. 2014; Pierens & Nelson 2013).
+    Those draws are parked there on near-circular orbits.
+    """
     rng = Random(outer_key(seed, host.lead.id, b"circumbinary"))
     primary = ordered[0]
     pair_mass = host.birth_mass
@@ -474,54 +483,88 @@ def circumbinary_planets(seed, host, ordered, record, cold_outer):
              if rng.random() < CIRCUMBINARY_SMALL_FRACTION]
     giants = [Body("giant", mass, giant_radius(mass, rng), a, rng.betavariate(*GIANT_ECCENTRICITY_BETA))
               for mass, a in draw_giants(rng, pair_mass, primary.feh)]
+    floor = host.allowed[0]
+    park = lambda r: floor * (CAVITY_EDGE[0] + r.random() * (CAVITY_EDGE[1] - CAVITY_EDGE[0]))
     star_mass_earth = pair_mass * EARTH_PER_SUN
     for body in sorted(giants, key=lambda b: -b.mass) + small:
         _count(record, f"circumbinary_{body.population}_proposed")
-        if fits(body, placed, star_mass_earth, host.allowed):
-            placed.append(body)
-            _count(record, f"circumbinary_{body.population}_placed")
+        parked = body.a * (1 - body.e) < floor * CAVITY_EDGE[0]
+        if parked:
+            body.a, body.e = park(rng), rayleigh(rng, SMALL_ECCENTRICITY_SIGMA)
+            _count(record, f"circumbinary_{body.population}_parked")
+        for _attempt in range(MAX_PLACEMENT_ATTEMPTS if parked else 1):
+            if fits(body, placed, star_mass_earth, host.allowed):
+                placed.append(body)
+                _count(record, f"circumbinary_{body.population}_placed")
+                break
+            body.a = park(rng)
     add_outer_planets(rng, placed, pair_mass, primary.feh, primary.initial_mass, host.allowed, cold_outer,
                       record, "circumbinary_")
     return placed
 
 
-def _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, inner_belts, radius_factor,
+def _place_belt(seed, birth, kind, annulus, initial, hosts, stars, birth_frame, result, taken, age_myr, scenario,
+                record):
+    """Put one reservoir drawn by ``birth`` on the orbit centre where most of it survives.
+
+    ``annulus(host)`` gives the birth-frame inner and outer radius around that host. A shared
+    pair or triple takes one reservoir of each kind, drawn from its lead star. After sculpting
+    and choosing the host, a surviving annulus that overlaps a belt already on that host is
+    suppressed as a duplicate of it (the first belt keeps its mass and edges).
+    """
+    options = []
+    for host in hosts:
+        if birth.component not in host.components or (host.components, kind) in taken:
+            continue
+        if host.shared and (host.lead.component != birth.component
+                            or any(stars[c].kind in NO_PLANET_KINDS for c in host.components)):
+            continue
+        inner, outer = annulus(host)
+        allowed = (max(host.allowed[0], host.floor_evolved), host.allowed[1])
+        blocked = [chaotic_zone(body.a, body.e, body.mass / (host.birth_mass * EARTH_PER_SUN))
+                   for body in birth_frame.get(host.components, [])]
+        shaped = sculpt(inner, outer, allowed, blocked)
+        if shaped:
+            options.append((shaped[2], host, shaped))
+    if not options:
+        _count(record, f"{kind}_belts_removed")
+        return
+    _, host, (low, high, fraction) = max(options, key=lambda item: item[0])
+    if any(b.inner_au / host.widening < high and b.outer_au / host.widening > low
+           for b in result[host.components].belts):
+        _count(record, f"{kind}_belts_duplicate")
+        return
+    if host.shared:
+        taken.add((host.components, kind))
+    _count(record, f"{kind}_belts_kept")
+    result[host.components].belts.append(_belt(seed, host, kind, low, high, initial * fraction, stars, None,
+                                               age_myr, scenario))
+
+
+def _place_belts(seed, ordered, stars, hosts, birth_frame, result, scenario, warm_belt_probability, radius_factor,
                  belt_mass_index, record):
-    by_components = {host.components: host for host in hosts}
     age_myr = ordered[0].age_gyr * 1000
     taken = set()
-    for birth in ordered:
-        star = stars[birth.component]
-        if not _eligible(birth, star):
-            continue
+    eligible = [birth for birth in ordered if _eligible(birth, stars[birth.component])]
+    for birth in eligible:
         radius, initial = draw_main_belt(seed, birth.id, scenario, radius_factor)
         initial *= birth.initial_mass ** belt_mass_index  # sensitivity option; the published fit has none
-        inner, outer = radius * 0.75, radius * 1.25
-        options = []
-        for host in hosts:
-            if birth.component not in host.components or host.components in taken:
-                continue
-            if host.shared and (host.lead.component != birth.component
-                                or any(stars[c].kind in NO_PLANET_KINDS for c in host.components)):
-                continue  # one shared reservoir per pair or triple, drawn from its lead star
-            allowed = (max(host.allowed[0], host.floor_evolved), host.allowed[1])
-            blocked = [chaotic_zone(body.a, body.e, body.mass / (host.birth_mass * EARTH_PER_SUN))
-                       for body in birth_frame.get(host.components, [])]
-            shaped = sculpt(inner, outer, allowed, blocked)
-            if shaped:
-                options.append((shaped[2], host, shaped))
-        if not options:
-            _count(record, "belts_removed")
+        _place_belt(seed, birth, "main", lambda host: (0.75 * radius, 1.25 * radius), initial, hosts, stars,
+                    birth_frame, result, taken, age_myr, scenario, record)
+    # Second, warm belts centred on the formation snow line, drawn independently for a share of
+    # stars. Motivation, not measurement: two-component discs are 74 of 225 Spitzer excess sources
+    # (32.9%) or 74 of 174 with cold dust (42.5%) in Ballering et al. (2013); warm components
+    # track the primordial snow line (Ballering et al. 2017, 3.68 au (M★/M☉)^1.08, 0.16 dex).
+    # The birth probability, its use for M dwarfs and the reuse of the main-belt mass
+    # distribution are assumptions.
+    for birth in eligible:
+        rng = Random(belt_key(seed, birth.id, b"warm belts"))
+        if rng.random() >= warm_belt_probability:
             continue
-        _, host, (low, high, fraction) = max(options, key=lambda item: item[0])
-        if host.shared:
-            taken.add(host.components)
-        _count(record, "belts_kept")
-        result[host.components].belts.append(_belt(seed, host, "main", low, high, initial * fraction, stars, ordered,
-                                                   age_myr, scenario))
-    if inner_belts:
-        for host in hosts:
-            _inner_belt(seed, host, birth_frame, result, stars, ordered, age_myr, scenario, belt_mass_index, record)
+        initial = sample_initial_mass(rng, scenario) * birth.initial_mass ** belt_mass_index
+        snow = lambda host: snow_line_au(host.birth_mass)
+        _place_belt(seed, birth, "warm", lambda host: (0.75 * snow(host), 1.25 * snow(host)), initial, hosts, stars,
+                    birth_frame, result, taken, age_myr, scenario, record)
 
 
 def _host_luminosity(host, stars):
@@ -533,30 +576,3 @@ def _belt(seed, host, kind, low, high, initial, stars, ordered, age_myr, scenari
     return build_belt(host.components, kind, low, high, initial, birth_mass=host.birth_mass,
                       luminosity=_host_luminosity(host, stars), age_myr=age_myr, scenario=scenario,
                       snow=snow_line_au(host.birth_mass), widening=host.widening, rng=rng)
-
-
-def _inner_belt(seed, host, birth_frame, result, stars, ordered, age_myr, scenario, belt_mass_index, record):
-    """Variant: an asteroid-belt analogue inside the innermost giant beyond the snow line."""
-    snow = snow_line_au(host.birth_mass)
-    bodies = birth_frame.get(host.components, [])
-    giants = sorted((body for body in bodies if body.population == "giant" and body.a >= snow), key=lambda b: b.a)
-    if not giants:
-        return
-    giant = giants[0]
-    inner, outer = giant.a * INNER_BELT_RESONANCES[0], giant.a * INNER_BELT_RESONANCES[1]
-    for belt in result[host.components].belts:
-        if belt.inner_au < outer * host.widening and belt.outer_au > inner * host.widening:
-            _count(record, "inner_belts_merged")
-            return
-    allowed = (max(host.allowed[0], host.floor_evolved), host.allowed[1])
-    blocked = [chaotic_zone(body.a, body.e, body.mass / (host.birth_mass * EARTH_PER_SUN)) for body in bodies]
-    shaped = sculpt(inner, outer, allowed, blocked)
-    if not shaped:
-        _count(record, "inner_belts_removed")
-        return
-    rng = Random(outer_key(seed, host.lead.id + host.components, b"inner belts"))
-    low, high, fraction = shaped
-    initial = sample_initial_mass(rng, scenario) * host.birth_mass ** belt_mass_index * fraction
-    result[host.components].belts.append(_belt(seed, host, "inner", low, high, initial, stars, ordered, age_myr,
-                                               scenario))
-    _count(record, "inner_belts_kept")

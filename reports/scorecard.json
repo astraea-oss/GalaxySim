@@ -1030,7 +1030,7 @@
         0.28
       ],
       "source": "https://arxiv.org/abs/1404.5617",
-      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Rates for circumbinary planets are provisional in this model.",
+      "note": "10% (+18/\u22126.5, 95%) from Kepler eclipsing binaries, coplanar case. Single F, G, K, M stars in the model reach 0.7% in the same window, so most of the gap is a shortage of close-in sub-Saturns generally. 694 pairs.",
       "cells": [
         {
           "version": 25,
@@ -1046,7 +1046,7 @@
         },
         {
           "version": 27,
-          "value": 0.001440922190201729,
+          "value": 0.007204610951008645,
           "inside": false,
           "measured_on": null
         }
@@ -1079,7 +1079,7 @@
         },
         {
           "version": 27,
-          "value": 0.15054561902867042,
+          "value": 0.1539851393669654,
           "inside": true,
           "measured_on": null
         }
@@ -1112,7 +1112,7 @@
         },
         {
           "version": 27,
-          "value": 0.08323521167366192,
+          "value": 0.08317484336625057,
           "inside": false,
           "measured_on": null
         }
@@ -1145,7 +1145,7 @@
         },
         {
           "version": 27,
-          "value": 0.06480210867411426,
+          "value": 0.06598350769255915,
           "inside": false,
           "measured_on": null
         }
@@ -1178,7 +1178,7 @@
         },
         {
           "version": 27,
-          "value": 0.7109340416113324,
+          "value": 0.7144754316069057,
           "inside": true,
           "measured_on": null
         }
@@ -1220,15 +1220,15 @@
     {
       "key": "gameplay_game_belt",
       "group": "Gameplay targets",
-      "label": "Star systems with a belt (\u2265 10\u207b\u2074 M\u2295 grinding mass)",
+      "label": "Planet systems with an asteroid belt of any kind (\u2265 10\u207b\u2074 M\u2295)",
       "unit": "percent",
       "reference": null,
       "accepted": [
-        0.5,
+        0.3333333333333333,
         1.0
       ],
       "source": "",
-      "note": "Design target from the game: more than half of star systems.",
+      "note": "Design target from the game: more than a third of systems that have planets.",
       "cells": [
         {
           "version": 25,
@@ -1244,7 +1244,7 @@
         },
         {
           "version": 27,
-          "value": 0.7496586888077791,
+          "value": 0.8272461522206177,
           "inside": true,
           "measured_on": null
         }
@@ -1253,15 +1253,15 @@
     {
       "key": "gameplay_outer",
       "group": "Gameplay targets",
-      "label": "Star systems with a planet or belt beyond the snow line",
+      "label": "Planet systems with a planet or belt beyond the snow line",
       "unit": "percent",
       "reference": null,
       "accepted": [
-        0.5,
+        0.3333333333333333,
         1.0
       ],
       "source": "",
-      "note": "Design target from the game: more than half of star systems.",
+      "note": "Design target from the game: more than a third of systems that have planets.",
       "cells": [
         {
           "version": 25,
@@ -1277,7 +1277,7 @@
         },
         {
           "version": 27,
-          "value": 0.8086428352511772,
+          "value": 0.9118796886556546,
           "inside": true,
           "measured_on": null
         }
@@ -1286,15 +1286,15 @@
     {
       "key": "gameplay_belt_and_outer",
       "group": "Gameplay targets",
-      "label": "Star systems with a belt and a separate outer object",
+      "label": "Planet systems with a belt and a separate outer object",
       "unit": "percent",
       "reference": null,
       "accepted": [
-        0.5,
+        0.3333333333333333,
         1.0
       ],
       "source": "",
-      "note": "Design target from the game: more than half of star systems.",
+      "note": "Design target from the game: more than a third of systems that have planets.",
       "cells": [
         {
           "version": 25,
@@ -1310,8 +1310,8 @@
         },
         {
           "version": 27,
-          "value": 0.3788136301579783,
-          "inside": false,
+          "value": 0.5216426584017188,
+          "inside": true,
           "measured_on": null
         }
       ]
