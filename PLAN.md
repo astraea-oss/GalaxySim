@@ -261,6 +261,9 @@ you've signed off.
   planetesimal belts, scored against microlensing, imaging, debris-disc and white-dwarf
   surveys, plus gameplay shares of systems with belts and outer objects. See
   `specs/phase-4b-outer-systems.md`.
+- **Phase 4c (first version built):** composition, atmospheres, climate, water, spin and tides
+  for every planet, plus moons and rings, with player-facing world types. See
+  `specs/phase-4c-worlds.md`.
 - Starting conditions: disc mass, snow line, S-type and P-type stable zones.
 - System type sampling (compact multi-planet, Solar System-like, hot Jupiter, eccentric
   giants, sparse), plus peas-in-a-pod sizing and spacing.

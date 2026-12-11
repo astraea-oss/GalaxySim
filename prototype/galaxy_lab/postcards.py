@@ -8,25 +8,18 @@ from random import Random
 
 from .belts import describe_belt, mass_label, snow_line_au
 from .model import MODEL_VERSION, SUN, neighbourhood
+from .moons import MOON_MODEL_VERSION, system_worlds
 from .outer import OUTER_MODEL_VERSION, system_bodies
-from .planets import EARTH_PER_JUPITER, PLANET_MODEL_VERSION, describe
+from .planets import EARTH_PER_JUPITER, PLANET_MODEL_VERSION
+from .worlds import WORLD_MODEL_VERSION
 from .stellar import load_grid
 
 RADIUS_PC = 50
 COUNT = 50
-# Rough conservative habitable zone in Earth-normalised flux (Kopparapu et al. 2013, Sun-like).
-HABITABLE_FLUX = (0.36, 1.1)
 STAR_NAMES = {"O": "O star", "B": "B star", "A": "A star", "F": "F star", "G": "G star", "K": "K dwarf",
               "M": "M dwarf", "L": "ultracool dwarf", "Pre-main sequence": "young star", "Evolved": "giant star",
               "White dwarf": "white dwarf", "Brown dwarf": "brown dwarf", "Neutron star": "neutron star",
               "Black hole": "black hole", "Wolf–Rayet": "Wolf–Rayet star"}
-
-
-def in_habitable_zone(luminosity, planet):
-    if not luminosity or planet.population == "giant":
-        return False
-    flux = luminosity / planet.semimajor_au ** 2
-    return HABITABLE_FLUX[0] <= flux <= HABITABLE_FLUX[1] and planet.radius_earth < 1.8
 
 
 def _join(parts):
@@ -63,13 +56,11 @@ def postcards(seed=42, radius=RADIUS_PC, count=COUNT):
         members = sorted(systems[key], key=lambda birth: birth.component)
         stars = [grid.evolve(birth) for birth in members]
         bodies = system_bodies(seed, members, grid)
+        worlds = system_worlds(seed, members, stars, bodies)
         planets, belts, labels = [], [], []
         for components, entry in bodies.items():
-            host_mass = sum(members[c].initial_mass for c in components)
-            luminosity = sum(stars[c].luminosity or 0.0 for c in components)
-            snow = snow_line_au(host_mass)
-            for planet in entry.planets:
-                label = describe(planet, snow)
+            for planet, world, moons in worlds.get(components, []):
+                label = world.label
                 labels.append(label)
                 planets.append({
                     "host": list(components), "host_name": host_name(components, stars), "description": label,
@@ -77,8 +68,15 @@ def postcards(seed=42, radius=RADIUS_PC, count=COUNT):
                     "semimajor_au": planet.semimajor_au, "period_days": planet.period_days,
                     "mass_earth": planet.mass_earth, "radius_earth": planet.radius_earth,
                     "mass_jupiter": planet.mass_earth / EARTH_PER_JUPITER,
-                    "eccentricity": planet.eccentricity, "equilibrium_k": planet.equilibrium_k,
-                    "habitable_zone": in_habitable_zone(luminosity, planet)})
+                    "eccentricity": planet.eccentricity, "equilibrium_k": world.equilibrium_k,
+                    "surface_k": world.surface_temperature_k, "atmosphere": world.atmosphere,
+                    "surface": world.surface, "water": world.water, "spin": world.spin, "day_hours": world.day_hours,
+                    "bulk": world.bulk, "habitable": world.potentially_habitable,
+                    "habitable_zone": world.habitable_zone == "conservative" and planet.population != "giant",
+                    "moons": [{"origin": m.origin, "mass_earth": m.mass_earth, "radius_earth": m.radius_earth,
+                               "distance_rp": m.distance_rp, "composition": m.composition,
+                               "volcanic": m.tidal_heat_w_m2 > 1.0} for m in moons.moons],
+                    "rings": moons.rings, "irregular_moons": moons.irregular_moons})
             for belt in entry.belts:
                 label = describe_belt(belt)
                 labels.append(label)
@@ -103,7 +101,8 @@ def postcards(seed=42, radius=RADIUS_PC, count=COUNT):
         })
     cards.sort(key=lambda card: card["distance_pc"])
     return {"model_version": MODEL_VERSION, "planet_model_version": PLANET_MODEL_VERSION,
-            "outer_model_version": OUTER_MODEL_VERSION, "seed": seed, "radius_pc": radius,
+            "outer_model_version": OUTER_MODEL_VERSION, "world_model_version": WORLD_MODEL_VERSION,
+            "moon_model_version": MOON_MODEL_VERSION, "seed": seed, "radius_pc": radius,
             "systems_in_volume": len(candidates), "cards": cards}
 
 

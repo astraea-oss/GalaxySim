@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worlds and moons</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color-scheme: light;
+    --bg: #ffffff; --ink: #1b2230; --muted: #5b6675; --rule: #d6dce3; --link: #1f5fa8; --panel: #f3f5f8;
+    --good: #e3f3e8; --good-ink: #1d6b37; --bad: #fbe9e4; --bad-ink: #a33a1f; --bar: #6b8fb8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1c222b;
+      --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f; --bar: #7fa6d6;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12161c; --ink: #e4e8ee; --muted: #a3adba; --rule: #333d4a; --link: #8ab8f0; --panel: #1c222b;
+    --good: #1d3a28; --good-ink: #8fdca8; --bad: #42241e; --bad-ink: #f3a58f; --bar: #7fa6d6;
+  }
+  html, body { background: var(--bg); color: var(--ink); }
+  body { margin: 0 auto; max-width: 62rem; padding: 0 16px 2rem; }
+  h1 { font-size: 1.3rem; margin: .7em 0 .35em; }
+  h2 { font-size: 1.05rem; margin: 1.6em 0 .35em; }
+  p { margin: .4em 0 .7em; line-height: 1.45; }
+  a { color: var(--link); }
+  .small { font-size: .86rem; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .6rem; margin: .8rem 0; }
+  .tile { border: 1px solid var(--rule); padding: .55rem .7rem; }
+  .tile b { display: block; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .tile span { font-size: .8rem; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: .4em .5em; border-bottom: 1px solid var(--rule); text-align: right; vertical-align: top; }
+  td:first-child, th:first-child { text-align: left; }
+  th { font-weight: 600; }
+  td.in { background: var(--good); color: var(--good-ink); white-space: nowrap; }
+  td.out { background: var(--bad); color: var(--bad-ink); white-space: nowrap; }
+  td.status { text-align: left; color: var(--muted); font-size: .8rem; }
+  .note { display: block; font-size: .76rem; color: var(--muted); }
+  .bar { display: inline-block; height: .6em; background: var(--bar); vertical-align: middle; margin-right: .4em; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+</style>
+<main>
+  <h1>Worlds and moons</h1>
+  <p class="small" id="intro"></p>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>What the planets are like</h2>
+  <p class="small">Planet types by the kind of star they orbit. A planet's type combines what it is made of with
+    its atmosphere and surface.</p>
+  <div class="cols" id="labels"></div>
+
+  <h2>Checks</h2>
+  <p class="small">Green means inside the published range, red outside it. The status column says whether the data
+    helped build the relation (implementation, calibration), shares data with an earlier phase (correlated) or is
+    held out.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Check</th><th>Published range</th><th>Model</th><th>Status</th></tr></thead>
+    <tbody id="checks"></tbody>
+  </table></div>
+
+  <h2>How sure is the composition?</h2>
+  <p class="small">Composition is read from each planet's mass and radius, as observers do. "Outside model grid"
+    means the published relations do not cover that mass, flux or age; "rocky within scatter" means the radius is a
+    little large for rock but would need less hydrogen than any model covers; "unresolved" means no allowed mix of
+    iron, rock, water and hydrogen gives the radius.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Planets</th><th>Resolved</th><th>Rocky within scatter</th><th>Outside model grid</th><th>Unresolved</th><th>Denser than iron</th></tr></thead>
+    <tbody id="composition"></tbody>
+  </table></div>
+
+  <h2>Sensitivity</h2>
+  <p class="small">The same planets rederived with one uncertain assumption changed.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Change</th><th>Planets whose type changes</th><th>Moons kept, relative to baseline</th></tr></thead>
+    <tbody id="sensitivity"></tbody>
+  </table></div>
+</main>
+<script>
+const data = <!-- WORLD_DATA -->;
+const pct = (v, d = 1) => v == null ? "–" : `${(100 * v).toFixed(v < 0.01 && v > 0 ? 2 : d)}%`;
+const fmt = (value, unit) => {
+  if (value == null) return "–";
+  if (unit === "percent") return pct(value);
+  if (unit === "count") return Math.round(value).toLocaleString();
+  return Math.abs(value) < 0.01 ? value.toExponential(1) : value.toFixed(2);
+};
+const s = data.summary;
+document.getElementById("intro").textContent =
+  `Every planet within ${data.radius_pc} pc of the Sun in ${data.seeds.length} galaxy seeds (Model ${data.model_version}, ` +
+  `planet stream ${data.planet_model_version}, outer stream ${data.outer_model_version}, worlds ${data.world_model_version}, ` +
+  `moons ${data.moon_model_version}).`;
+const tiles = [
+  [s.planets.toLocaleString(), "planets"],
+  [s.potentially_habitable.toLocaleString(), "potentially habitable worlds"],
+  [pct(s.tidally_locked, 0), "tidally locked to their star"],
+  [(s.moons_per_planet["gas giant"] || 0).toFixed(1), "large moons per gas giant"],
+  [(s.rings.bright || 0).toLocaleString(), "planets with bright rings"],
+];
+document.getElementById("tiles").innerHTML = tiles.map(([v, l]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("");
+document.getElementById("labels").innerHTML = Object.entries(s.labels_by_host).map(([host, counts]) => {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const max = Math.max(...Object.values(counts));
+  return `<div><h3 class="small"><b>${host} hosts</b> <span class="note" style="display:inline">${total.toLocaleString()} planets</span></h3>
+    <table><tbody>${Object.entries(counts).map(([label, n]) => `<tr><td>${label}</td>
+      <td><span class="bar" style="width:${Math.max(2, 90 * n / max)}px"></span>${pct(n / total)}</td></tr>`).join("")}</tbody></table></div>`;
+}).join("");
+const range = (c) => {
+  if (!c.accepted) return "–";
+  const [a, b] = c.accepted;
+  return a === b ? fmt(a, c.unit) : `${fmt(a, c.unit)} – ${fmt(b, c.unit)}`;
+};
+document.getElementById("checks").innerHTML = data.checks.map((c) => `
+  <tr><td><a href="${c.source}">${c.label}</a><span class="note">${c.note}</span></td>
+  <td>${range(c)}</td>
+  <td class="${c.inside === true ? "in" : c.inside === false ? "out" : ""}">${fmt(c.value, c.unit)} ${c.inside === true ? "✓" : c.inside === false ? "✕" : ""}</td>
+  <td class="status">${c.status}</td></tr>`).join("");
+document.getElementById("composition").innerHTML = Object.entries(s.composition_status).map(([name, counts]) => {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const share = (k) => pct((counts[k] || 0) / total);
+  return `<tr><td>${name}</td><td>${share("resolved")}</td><td>${share("rocky within scatter")}</td><td>${share("outside model grid")}</td>
+    <td>${share("unresolved")}</td><td>${share("denser than pure iron")}</td></tr>`;
+}).join("");
+document.getElementById("sensitivity").innerHTML = (data.sensitivity || []).map((r) => `<tr><td>${r.variant}</td>
+  <td>${pct(r.label_changes)}</td><td>${r.moons_relative == null ? "–" : r.moons_relative.toFixed(2) + "×"}</td></tr>`).join("");
+</script>

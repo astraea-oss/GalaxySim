@@ -1315,6 +1315,270 @@
           "measured_on": null
         }
       ]
+    },
+    {
+      "key": "world_bryson",
+      "group": "Worlds and moons",
+      "label": "Rocky planets 0.5\u20131.5 R\u2295 in the conservative habitable zone per Sun-like star (4800\u20136300 K)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.16,
+        1.5
+      ],
+      "source": "https://arxiv.org/abs/2010.14812",
+      "note": "0.37 (+0.48/\u22120.21) to 0.60 (+0.90/\u22120.36), two completeness extrapolations. Every planet counted, no composition filter; 2121 stars.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.2428099952852428,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_dc_conservative",
+      "group": "Worlds and moons",
+      "label": "1\u20131.5 R\u2295 planets per M dwarf, moist to maximum greenhouse (Kopparapu 2013)",
+      "unit": "ratio",
+      "reference": null,
+      "accepted": [
+        0.09,
+        0.33
+      ],
+      "source": "https://arxiv.org/abs/1501.01623",
+      "note": "0.16 (+0.17/\u22120.07).",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.2955590741159617,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_rocky_small",
+      "group": "Worlds and moons",
+      "label": "Planets of 1\u20131.5 R\u2295 that come out rocky",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.6,
+        1.0
+      ],
+      "source": "https://arxiv.org/abs/1407.4457",
+      "note": "Rogers (2015): most planets below about 1.6 R\u2295 are rocky.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.862854875683301,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_rocky_large",
+      "group": "Worlds and moons",
+      "label": "Planets of 1.75\u20133 R\u2295 that come out rocky",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.1
+      ],
+      "source": "https://arxiv.org/abs/1407.4457",
+      "note": "Rogers (2015): most planets above 1.6 R\u2295 are not rocky.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.004161802771151601,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_envelope_median",
+      "group": "Worlds and moons",
+      "label": "Median hydrogen envelope of gas dwarfs (fraction of mass)",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.003,
+        0.03
+      ],
+      "source": "https://arxiv.org/abs/1311.0329",
+      "note": "Lopez & Fortney find most Kepler sub-Neptunes at 0.1\u201310%, typically about 1%.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.010488371522756178,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_galilean",
+      "group": "Worlds and moons",
+      "label": "Planets above 2 R\u2295 at 0.1\u20131 au keeping Galilean-like moon mass (\u2265 10\u207b\u2074 of the planet)",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.38
+      ],
+      "source": "https://arxiv.org/abs/1707.08563",
+      "note": "Teachey et al. \u03b7 < 0.38 (95%), best 0.16, for 284 Kepler candidates; selection matched only roughly.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.042304462959374796,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_rings",
+      "group": "Worlds and moons",
+      "label": "Giants inside 50 days with rings beyond 2 planet radii",
+      "unit": "percent",
+      "reference": null,
+      "accepted": [
+        0.0,
+        0.15
+      ],
+      "source": "https://doi.org/10.3847/1538-3881/aab9a1",
+      "note": "Aizawa et al. under 15%.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 0.0,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
+    },
+    {
+      "key": "world_shoreline_fixtures",
+      "group": "Worlds and moons",
+      "label": "Planets on the observed side of the 3D cosmic shoreline",
+      "unit": "count",
+      "reference": null,
+      "accepted": [
+        11,
+        11
+      ],
+      "source": "https://arxiv.org/abs/2507.02136",
+      "note": "LHS 3844 b 0%; GJ 1132 b 3%; TRAPPIST-1 b 0%; TRAPPIST-1 c 0%; GJ 367 b 0%; 55 Cnc e 97%; Mercury 6%; Venus 100%; Earth 100%; Moon 0%; Mars 98% chance of an atmosphere.",
+      "cells": [
+        {
+          "version": 25,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 26,
+          "value": null,
+          "inside": null,
+          "measured_on": null
+        },
+        {
+          "version": 27,
+          "value": 11,
+          "inside": true,
+          "measured_on": null
+        }
+      ]
     }
   ]
 }

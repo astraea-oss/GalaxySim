@@ -1,0 +1,405 @@
+{
+  "model_version": 27,
+  "planet_model_version": 2,
+  "outer_model_version": 1,
+  "world_model_version": 1,
+  "moon_model_version": 1,
+  "seeds": [
+    42,
+    43,
+    44,
+    45
+  ],
+  "radius_pc": 25,
+  "sources": {
+    "bryson": "https://arxiv.org/abs/2010.14812",
+    "dressing": "https://arxiv.org/abs/1501.01623",
+    "shoreline": "https://arxiv.org/abs/2507.02136",
+    "lopez": "https://arxiv.org/abs/1311.0329",
+    "thorngren": "https://arxiv.org/abs/1511.07854",
+    "canup": "https://www2.boulder.swri.edu/~robin/canupward2006.pdf",
+    "teachey": "https://arxiv.org/abs/1707.08563",
+    "elser": "https://arxiv.org/abs/1105.4616",
+    "aizawa": "https://doi.org/10.3847/1538-3881/aab9a1",
+    "io": "https://www.nature.com/articles/nature08108",
+    "moon": "https://doi.org/10.1016/j.icarus.2004.02.001",
+    "rogers": "https://arxiv.org/abs/1407.4457"
+  },
+  "checks": [
+    {
+      "key": "bryson",
+      "label": "Rocky planets 0.5\u20131.5 R\u2295 in the conservative habitable zone per Sun-like star (4800\u20136300 K)",
+      "value": 0.2428099952852428,
+      "accepted": [
+        0.16,
+        1.5
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/2010.14812",
+      "note": "0.37 (+0.48/\u22120.21) to 0.60 (+0.90/\u22120.36), two completeness extrapolations. Every planet counted, no composition filter; 2121 stars.",
+      "status": "held out (tests Phase 4a with the new limits)",
+      "inside": true
+    },
+    {
+      "key": "dc_conservative",
+      "label": "1\u20131.5 R\u2295 planets per M dwarf, moist to maximum greenhouse (Kopparapu 2013)",
+      "value": 0.2955590741159617,
+      "accepted": [
+        0.09,
+        0.33
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1501.01623",
+      "note": "0.16 (+0.17/\u22120.07).",
+      "status": "correlated cross-check (Phase 4a used this survey)",
+      "inside": true
+    },
+    {
+      "key": "dc_optimistic",
+      "label": "1\u20131.5 R\u2295 planets per M dwarf, recent Venus to early Mars",
+      "value": 0.41868355575661614,
+      "accepted": [
+        0.16,
+        0.42
+      ],
+      "unit": "number",
+      "source": "https://arxiv.org/abs/1501.01623",
+      "note": "0.24 (+0.18/\u22120.08).",
+      "status": "correlated cross-check",
+      "inside": true
+    },
+    {
+      "key": "shoreline_fixtures",
+      "label": "Planets on the observed side of the 3D cosmic shoreline",
+      "value": 11,
+      "accepted": [
+        11,
+        11
+      ],
+      "unit": "count",
+      "source": "https://arxiv.org/abs/2507.02136",
+      "note": "LHS 3844 b 0%; GJ 1132 b 3%; TRAPPIST-1 b 0%; TRAPPIST-1 c 0%; GJ 367 b 0%; 55 Cnc e 97%; Mercury 6%; Venus 100%; Earth 100%; Moon 0%; Mars 98% chance of an atmosphere.",
+      "status": "calibration (the fit used these)",
+      "inside": true
+    },
+    {
+      "key": "rocky_small",
+      "label": "Planets of 1\u20131.5 R\u2295 that come out rocky",
+      "value": 0.862854875683301,
+      "accepted": [
+        0.6,
+        1.0
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1407.4457",
+      "note": "Rogers (2015): most planets below about 1.6 R\u2295 are rocky.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "rocky_large",
+      "label": "Planets of 1.75\u20133 R\u2295 that come out rocky",
+      "value": 0.004161802771151601,
+      "accepted": [
+        0.0,
+        0.1
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1407.4457",
+      "note": "Rogers (2015): most planets above 1.6 R\u2295 are not rocky.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "envelope_median",
+      "label": "Median hydrogen envelope of gas dwarfs (fraction of mass)",
+      "value": 0.010488371522756178,
+      "accepted": [
+        0.003,
+        0.03
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1311.0329",
+      "note": "Lopez & Fortney find most Kepler sub-Neptunes at 0.1\u201310%, typically about 1%.",
+      "status": "diagnostic",
+      "inside": true
+    },
+    {
+      "key": "jupiter_heavy",
+      "label": "Jupiter-mass planets with 11\u201330 M\u2295 of heavy elements (Juno-based range)",
+      "value": 0.13448275862068965,
+      "accepted": [
+        0.05,
+        0.5
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1511.07854",
+      "note": "Thorngren et al. median 58 M\u2295 with a factor 1.82 scatter; one Juno-constrained interior gives 11\u201330 M\u2295. Inside the predictive scatter, not an exact match.",
+      "status": "sanity",
+      "inside": true
+    },
+    {
+      "key": "moon_ratio",
+      "label": "Median regular-moon mass relative to the giant planet",
+      "value": 0.00019299295615636547,
+      "accepted": [
+        0.0001,
+        0.00026
+      ],
+      "unit": "number",
+      "source": "https://www2.boulder.swri.edu/~robin/canupward2006.pdf",
+      "note": "Jupiter 2.1, Saturn 2.5, Uranus 1.1 \u00d7 10\u207b\u2074 (after losses).",
+      "status": "implementation",
+      "inside": true
+    },
+    {
+      "key": "galilean",
+      "label": "Planets above 2 R\u2295 at 0.1\u20131 au keeping Galilean-like moon mass (\u2265 10\u207b\u2074 of the planet)",
+      "value": 0.042304462959374796,
+      "accepted": [
+        0.0,
+        0.38
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1707.08563",
+      "note": "Teachey et al. \u03b7 < 0.38 (95%), best 0.16, for 284 Kepler candidates; selection matched only roughly.",
+      "status": "held out (approximate)",
+      "inside": true
+    },
+    {
+      "key": "impact_moons",
+      "label": "Rocky planets given a large impact moon at formation",
+      "value": 0.08368902439024391,
+      "accepted": [
+        0.022222222222222223,
+        0.25
+      ],
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1105.4616",
+      "note": "Elser et al. about 1 in 12 (scenarios 1 in 45 to 1 in 4).",
+      "status": "implementation",
+      "inside": true
+    },
+    {
+      "key": "impact_moons_kept",
+      "label": "Rocky planets still keeping that moon today",
+      "value": 0.021711672473867596,
+      "accepted": null,
+      "unit": "percent",
+      "source": "https://arxiv.org/abs/1105.4616",
+      "note": "Most rocky planets orbit close in and are tidally locked to their star, so their moons spiral in (Barnes & O'Brien 2002).",
+      "status": "diagnostic",
+      "inside": null
+    },
+    {
+      "key": "rings",
+      "label": "Giants inside 50 days with rings beyond 2 planet radii",
+      "value": 0.0,
+      "accepted": [
+        0.0,
+        0.15
+      ],
+      "unit": "percent",
+      "source": "https://doi.org/10.3847/1538-3881/aab9a1",
+      "note": "Aizawa et al. under 15%.",
+      "status": "held out",
+      "inside": true
+    },
+    {
+      "key": "earth_moon",
+      "label": "Moon's distance after 4.5 Gyr from a 4 R\u2295 birth orbit (Earth radii)",
+      "value": 51.074491807406844,
+      "accepted": [
+        40.0,
+        80.0
+      ],
+      "unit": "number",
+      "source": "https://doi.org/10.1016/j.icarus.2004.02.001",
+      "note": "Today 60.3; Q = 100 and k\u2082 = 0.3 are priors.",
+      "status": "implementation",
+      "inside": true
+    },
+    {
+      "key": "io_heat",
+      "label": "Io's tidal heat flux (W m\u207b\u00b2) with its measured k\u2082/Q",
+      "value": 2.2376403070202886,
+      "accepted": [
+        1.5,
+        3.0
+      ],
+      "unit": "number",
+      "source": "https://www.nature.com/articles/nature08108",
+      "note": "Measured about 2.2.",
+      "status": "implementation",
+      "inside": true
+    }
+  ],
+  "fixtures": {
+    "LHS 3844 b": {
+      "probability": 0.003027444926923665,
+      "observed_atmosphere": false
+    },
+    "GJ 1132 b": {
+      "probability": 0.029216938391759206,
+      "observed_atmosphere": false
+    },
+    "TRAPPIST-1 b": {
+      "probability": 0.001943805324774458,
+      "observed_atmosphere": false
+    },
+    "TRAPPIST-1 c": {
+      "probability": 0.00495978557488935,
+      "observed_atmosphere": false
+    },
+    "GJ 367 b": {
+      "probability": 0.00023379215406896668,
+      "observed_atmosphere": false
+    },
+    "55 Cnc e": {
+      "probability": 0.9732719330338041,
+      "observed_atmosphere": true
+    },
+    "Mercury": {
+      "probability": 0.059422896854620724,
+      "observed_atmosphere": false
+    },
+    "Venus": {
+      "probability": 0.9998309978749281,
+      "observed_atmosphere": true
+    },
+    "Earth": {
+      "probability": 0.9999754008326118,
+      "observed_atmosphere": true
+    },
+    "Moon": {
+      "probability": 0.004210263175571762,
+      "observed_atmosphere": false
+    },
+    "Mars": {
+      "probability": 0.9776396489430882,
+      "observed_atmosphere": true
+    }
+  },
+  "summary": {
+    "planets": 87251,
+    "labels_by_host": {
+      "other": {
+        "gas dwarf": 4054,
+        "frozen world": 3124,
+        "airless rock": 2400,
+        "hothouse world": 630,
+        "ice giant": 338,
+        "gas giant": 255,
+        "sub-Saturn": 197,
+        "hot gas dwarf": 183,
+        "frozen water world": 133,
+        "temperate world": 57,
+        "water world": 45,
+        "hot airless rock": 22,
+        "desert world": 11,
+        "hot Jupiter": 5,
+        "lava world": 5,
+        "hot sub-Saturn": 3,
+        "ocean world": 1
+      },
+      "F, G, K": {
+        "gas dwarf": 6825,
+        "hothouse world": 4606,
+        "frozen world": 2763,
+        "hot gas dwarf": 1271,
+        "gas giant": 1148,
+        "airless rock": 928,
+        "ice giant": 692,
+        "sub-Saturn": 679,
+        "temperate world": 373,
+        "hot airless rock": 197,
+        "desert world": 136,
+        "frozen water world": 102,
+        "water world": 86,
+        "lava world": 27,
+        "hot Jupiter": 25,
+        "hot sub-Saturn": 8,
+        "ocean world": 6
+      },
+      "M dwarf": {
+        "gas dwarf": 20589,
+        "frozen world": 15139,
+        "airless rock": 9367,
+        "hothouse world": 3814,
+        "ice giant": 1639,
+        "sub-Saturn": 1162,
+        "gas giant": 843,
+        "frozen water world": 499,
+        "temperate world": 453,
+        "hot gas dwarf": 221,
+        "water world": 206,
+        "hot airless rock": 85,
+        "desert world": 18,
+        "ocean world": 9,
+        "lava world": 1
+      },
+      "white dwarf": {
+        "gas dwarf": 828,
+        "frozen world": 622,
+        "gas giant": 199,
+        "ice giant": 85,
+        "sub-Saturn": 81,
+        "airless rock": 25,
+        "frozen water world": 23,
+        "hothouse world": 5,
+        "temperate world": 2,
+        "hot gas dwarf": 1
+      }
+    },
+    "composition_status": {
+      "inner and giants": {
+        "resolved": 36463,
+        "outside model grid": 40166,
+        "unresolved": 1924,
+        "rocky within scatter": 733
+      },
+      "cold (mass-selected)": {
+        "outside model grid": 6421,
+        "resolved": 1044,
+        "rocky within scatter": 56,
+        "unresolved": 430,
+        "denser than pure iron": 14
+      }
+    },
+    "moons_per_planet": {
+      "Earth-like rock": 0.18964747880410532,
+      "iron-rich rock": 0.17535227018564079,
+      "gas dwarf": 0.22188861415283173,
+      "gas giant": 2.646868686868687,
+      "sub-Saturn": 2.820657276995305,
+      "ice giant": 3.261437908496732,
+      "water-rich": 0.23672367236723674
+    },
+    "rings": {
+      "none": 79892,
+      "faint": 5850,
+      "bright": 1509
+    },
+    "potentially_habitable": 901,
+    "systems_with_habitable": 892,
+    "tidally_locked": 0.6474195138164606,
+    "atmospheres": {
+      "substantial": 31588,
+      "none": 13220,
+      "hydrogen envelope": 41331,
+      "thin": 1112
+    }
+  },
+  "sensitivity": [
+    {
+      "variant": "Water-rich prior even (0.5 inside and beyond the snow line)",
+      "label_changes": 0.03183333333333333,
+      "moons_relative": 0.9948886454910552
+    },
+    {
+      "variant": "Planet tidal Q ten times higher",
+      "label_changes": 0.0,
+      "moons_relative": 1.2113910186199344
+    }
+  ]
+}

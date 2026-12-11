@@ -157,6 +157,22 @@ python3 -m prototype.galaxy_lab.outer_benchmark     # survey checks and gameplay
 python3 -m prototype.galaxy_lab.prepare_debris PDF  # rebuild data/debris_reference.json (DEBRIS Table A1)
 ```
 
+## Worlds, moons and rings (Phase 4c)
+
+`worlds.py` derives what each planet is like from its frozen mass, radius and orbit and its
+host: bulk composition read from mass and radius (Zeng et al. 2016, Seager et al. 2007, Lopez &
+Fortney 2014, Thorngren et al. 2016), whether it keeps an atmosphere (the 3D cosmic shoreline of
+Berta-Thompson et al. 2026, as a probability), habitable-zone position (Kopparapu et al. 2014),
+climate, water, tidal locking and tidal heating. `moons.py` gives giants regular moon systems
+(Canup & Ward 2006), rocky planets occasional impact moons (Elser et al. 2011) and small
+captured moons, migrates every moon by tides to the system's age (Barnes & O'Brien 2002) and
+adds rings. `system_worlds(seed, members, stars, bodies)` returns `(planet, World, MoonSystem)`
+for every orbit centre. Design and review changes: `specs/phase-4c-worlds.md`.
+
+```sh
+python3 -m prototype.galaxy_lab.world_benchmark     # checks and world types, reports/worlds.html
+```
+
 ## Scorecard
 
 `python3 -m prototype.galaxy_lab.scorecard --record` measures the current model on a fixed

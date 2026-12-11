@@ -67,7 +67,7 @@ const data = <!-- POSTCARD_DATA -->;
 document.getElementById("intro").textContent =
   `${data.cards.length} systems drawn at random from the ${data.systems_in_volume.toLocaleString()} systems with a star as primary ` +
   `within ${data.radius_pc} pc of the Sun (seed ${data.seed}, Model ${data.model_version}). The line under each system shows ` +
-  `planet orbits and belts on a log scale from 0.01 to 1000 au. Green planets are small and inside a rough habitable zone; ` +
+  `planet orbits and belts on a log scale from 0.01 to 1000 au. Green planets are potentially habitable (rocky, with air and possible liquid water, in the conservative habitable zone); K is the surface temperature where there is a surface; ` +
   `brown bands are rocky belts, blue bands icy ones, faded bands are sparse (under a quarter of the asteroid belt's ` +
   `grinding mass); the dotted line is the snow line where the system formed.`;
 const withPlanets = data.cards.filter((c) => c.planets.length).length;
@@ -81,7 +81,7 @@ function card(c) {
     (s.separation_au ? ` (${num(s.separation_au, 1)} au)` : "")).join(" · ");
   const dots = c.planets.map((p) => {
     const size = Math.max(5, Math.min(16, 4 + 3 * Math.log2(1 + p.radius_earth)));
-    return `<i class="dot ${p.habitable_zone ? "hz" : ""}" title="${p.description}, ${num(p.semimajor_au)} au"
+    return `<i class="dot ${p.habitable ? "hz" : ""}" title="${p.description}, ${num(p.semimajor_au)} au"
       style="left:${position(p.semimajor_au)}%;width:${size}px;height:${size}px;top:${-size / 2}px"></i>`;
   }).join("");
   const bands = c.belts.map((b) => {
@@ -92,19 +92,28 @@ function card(c) {
   }).join("");
   const snow = `<i class="snow" title="snow line ${num(c.snow_line_au)} au" style="left:${position(c.snow_line_au)}%"></i>`;
   const where = (x) => x.host_name ? ` <span class="muted">(${x.host_name})</span>` : "";
-  const rows = c.planets.map((p) => `<tr><td>${p.description}${p.habitable_zone ? ' <span class="hzlabel">HZ</span>' : ""}${where(p)}</td>
+  const air = {"none": "none", "thin": "thin", "substantial": "yes", "hydrogen envelope": "H/He"};
+  const day = (p) => p.spin === "tidally locked" ? "locked" : p.day_hours == null ? "–" : p.day_hours < 48 ? `${num(p.day_hours, 0)} h` : `${num(p.day_hours / 24, 0)} d`;
+  const moonText = (p) => {
+    const parts = [];
+    if (p.moons.length) parts.push(`${p.moons.length}${p.moons.some((m) => m.volcanic) ? " (volcanic)" : ""}`);
+    if (p.rings !== "none") parts.push(`${p.rings} rings`);
+    return parts.join(", ") || "–";
+  };
+  const rows = c.planets.map((p) => `<tr><td>${p.description}${p.habitable ? ' <span class="hzlabel">habitable?</span>' : ""}${where(p)}</td>
     <td>${num(p.semimajor_au)}</td><td>${num(p.period_days, 1)}</td>
     <td>${p.mass_earth >= 95 ? `${num(p.mass_jupiter)} M<sub>J</sub>` : `${num(p.mass_earth, 1)} M⊕`}</td>
-    <td>${num(p.radius_earth, 1)}</td><td>${p.equilibrium_k ? Math.round(p.equilibrium_k) : "–"}</td></tr>`).join("") +
+    <td>${num(p.radius_earth, 1)}</td><td>${p.surface_k ? Math.round(p.surface_k) : p.equilibrium_k ? Math.round(p.equilibrium_k) : "–"}</td>
+    <td>${air[p.atmosphere] || "–"}</td><td>${day(p)}</td><td>${moonText(p)}</td></tr>`).join("") +
     c.belts.map((b) => `<tr><td>${b.description}${where(b)}</td><td>${num(b.inner_au, 1)}–${num(b.outer_au, 1)}</td><td>–</td>
-    <td>${b.mass_label}</td><td>–</td><td>${b.temperature_k ? Math.round(b.temperature_k) : "–"}</td></tr>`).join("");
+    <td>${b.mass_label}</td><td>–</td><td>${b.temperature_k ? Math.round(b.temperature_k) : "–"}</td><td>–</td><td>–</td><td>–</td></tr>`).join("");
   const any = c.planets.length || c.belts.length;
   return `<article class="card" data-planets="${c.planets.length}">
     <h2>${c.summary}</h2>
     <div class="meta">${num(c.distance_pc, 1)} pc away · ${num(c.age_gyr, 1)} billion years old · [Fe/H] ${num(c.feh)}</div>
     <div class="stars">${stars}</div>
     ${any ? `<div class="line">${bands}${snow}${dots}</div><div class="axis"><span>0.01</span><span>0.1</span><span>1</span><span>10</span><span>100</span><span>1000 au</span></div>
-    <table><thead><tr><th>Planet</th><th>au</th><th>days</th><th>mass</th><th>R⊕</th><th>K</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+    <table><thead><tr><th>Planet</th><th>au</th><th>days</th><th>mass</th><th>R⊕</th><th>K</th><th>air</th><th>day</th><th>moons</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
   </article>`;
 }
 const container = document.getElementById("cards");
