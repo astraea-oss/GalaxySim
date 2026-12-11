@@ -77,7 +77,7 @@ fn main() {
             )
             .expect("run gx_stats calibrate-interest first");
             let python: Value = serde_json::from_str(
-                &std::fs::read_to_string(root().join("prototype/galaxy_lab/data/interest_reference.json")).expect("Python's interest table"),
+                &std::fs::read_to_string(root().join("data/reference/python_interest_reference.json")).expect("Python's interest table"),
             )
             .unwrap();
             if !interest::compare(&rust, &python, 52..112) {

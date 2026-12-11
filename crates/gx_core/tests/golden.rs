@@ -1,4 +1,4 @@
-//! Cross-language golden vectors written by `python3 -m prototype.galaxy_lab.golden_rust`.
+//! Cross-language golden vectors written by the retired Python prototype (frozen since I5.8).
 
 use gx_core::{CELL_PC, PyValue, SECTOR_PC, Stream, cell_of, sector_of, stream_key};
 use serde_json::Value;

@@ -1,11 +1,11 @@
-//! The real Solar System record (`prototype/galaxy_lab/data/sol_orbits_v1.json`, integration I1) loads and
+//! The real Solar System record (`data/sol_orbits_v1.json`, integration I1) loads and
 //! puts bodies where they belong.
 
 use gx_core::units::AU;
 use gx_field::{System, SystemRecord};
 
 fn sol() -> System {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../prototype/galaxy_lab/data/sol_orbits_v1.json");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/sol_orbits_v1.json");
     let record: SystemRecord = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     System::load(record).unwrap()
 }

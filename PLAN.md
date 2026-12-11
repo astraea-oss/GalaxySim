@@ -165,8 +165,9 @@ you've signed off.
   the jump. Run the binary route to inspect the cap and readiness between the stars.
 
 ### Phase 1: Stellar population (in a small region)
-- The Python galaxy prototype is the first simulation milestone. Run its tests and
-  generate the visual and census reports using [the prototype guide](prototype/galaxy_lab/README.md).
+- The Python galaxy prototype was the first simulation milestone; since I5 (December 2026) the
+  generator is Rust (`gx_galaxy`, `gx_system`) and Python is retired. The model and its sources are
+  described in [the generator model](specs/generator-model.md); the published reports stay in `reports/`.
   The flight sandbox follows the galaxy work.
 - `gx_astro`: Kroupa/Chabrier IMF down to 0.01 M☉, lookup in MIST/PARSEC isochrone tables,
   final states (white dwarf, neutron star, black hole).
@@ -362,7 +363,8 @@ prepare the reports, and you review the results at each gate.
 | Radius gap at 1.5–2 R⊕ | Present | Fulton et al. 2017 |
 | Planets ≥ 1 per M dwarf on average | Yes | Kepler and TESS M-dwarf studies |
 
-- The **scorecard** (`python3 -m prototype.galaxy_lab.scorecard --record`) puts the same
+- The **scorecard** (Python's published values in `reports/scorecard.json`; the Rust generator is measured
+  against them with `just scorecard`, results in `reports/rust-scorecard.json`) puts the same
   checks for every model version in one table, with each published value or the range
   where studies disagree. Every trial is compared there before it is adopted.
 - An **Elite comparison table** goes in every stellar report: our share for each type

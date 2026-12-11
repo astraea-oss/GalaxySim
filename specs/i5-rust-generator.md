@@ -1,6 +1,6 @@
 # I5: the generator in Rust
 
-Status: started 11 December 2026. I5.1–I5.6 done the same day (see Results). Decision (user, 11 December): **Rust replaces Python.** The Rust
+Status: done 11 December 2026 (I5.1–I5.8; see Results). Python is retired. Decision (user, 11 December): **Rust replaces Python.** The Rust
 generator must reproduce the published statistics (the scorecard and the phase reports), not Python's
 individual systems; Python retires when the port is complete. Galaxy Sim stays independent of SM2.
 
@@ -84,4 +84,7 @@ for systems outside the bundled region. Sol is hand-made and unchanged.
 | I5.5 | `7232873` | 9/9 history and rogue rows match. 51 of 51 scorecard rows now match. |
 | I5.6 | this commit | System record, history log, interest and `orbits v1` export in Rust. Rust's own table (54,721 systems, 3.9 s against Python's 20 s) gives 1.01% notable and 0.101% remarkable on 327,839 held-out systems. 71 of 72 trait rates match Python's table; metal-rich stars differ only because Python's seed 47 holds one metal-rich young association (without it Python has 3.42%, Rust 3.56%). A 25 ly region (164 systems) generates and loads in `gx_field` in 0.18 s; 50 ly has 1,228 systems (Python 1,259). |
 
-Commands: `gx_stats scorecard [group]`, `gx_stats calibrate-interest`, `gx_stats interest`, `gx_stats region RADIUS_LY OUTPUT`.
+| I5.7 | `ecc5a60`, `9ca4078`; SM2 `a5a9ef2` | SM2 generates the galaxy in Rust: 1,227 systems within 50 ly at start (0.9 s), and 25 ly around any system a ship reaches more than 15 ly from every charted region (new systems become jump destinations without disturbing the flight; recordings name their regions and replay exactly). The galaxy map runs on `GalaxyTools` (gx_gd) instead of Python; its overview is rebuilt by `just navigation` (36 s). The three outer-disc rows match: all 54 scorecard rows now do. |
+| I5.8 | this commit | `prototype/galaxy_lab` and `prototype/tests` removed. The model description moved to `specs/generator-model.md`, Python's interest table to `data/reference/`; published reports stay in `reports/`. `just check` is Rust and Godot only. |
+
+Commands: `just scorecard [group]` (about 4 minutes for all), `just interest`, `just navigation`, `gx_stats region RADIUS_LY OUTPUT`, `gx_stats map COMMAND …`.

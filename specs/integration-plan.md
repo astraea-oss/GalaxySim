@@ -1,6 +1,6 @@
 # Galaxy Sim × SM2 integration plan
 
-Status: agreed 11 December 2026 (decisions below made with the user that day). I0–I4 done 11 December; I5 not started.
+Status: agreed 11 December 2026 (decisions below made with the user that day). I0–I5 done 11 December.
 
 ## Where the two projects stand
 
@@ -62,6 +62,10 @@ Status: agreed 11 December 2026 (decisions below made with the user that day). I
 6. **I5 — Generator in Rust (later, large).** Port the Python generator (stars → planets → worlds →
    moons → histories → interest) to Rust crates per PLAN.md §3, removing Python and the pack size limit.
    Phase 7 rendering (body shaders from derived properties) follows.
+   **Done 11 December** (user chose: Rust replaces Python, matching the published statistics rather
+   than individual systems; plan and results in `specs/i5-rust-generator.md`): `gx_galaxy`, `gx_system`
+   and `gx_stats` reproduce all 54 scorecard rows and the interest tiers; SM2 generates systems in the game
+   and the galaxy grows where ships go (no bundled region); the galaxy map runs on Rust; Python is retired.
 
 ## Decisions (user, 11 December 2026)
 

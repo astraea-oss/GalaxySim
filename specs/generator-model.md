@@ -1,6 +1,21 @@
-# Galaxy population prototype
+# The generator model
 
-Run from the Galaxy Sim project root with Python 3.11 or later.
+This was the guide to the Python prototype (`prototype/galaxy_lab`), retired in I5.8 (December 2026)
+after the Rust generator reproduced its published statistics (`specs/i5-rust-generator.md`). It stays as
+the description of the model, its sources and its provisional choices. The Python commands below no
+longer run; their code is in git history (before commit "I5.8"). Rust equivalents:
+
+| Then | Now |
+|---|---|
+| `model.py`, `morphology.py`, `multiplicity.py`, `clusters.py`, `stellar.py`, `nebulae.py`, `sectors.py` | `crates/gx_galaxy` |
+| `planets.py`, `outer.py`, `belts.py`, `worlds.py`, `moons.py`, `histories.py`, `rogues.py`, `system_view.py`, `interest.py`, `flight_export.py`, `inspection.py`, `navigation.py` | `crates/gx_system` |
+| `scorecard.py` and the `*_benchmark.py` checks | `just scorecard` (`gx_stats scorecard`) |
+| `interest calibrate` | `just interest` (`gx_stats calibrate-interest`, then `gx_stats interest`) |
+| `flight_export region` | `gx_stats region RADIUS_LY OUTPUT` |
+| `navigation` | `just navigation` |
+| the research scripts (`outer_disc_*`, `age_height_trial`, `calibrate_*`, `prepare_*`) | not ported; results in `reports/` |
+
+Data files: `data/README.md`.
 
 ```sh
 python3 -m unittest discover -s prototype/tests -v

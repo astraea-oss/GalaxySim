@@ -4,20 +4,15 @@
 test:
     cargo test --offline --workspace
 
-# Rebuild the cross-language golden vectors (deliberate baseline update only).
-golden:
-    python3 -m prototype.galaxy_lab.golden_rust
-
 # Re-record the departure the Godot flight check replays (deliberate baseline update only).
 recording:
     cargo build --offline --release -p gx_cli
     ./target/release/gx_cli play < prototype/flight/recordings/earth_departure.jsonl
 
-# Everything: Rust, Python and the headless Godot checks.
+# Everything: Rust and the headless Godot checks (the statistics are `just scorecard`).
 check: test
     cargo build --offline -p gx_gd
     cargo test --offline --release -p gx_sim --test generated
-    python3 -m unittest discover -s prototype/tests
     godot --headless --path prototype/flight --import
     godot --headless --path prototype/galaxy_map --import
     godot --headless --path prototype/flight --script res://load_check.gd
@@ -49,11 +44,6 @@ navigation:
 map:
     cargo build --offline -p gx_gd
     godot --path prototype/galaxy_map
-
-# Field maps report (reports/field-maps.html).
-field-maps:
-    cargo build --offline --release -p gx_cli
-    python3 -m prototype.galaxy_lab.field_maps
 
 # Criterion benchmarks (from milestone 6.1).
 bench:

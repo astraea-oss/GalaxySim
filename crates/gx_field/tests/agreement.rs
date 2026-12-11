@@ -1,5 +1,5 @@
 //! Python (`flight_export.positions`) and Rust (`System::snapshot`) agree on every body's position for
-//! the generated corpus written by `python3 -m prototype.galaxy_lab.flight_export agreement`.
+//! the generated corpus written by the retired Python exporter (frozen).
 
 use gx_core::Vec3;
 use gx_field::{System, SystemRecord};

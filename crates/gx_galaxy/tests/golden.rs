@@ -1,4 +1,4 @@
-//! The galaxy formulas against Python's frozen values (prototype/galaxy_lab/golden_generator.py).
+//! The galaxy formulas against the retired Python generator's values (frozen at I5.1).
 
 use gx_galaxy::{clusters, model, morphology, multiplicity};
 use serde_json::Value;
