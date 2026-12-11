@@ -16,6 +16,7 @@ recording:
 # Everything: Rust, Python and the headless Godot checks.
 check: test
     cargo build --offline -p gx_gd
+    cargo test --offline --release -p gx_sim --test generated
     python3 -m unittest discover -s prototype/tests
     godot --headless --path prototype/flight --script res://load_check.gd
     godot --headless --path prototype/flight --script res://flight_check.gd

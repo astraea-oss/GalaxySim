@@ -413,7 +413,7 @@ impl Session {
         }
     }
 
-    fn arrival(&self, destination: usize) -> Option<(Vec3, Vec3)> {
+    pub fn arrival(&self, destination: usize) -> Option<(Vec3, Vec3)> {
         let system = &self.systems[destination];
         let snap = system.snapshot(self.time());
         let stars: Vec<usize> = (0..system.star_count()).collect();

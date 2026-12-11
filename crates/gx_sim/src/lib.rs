@@ -14,7 +14,9 @@ pub use ship::ShipConfig;
 
 pub const SOL_PACK: &str = include_str!("../fixtures/sol_pack.json");
 pub const BINARY_PACK: &str = include_str!("../fixtures/binary_pack.json");
-pub const SCENARIOS: [(&str, &str); 4] = [
+pub const SCENARIOS: [(&str, &str); 6] = [
+    ("orbit", "Generated pack (pack_path): a circular orbit around 'body' (default: the first planet; with no planets, the jump arrival point) at 'altitude_m' (default: one body radius)"),
+    ("arrival", "Generated pack (pack_path): where a jump into the pack's start system would arrive"),
     ("earth-departure", "400 km above an Earth-like planet, in orbit; a red dwarf 4.24 ly away is the outbound destination"),
     ("inner-system", "1 au from a Sun-like star, 90° from the Earth-like planet, at rest; the Jupiter-like planet is at 5.2 au"),
     ("binary-midpoint", "1 au from the centre of an equal binary (two Suns 1 au apart), on the perpendicular through the midpoint"),
@@ -41,6 +43,7 @@ fn read_vec(value: Option<&Value>) -> Result<Option<Vec3>, Rejection> {
 fn pack_for(scenario: &str) -> Result<Pack, Rejection> {
     let text = match scenario {
         "earth-departure" | "inner-system" | "deep-space" => SOL_PACK,
+        "orbit" | "arrival" => return Err(reject("bad_value", "this scenario needs 'pack_path'")),
         "binary-midpoint" => BINARY_PACK,
         _ => return Err(reject("unknown_scenario", format!("Unknown scenario '{scenario}'; see help"))),
     };
@@ -59,9 +62,13 @@ fn ship_from(value: Option<&Value>) -> Result<ShipConfig, Rejection> {
 /// Build a session for a load command (also used to replay recordings).
 pub fn load_session(command: &Value, pack: Option<Pack>) -> Result<Session, Rejection> {
     let scenario = command.get("scenario").and_then(Value::as_str).unwrap_or("earth-departure");
-    let pack = match pack {
-        Some(pack) => pack,
-        None => pack_for(scenario)?,
+    let pack = match (pack, command.get("pack_path").and_then(Value::as_str)) {
+        (Some(pack), _) => pack,
+        (None, Some(path)) => {
+            let text = std::fs::read_to_string(path).map_err(|e| reject("io", format!("{path}: {e}")))?;
+            serde_json::from_str(&text).map_err(|e| reject("bad_pack", e.to_string()))?
+        }
+        (None, None) => pack_for(scenario)?,
     };
     let ship = ship_from(command.get("ship"))?;
     let mut session = Session::new(pack, ship, command.clone())?;
@@ -94,6 +101,31 @@ pub fn load_session(command: &Value, pack: Option<Pack>) -> Result<Session, Reje
         "deep-space" => {
             position = snap.positions[0] + Vec3::new(2_000.0 * AU, 0.0, 0.0);
             velocity = snap.velocities[0];
+        }
+        "orbit" if command.get("body").is_none() && session.system().record.planets.is_empty() => {
+            // No planets: start where a jump would arrive rather than skimming a star.
+            (position, velocity) = session.arrival(session.current)
+                .ok_or_else(|| reject("jump_no_arrival", "No safe arrival point in this system"))?;
+        }
+        "orbit" => {
+            let body = match command.get("body").and_then(Value::as_str) {
+                Some(id) => session.body_index(id).ok_or_else(|| reject("unknown_target", format!("No body '{id}'")))?,
+                None => session.system().star_count(),
+            };
+            let radius = session.system().bodies[body].radius_m;
+            let altitude = match command.get("altitude_m") {
+                Some(v) => v.as_f64().filter(|a| a.is_finite() && *a > 0.0)
+                    .ok_or_else(|| reject("bad_value", "'altitude_m' must be positive"))?,
+                None => radius,
+            };
+            let r = radius + altitude;
+            let gm = session.system().bodies[body].gm;
+            position = snap.positions[body] + Vec3::new(r, 0.0, 0.0);
+            velocity = snap.velocities[body] + Vec3::new(0.0, (gm / r).sqrt(), 0.0);
+        }
+        "arrival" => {
+            (position, velocity) = session.arrival(session.current)
+                .ok_or_else(|| reject("jump_no_arrival", "No safe arrival point in this system"))?;
         }
         _ => {}
     }

@@ -12,8 +12,7 @@ from collections import Counter, defaultdict
 from hashlib import blake2b
 from heapq import heappush, heapreplace
 import json
-from math import dist, floor, hypot, isfinite, sqrt
-from random import Random
+from math import degrees, dist, floor, hypot, isfinite, pi, radians, sqrt
 from string import ascii_lowercase
 from struct import pack
 
@@ -29,8 +28,8 @@ from .rogues import ROGUE_MODEL_VERSION, neighbourhood_rogues
 from .stellar import load_grid
 from .worlds import WORLD_MODEL_VERSION, host_for, hz_limit
 
-SYSTEM_VIEW_VERSION = 1
-DISPLAY_STREAM = b"display v1"  # visual only: orbit orientation and phase at the display epoch
+SYSTEM_VIEW_VERSION = 2
+ORBIT_STREAM = b"orbits v1"  # canonical orbit orientation and phase at epoch t = 0 (map and flight)
 LOOKUP_RADIUS_PC = 0.01
 MARKER_LIMIT = 400
 LETTERS = "ABC"
@@ -110,11 +109,19 @@ def find_members(seed, system_id, pc):
     return members
 
 
-def display_angles(seed, body_key):
-    """(argument of periapse, mean anomaly at the display epoch) in degrees; visual only."""
-    rng = Random(blake2b(pack(">Q", seed % 2**64) + repr(body_key).encode(), person=DISPLAY_STREAM,
-                         digest_size=16).digest())
-    return round(rng.random() * 360, 3), round(rng.random() * 360, 3)
+def orbit_fraction(seed, key, purpose):
+    """Uniform [0, 1) draw of the canonical orbits v1 stream: the first 53 bits of BLAKE2b(seed, (key, purpose))."""
+    digest = blake2b(pack(">Q", seed % 2**64) + repr((key, purpose)).encode(), person=ORBIT_STREAM, digest_size=16).digest()
+    return (int.from_bytes(digest[:8], "big") >> 11) / 2.0 ** 53
+
+
+def orbit_angle(seed, key, purpose):
+    return 2 * pi * orbit_fraction(seed, key, purpose)
+
+
+def _display(node, peri, m0):
+    """Top-down map angles from canonical elements: longitude of periapsis and mean anomaly at epoch."""
+    return {"periapse_deg": round(degrees(node + peri) % 360, 6), "mean_anomaly_deg": round(degrees(m0) % 360, 6)}
 
 
 # --- Records -------------------------------------------------------------------------------
@@ -132,8 +139,24 @@ def habitable_zone_au(host):
             "conservative_outer": radii[2], "optimistic_outer": radii[3]}
 
 
-def _planet(seed, planet, world, moons, components, stars, letters, order):
-    periapse, anomaly = display_angles(seed, ("planet", tuple(planet.host_id), planet.index))
+def _planet(seed, planet, world, moons, components, stars, letters, order, host_node, host_median):
+    """Planet card plus canonical orbits v1 elements: one node per host, inclination as the offset from the
+    host's median generated inclination, seeded periapse and mean anomaly. Moons orbit in the planet's
+    orbital plane (zero obliquity); captured retrograde moons run backwards in it."""
+    key = (tuple(planet.host_id), planet.index)
+    offset = planet.inclination_deg - host_median
+    node = host_node + (pi if offset < 0 else 0.0)
+    inclination = radians(abs(offset))
+    peri, m0 = orbit_angle(seed, key, "peri"), orbit_angle(seed, key, "m0")
+    moon_rows = []
+    for k, m in enumerate(moons.moons):
+        moon_key = (key, "moon", k)
+        retrograde = m.origin == "captured retrograde"
+        moon_rows.append({"index": k, "origin": m.origin, "mass_earth": m.mass_earth, "radius_earth": m.radius_earth,
+                          "distance_rp": m.distance_rp, "period_hours": m.period_hours, "eccentricity": m.eccentricity,
+                          "composition": m.composition, "volcanic": m.tidal_heat_w_m2 > 1.0, "locked": m.locked,
+                          "orbit": {"i": inclination + (pi if retrograde else 0.0), "node": node,
+                                    "peri": orbit_angle(seed, moon_key, "peri"), "m0": orbit_angle(seed, moon_key, "m0")}})
     return {
         "host": list(components), "host_name": host_name(components, stars),
         "designation": designation(letters, order), "description": world.label,
@@ -149,11 +172,11 @@ def _planet(seed, planet, world, moons, components, stars, letters, order):
         "habitable_zone": world.habitable_zone,
         "in_habitable_zone": world.habitable_zone == "conservative" and planet.population != "giant",
         "potentially_habitable": world.potentially_habitable,
-        "moons": [{"origin": m.origin, "mass_earth": m.mass_earth, "radius_earth": m.radius_earth,
-                   "distance_rp": m.distance_rp, "period_hours": m.period_hours, "composition": m.composition,
-                   "volcanic": m.tidal_heat_w_m2 > 1.0, "locked": m.locked} for m in moons.moons],
+        "moons": moon_rows,
         "rings": moons.rings, "ring_outer_rp": moons.ring_outer_rp, "irregular_moons": moons.irregular_moons,
-        "display": {"periapse_deg": periapse, "mean_anomaly_deg": anomaly},
+        "index": planet.index, "host_id": list(planet.host_id),
+        "orbit": {"i": inclination, "node": node, "peri": peri, "m0": m0},
+        "display": _display(node, peri, m0),
     }
 
 
@@ -178,9 +201,14 @@ def system_record(seed, members, grid):
     for components, entry in bodies.items():
         letters = host_letters(components, size)
         rows = sorted(worlds.get(components, []), key=lambda row: row[0].semimajor_au)
+        if rows:
+            tilts = sorted(row[0].inclination_deg for row in rows)
+            middle = len(tilts) // 2
+            host_median = tilts[middle] if len(tilts) % 2 else 0.5 * (tilts[middle - 1] + tilts[middle])
+            host_node = orbit_angle(seed, tuple(rows[0][0].host_id), "node")
         for order, (planet, world, moons) in enumerate(rows):
             labels.append(world.label)
-            planets.append(_planet(seed, planet, world, moons, components, stars, letters, order))
+            planets.append(_planet(seed, planet, world, moons, components, stars, letters, order, host_node, host_median))
         for belt in entry.belts:
             labels.append(describe_belt(belt))
             belts.append(_belt(belt, components, stars))
@@ -199,10 +227,12 @@ def system_record(seed, members, grid):
     for birth, star in zip(members, stars):
         orbit = None
         if birth.orbit is not None:
-            periapse, anomaly = display_angles(seed, ("star", birth.system_id, birth.component))
+            key = (tuple(birth.system_id), "star", birth.component)
+            peri, m0 = orbit_angle(seed, key, "peri"), orbit_angle(seed, key, "m0")
             orbit = {"host": list(birth.orbit.host), "semimajor_au": birth.orbit.semimajor_au,
                      "eccentricity": birth.orbit.eccentricity, "period_days": birth.orbit.period_days,
-                     "display": {"periapse_deg": periapse, "mean_anomaly_deg": anomaly}}
+                     "elements": {"i": 0.0, "node": 0.0, "peri": peri, "m0": m0},  # coplanar stellar hierarchy
+                     "display": _display(0.0, peri, m0)}
         star_rows.append({
             "component": birth.component, "letter": LETTERS[birth.component], "id": ":".join(map(str, birth.id)),
             "kind": star.kind, "name": STAR_NAMES.get(star.kind, star.kind),

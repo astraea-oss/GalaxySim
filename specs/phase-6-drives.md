@@ -167,3 +167,30 @@ gravity, relativity, multiplayer and porting the galaxy generator to Rust.
 - Godot (`prototype/flight`): `flight_check.gd` replays the CLI recording to the jump tick, matches the
   CLI state hash, takes over and jumps; the flight scene runs from a replay and responds to keys.
 - Speed: the 5-minute departure (17,780 ticks) simulates in about 13 ms (release build).
+
+## Milestone 6.2 results (11 December 2026)
+
+- **Canonical orbits:** `system_view` (version 2) draws the `orbits v1` stream: one node per host,
+  inclination as the offset from the host's median generated inclination, seeded periapse and mean
+  anomaly per planet and per moon, moons in their planet's orbital plane (retrograde captures
+  reversed), coplanar stellar orbits. The map's system view now shows these orbits (display stream
+  retired); the interest table was rebuilt for the new version with identical contents.
+- **Export:** `python3 -m prototype.galaxy_lab.flight_export pack` writes a flight pack (start system
+  plus every system within 35 ly by default: 468 systems around the circumbinary fixture in 2.4 s);
+  `agreement` writes an 8-case generated corpus (M dwarf, eccentric binary, triple, circumbinary,
+  white dwarf, 22-body system, retrograde moon, giant star); `corpus-packs` writes 15 ly packs around
+  each for the Rust tests. Rust loads packs (`load` with `pack_path`, scenarios `orbit` and `arrival`).
+- **Python/Rust agreement:** every body of the corpus at t = 0 and one year agrees to within 6 cm
+  (tolerance 1 m or 10⁻¹² of the distance). JSON floats are now parsed with exact round-trip.
+- **Generated departures (all 24 jump):** from one planet radius above the first planet (or the jump
+  arrival point when a system has no planets), climb, engage the grav engine, clear the block,
+  charge for the nearest reachable system and jump. Climbs: scout 0–77 s, reference 0–214 s, capital
+  762–1,163 s (13–19 minutes); charging 4–53 s. The capital in the triple needed 8.5 minutes of grav
+  flight to clear the jump block (combined stellar gravity) — to look at in 6.3.
+- Starting one stellar radius above an M dwarf, the capital cannot climb at all (2.5 g against about
+  27 g of stellar gravity): physically right, so planetless systems now start at the arrival point.
+- **Budget (Criterion, 22-body system):** whole tick 2.9 µs (budget 167 µs), g/T query 135 ns (budget
+  1 µs), all body positions 2.5 µs.
+- **Goldens:** the agreement corpus is reproduced exactly by Python (`test_flight_export.py`), and
+  field values at fixed points are pinned in `crates/gx_field/tests/field_golden.json`
+  (re-bless with `GX_BLESS=1`). Unstable records are refused.

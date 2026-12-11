@@ -8,7 +8,7 @@
    "moons": 1,
    "histories": 1,
    "rogues": 1,
-   "system_view": 1
+   "system_view": 2
   },
   "schema": 1,
   "scorer": 2
@@ -23454,5 +23454,5 @@
    1
   ]
  ],
- "fingerprint": "ae2f49163dbe8f7ae44458317f67cb4f4979b2aa9b115db5e3dab2a13b90c053"
+ "fingerprint": "4b9a4a25d05305a26dd2d6a4a285f68e33ee5bf5bca8babfde20af93ffa41bf9"
 }

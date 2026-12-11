@@ -11,3 +11,10 @@ gx_field.workspace = true
 libm.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+criterion = { version = "0.8.2", default-features = false }
+
+[[bench]]
+name = "tick"
+harness = false
