@@ -18,7 +18,7 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const OUTER_MODEL_VERSION: u32 = 1;
+pub const OUTER_MODEL_VERSION: u32 = 2;
 
 // Suzuki et al. (2016), Table 4, combined fit: planets per star per dex².
 const SUZUKI_A: f64 = 0.61;
@@ -39,7 +39,6 @@ const KPC_AU: f64 = 2.06265e8;
 const WIDE_GIANT_RANGE: (f64, f64) = (30.0, 300.0);
 const CIRCUMBINARY_MAX_AU: f64 = 1.0;
 const CAVITY_EDGE: (f64, f64) = (1.1, 1.5);
-const WARM_BELT_PROBABILITY: f64 = 1.0 / 3.0;
 const MIN_PERIOD_RATIO: f64 = 1.2;
 const MIN_HILL_SPACING: f64 = 10.0;
 const MAX_PLACEMENT_ATTEMPTS: usize = 24;
@@ -688,12 +687,11 @@ fn place_belts(seed: u64, members: &[Birth], stars: &[Star], hosts: &[Host], bir
         let (radius, initial) = draw_main_belt(seed, &birth.id(), scenario);
         place_belt(seed, birth, BeltKind::Main, &|_| (0.75 * radius, 1.25 * radius), initial, hosts, members, stars, birth_frame, result, &mut taken, age_myr, scenario, record, events);
     }
-    // Warm belts at the formation snow line for a third of stars (Ballering et al. 2013, 2017; provisional).
+    // Every star forms a planetesimal belt at its formation snow line (Phase 5c.3, Model 33); the
+    // planets' chaotic zones, instabilities and collisional grinding decide what is left today.
     for birth in &eligible_births {
         let mut rng = Rng::from_key(belt_key(seed, &birth.id(), b"warm belts"));
-        if rng.random() >= WARM_BELT_PROBABILITY {
-            continue;
-        }
+        rng.random(); // the retired 1-in-3 draw, kept so the mass draw below is unchanged
         let initial = sample_initial_mass(&mut rng, scenario);
         place_belt(
             seed,

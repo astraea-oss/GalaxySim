@@ -289,6 +289,31 @@ Contact binaries and cataclysmic variables come from orbital decay, and barium s
 accretion (Bondi–Hoyle plus wind Roche-lobe overflow), as specified. No lifetime, rate or window is
 set by hand. Results: `specs/phase-5b-binary-evolution.md`, Milestones 5b.2–5b.4.
 
+### 5c.3 Warm belts (outer model 2, built 2026-12-12)
+
+Every eligible star now forms a planetesimal belt at its formation snow line (Sibthorpe initial
+mass). The existing rules decide what is left: planets' chaotic zones, instabilities and collisional
+grinding. `gx_stats dust` covers Sun-like systems over 0.3 Gyr within 25 pc, 8 seeds, 7,715 systems:
+
+| | Before (1 in 3) | After (every star) | Observed |
+|---|---|---|---|
+| With a warm belt left today | 20% | 55% | — |
+| With a warm belt of asteroid-belt mass (≥ 10⁻⁴ M⊕) | 15% | 43% | — |
+| With an asteroid belt of any kind | 71% | 77% | — |
+| 24 µm excess (≥ 10% of the photosphere) | 0.25% | 0.30% | 4.2 (+2.0, −1.1)% (Trilling et al. 2008) |
+| 70 µm excess (≥ 50% of the photosphere) | 10.6% | 10.7% | 16.4 ± 2.9% |
+
+Scorecard and interest traits:
+- *Gameplay rows (both inside their ranges):* planet systems with an asteroid belt 0.81 → 0.84;
+  belt plus a separate outer object 0.50 → 0.58.
+- *Interest traits:* two belts 5.3% → 16.0% of systems; dwarf planets 57% → 61%.
+- *Debris rows (100 µm):* unchanged.
+
+**Open: warm dust is missing in the model, and was before this change.** Belts at a few au grind
+to almost no dust over billions of years, so steady-state belts cannot make the observed 24 µm
+excesses of old stars. The likely cause is the known need for transient dust (Wyatt et al. 2007), a
+candidate process rule for later.
+
 ## 5. What changes in the game
 
 - Milestones 5c.3–5c.8 change planets, moons, rings and belts in existing star systems.

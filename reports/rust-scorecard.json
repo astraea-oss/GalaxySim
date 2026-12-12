@@ -41,9 +41,9 @@
       "label": "Planet systems with a belt and a separate outer object",
       "matched": false,
       "python": 0.5185667981961668,
-      "rust": 0.4995988549131156,
+      "rust": 0.5799281585617125,
       "rust_seeds": 32,
-      "standard_error": 0.0033898286017559373,
+      "standard_error": 0.0033406780692714065,
       "tolerance": 0.010371335963923336
     },
     "gameplay_game_belt": {
@@ -54,11 +54,11 @@
       "inside": true,
       "key": "gameplay_game_belt",
       "label": "Planet systems with an asteroid belt of any kind",
-      "matched": true,
+      "matched": false,
       "python": 0.8229284103720406,
-      "rust": 0.810878325401601,
+      "rust": 0.8435169483799209,
       "rust_seeds": 32,
-      "standard_error": 0.0022142059065177323,
+      "standard_error": 0.001817063298766333,
       "tolerance": 0.01645856820744081
     },
     "gameplay_outer": {
@@ -71,9 +71,9 @@
       "label": "Planet systems with a planet or belt beyond the snow line",
       "matched": true,
       "python": 0.9112880496054115,
-      "rust": 0.9036431267436136,
+      "rust": 0.9084204000510548,
       "rust_seeds": 32,
-      "standard_error": 0.0016364803034001503,
+      "standard_error": 0.0016259091967988017,
       "tolerance": 0.018225760992108233
     },
     "history_hot_jupiter_neighbours": {
@@ -281,10 +281,10 @@
       "label": "Binaries 25–135 au apart with a detectable disc",
       "matched": true,
       "python": 0.0653133496518919,
-      "rust": 0.05150625446607606,
+      "rust": 0.05452324916379118,
       "rust_seeds": 32,
-      "standard_error": 0.0060762703389401936,
-      "tolerance": 0.01822881101682058
+      "standard_error": 0.005870347657497982,
+      "tolerance": 0.017611042972493947
     },
     "outer_cassan_jupiters": {
       "accepted": [
@@ -326,10 +326,10 @@
       "label": "Nearest M dwarfs with a 100 µm excess",
       "matched": true,
       "python": 0.08318163358863215,
-      "rust": 0.07198057806340237,
+      "rust": 0.07241008467522021,
       "rust_seeds": 32,
-      "standard_error": 0.009159691864191744,
-      "tolerance": 0.02747907559257523
+      "standard_error": 0.009241034287726197,
+      "tolerance": 0.02772310286317859
     },
     "outer_debris_total": {
       "accepted": [
@@ -341,10 +341,10 @@
       "label": "DEBRIS F, G, K stars with a 100 µm excess",
       "matched": true,
       "python": 0.15405498554254338,
-      "rust": 0.14186731317166465,
+      "rust": 0.14534516864413405,
       "rust_seeds": 32,
-      "standard_error": 0.00438932966657757,
-      "tolerance": 0.01316798899973271
+      "standard_error": 0.004408244939485837,
+      "tolerance": 0.01322473481845751
     },
     "outer_gpies": {
       "accepted": [
@@ -431,10 +431,10 @@
       "label": "White dwarfs keeping a belt or planet",
       "matched": true,
       "python": 0.7144754316069057,
-      "rust": 0.7089297886843899,
+      "rust": 0.7177914110429447,
       "rust_seeds": 32,
-      "standard_error": 0.012905001156200463,
-      "tolerance": 0.03871500346860139
+      "standard_error": 0.012518543955964691,
+      "tolerance": 0.037555631867894075
     },
     "planet_binary_suppression": {
       "accepted": [

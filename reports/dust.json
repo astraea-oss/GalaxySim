@@ -1,0 +1,15 @@
+{
+  "excess_24um": 0.002981205443940376,
+  "excess_24um_from_warm_belts": 0.0,
+  "excess_70um": 0.1068049254698639,
+  "model_version": 32,
+  "planet_systems_with_an_asteroid_belt": 0.8225941422594142,
+  "sun_like_systems_over_0_3_gyr": 7715.0,
+  "targets": {
+    "excess_24um": "0.042 (+0.020, −0.011), Trilling et al. 2008",
+    "excess_70um": "0.164 (+0.028, −0.029), Trilling et al. 2008"
+  },
+  "with_a_warm_asteroid_belt": 0.42644199611147116,
+  "with_a_warm_belt": 0.5502268308489955,
+  "with_an_asteroid_belt": 0.772650680492547
+}
