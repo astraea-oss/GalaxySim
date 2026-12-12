@@ -285,9 +285,9 @@ ionizing stars 20,589 → 20,454; ionizing photons 1.577 → 1.560 × 10⁵³ s�
 
 ### 5c.2 Binary-evolution processes (Models 30–31, built 2026-12-12)
 
-Contact binaries and cataclysmic variables now come from orbital decay, as specified. Results:
-`specs/phase-5b-binary-evolution.md`, Milestones 5b.2 and 5b.3. Barium stars (wind accretion)
-follow in 5b.4.
+Contact binaries and cataclysmic variables come from orbital decay, and barium stars from wind
+accretion (Bondi–Hoyle plus wind Roche-lobe overflow), as specified. No lifetime, rate or window is
+set by hand. Results: `specs/phase-5b-binary-evolution.md`, Milestones 5b.2–5b.4.
 
 ## 5. What changes in the game
 

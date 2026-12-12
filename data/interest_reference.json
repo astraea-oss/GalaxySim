@@ -21377,7 +21377,7 @@
     "generator": {
       "histories": 1,
       "implementation": "rust",
-      "model": 31,
+      "model": 32,
       "moons": 1,
       "outer": 1,
       "planets": 3,

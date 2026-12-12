@@ -123,6 +123,7 @@ fn o_stars(samples: u64) -> Value {
 fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
     let grid = StellarGrid::get();
     let (mut fgk, mut contact, mut algol, mut cv, mut merged) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    let (mut gk_giants, mut barium_giants, mut strong_barium) = (0.0, 0.0, 0.0);
     let mut by_age = [[0.0f64; 2]; 3]; // (contact, FGK) for < 2, 2–5, > 5 Gyr
     let mut periods: Vec<f64> = Vec::new();
     let mut cv_periods_h: Vec<f64> = Vec::new();
@@ -132,6 +133,17 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
             let age = members[0].age_gyr;
             let bin = if age < 2.0 { 0 } else if age < 5.0 { 1 } else { 2 };
             let now: Vec<_> = members.iter().map(|b| grid.evolve(b)).collect();
+            for (b, s) in members.iter().zip(&now) {
+                if s.kind == Kind::Evolved && s.temperature.is_some_and(|t| (3900.0..5600.0).contains(&t)) {
+                    gk_giants += 1.0;
+                    // A giant's convective envelope holds about 80% of its mass (provisional).
+                    if let Some(acc) = b.evolution.accreted.filter(|a| b.age_gyr >= a.from_gyr) {
+                        let dex = acc.barium_dex(0.8 * s.mass);
+                        barium_giants += f64::from(dex >= 0.25);
+                        strong_barium += f64::from(dex >= 0.5);
+                    }
+                }
+            }
             let stars = now.iter().filter(|s| matches!(s.kind, Kind::F | Kind::G | Kind::K)).count() as f64;
             fgk += stars;
             by_age[bin][1] += stars;
@@ -166,11 +178,15 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
         "contact_period_days": {"shortest": periods.first(), "median": periods.get(periods.len() / 2)},
         "contact_mergers_today_per_fgk_star": merged / fgk,
         "algols_per_seed": algol / seeds_n,
+        "g_k_giants": gk_giants,
+        "barium_giants_share_of_g_k_giants": barium_giants / gk_giants,
+        "strong_barium_giants_share": strong_barium / gk_giants,
         "cataclysmic_variables": cv,
         "cataclysmic_variables_per_pc3": cv / volume,
         "cataclysmic_period_hours": {"shortest": cv_periods_h.first(), "median": cv_periods_h.get(cv_periods_h.len() / 2), "longest": cv_periods_h.last()},
         "targets": {"contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)", "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
-                    "shortest_contact_period_days": "about 0.22 (Rucinski 2007)", "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)"},
+                    "shortest_contact_period_days": "about 0.22 (Rucinski 2007)", "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
+                    "barium_giants_share_of_g_k_giants": "0.010 ± 0.005, [Ba/Fe] ≥ 0.25 (MacConnell et al. 1972; Jorissen et al. 1998; de Castro et al. 2016)"},
     })
 }
 

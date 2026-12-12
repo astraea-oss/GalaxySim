@@ -267,3 +267,30 @@ within 100 pc):
 **Scorecard.** Unchanged except Sun-like primaries whose close planets a companion suppresses,
 0.220 → 0.215. Rows differing from the frozen Python model: 3 → 2. Galaxy-wide numbers unchanged.
 
+## Milestone 5b.4 results (Model 32, 2026-12-12): barium stars from wind accretion (Phase 5c.2 rules)
+
+The draft's fixed birth-period window is replaced.
+
+**Rules.**
+- **Who is polluted.** A companion of a 1.3–8 M☉ star that reaches the AGB without overflowing
+  catches part of its wind (the envelope down to the white-dwarf mass).
+- **How much it catches.** The larger of two captures:
+  - *Bondi–Hoyle–Lyttleton* (Boffin & Jorissen 1988), α = 1 and wind speed 15 km s⁻¹ (Höfner &
+    Olofsson 2018).
+  - *Wind Roche-lobe overflow* (Mohamed & Podsiadlowski 2007), using the fit of Abate et al. (2013)
+    with the dust condensation radius of Höfner (2007).
+- **What it carries.** The wind's [Ba/Fe] is an approximate reading of the FRUITY AGB models
+  (Cristallo et al. 2011, 2015), rising towards low metallicity.
+- **Barium star.** In a giant the material is mixed through 80% of the star (its convective
+  envelope, provisional). A barium star is one at [Ba/Fe] ≥ 0.25, the observers' threshold (de Castro
+  et al. 2016).
+- **Bondi–Hoyle alone fails.** It gave 0–0.1% of G–K giants: orbits close enough to catch much wind
+  end in a common envelope. Wind Roche-lobe overflow is the known resolution.
+
+| Check | Target | Model 32 |
+|---|---|---|
+| Barium stars among G–K giants | 1.0 ± 0.5% | 0.52% (963 giants within 50 pc) and 0.96% (2,593 within 100 pc); 0.84% combined |
+| Strong barium giants ([Ba/Fe] ≥ 0.5) | — | 0.10–0.46% |
+
+No scorecard row, interest trait or galaxy-wide number moves; barium enters the game in 5b.6.
+

@@ -357,6 +357,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
         tag(&mut bodies, lo, k, event.outcome);
         events.push(event);
     }
+    wind_pollution(orbits, &mut bodies, history, age_gyr, feh);
     (bodies.iter().map(|b| b.evolution).collect(), events)
 }
 
@@ -573,6 +574,80 @@ fn merge_pair(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, bodies: &mut Vec<B
     remove(masses, orbits, bodies, k, before);
 }
 
+// --- Phase 5b.4 / 5c.2: barium stars from wind accretion --------------------------------------
+
+/// AGB wind speed (Höfner & Olofsson 2018: 5–20 km s⁻¹) and the Bondi–Hoyle factor.
+const AGB_WIND_KMS: f64 = 15.0;
+const BONDI_HOYLE_ALPHA: f64 = 1.0;
+/// GM☉ in au (km s⁻¹)².
+const GM_SUN_AU_KMS2: f64 = 887.1;
+/// Surface [Ba/Fe] at the end of the AGB at solar metallicity, by initial mass: an approximate
+/// reading of the FRUITY models (Cristallo et al. 2011, 2015). No third dredge-up below 1.3 M☉.
+const AGB_BARIUM: [(f64, f64); 8] = [(1.3, 0.3), (1.5, 0.7), (2.0, 1.0), (2.5, 1.05), (3.0, 0.95), (4.0, 0.5), (5.0, 0.2), (6.0, 0.0)];
+/// FRUITY s-process enrichment grows towards low metallicity: about −0.6 dex per dex of [Fe/H]
+/// (approximate, clipped to ±0.5 dex).
+const AGB_BARIUM_METALLICITY: f64 = -0.6;
+
+fn agb_barium(mass: f64, feh: f64) -> f64 {
+    if mass < AGB_BARIUM[0].0 {
+        return 0.0;
+    }
+    let i = AGB_BARIUM.partition_point(|p| p.0 <= mass).clamp(1, AGB_BARIUM.len() - 1);
+    let ((m0, b0), (m1, b1)) = (AGB_BARIUM[i - 1], AGB_BARIUM[i]);
+    let base = if mass >= AGB_BARIUM[AGB_BARIUM.len() - 1].0 { 0.0 } else { b0 + (mass - m0) / (m1 - m0) * (b1 - b0) };
+    if base <= 0.0 { 0.0 } else { base + (AGB_BARIUM_METALLICITY * feh).clamp(-0.5, 0.5) }
+}
+
+/// Share of an AGB wind a companion catches (Bondi–Hoyle–Lyttleton; Boffin & Jorissen 1988):
+/// α/(2a²) (G M_a/v_w²)² / (1 + (v_orb/v_w)²)^{3/2}, at most one half.
+fn wind_capture(accretor: f64, total: f64, a_au: f64) -> f64 {
+    let radius = GM_SUN_AU_KMS2 * accretor / (AGB_WIND_KMS * AGB_WIND_KMS);
+    let v_orb2 = GM_SUN_AU_KMS2 * total / a_au;
+    (BONDI_HOYLE_ALPHA / (2.0 * a_au * a_au) * radius * radius / pow(1.0 + v_orb2 / (AGB_WIND_KMS * AGB_WIND_KMS), 1.5)).min(0.5)
+}
+
+/// AGB photosphere and dust condensation temperatures; R_dust = (R/2)(T/T_cond)^{(4+p)/2}, p = 1
+/// (Höfner 2007). Wind Roche-lobe overflow efficiency (Abate et al. 2013, eq. 9):
+/// β = 25/9 q² (c₁x² + c₂x + c₃), x = R_dust/R_L, q = M_a/M_d, at most 0.5.
+const AGB_TEMPERATURE: f64 = 3000.0;
+const DUST_TEMPERATURE: f64 = 1500.0;
+const WRLOF: [f64; 3] = [-0.284, 0.918, -0.234];
+
+fn wind_roche_capture(donor: f64, accretor: f64, agb_radius_rsun: f64, a_au: f64) -> f64 {
+    let dust = 0.5 * agb_radius_rsun * pow(AGB_TEMPERATURE / DUST_TEMPERATURE, 2.5);
+    let x = dust / (roche_lobe_fraction(donor / accretor) * a_au * SOLAR_RADII_PER_AU);
+    let q = accretor / donor;
+    (25.0 / 9.0 * q * q * (WRLOF[0] * x * x + WRLOF[1] * x + WRLOF[2])).clamp(0.0, 0.5)
+}
+
+/// Companions of AGB stars that never overflowed catch part of the wind (Phase 5b.4): the larger of
+/// Bondi–Hoyle capture and wind Roche-lobe overflow.
+fn wind_pollution(orbits: &[Orbit], bodies: &mut [Body], history: &RadiusHistory, age_gyr: f64, feh: f64) {
+    for (lo, k, hi) in gx_core::hierarchy::subsystems(|c| host_range(orbits, c), bodies.len()) {
+        if k - lo != 1 || hi - k != 1 {
+            continue;
+        }
+        for (d, c) in [(lo, k), (k, lo)] {
+            let (donor, accretor) = (bodies[d], bodies[c]);
+            if donor.stripped || accretor.stripped || donor.busy || accretor.busy {
+                continue;
+            }
+            let Some(agb) = history.span(donor.mass, feh, 3) else { continue };
+            let t_agb = pow(10.0, agb.onset_log_age - 9.0) + donor.shift;
+            let ba = agb_barium(donor.mass, feh);
+            if t_agb > age_gyr || ba <= 0.0 {
+                continue;
+            }
+            let a = circularised_au(&orbits[k - 1]);
+            let share = wind_capture(accretor.mass, donor.mass + accretor.mass, a).max(wind_roche_capture(donor.mass, accretor.mass, agb.max_radius, a));
+            let caught = share * (donor.mass - crate::stellar::white_dwarf_mass(donor.mass));
+            if caught > 0.0 {
+                bodies[c].evolution.accreted = Some(crate::stellar::Accreted { from_gyr: t_agb, mass: caught, agb_ba_dex: ba });
+            }
+        }
+    }
+}
+
 /// Semimajor-axis factor for stable transfer from `donor` down to `core`, the accretor keeping
 /// `gain`; lost mass leaves with the accretor's specific orbital angular momentum (isotropic
 /// re-emission): d ln a = −2 (dM_d/M_d) [1 − β q − (1 − β)(q + ½) q/(1 + q)], q = M_d/M_a.
@@ -687,6 +762,21 @@ mod tests {
         assert!(donor < 0.5, "donor {donor}");
         let period_h = 24.0 * DAYS_PER_YEAR * libm::sqrt(a * a * a / (0.75 + donor));
         assert!((0.5..8.0).contains(&period_h), "CV period {period_h} h with donor {donor}");
+    }
+
+    #[test]
+    fn agb_winds_make_barium_stars() {
+        // 2 M☉ + 1.5 M☉ on 15 au: the AGB star never overflows; its companion catches enough wind to
+        // be a barium star once mixed through a giant's envelope; at 200 au it does not.
+        let (mut m, mut o) = (vec![2.0, 1.5], vec![orbit(vec![0], 15.0, 3.5)]);
+        let (ev, events) = evolve_system(&mut m, &mut o, 2.0, 0.0);
+        assert!(events.is_empty(), "{events:?}");
+        let acc = ev[1].accreted.expect("wind caught");
+        assert!(acc.barium_dex(0.8 * 1.5) >= 0.25, "[Ba/Fe] {}", acc.barium_dex(1.2));
+        let (mut m, mut o) = (vec![2.0, 1.5], vec![orbit(vec![0], 200.0, 3.5)]);
+        let (ev, _) = evolve_system(&mut m, &mut o, 2.0, 0.0);
+        assert!(ev[1].accreted.is_none_or(|a| a.barium_dex(1.2) < 0.25));
+        assert_eq!(agb_barium(1.0, 0.0), 0.0);
     }
 
     /// Merging the inner pair of a triple and of a two-pairs quadruple keeps a valid hierarchy.

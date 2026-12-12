@@ -1,6 +1,7 @@
 {
   "cataclysmic_variables_100pc": {
     "algols_per_seed": 11.0,
+    "barium_giants_share_of_g_k_giants": 0.009641342074816815,
     "cataclysmic_period_hours": {
       "longest": 4.055100948901617,
       "median": 3.191110613547508,
@@ -21,9 +22,12 @@
       "shortest": 0.2614680434441952
     },
     "fgk_stars_per_seed": 77696.5,
+    "g_k_giants": 2593.0,
     "radius_pc": 100.0,
     "seeds": 2.0,
+    "strong_barium_giants_share": 0.004627844195912071,
     "targets": {
+      "barium_giants_share_of_g_k_giants": "0.010 ± 0.005, [Ba/Fe] ≥ 0.25 (MacConnell et al. 1972; Jorissen et al. 1998; de Castro et al. 2016)",
       "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
       "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
       "contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)",
@@ -32,6 +36,7 @@
   },
   "contact_binaries_and_algols_50pc": {
     "algols_per_seed": 1.6666666666666667,
+    "barium_giants_share_of_g_k_giants": 0.005192107995846314,
     "cataclysmic_period_hours": {
       "longest": 3.805343867173293,
       "median": 3.020302450066053,
@@ -52,16 +57,19 @@
       "shortest": 0.26272483250349377
     },
     "fgk_stars_per_seed": 10182.333333333334,
+    "g_k_giants": 963.0,
     "radius_pc": 50.0,
     "seeds": 6.0,
+    "strong_barium_giants_share": 0.0010384215991692627,
     "targets": {
+      "barium_giants_share_of_g_k_giants": "0.010 ± 0.005, [Ba/Fe] ≥ 0.25 (MacConnell et al. 1972; Jorissen et al. 1998; de Castro et al. 2016)",
       "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
       "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
       "contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)",
       "shortest_contact_period_days": "about 0.22 (Rucinski 2007)"
     }
   },
-  "model_version": 31,
+  "model_version": 32,
   "o_star_primaries_15_60": {
     "first_interaction_on_main_sequence": 0.44516457908534807,
     "interact": 0.6866,

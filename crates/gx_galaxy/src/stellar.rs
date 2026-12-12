@@ -100,6 +100,24 @@ pub struct Evolution {
     /// The last interaction this star took part in (its pair's state today for contact,
     /// semi-detached and cataclysmic pairs).
     pub last_outcome: Option<crate::binary::Outcome>,
+    /// s-process material caught from an AGB companion's wind (Phase 5b.4).
+    pub accreted: Option<Accreted>,
+}
+
+/// From system age `from_gyr` the star carries `mass` (M☉) of an AGB companion's wind whose
+/// barium abundance was `agb_ba_dex` ([Ba/Fe]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Accreted {
+    pub from_gyr: f64,
+    pub mass: f64,
+    pub agb_ba_dex: f64,
+}
+
+impl Accreted {
+    /// Surface [Ba/Fe] once the material is mixed through `mixed_mass` (M☉) of the star.
+    pub fn barium_dex(&self, mixed_mass: f64) -> f64 {
+        log10(1.0 + self.mass / mixed_mass.max(1e-6) * (pow(10.0, self.agb_ba_dex) - 1.0))
+    }
 }
 
 /// From system age `from_gyr` the star evolves as one of `mass` whose effective age is the system
@@ -471,7 +489,7 @@ impl StellarGrid {
     }
 }
 
-fn white_dwarf_mass(mass: f64) -> f64 {
+pub(crate) fn white_dwarf_mass(mass: f64) -> f64 {
     let (lower, upper, weight) = bracket(&WD_BIRTH_MASSES, mass);
     WD_REMNANT_MASSES[lower] + weight * (WD_REMNANT_MASSES[upper] - WD_REMNANT_MASSES[lower])
 }
