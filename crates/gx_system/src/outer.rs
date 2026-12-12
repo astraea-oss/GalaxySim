@@ -8,7 +8,7 @@ use crate::planets::{
     DAYS_PER_YEAR, EARTH_PER_SUN, GIANT_A_RANGE, GIANT_CLEARANCE_HILL, Planet, Population, evolved_kind, giant_radius, holman_wiegert_s_type, host_suppressed,
     m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host, sample_giant_mass, small_period_limit, stability_limits, star_subsystems,
 };
-use crate::planets::{draw_giants, draw_small, giant_density, giant_host_weight, giant_rate};
+use crate::planets::{draw_giants, draw_small, giant_density, giant_host_weight, present_giant_rate};
 use gx_core::Rng;
 use gx_core::rng::key;
 use gx_galaxy::Birth;
@@ -283,7 +283,7 @@ fn wide_candidates(rng: &mut Rng, host_mass: f64, feh: f64, a_high: f64) -> (Vec
         return (vec![], (low, high));
     }
     let fraction = shape_integral(low, high) / shape_integral(WIDE_GIANT_RANGE.0, WIDE_GIANT_RANGE.1);
-    let rate = giant_rate() * giant_host_weight(host_mass, feh) * wide_giant_ratio() * fraction;
+    let rate = present_giant_rate() * giant_host_weight(host_mass, feh) * wide_giant_ratio() * fraction;
     let bodies = (0..rng.poisson(rate))
         .map(|_| {
             let mass = sample_giant_mass(rng.random());

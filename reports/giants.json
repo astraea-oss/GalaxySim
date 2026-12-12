@@ -1,20 +1,20 @@
 {
   "eccentricity": {
-    "above_0_3": 0.28999400838825645,
-    "above_0_5": 0.10185739964050329,
-    "below_0_1": 0.4853205512282804,
-    "mean": 0.20327606411529356,
-    "median": 0.11441602178087722
+    "above_0_3": 0.3129516397998888,
+    "above_0_5": 0.1150639244024458,
+    "below_0_1": 0.34852695942190104,
+    "mean": 0.23412766870152352,
+    "median": 0.1799630045592785
   },
-  "ejected_planets_per_fgk_host": 0.21737872504580963,
+  "ejected_planets_per_fgk_host": 0.3387018998939145,
   "fgk_hosts": 10369.0,
-  "hosts_with_a_giant_instability": 0.1379110811071463,
-  "hot_jupiters_from_scattering_per_fgk_host": 0.004146976564760344,
-  "hot_jupiters_per_fgk_host": 0.0027003568328672002,
+  "hosts_with_a_giant_instability": 0.20416626482785225,
+  "hot_jupiters_from_scattering_per_fgk_host": 0.006750892082168,
+  "hot_jupiters_per_fgk_host": 0.00636512682032983,
   "kipping_2013_beta_0_867_3_03": {
     "mean": 0.2225,
     "note": "medians and tail shares computed alongside in the spec"
   },
-  "rv_giants": 1669.0,
-  "share_of_multi_giant_hosts_that_scattered": 0.7962138084632516
+  "rv_giants": 1799.0,
+  "share_of_multi_giant_hosts_that_scattered": 0.9101461736887361
 }
