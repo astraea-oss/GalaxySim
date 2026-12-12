@@ -6,7 +6,7 @@ use crate::model::HYDROGEN_LIMIT;
 use crate::sampler::Birth;
 use gx_core::hash::blake2b_16;
 use gx_core::rng::{normal_cdf, normal_inv_cdf};
-use libm::{log10, pow, sqrt};
+use libm::{floor, log10, pow, sqrt};
 use serde_json::Value;
 use std::io::Read;
 use std::sync::OnceLock;
@@ -627,4 +627,135 @@ fn apply_subdwarf_scale(ks: f64, feh: f64, g: f64, color: f64) -> (f64, f64) {
     let value = |row: &Vec<f64>| row.iter().zip(terms).map(|(a, t)| a * t).sum::<f64>();
     let (relative_g, reference_color) = (value(&c.subdwarf[0]), value(&c.subdwarf[1]));
     (g + (ks + relative_g - g) * weight, color + (reference_color - color) * weight)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Radius history (Phase 5b): per metallicity and initial-mass bin, when each phase group starts and
+// the largest radius reached in it.
+
+/// Main sequence, Hertzsprung gap and giant branch, core helium burning, AGB.
+pub const PHASE_GROUPS: [&str; 4] = ["main sequence", "giant branch", "core helium burning", "AGB"];
+const HISTORY_LOG_MASS_MIN: f64 = -1.0;
+const HISTORY_BIN_DEX: f64 = 0.01;
+const HISTORY_BINS: usize = 360;
+/// Running maximum over ±2 bins: the tip of each phase is sampled only every 1–2 bins.
+const HISTORY_SMOOTH_BINS: usize = 2;
+const HISTORY_FILL_BINS: usize = 6;
+
+fn phase_group(phase: f64) -> Option<usize> {
+    match phase as i8 {
+        0 => Some(0),
+        2 => Some(1),
+        3 => Some(2),
+        4 | 5 => Some(3),
+        _ => None,
+    }
+}
+
+/// One phase group of one mass bin: onset log age (yr) and largest radius (R☉).
+#[derive(Clone, Copy, Debug)]
+pub struct PhaseSpan {
+    pub onset_log_age: f64,
+    pub max_radius: f64,
+}
+
+pub struct RadiusHistory {
+    metallicities: Vec<f64>,
+    /// [metallicity][bin][group]
+    spans: Vec<Vec<[Option<PhaseSpan>; 4]>>,
+}
+
+impl RadiusHistory {
+    fn build(grid: &StellarGrid) -> RadiusHistory {
+        let mut spans = Vec::new();
+        for tracks in &grid.tracks {
+            let mut table: Vec<[Option<PhaseSpan>; 4]> = vec![[None; 4]; HISTORY_BINS];
+            for (age, iso) in tracks.ages.iter().zip(&tracks.isochrones) {
+                for (mass, p) in iso.masses.iter().zip(&iso.properties) {
+                    let Some(group) = phase_group(p[6]) else { continue };
+                    let bin = floor((log10(*mass) - HISTORY_LOG_MASS_MIN) / HISTORY_BIN_DEX);
+                    if bin < 0.0 || bin as usize >= HISTORY_BINS {
+                        continue;
+                    }
+                    let t = pow(10.0, p[1] as f64);
+                    let radius = sqrt(pow(10.0, p[2] as f64)) * (SOLAR_TEMPERATURE / t) * (SOLAR_TEMPERATURE / t);
+                    let cell = &mut table[bin as usize][group];
+                    *cell = Some(match *cell {
+                        None => PhaseSpan { onset_log_age: *age, max_radius: radius },
+                        Some(s) => PhaseSpan { onset_log_age: s.onset_log_age.min(*age), max_radius: s.max_radius.max(radius) },
+                    });
+                }
+            }
+            // Short phases are sampled only every 1–3 bins: fill a gap from populated bins at most
+            // 6 bins away on both sides (log radius and onset interpolated), then let each bin take
+            // the largest radius within ±2 bins.
+            for group in 0..4 {
+                let filled: Vec<usize> = (0..HISTORY_BINS).filter(|&b| table[b][group].is_some()).collect();
+                for pair in filled.windows(2) {
+                    let (a, b) = (pair[0], pair[1]);
+                    if b - a < 2 || b - a > HISTORY_FILL_BINS {
+                        continue;
+                    }
+                    let (sa, sb) = (table[a][group].unwrap(), table[b][group].unwrap());
+                    for bin in a + 1..b {
+                        let w = (bin - a) as f64 / (b - a) as f64;
+                        table[bin][group] = Some(PhaseSpan {
+                            onset_log_age: sa.onset_log_age + w * (sb.onset_log_age - sa.onset_log_age),
+                            max_radius: pow(10.0, log10(sa.max_radius) + w * (log10(sb.max_radius) - log10(sa.max_radius))),
+                        });
+                    }
+                }
+            }
+            let raw = table.clone();
+            for bin in 0..HISTORY_BINS {
+                for group in 0..4 {
+                    let Some(own) = raw[bin][group] else { continue };
+                    let lo = bin.saturating_sub(HISTORY_SMOOTH_BINS);
+                    let hi = (bin + HISTORY_SMOOTH_BINS).min(HISTORY_BINS - 1);
+                    let largest = (lo..=hi).filter_map(|b| raw[b][group]).map(|s| s.max_radius).fold(own.max_radius, f64::max);
+                    table[bin][group] = Some(PhaseSpan { max_radius: largest, ..own });
+                }
+            }
+            spans.push(table);
+        }
+        RadiusHistory { metallicities: grid.metallicities.clone(), spans }
+    }
+
+    /// The shared table (built from the stellar grid once).
+    pub fn get() -> &'static RadiusHistory {
+        static HISTORY: OnceLock<RadiusHistory> = OnceLock::new();
+        HISTORY.get_or_init(|| RadiusHistory::build(StellarGrid::get()))
+    }
+
+    fn at(&self, metal: usize, mass: f64, group: usize) -> Option<PhaseSpan> {
+        let position = (log10(mass) - HISTORY_LOG_MASS_MIN) / HISTORY_BIN_DEX - 0.5;
+        let lower = floor(position).clamp(0.0, (HISTORY_BINS - 1) as f64) as usize;
+        let upper = (lower + 1).min(HISTORY_BINS - 1);
+        let weight = (position - lower as f64).clamp(0.0, 1.0);
+        let table = &self.spans[metal];
+        match (table[lower][group], table[upper][group]) {
+            (Some(a), Some(b)) => Some(PhaseSpan {
+                onset_log_age: a.onset_log_age + weight * (b.onset_log_age - a.onset_log_age),
+                max_radius: pow(10.0, log10(a.max_radius) + weight * (log10(b.max_radius) - log10(a.max_radius))),
+            }),
+            (Some(a), None) if weight < 0.5 => Some(a),
+            (None, Some(b)) if weight >= 0.5 => Some(b),
+            _ => None,
+        }
+    }
+
+    /// Onset and largest radius of a phase group for a star of this initial mass and [Fe/H], or
+    /// None if the star never reaches it within the grid's ages (13.8 Gyr and beyond, to log age 10.3).
+    pub fn span(&self, mass: f64, feh: f64, group: usize) -> Option<PhaseSpan> {
+        let (lo, hi, w) = bracket(&self.metallicities, feh);
+        match (self.at(lo, mass, group), self.at(hi, mass, group)) {
+            (Some(a), Some(b)) => Some(PhaseSpan {
+                onset_log_age: a.onset_log_age + w * (b.onset_log_age - a.onset_log_age),
+                max_radius: pow(10.0, log10(a.max_radius) + w * (log10(b.max_radius) - log10(a.max_radius))),
+            }),
+            (Some(a), None) if w < 0.5 => Some(a),
+            (None, Some(b)) if w >= 0.5 => Some(b),
+            _ => None,
+        }
+    }
 }

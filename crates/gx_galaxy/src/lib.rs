@@ -2,6 +2,7 @@
 //! where stars are, how massive, old and metal-rich they are, which are multiple, and what each
 //! one is today.
 
+pub mod binary;
 pub mod clusters;
 pub mod model;
 pub mod morphology;

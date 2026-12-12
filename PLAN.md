@@ -297,7 +297,7 @@ you've signed off.
 ### Phase 5: Interest tuning
 - **Phase 5a (first version built):** interest scores calibrated against 55,683 systems near the Sun,
   with reasons, a Notable systems map layer, postcards and a regional report. See
-  `specs/phase-5-interest.md`. Binary evolution follows as Phase 5b.
+  `specs/phase-5-interest.md`. Binary evolution and quadruples follow as Phase 5b (`specs/phase-5b-binary-evolution.md`; 5b.0 interaction census done).
 - Interest scoring for each body and system (rarity, extremes, unusual combinations).
 - Tune uncertain event rates within the bounds the literature allows.
 - **Output:** interest-score histograms by region, and how many notable finds a player

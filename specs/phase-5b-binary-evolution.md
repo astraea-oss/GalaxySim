@@ -1,0 +1,163 @@
+# Phase 5b: binary evolution and quadruples (draft spec)
+
+Status: draft for review, 11 December 2026. Builds on Model 26 multiplicity (Phase 3), the Rust
+generator (I5) and the interest scorer (Phase 5a). Milestone 5b.0 changes no generated value; every
+later milestone does, and is adopted only when the scorecard passes.
+
+## Goal
+
+Stars in close pairs stop evolving as if they were alone. A giant that outgrows its companion's orbit
+hands over mass or swallows it; the outcomes are the systems astronomers actually find near the Sun:
+contact binaries, Algols, blue stragglers, white dwarfs with close red-dwarf companions, cataclysmic
+variables, barium stars, white dwarfs that lost their companion to a merger. Quadruple systems (two
+pairs, or a triple with a distant fourth star) join binaries and triples. Each outcome is rare enough
+to be a find, and each rate is checked against a published survey.
+
+## 1. What exists
+
+- Systems of 1–3 coeval stars (`gx_galaxy::multiplicity`): mass ratios, log-normal periods and
+  thermal eccentricities by primary mass (Duchêne & Kraus 2013, Raghavan et al. 2010, Moe & Di
+  Stefano 2017); triples hierarchical and Mardling–Aarseth stable. Orbits that would put the stars in
+  contact at birth are redrawn, so the model has no contact binaries.
+- The "triple or higher" share (Raghavan: 8% triples and 3% higher among Sun-like stars) is
+  generated entirely as triples.
+- Each star evolves alone on MIST tracks (`gx_galaxy::stellar`); the stellar orbit never changes.
+
+## 2. Rules
+
+All rules are evaluated once per system at generation time from the birth state and today's age, with
+keyed draws only where a rule needs one. No time integration of the stars themselves; orbital decay
+(§2.6) is a closed-form or fixed-step integral.
+
+### 2.1 Radius history
+
+From the embedded MIST isochrones, per metallicity and per 0.01 dex bin of initial mass: the onset
+age and largest radius of each phase group, main sequence (MIST phase 0), Hertzsprung gap and giant
+branch (2), core helium burning including red supergiants (3) and AGB (4, 5). A star of initial mass
+M has, at any age, a largest-radius-so-far: the maxima of completed phases plus its current radius.
+
+### 2.2 Roche-lobe overflow
+
+The donor is the star that first fills its Roche lobe (Eggleton 1983,
+R_L/a = 0.49 q^{2/3} / (0.6 q^{2/3} + ln(1 + q^{1/3}))), with a taken as a(1 − e²) (tides circularise
+the orbit at fixed angular momentum before overflow; provisional). The case is the donor's phase at
+onset: A (main sequence), B (gap and giant branch), C (core helium burning or AGB). Triples and
+quadruples: each inner pair is tested; an outer star is tested against the inner pair's total mass
+(rare, provisional: treated as a common envelope engulfing the pair).
+
+### 2.3 Stable or unstable
+
+Hurley, Tout & Pols (2002) critical mass ratios q = M_donor / M_accretor: main sequence 3.0
+(0.695 below 0.7 M☉), Hertzsprung gap 4.0, giants with convective envelopes
+q_crit = (1.67 − x + 2 (M_c/M)^5) / 2.13 with x = 0.3; white-dwarf donors 0.628. Core masses:
+degenerate helium cores from the core-mass–luminosity relation L = 2.3 × 10⁵ M_c⁶ L☉ (Boothroyd &
+Sackmann 1988), AGB cores from Paczyński (1970) L = 5.9 × 10⁴ (M_c − 0.522), non-degenerate cores
+0.1 M at the end of the main sequence (provisional).
+
+### 2.4 Outcomes
+
+| Interaction | Today |
+|---|---|
+| Unstable, main sequence donor | Merger: one main-sequence star of 0.9 (M₁ + M₂) (Glebbeek et al. 2008), rejuvenated with Hurley eq. 80 (10% of the burnt hydrogen mixed); a blue straggler when it lies above its population's turnoff |
+| Unstable, giant donor | Common envelope, α λ energy formalism (Webbink 1984), α = 1, λ = 0.5 (provisional, tuned to §3). If the companion fits inside its Roche lobe at the new separation: a post-common-envelope binary (white dwarf or helium star + companion, hours to days). Otherwise a merger: the giant's core becomes the remnant and the companion is consumed (provisional) |
+| Stable | The donor loses its envelope; half of it lands on the accretor (β = 0.5, provisional), the rest leaves with the accretor's specific angular momentum. Donor → helium white dwarf (degenerate core), or a helium star that ends as a white dwarf of its core mass, or a neutron star above 1.4 M☉ of core. The accretor is rejuvenated (blue straggler if above the turnoff). While transfer lasts (nuclear time for case A, thermal time for case B) the pair is semi-detached: an Algol |
+| Supernova in a pair (5b.5) | Mass loss plus a natal kick (Hobbs et al. 2005, 265 km s⁻¹ Maxwellian; black holes scaled by 1.4 M☉ / M). Unbound pairs split: the companion is a runaway and the remnant leaves the system. Bound pairs with a close companion become X-ray binaries once it overflows |
+
+White dwarfs lighter than the 0.4 M☉ cooling grid use the 0.4 M☉ curve (provisional).
+
+### 2.5 Wind pollution
+
+A companion of an AGB star with initial mass 1.3–4 M☉ that did not overflow, with a birth period of
+100–10⁴ days, receives s-process material: today it is a barium star (barium giant when it is itself
+a G–K giant; barium dwarf otherwise). Window provisional, tuned to §3.
+
+### 2.6 Orbital decay
+
+Detached pairs with a star of 0.35–1.3 M☉ (convective envelope, not fully convective) lose angular
+momentum by magnetic braking (Verbunt & Zwaan 1981 / Rappaport et al. 1983, γ = 3); every pair also
+loses it to gravitational radiation. Integrated from birth (or from the end of a common envelope) to
+today:
+
+- **Contact binaries (W UMa):** two main-sequence stars whose orbit has shrunk until the primary fills
+  its Roche lobe. Contact lasts τ_contact, then the pair merges (provisional τ_contact, tuned to §3).
+- **Cataclysmic variables:** a white dwarf whose companion (below 1 M☉) has come into contact; the
+  donor then loses mass at 10⁻⁹ M☉ yr⁻¹ above 0.2 M☉ and 5 × 10⁻¹¹ below (magnetic braking, then
+  gravitational radiation; provisional). Systems past the period minimum stay CVs (period bouncers).
+
+### 2.7 Quadruples
+
+The "triple or higher" share splits into triples and quadruples: 30% of higher-order systems are
+quadruples (between Raghavan et al. 2010, 3/11, and Tokovinin 2014, about 5/13; provisional), of which
+two thirds are 2+2 (two pairs in a wide orbit) and one third 3+1 (Tokovinin 2014 finds 2+2 more
+common; split provisional). Every level passes the Mardling–Aarseth limit. The companion-slot solver
+keeps the calibrated mass function. Quintuples and larger (about 1%) stay out.
+
+### 2.8 Planets
+
+Planets form against the birth orbits. An interaction moves the stability limits: planets inside the
+new limits, or inside a common envelope, are removed and noted in the system log; circumbinary planets
+widen with the lost mass as around evolved hosts now (Phase 4b).
+
+## 3. Targets (scorecard)
+
+| Check | Target | Source |
+|---|---|---|
+| O stars that interact with a companion in their lifetime | 71 ± 8%, over half of them on the main sequence | Sana et al. 2012 |
+| O stars that merge | 20–30% | Sana et al. 2012 |
+| Contact binaries among FGK main-sequence stars | 0.2% (1 in 500) | Rucinski 2002, 2006 |
+| Contact binary share rising with age | about 1/1000 at 0.8 Gyr to 1/250–1/300 at 5–7 Gyr | Rucinski 1998 (clusters) |
+| Shortest contact-binary period | about 0.22 d | Rucinski 2007 |
+| Cataclysmic variable space density | 4.8 (+0.6, −0.8) × 10⁻⁶ pc⁻³ (150 pc) | Pala et al. 2020 |
+| White dwarfs with a companion, 20 pc | about 25% | Toonen et al. 2017 |
+| Resolved double white dwarfs, 20 pc | about 1.7% of white dwarfs | Toonen et al. 2017 |
+| White dwarfs below 0.45 M☉ (helium cores) | about 10% | Liebert et al. 2005 |
+| Sirius-like systems (white dwarf + K or earlier star), 20 pc | about 8% of white dwarfs | Holberg et al. 2013 |
+| Barium stars among G–K giants | 1.0 ± 0.5% | MacConnell et al. 1972; Jorissen et al. 1998 |
+| Systems by number of stars, FG dwarfs | 54 : 33 : 8 : 4 (+1 five or more) | Tokovinin 2014 |
+| Objects per system with a stellar primary, 20 pc | 1.35 (unchanged) | Kirkpatrick et al. 2024 |
+
+Every existing scorecard row must still pass, or a moved row is explained.
+
+## 4. Milestones
+
+| Milestone | Gate |
+|---|---|
+| **5b.0 Interaction census** | Radius history and Roche-lobe test; `gx_stats binaries` reports which pairs interact, when and by which case, for O-star and Sun-like primaries. No generated value changes. Compared with Sana et al. |
+| **5b.1 Quadruples** | 2+2 and 3+1 systems; stability limits, shared planet hosts, records and orbit export generalised to any hierarchy; census rows still pass; Tokovinin row |
+| **5b.2 Interaction outcomes** | Mergers, common envelopes, stable transfer, Algols, blue stragglers, stripped remnants; white-dwarf companion, double white dwarf, low-mass white dwarf and Sirius-like rows |
+| **5b.3 Orbital decay** | Contact binaries (rate, age trend, period cut-off), post-common-envelope binaries and cataclysmic variables |
+| **5b.4 Wind pollution** | Barium stars |
+| **5b.5 Supernovae in pairs** | Kicks, disrupted pairs, runaway companions, X-ray binaries (galaxy-wide expected counts reported) |
+| **5b.6 In the game** | Record fields and system-log lines ("Star B was swallowed by star A's envelope 2.1 billion years ago"), interest traits (contact binary, Algol, blue straggler, post-common-envelope binary, cataclysmic variable, barium star, merger product, X-ray binary, quadruple), interest table rebuilt, generator version bumped, SM2 submodule bumped |
+
+## Out of scope
+
+Unresolved-pair photometry, mass transfer from triples' outer stars beyond the engulfing rule,
+dynamical decay of unstable triples, AM CVn stars, type Ia supernovae, Thorne–Żytkow objects,
+quintuples and larger.
+
+## Milestone 5b.0 results (12 December 2026)
+
+- **Radius history** (`gx_galaxy::stellar::RadiusHistory`): built from the embedded MIST isochrones in
+  about 0.1 s. Short phases are sampled only every 1–3 mass bins; gaps of up to 6 bins (15% in mass)
+  are interpolated and each bin takes the largest radius within ±2 bins. At solar [Fe/H] the Sun
+  reaches 1.6 R☉ at the end of the main sequence, 170 R☉ at the red-giant tip (after 10.0 Gyr) and
+  350 R☉ on the AGB; a 3 M☉ star 554 R☉ on the AGB; a 25 M☉ star 1,150 R☉ as a red supergiant.
+- **Overflow test** (`gx_galaxy::binary`): Eggleton Roche lobe, circularised separation, Hurley
+  critical mass ratios, core masses (§2.2–2.3).
+- **Interaction census** (`gx_stats binaries` → `reports/binary-interactions.json`, 0.3 s):
+
+| Check | Model | Target |
+|---|---|---|
+| O-star primaries (15–60 M☉) that interact in their lifetime | 59% (54% counting every O star) | 71 ± 8% (Sana et al. 2012) — **warn** |
+| … of those, on the main sequence (case A) | 47% | over half |
+| O-star primaries with unstable transfer (merger or common envelope) | 22% | 20–30% merge |
+| Sun-like primaries (0.8–1.2 M☉) that interact in their lifetime | 12% (10% as red giants, 2% on the AGB) | — |
+| … of those, unstable (common envelope) | 92% | — |
+| Systems within 25 pc whose inner pair has already interacted | 65 per seed of 5,464 (1.2%); the primary is now a white dwarf in 54 | — |
+
+- **The warn:** above 8 M☉, half of the Model 26 periods are flat in log P out to 10⁷ days
+  (provisional widths, §Phase 3), so about a quarter of O-star companions are too wide ever to
+  interact. Sana et al. count only spectroscopic companions (log P < 3.5) and assume they are all of
+  them, while Moe & Di Stefano (2017) find many wide companions to O stars. Left for review: narrowing
+  the flat part would also move the nebula and young-group numbers.
