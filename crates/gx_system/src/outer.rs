@@ -387,6 +387,8 @@ pub struct HostBodies {
     pub host: Vec<u8>,
     pub planets: Vec<Planet>,
     pub belts: Vec<crate::belts::Belt>,
+    /// Giant instabilities that shaped this host's planets (Phase 5c.6).
+    pub scatters: Vec<crate::planets::Scatter>,
 }
 
 /// Everything orbiting in one system, in host order (each star, then shared centres).
@@ -461,7 +463,8 @@ pub fn system_bodies(seed: u64, members: &[Birth], stars: &[Star], grid: &Stella
             result.hosts.push(entry);
             continue;
         }
-        let final_4a = planets_for_host(seed, birth, members, star, Some(grid));
+        let (final_4a, scatters) = crate::planets::planets_and_scatters(seed, birth, members, star, Some(grid));
+        entry.scatters = scatters;
         let frozen: Vec<Body> = planets_for_host(seed, birth, members, star, None)
             .iter()
             .map(|p| Body { population: p.population, mass: p.mass_earth, radius: p.radius_earth, a: p.semimajor_au, e: p.eccentricity, frozen: true })

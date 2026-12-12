@@ -134,3 +134,71 @@ The known extra source is stirring by eccentric outer giants and stellar compani
 2017; Becker & Adams 2017; Huang et al. 2017). It belongs to stage 2, where giant eccentricities come
 from scattering: scattered giants destroy or stir the inner planets.
 
+## Stages 2–3 results (planet model 5, history model 2, 2026-12-12): option 1
+
+**First attempt.** Giants drawn independently from the occurrence rates, then left to scatter. This
+failed:
+- *Too few scatter:* only 0.6% of Sun-like stars ever scattered, because Poisson draws leave 75–85%
+  of giant hosts with a single giant.
+- *Eccentricities too low:* radial-velocity giant eccentricities averaged 0.07, against 0.22.
+- *Hot Jupiters keep neighbours:* the pre-placed hot Jupiters kept theirs (12%).
+
+**Agreed fix (option 1, with points from a review of that attempt).**
+- *Giants form in groups.* A disc either forms giants or not; one that does forms on average 3,
+  spaced 3.5–6 mutual Hill radii apart, the compact starting conditions of scattering simulations
+  (Jurić & Tremaine 2008; Chatterjee et al. 2008). That mean group size and spacing are provisional
+  inputs.
+- *Giants form outside 0.1 au.* Hot Jupiters are made only by high-eccentricity migration: either a
+  scattering pericentre inside 0.05 au, or Kozai cycles from a stellar companion (Fabrycky &
+  Tremaine 2007). The Kozai cycles use a random inclination, a Kozai time shorter than the age and
+  the relativistic precession, and no giant within a factor 5.
+- *Calibration.* The calibration solves the primordial giant rate (1.28 per unit host weight)
+  against Fulton's present-day 2–8 au count.
+- *Eccentricity input.* The scattering survivors' Rayleigh 0.3 is an input prior, so the
+  eccentricity check is partly an input.
+
+**Radial-velocity giants around F–K stars within 25 pc:**
+
+| | Model | Kipping (2013) |
+|---|---|---|
+| Mean eccentricity | 0.203 | 0.222 |
+| Median | 0.114 | 0.173 |
+| Share below 0.1 | 49% | 33% |
+| Share above 0.3 | 29% | 29% |
+| Share above 0.5 | 10.2% | 10.1% |
+
+- *How often giants scatter:* 14% of F–K hosts had a giant instability (81% of multi-giant hosts).
+- *Ejections:* 0.22 planets thrown out per host.
+
+**Scorecard against stage 1.**
+
+| Row | Range | Stage 1 | Now |
+|---|---|---|---|
+| Warm Jupiters with a close companion | 0.22–0.56 | 0.18 | 0.25 (now inside) |
+| Giants per 100 Sun-like stars, 8–32 au | 6.5–11.9 | 6.2 | 6.5 (now inside) |
+| Hot Jupiters with a close companion | 0–0.079 | 0 | 0 |
+| Hot Jupiters around F–K stars | 0.005–0.012 | 0.0045 | 0.0034 |
+| Giants of 0.3–10 M_J at 0.5–10 au (microlensing) | 0.08–0.23 | 0.055 | 0.065 |
+| M dwarfs with a giant at 10–100 d | 0.01–0.05 | 0.0039 | 0.0067 |
+| F–K stars with a 2–13 M_J planet at 10–100 au (imaging) | 0.002–0.019 | 0.013 | 0.023 (now outside) |
+| Rayleigh scale of small planets in detected multis | 0.0235–0.0475 | 0.047 | 0.050 (now outside) |
+| Detected singles; their Rayleigh scale | 0.75–0.90; 0.159–0.18 | 0.63; 0.074 | 0.63; 0.080 |
+
+- *Interest traits:* giants of 10 M_J or more 4.3% → 5.8% of systems; ejected giants 1.4% → 2.1%;
+  hot Jupiters 0.28% → 0.16%.
+- *Every other row:* in place.
+
+**A variant.** Letting group members start inside 0.1 au (disc-migrated hot Jupiters) put hot
+Jupiters in range (0.70%) but left 9% of them with close neighbours (limit 7.9%). The adopted rule
+keeps every giant outside 0.1 au.
+
+**Open.**
+- *Hot Jupiters.* The migration channels modelled make about half the observed hot Jupiters.
+  Secular chaos in multi-giant systems (Wu & Lithwick 2011) is the missing channel.
+- *Wide giants.* Groups put slightly too many giants at 10–100 au for direct imaging.
+- *Eccentric giants stir inner multis.* This raises their eccentricities to just over the limit.
+- *Kepler single-planet excess.* Not fixed by giants (cold giants are too rare, as expected). The
+  next experiment is compact resonant chains of small planets that break after the disc disperses
+  (Izidoro et al. 2017, 2021). Tight packing already gave 83% singles in the stage 1 trial; it
+  failed there only because random, irregular periods collapsed the counts.
+

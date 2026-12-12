@@ -69,3 +69,56 @@ pub fn report() -> Value {
         "targets": {"excess_24um": "0.042 (+0.020, −0.011), Trilling et al. 2008", "excess_70um": "0.164 (+0.028, −0.029), Trilling et al. 2008"},
     })
 }
+
+/// Phase 5c.6 stage 2: radial-velocity-like giants around F, G and K stars within 25 pc (seeds
+/// 42–49): eccentricities (against Kipping 2013) and how many systems scattered.
+pub fn giants_report() -> Value {
+    use gx_system::planets::Population;
+    let grid = StellarGrid::get();
+    let (mut eccentricities, mut hosts, mut scattered, mut ejections, mut hem, mut hot_jupiters) = (Vec::new(), 0.0, 0.0, 0.0, 0.0, 0.0);
+    let mut multi_giant_hosts = 0.0;
+    for seed in 42..50 {
+        for sys in systems(seed, 25.0) {
+            if sys.members[0].initial_mass < 0.075 {
+                continue;
+            }
+            let bodies = system_bodies(seed, &sys.members, &sys.stars, grid, None);
+            for (birth, star) in sys.members.iter().zip(&sys.stars) {
+                if !matches!(star.kind, Kind::F | Kind::G | Kind::K) {
+                    continue;
+                }
+                let Some(entry) = bodies.get(&[birth.component]) else { continue };
+                hosts += 1.0;
+                let giants: Vec<_> = entry.planets.iter().filter(|p| p.population == Population::Giant).collect();
+                multi_giant_hosts += f64::from(giants.len() >= 2 || !entry.scatters.is_empty());
+                scattered += f64::from(!entry.scatters.is_empty());
+                ejections += entry.scatters.iter().filter(|s| s.ejected_mass_earth.is_some()).count() as f64;
+                hem += entry.scatters.iter().filter(|s| s.hot_jupiter).count() as f64;
+                for p in &giants {
+                    let msini = p.minimum_mass_earth();
+                    if p.period_days < 10.0 && msini > 95.0 {
+                        hot_jupiters += 1.0;
+                    }
+                    if p.period_days > 10.0 && (0.1..5.0).contains(&p.semimajor_au) && (95.0..4130.0).contains(&msini) {
+                        eccentricities.push(p.eccentricity);
+                    }
+                }
+            }
+        }
+    }
+    eccentricities.sort_by(f64::total_cmp);
+    let n = eccentricities.len() as f64;
+    let share = |f: &dyn Fn(f64) -> bool| eccentricities.iter().filter(|&&e| f(e)).count() as f64 / n;
+    json!({
+        "fgk_hosts": hosts,
+        "rv_giants": n,
+        "eccentricity": {"mean": eccentricities.iter().sum::<f64>() / n, "median": eccentricities.get(eccentricities.len() / 2),
+                         "below_0_1": share(&|e| e < 0.1), "above_0_3": share(&|e| e > 0.3), "above_0_5": share(&|e| e > 0.5)},
+        "hosts_with_a_giant_instability": scattered / hosts,
+        "share_of_multi_giant_hosts_that_scattered": scattered / multi_giant_hosts.max(1.0),
+        "ejected_planets_per_fgk_host": ejections / hosts,
+        "hot_jupiters_from_scattering_per_fgk_host": hem / hosts,
+        "hot_jupiters_per_fgk_host": hot_jupiters / hosts,
+        "kipping_2013_beta_0_867_3_03": {"mean": 0.2225, "note": "medians and tail shares computed alongside in the spec"},
+    })
+}

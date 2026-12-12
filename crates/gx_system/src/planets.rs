@@ -11,7 +11,7 @@ use serde_json::Value;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const PLANET_MODEL_VERSION: u32 = 4;
+pub const PLANET_MODEL_VERSION: u32 = 5;
 pub const EARTH_PER_JUPITER: f64 = 317.83;
 pub const EARTH_PER_SUN: f64 = 332946.0;
 pub const DAYS_PER_YEAR: f64 = 365.25;
@@ -46,11 +46,22 @@ const TIDAL_CIRCULAR_DAYS: f64 = 10.0;
 /// Pu & Wu (2015) calibration mass ratio, and the Earth radii in an au.
 const PU_WU_MU: f64 = 2e-5;
 const EARTH_RADII_PER_AU: f64 = 23_481.0;
+/// Giant scattering (Phase 5c.6 stage 2): Obertas et al. (2017) instability time
+/// log10(t/P_in) = b K (μ/μ₀)^{1/12} + c (b = 1.086, c = −1.881, μ₀ = 3.0035×10⁻⁶); scattered
+/// survivors' eccentricities Rayleigh σ = 0.3 (Jurić & Tremaine 2008); a survivor whose pericentre
+/// falls inside 0.05 au circularises into a hot Jupiter (high-eccentricity migration).
+const OBERTAS: (f64, f64, f64) = (1.086, -1.881, 3.0035e-6);
+const SCATTERED_SIGMA: f64 = 0.3;
+const GIANT_GROUP_MEAN: f64 = 3.0;
+/// Primordial giants form outside the hot-Jupiter zone (Phase 5c.6): hot Jupiters are made by
+/// scattering or by Kozai cycles from a stellar companion (Fabrycky & Tremaine 2007).
+const PRIMORDIAL_GIANT_MIN_AU: f64 = 0.1;
+const GIANT_GROUP_SPACING: (f64, f64) = (3.5, 6.0);
+const HEM_PERICENTRE_AU: f64 = 0.05;
 /// Stirred eccentricities stay below this (provisional).
 const STIRRED_SIGMA_CAP: f64 = 0.3;
 const HOT_JUPITER_DAYS: f64 = 10.0;
 const LONELY_WITHIN_DAYS: f64 = 50.0;
-const DISC_MIGRATION_SHARE: f64 = 0.05;
 const MUTUAL_INCLINATION_SIGMA_DEG: f64 = 1.5;
 const OUTER_LARGER_SWAP: f64 = 0.3;
 
@@ -59,7 +70,6 @@ const GIANT_SHAPE: (f64, f64, f64) = (-0.86, 3.6, 1.59);
 pub const GIANT_A_RANGE: (f64, f64) = (0.03, 30.0);
 const GIANT_MASS: (f64, f64, f64) = (30.0, 900.0, 6000.0);
 const GIANT_METALLICITY_SLOPE: f64 = 1.2;
-const GIANT_ECCENTRICITY_BETA: (f64, f64) = (0.867, 3.03);
 
 // Chen & Kipping (2017) mass–radius relation.
 const TERRAN_TO_NEPTUNIAN: f64 = 2.04;
@@ -709,6 +719,173 @@ fn sculpt_small(planets: &[Small], host_mass: f64, age_gyr: f64, rng: &mut Rng) 
     (state, hot)
 }
 
+/// A giant-planet instability in one host (Phase 5c.6 stage 2).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Scatter {
+    pub time_myr: f64,
+    /// Mass of the planet thrown out, if one was (else the pair collided).
+    pub ejected_mass_earth: Option<f64>,
+    /// The survivor became a hot Jupiter by high-eccentricity migration.
+    pub hot_jupiter: bool,
+}
+
+/// Petrovich (2015): an adjacent giant pair is unstable when a_out(1 − e_out)/a_in(1 + e_in) falls
+/// below 2.4 max(μ)^{1/3} (a_out/a_in)^{1/2} + 1.15.
+fn petrovich_unstable(inner: &Draft, outer: &Draft, star_mass_earth: f64) -> bool {
+    let ratio = outer.a * (1.0 - outer.e) / (inner.a * (1.0 + inner.e));
+    let mu = (inner.mass.max(outer.mass) / star_mass_earth).max(0.0);
+    ratio < 2.4 * cbrt(mu) * sqrt(outer.a / inner.a) + 1.15
+}
+
+/// Giants scatter until the configuration outlives the system: each adjacent pair's instability time
+/// comes from Obertas et al. (2017); a two-giant system only goes unstable if Petrovich says so.
+/// Θ ≥ 1 throws the lighter giant out (the survivor keeps the pair's orbital energy, eccentricity
+/// Rayleigh 0.3); Θ < 1 merges them.
+fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_radius_au: f64, rng: &mut Rng) -> (Vec<Draft>, Vec<Scatter>) {
+    let star = host_mass * EARTH_PER_SUN;
+    let mut events = Vec::new();
+    let age_yr = age_gyr * 1e9;
+    let mut clock_yr: f64 = 0.0;
+    for _ in 0..20 {
+        giants.sort_by(|x, y| x.a.total_cmp(&y.a));
+        let n = giants.len();
+        if n < 2 {
+            break;
+        }
+        let mut next: Option<(f64, usize)> = None;
+        for i in 0..n - 1 {
+            let (p, q) = (&giants[i], &giants[i + 1]);
+            let unstable = petrovich_unstable(p, q, star);
+            if !unstable && n == 2 {
+                continue;
+            }
+            let k = mutual_hill_spacing((p.mass, p.a), (q.mass, q.a), star).max(0.0);
+            let mu = (p.mass + q.mass) / 2.0 / star;
+            let log_t = (OBERTAS.0 * k * pow(mu / OBERTAS.2, 1.0 / 12.0) + OBERTAS.1).max(0.0);
+            let t = clock_yr + p.period / DAYS_PER_YEAR * pow(10.0, if unstable { log_t.min(6.0) } else { log_t });
+            if next.is_none_or(|x| t < x.0) {
+                next = Some((t, i));
+            }
+        }
+        let Some((t, i)) = next.filter(|x| x.0 <= age_yr) else { break };
+        clock_yr = t;
+        let (p, q) = (giants[i], giants[i + 1]);
+        let (big, small) = if p.mass >= q.mass { (p, q) } else { (q, p) };
+        let theta = big.mass / star * big.a * EARTH_RADII_PER_AU / big.radius;
+        let mut event = Scatter { time_myr: t / 1e6, ejected_mass_earth: None, hot_jupiter: false };
+        let mut survivor = big;
+        if theta >= 1.0 {
+            event.ejected_mass_earth = Some(small.mass);
+            survivor.a = 1.0 / (1.0 / big.a + small.mass / big.mass / small.a);
+            survivor.e = (SCATTERED_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.999);
+            survivor.inclination_sigma = (survivor.e / 2.0).to_degrees();
+            let pericentre = survivor.a * (1.0 - survivor.e);
+            if pericentre < HEM_PERICENTRE_AU && pericentre > 2.0 * stellar_radius_au {
+                // Tides circularise it at fixed angular momentum: a hot Jupiter.
+                survivor.a *= 1.0 - survivor.e * survivor.e;
+                survivor.e = 0.0;
+                survivor.hem = true;
+                event.hot_jupiter = true;
+            }
+        } else {
+            let mass = p.mass + q.mass;
+            survivor.a = pow((p.mass * sqrt(p.a) + q.mass * sqrt(q.a)) / mass, 2.0);
+            survivor.mass = mass;
+            survivor.e = SMALL_ECCENTRICITY_SIGMA;
+        }
+        survivor.period = DAYS_PER_YEAR * sqrt(survivor.a * survivor.a * survivor.a / host_mass);
+        giants.remove(i + 1);
+        giants[i] = survivor;
+        if survivor.a * (1.0 - survivor.e) <= 2.0 * stellar_radius_au {
+            giants.remove(i); // tidally disrupted
+        }
+        events.push(event);
+    }
+    (giants, events)
+}
+
+/// Kozai cycles from a stellar companion (Fabrycky & Tremaine 2007) on the innermost giant: with an
+/// isotropic mutual inclination the peak eccentricity is √(1 − 5/3 cos² i); they run if the Kozai
+/// time (2/3π) P_out²/P_in (equal-mass companion on a circular orbit, provisional) is shorter than
+/// both the age and the giant's relativistic precession time, and no other giant lies within a
+/// factor 5 in orbit (which would quench them). A peak pericentre inside 0.05 au makes a hot Jupiter.
+fn kozai_migration(giants: &mut [Draft], scatters: &mut Vec<Scatter>, separations: &[f64], host_mass: f64, age_gyr: f64, stellar_radius_au: f64, rng: &mut Rng) {
+    let Some(&companion) = separations.iter().min_by(|a, b| a.total_cmp(b)) else { return };
+    let Some(i) = (0..giants.len()).min_by(|&x, &y| giants[x].a.total_cmp(&giants[y].a)) else { return };
+    let g = giants[i];
+    if g.hem || giants.iter().any(|o| o.a != g.a && o.a < 5.0 * g.a) || companion < 3.0 * g.a {
+        return;
+    }
+    let cos_i = 2.0 * rng.random() - 1.0;
+    let squared = 1.0 - 5.0 / 3.0 * cos_i * cos_i;
+    if squared <= 0.0 {
+        return;
+    }
+    let e_max = sqrt(squared);
+    let p_in = sqrt(g.a * g.a * g.a / host_mass);
+    let p_out = sqrt(companion * companion * companion / (2.0 * host_mass));
+    let kozai_yr = 2.0 / (3.0 * PI) * p_out * p_out / p_in;
+    // GR precession period ≈ P_in a c² / (3 G M) with c² a/(G M) = 1.01×10⁸ a/M (au, M☉).
+    let gr_yr = p_in * 1.01e8 * g.a / host_mass / 3.0;
+    let pericentre = g.a * (1.0 - e_max);
+    if kozai_yr < age_gyr * 1e9 && kozai_yr < gr_yr && pericentre < HEM_PERICENTRE_AU && pericentre > 2.0 * stellar_radius_au {
+        let giant = &mut giants[i];
+        giant.a *= 1.0 - e_max * e_max;
+        giant.e = 0.0;
+        giant.hem = true;
+        giant.period = DAYS_PER_YEAR * sqrt(giant.a * giant.a * giant.a / host_mass);
+        scatters.push(Scatter { time_myr: kozai_yr / 1e6, ejected_mass_earth: None, hot_jupiter: true });
+    }
+}
+
+/// Fabrycky & Tremaine (2007): a stellar companion drives Kozai cycles on a giant born near 1 au if
+/// t_K ≈ (2/3π) P_out²/P_in (equal-mass companion, circular orbit; provisional) is shorter than the age.
+fn kozai_companion(separations: &[f64], host_mass: f64, age_gyr: f64) -> bool {
+    separations.iter().any(|&a| {
+        let p_in = sqrt(1.0 / host_mass);
+        let p_out = sqrt(a * a * a / (2.0 * host_mass));
+        2.0 / (3.0 * PI) * p_out * p_out / p_in < age_gyr * 1e9
+    })
+}
+
+/// Giants form in groups (Phase 5c.6 option 1): a disc either makes giants or not, and one that does
+/// makes on average 3, spaced 3.5–6 mutual Hill radii apart, the compact starting conditions of
+/// scattering simulations (Jurić & Tremaine 2008; Chatterjee et al. 2008; provisional). The
+/// calibrated rate is the expected number of primordial giants per star; the first giant of a group
+/// takes its orbit from the Fulton et al. (2021) shape and each next one sits on a random side.
+pub fn draw_giant_group(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
+    let rate = calibration().giant_rate * giant_host_weight(host_mass, feh);
+    let size = rate.max(GIANT_GROUP_MEAN);
+    if rate <= 0.0 || rng.random() >= rate / size {
+        return vec![];
+    }
+    let count = 1 + rng.poisson(size - 1.0);
+    let star = host_mass * EARTH_PER_SUN;
+    // Giants form outside the hot-Jupiter zone; hot Jupiters come from high-eccentricity migration.
+    let mut anchor = sample_giant_a(rng.random());
+    for _ in 0..16 {
+        if anchor >= PRIMORDIAL_GIANT_MIN_AU {
+            break;
+        }
+        anchor = sample_giant_a(rng.random());
+    }
+    let mut group = vec![(sample_giant_mass(rng.random()), anchor.max(PRIMORDIAL_GIANT_MIN_AU))];
+    for _ in 1..count {
+        let mass = sample_giant_mass(rng.random());
+        let spacing = rng.uniform(GIANT_GROUP_SPACING.0, GIANT_GROUP_SPACING.1);
+        let outward = rng.random() < 0.5;
+        let (inner, outer) = (group[0], group[group.len() - 1]);
+        let (from, sign) = if outward { (outer, 1.0) } else { (inner, -1.0) };
+        let half = spacing * cbrt((from.0 + mass) / (3.0 * star)) / 2.0;
+        let a = if sign > 0.0 { from.1 * (1.0 + half) / (1.0 - half) } else { from.1 * (1.0 - half) / (1.0 + half) };
+        if half >= 1.0 || !(PRIMORDIAL_GIANT_MIN_AU..GIANT_A_RANGE.1).contains(&a) {
+            continue;
+        }
+        if outward { group.push((mass, a)) } else { group.insert(0, (mass, a)) }
+    }
+    group
+}
+
 pub fn draw_giants(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
     let rate = calibration().giant_rate * giant_host_weight(host_mass, feh);
     (0..rng.poisson(rate))
@@ -742,6 +919,8 @@ struct Draft {
     giant: bool,
     /// Scale of its inclination offset from the system plane (degrees).
     inclination_sigma: f64,
+    /// A hot Jupiter made by high-eccentricity migration after scattering.
+    hem: bool,
     mass: f64,
     radius: f64,
     a: f64,
@@ -754,10 +933,6 @@ fn crosses(x: &Draft, y: &Draft) -> bool {
     first.a * (1.0 + first.e) >= second.a * (1.0 - second.e)
 }
 
-fn separated(x: &Draft, y: &Draft, star_mass_earth: f64) -> bool {
-    let (a, b) = if x.a <= y.a { (x, y) } else { (y, x) };
-    mutual_hill_spacing((a.mass, a.a), (b.mass, b.a), star_mass_earth) >= GIANT_CLEARANCE_HILL && !crosses(a, b)
-}
 
 /// Equilibrium temperature in kelvin (provisional single Bond albedo 0.3).
 pub fn equilibrium_temperature(star: &Star, a_au: f64) -> Option<f64> {
@@ -772,8 +947,13 @@ pub fn equilibrium_temperature(star: &Star, a_au: f64) -> Option<f64> {
 /// system; `star` is the host today.
 /// With `grid` None, evolved hosts keep their birth-frame orbits (no engulfment or widening).
 pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>) -> Vec<Planet> {
+    planets_and_scatters(seed, host, members, star, grid).0
+}
+
+/// The host's planets and the giant instabilities that shaped them.
+pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>) -> (Vec<Planet>, Vec<Scatter>) {
     if no_planet_kind(star.kind) || host.initial_mass < 0.075 {
-        return vec![];
+        return (vec![], vec![]);
     }
     let host_id = host.id();
     let key = host_key(seed, &host_id);
@@ -784,9 +964,9 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
     let (outer_limit, separations) = &limits[host.component as usize];
     let suppressed = rng.random() >= companion_suppression(separations);
     let small = draw_small(&mut rng, host_mass);
-    let giants = keep_rv_giants(seed, host, draw_giants(&mut rng, host_mass, host.feh));
+    let giants = keep_rv_giants(seed, host, draw_giant_group(&mut rng, host_mass, host.feh));
     if suppressed {
-        return vec![];
+        return (vec![], vec![]);
     }
     let mut kept: Vec<Draft> = Vec::new();
     // Phase 5c.6 stage 1: the primordial small planets are sculpted by their own instabilities.
@@ -804,48 +984,56 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
             cap = cap.min(0.9 * (b - a).abs() / (a + b));
         }
         let e = (sigma * sqrt(-2.0 * log(1.0 - u))).min(cap).max(0.0);
-        kept.push(Draft { giant: false, inclination_sigma: sigma_i.to_degrees(), mass, radius, a, period, e });
+        kept.push(Draft { giant: false, inclination_sigma: sigma_i.to_degrees(), hem: false, mass, radius, a, period, e });
     }
+    // Phase 5c.6 stage 2: giants form nearly circular and at least Hill-stable apart, then scatter.
     let mut giants = giants;
     giants.sort_by(|x, y| x.1.total_cmp(&y.1));
+    let mut primordial: Vec<Draft> = Vec::new();
     for (mass, a) in giants {
         let period = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
-        let e = rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1);
-        kept.push(Draft { giant: true, inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG, mass, radius: giant_radius(mass, &mut rng), a, period, e });
-    }
-    kept.sort_by(|x, y| x.a.total_cmp(&y.a));
-
-    // Giants clear nearby small planets and must not cross each other.
-    let mut giants_kept: Vec<Draft> = Vec::new();
-    for planet in kept.iter().filter(|p| p.giant) {
-        if giants_kept.iter().all(|other| separated(other, planet, star_mass_earth)) {
-            giants_kept.push(*planet);
+        let e = (SMALL_ECCENTRICITY_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.3);
+        let draft = Draft { giant: true, inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG, hem: false, mass, radius: giant_radius(mass, &mut rng), a, period, e };
+        let fits = primordial.iter().all(|o| {
+            let (inner, outer) = if o.a <= draft.a { (o, &draft) } else { (&draft, o) };
+            mutual_hill_spacing((inner.mass, inner.a), (outer.mass, outer.a), star_mass_earth) >= HILL_STABLE_SPACING && !crosses(inner, outer)
+        });
+        if fits {
+            primordial.push(draft);
         }
     }
-    let mut final_: Vec<Draft> = Vec::new();
-    let mut giant_cursor = 0;
-    for planet in &kept {
-        if planet.giant {
-            if giants_kept.get(giant_cursor).is_some_and(|g| g.a == planet.a && g.mass == planet.mass) {
-                final_.push(*planet);
-                giant_cursor += 1;
-            }
+    let mut scatter_rng = Rng::from_key(subkey(&key, b"giant scattering", &[]));
+    let (mut giants_kept, mut scatters) = sculpt_giants(primordial.clone(), host_mass, host.age_gyr, stellar_radius_au, &mut scatter_rng);
+    let mut kozai_rng = Rng::from_key(subkey(&key, b"kozai", &[]));
+    kozai_migration(&mut giants_kept, &mut scatters, separations, host_mass, host.age_gyr, stellar_radius_au, &mut kozai_rng);
+    // Small planets: none form near a giant's birth orbit; those its final orbit reaches are lost;
+    // the rest feel the secular pull of eccentric outer giants (forced e ≈ 5/4 (a/a_g) e_g/(1 − e_g²)).
+    let clear = |planet: &Draft, giant: &Draft| {
+        let (inner, outer) = if planet.a <= giant.a { (planet, giant) } else { (giant, planet) };
+        mutual_hill_spacing((inner.mass, inner.a), (outer.mass, outer.a), star_mass_earth) < GIANT_CLEARANCE_HILL || crosses(planet, giant)
+    };
+    let mut final_: Vec<Draft> = giants_kept.clone();
+    for planet in kept.iter().filter(|p| !p.giant) {
+        if primordial.iter().chain(&giants_kept).any(|g| clear(planet, g)) {
             continue;
         }
-        let near = giants_kept.iter().any(|giant| {
-            let (inner, outer) = if planet.a <= giant.a { (planet, giant) } else { (giant, planet) };
-            mutual_hill_spacing((inner.mass, inner.a), (outer.mass, outer.a), star_mass_earth) < GIANT_CLEARANCE_HILL || crosses(planet, giant)
-        });
-        if !near {
-            final_.push(*planet);
+        let mut planet = *planet;
+        for g in giants_kept.iter().filter(|g| g.a > planet.a) {
+            let forced = 1.25 * planet.a / g.a * g.e / (1.0 - g.e * g.e);
+            planet.e = sqrt(planet.e * planet.e + forced * forced).min(SINGLE_ECCENTRICITY_CAP);
+            planet.inclination_sigma = planet.inclination_sigma.max((forced / 2.0).to_degrees());
         }
+        final_.push(planet);
     }
+    final_.sort_by(|x, y| x.a.total_cmp(&y.a));
 
-    // Lonely hot Jupiters (Huang, Wu & Triaud 2016): high-eccentricity migration clears planets
-    // inside 50 days; a small share arrived by disc migration and keep them.
+    // Hot-Jupiter neighbours (Phase 5c.6 stage 3): high-eccentricity migration clears planets inside
+    // 50 days. It happens to giants scattered inward, and to hot Jupiters whose system had a giant
+    // instability or a stellar companion able to drive Kozai cycles; the rest arrived by disc
+    // migration and keep their neighbours.
     if final_.iter().any(|p| p.giant && p.period < HOT_JUPITER_DAYS) {
-        let mut hj_rng = Rng::from_key(subkey(&key, b"hot jupiters", &[]));
-        if hj_rng.random() >= DISC_MIGRATION_SHARE {
+        let driven = final_.iter().any(|p| p.hem) || !scatters.is_empty() || kozai_companion(separations, host_mass, host.age_gyr);
+        if driven {
             final_.retain(|p| (p.giant && p.period < HOT_JUPITER_DAYS) || p.period >= LONELY_WITHIN_DAYS);
         }
     }
@@ -865,7 +1053,7 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
     let current_mass = if evolved_kind(star.kind) { star.mass.max(1e-6) } else { host_mass };
     let inclination = acos(1.0 - 2.0 * rng.random()) * 180.0 / PI;
     final_.sort_by(|x, y| x.a.total_cmp(&y.a));
-    final_
+    let planets = final_
         .iter()
         .enumerate()
         .map(|(index, p)| {
@@ -883,7 +1071,8 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
                 equilibrium_k: equilibrium_temperature(star, p.a),
             }
         })
-        .collect()
+        .collect();
+    (planets, scatters)
 }
 
 /// Short plain-language class (postcards, system view). Beyond the formation snow line, planets
