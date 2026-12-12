@@ -8,17 +8,17 @@ use crate::planets::{
     DAYS_PER_YEAR, EARTH_PER_SUN, GIANT_A_RANGE, GIANT_CLEARANCE_HILL, Planet, Population, evolved_kind, giant_radius, holman_wiegert_s_type, host_suppressed,
     m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host, sample_giant_mass, small_period_limit, stability_limits, star_subsystems,
 };
-use crate::planets::{draw_giants, draw_small, giant_density, giant_host_weight, present_giant_rate};
+use crate::planets::{draw_giants, draw_small, giant_host_weight, giant_shape_integral, present_giant_rate, sample_giant_a_in_range};
 use gx_core::Rng;
 use gx_core::rng::key;
 use gx_galaxy::Birth;
 use gx_galaxy::stellar::{Star, StellarGrid};
-use libm::{acos, cbrt, cos, exp, log, pow, sin, sqrt};
+use libm::{acos, cbrt, cos, log, pow, sin, sqrt};
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const OUTER_MODEL_VERSION: u32 = 2;
+pub const OUTER_MODEL_VERSION: u32 = 3;
 
 // Suzuki et al. (2016), Table 4, combined fit: planets per star per dex².
 const SUZUKI_A: f64 = 0.61;
@@ -36,7 +36,7 @@ const LENS_DISTANCE_KPC: (f64, f64) = (4.0, 7.0);
 const SOURCE_DISTANCE_KPC: f64 = 8.0;
 const SCHWARZSCHILD_4GM_AU: f64 = 3.948e-8;
 const KPC_AU: f64 = 2.06265e8;
-const WIDE_GIANT_RANGE: (f64, f64) = (30.0, 300.0);
+const WIDE_GIANT_RANGE: (f64, f64) = (GIANT_A_RANGE.1, 300.0);
 const CIRCUMBINARY_MAX_AU: f64 = 1.0;
 const CAVITY_EDGE: (f64, f64) = (1.1, 1.5);
 const MIN_PERIOD_RATIO: f64 = 1.2;
@@ -147,31 +147,13 @@ pub fn period_axis(host_mass: f64, period_days: f64) -> f64 {
 
 // --- Wide giants -----------------------------------------------------------------------
 
-fn shape_integral(low: f64, high: f64) -> f64 {
-    let steps = 2000;
-    let (ln_low, ln_high) = (log(low), log(high));
-    let width = (ln_high - ln_low) / steps as f64;
-    (0..steps).map(|i| giant_density(exp(ln_low + (i as f64 + 0.5) * width)) * width).sum()
+fn wide_giant_ratio(host_mass: f64, low: f64, high: f64) -> f64 {
+    let inner = giant_shape_integral(GIANT_A_RANGE.0, GIANT_A_RANGE.1, host_mass);
+    if inner <= 0.0 { 0.0 } else { giant_shape_integral(low, high, host_mass) / inner }
 }
 
-fn wide_giant_ratio() -> f64 {
-    static RATIO: OnceLock<f64> = OnceLock::new();
-    *RATIO.get_or_init(|| shape_integral(WIDE_GIANT_RANGE.0, WIDE_GIANT_RANGE.1) / shape_integral(GIANT_A_RANGE.0, GIANT_A_RANGE.1))
-}
-
-fn sample_wide_a(rng: &mut Rng, low: f64, high: f64) -> f64 {
-    let steps = 400;
-    let (ln_low, ln_high) = (log(low), log(high));
-    let width = (ln_high - ln_low) / steps as f64;
-    let weights: Vec<f64> = (0..steps).map(|i| giant_density(exp(ln_low + (i as f64 + 0.5) * width))).collect();
-    let mut u = rng.random() * weights.iter().sum::<f64>();
-    for (i, weight) in weights.iter().enumerate() {
-        if u <= *weight {
-            return exp(ln_low + (i as f64 + rng.random()) * width);
-        }
-        u -= weight;
-    }
-    high
+fn sample_wide_a(rng: &mut Rng, low: f64, high: f64, host_mass: f64) -> f64 {
+    sample_giant_a_in_range(rng.random(), low, high, host_mass)
 }
 
 // --- Placement -------------------------------------------------------------------------
@@ -282,13 +264,12 @@ fn wide_candidates(rng: &mut Rng, host_mass: f64, feh: f64, a_high: f64) -> (Vec
     if high <= low {
         return (vec![], (low, high));
     }
-    let fraction = shape_integral(low, high) / shape_integral(WIDE_GIANT_RANGE.0, WIDE_GIANT_RANGE.1);
-    let rate = present_giant_rate() * giant_host_weight(host_mass, feh) * wide_giant_ratio() * fraction;
+    let rate = present_giant_rate() * giant_host_weight(host_mass, feh) * wide_giant_ratio(host_mass, low, high);
     let bodies = (0..rng.poisson(rate))
         .map(|_| {
             let mass = sample_giant_mass(rng.random());
             let radius = giant_radius(mass, rng);
-            let a = sample_wide_a(rng, low, high);
+            let a = sample_wide_a(rng, low, high, host_mass);
             Body { population: Population::Giant, mass, radius, a, e: rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1), frozen: false }
         })
         .collect();
@@ -300,7 +281,7 @@ fn wide_candidates(rng: &mut Rng, host_mass: f64, feh: f64, a_high: f64) -> (Vec
 fn add_outer_planets(rng: &mut Rng, placed: &mut Vec<Body>, host_mass: f64, feh: f64, primary_mass: f64, allowed: (f64, f64), record: &mut Option<&mut Record>, prefix: &str, microlensing_giants: bool) {
     let snow = snow_line_au(host_mass);
     let (wide, (w_low, w_high)) = wide_candidates(rng, host_mass, feh, allowed.1);
-    place(rng, wide, placed, host_mass, allowed, &|r| sample_wide_a(r, w_low, w_high), record, &format!("{prefix}wide_giant"));
+    place(rng, wide, placed, host_mass, allowed, &|r| sample_wide_a(r, w_low, w_high, host_mass), record, &format!("{prefix}wide_giant"));
     let a_low = period_axis(host_mass, small_period_limit(primary_mass)).max(allowed.0);
     let a_high = (COLD_OUTER_SNOW * snow).min(allowed.1);
     if microlensing_giants {

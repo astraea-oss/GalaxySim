@@ -122,3 +122,208 @@ pub fn giants_report() -> Value {
         "kipping_2013_beta_0_867_3_03": {"mean": 0.2225, "note": "medians and tail shares computed alongside in the spec"},
     })
 }
+
+/// Phase 0 diagnostic audit: stage-by-stage 2–8 vs 8–32 au giant attrition, HJ migration
+/// channels, SHINE source breakdown, M-dwarf 10–100 d breakdown, and mass-stratified seam/Cassan.
+pub fn giant_audit() -> Value {
+    use gx_system::planets::{EARTH_PER_JUPITER, EARTH_PER_SUN, GiantStageCounts, Population, planets_and_scatters_diag};
+    const Q_BREAK: f64 = 1.7e-4;
+    let q_density = |low: f64, high: f64, mass: f64| -> f64 {
+        let integral = |a: f64, b: f64, k: f64| (pow(b, k) - pow(a, k)) / (k * libm::log(10.0));
+        let (lo, hi) = (low / (mass * EARTH_PER_SUN), high / (mass * EARTH_PER_SUN));
+        let mut total = 0.0;
+        for (a, b, k) in [(lo, hi.min(Q_BREAK), 0.6), (lo.max(Q_BREAK), hi, -0.93)] {
+            if b > a {
+                total += integral(a / Q_BREAK, b / Q_BREAK, k);
+            }
+        }
+        total
+    };
+
+    let grid = StellarGrid::get();
+    let mut survey_diag = GiantStageCounts::default();
+    let mut fgk_diag = GiantStageCounts::default();
+    let mut m_diag = GiantStageCounts::default();
+
+    let (mut survey_hosts, mut fgk_hosts, mut m_hosts) = (0.0, 0.0, 0.0);
+    let (mut assembled_2_8, mut assembled_8_32) = (0.0, 0.0);
+    let (mut hj_actual, mut m_giant_4a, mut m_giant_assembled) = (0.0, 0.0, 0.0);
+    let (mut shine_4a, mut shine_wide_only, mut shine_both, mut shine_total) = (0.0, 0.0, 0.0, 0.0);
+
+    // Mass bins for seam and Cassan over 0.14–1.0 M☉: [0] <0.6, [1] 0.6–0.8, [2] 0.8–1.0.
+    let mut seam_bins = [(0.0f64, 0.0f64, 0.0f64, 0.0f64); 3];
+    let mut cassan_bins = [(0.0f64, 0.0f64); 3];
+
+    for seed in 42..58 {
+        for sys in systems(seed, 25.0) {
+            if sys.members[0].initial_mass < 0.075 {
+                continue;
+            }
+            let bodies = system_bodies(seed, &sys.members, &sys.stars, grid, None);
+            for (birth, star) in sys.members.iter().zip(&sys.stars) {
+                let is_fgk = matches!(star.kind, Kind::F | Kind::G | Kind::K);
+                let is_survey = is_fgk && (0.8..1.5).contains(&birth.initial_mass);
+                let is_m = star.kind == Kind::M;
+
+                let mut local = GiantStageCounts::default();
+                let (p4a, _) = planets_and_scatters_diag(seed, birth, &sys.members, star, Some(grid), &mut local);
+                let Some(entry) = bodies.get(&[birth.component]) else { continue };
+
+                let merge = |dst: &mut GiantStageCounts, src: &GiantStageCounts| {
+                    dst.anchor_2_8 += src.anchor_2_8;
+                    dst.anchor_8_32 += src.anchor_8_32;
+                    dst.group_2_8 += src.group_2_8;
+                    dst.group_8_32 += src.group_8_32;
+                    dst.primordial_2_8 += src.primordial_2_8;
+                    dst.primordial_8_32 += src.primordial_8_32;
+                    dst.scattered_2_8 += src.scattered_2_8;
+                    dst.scattered_8_32 += src.scattered_8_32;
+                    dst.secular_2_8 += src.secular_2_8;
+                    dst.secular_8_32 += src.secular_8_32;
+                    dst.binary_2_8 += src.binary_2_8;
+                    dst.binary_8_32 += src.binary_8_32;
+                    dst.rv_2_8 += src.rv_2_8;
+                    dst.rv_8_32 += src.rv_8_32;
+                    dst.hj_scatter += src.hj_scatter;
+                    dst.hj_stellar_ekl += src.hj_stellar_ekl;
+                    dst.hj_planet_ekl += src.hj_planet_ekl;
+                    dst.hj_secular_chaos += src.hj_secular_chaos;
+                    dst.rv_removed_by_microlensing += src.rv_removed_by_microlensing;
+                };
+
+                if is_survey {
+                    survey_hosts += 1.0;
+                    merge(&mut survey_diag, &local);
+                    for p in entry.planets.iter().filter(|p| p.population == Population::Giant && p.minimum_mass_earth() >= 30.0) {
+                        if (2.0..8.0).contains(&p.semimajor_au) {
+                            assembled_2_8 += 1.0;
+                        } else if (8.0..32.0).contains(&p.semimajor_au) {
+                            assembled_8_32 += 1.0;
+                        }
+                    }
+                }
+                if is_fgk {
+                    fgk_hosts += 1.0;
+                    merge(&mut fgk_diag, &local);
+                    hj_actual += f64::from(p4a.iter().any(|p| p.period_days < 10.0 && p.minimum_mass_earth() > 0.3 * EARTH_PER_JUPITER));
+                    let has_4a_shine = p4a
+                        .iter()
+                        .any(|p| (2.0 * EARTH_PER_JUPITER..13.0 * EARTH_PER_JUPITER).contains(&p.mass_earth) && (10.0..100.0).contains(&p.semimajor_au));
+                    let has_all_shine = entry
+                        .planets
+                        .iter()
+                        .any(|p| (2.0 * EARTH_PER_JUPITER..13.0 * EARTH_PER_JUPITER).contains(&p.mass_earth) && (10.0..100.0).contains(&p.semimajor_au));
+                    // Detect whether any non-4a (wide/outer) planet alone triggers SHINE:
+                    let has_wide_shine = entry
+                        .planets
+                        .iter()
+                        .filter(|p| p.population == Population::Giant && (2.0 * EARTH_PER_JUPITER..13.0 * EARTH_PER_JUPITER).contains(&p.mass_earth) && (10.0..100.0).contains(&p.semimajor_au))
+                        .any(|p| !p4a.iter().any(|q| (q.semimajor_au - p.semimajor_au).abs() < 1e-9 && (q.mass_earth - p.mass_earth).abs() < 1e-9));
+                    if has_all_shine {
+                        shine_total += 1.0;
+                    }
+                    match (has_4a_shine, has_wide_shine) {
+                        (true, true) => shine_both += 1.0,
+                        (true, false) => shine_4a += 1.0,
+                        (false, true) => shine_wide_only += 1.0,
+                        (false, false) => {}
+                    }
+                }
+                if is_m {
+                    m_hosts += 1.0;
+                    merge(&mut m_diag, &local);
+                    m_giant_4a += f64::from(p4a.iter().any(|p| (10.0..100.0).contains(&p.period_days) && (100.0..=1000.0).contains(&p.minimum_mass_earth())));
+                    m_giant_assembled += f64::from(entry.planets.iter().any(|p| (10.0..100.0).contains(&p.period_days) && (100.0..=1000.0).contains(&p.minimum_mass_earth())));
+                }
+                if (0.14..1.0).contains(&birth.initial_mass) && matches!(star.kind, Kind::M | Kind::K | Kind::G | Kind::F) {
+                    let bin = if birth.initial_mass < 0.6 {
+                        0
+                    } else if birth.initial_mass < 0.8 {
+                        1
+                    } else {
+                        2
+                    };
+                    cassan_bins[bin].1 += 1.0;
+                    cassan_bins[bin].0 += entry
+                        .planets
+                        .iter()
+                        .filter(|p| (0.3 * EARTH_PER_JUPITER..10.0 * EARTH_PER_JUPITER).contains(&p.mass_earth) && (0.5..10.0).contains(&p.semimajor_au))
+                        .count() as f64;
+                    for p in &entry.planets {
+                        if (0.5..10.0).contains(&p.semimajor_au) {
+                            if (20.0..30.0).contains(&p.mass_earth) {
+                                seam_bins[bin].1 += 1.0;
+                            } else if (30.0..45.0).contains(&p.mass_earth) {
+                                seam_bins[bin].0 += 1.0;
+                            }
+                        }
+                    }
+                    seam_bins[bin].2 += q_density(30.0, 45.0, birth.initial_mass);
+                    seam_bins[bin].3 += q_density(20.0, 30.0, birth.initial_mass);
+                }
+            }
+        }
+    }
+
+    let stage = |c28: f64, c832: f64| {
+        let p28 = 100.0 * c28 / survey_hosts;
+        let p832 = 100.0 * c832 / survey_hosts;
+        json!({"2_8_per_100": p28, "8_32_per_100": p832, "ratio_8_32_to_2_8": p832 / p28.max(1e-9)})
+    };
+    let seam_obj = |(a, b, ea, eb): (f64, f64, f64, f64)| {
+        let ratio = if b > 0.0 && ea > 0.0 && eb > 0.0 { (a / b) / (ea / eb) } else { 0.0 };
+        json!({"above_30_45": a, "below_20_30": b, "seam_ratio": ratio})
+    };
+    let seam_all = (
+        seam_bins.iter().map(|x| x.0).sum(),
+        seam_bins.iter().map(|x| x.1).sum(),
+        seam_bins.iter().map(|x| x.2).sum(),
+        seam_bins.iter().map(|x| x.3).sum(),
+    );
+    let cassan_all = (cassan_bins.iter().map(|x| x.0).sum::<f64>(), cassan_bins.iter().map(|x| x.1).sum::<f64>());
+
+    json!({
+        "seeds": "42..58",
+        "hosts": {"survey_fgk_0_8_1_5": survey_hosts, "fgk_all": fgk_hosts, "m_dwarf": m_hosts},
+        "stage_per_100_survey_hosts": {
+            "1_anchor": stage(survey_diag.anchor_2_8 as f64, survey_diag.anchor_8_32 as f64),
+            "2_group": stage(survey_diag.group_2_8 as f64, survey_diag.group_8_32 as f64),
+            "3_primordial": stage(survey_diag.primordial_2_8 as f64, survey_diag.primordial_8_32 as f64),
+            "4_scattered": stage(survey_diag.scattered_2_8 as f64, survey_diag.scattered_8_32 as f64),
+            "5_secular": stage(survey_diag.secular_2_8 as f64, survey_diag.secular_8_32 as f64),
+            "6_binary": stage(survey_diag.binary_2_8 as f64, survey_diag.binary_8_32 as f64),
+            "7_rv_4a": stage(survey_diag.rv_2_8 as f64, survey_diag.rv_8_32 as f64),
+            "8_rv_assembled": stage(assembled_2_8, assembled_8_32),
+        },
+        "hj_migration_events_per_fgk_host": {
+            "scatter": fgk_diag.hj_scatter as f64 / fgk_hosts,
+            "stellar_ekl": fgk_diag.hj_stellar_ekl as f64 / fgk_hosts,
+            "planet_ekl": fgk_diag.hj_planet_ekl as f64 / fgk_hosts,
+            "secular_chaos": fgk_diag.hj_secular_chaos as f64 / fgk_hosts,
+            "actual_hj_host_fraction": hj_actual / fgk_hosts,
+        },
+        "shine_fgk_breakdown": {
+            "total": shine_total / fgk_hosts,
+            "from_4a_only": shine_4a / fgk_hosts,
+            "from_wide_only": shine_wide_only / fgk_hosts,
+            "from_both": shine_both / fgk_hosts,
+        },
+        "m_dwarf_giants_10_100d": {
+            "4a_host_fraction": m_giant_4a / m_hosts,
+            "assembled_host_fraction": m_giant_assembled / m_hosts,
+            "all_period_rv_removed_by_microlensing_per_m_host": m_diag.rv_removed_by_microlensing as f64 / m_hosts,
+        },
+        "seam_by_host_mass": {
+            "lt_0_6": seam_obj(seam_bins[0]),
+            "0_6_to_0_8": seam_obj(seam_bins[1]),
+            "0_8_to_1_0": seam_obj(seam_bins[2]),
+            "all_0_14_to_1_0": seam_obj(seam_all),
+        },
+        "cassan_by_host_mass": {
+            "lt_0_6": cassan_bins[0].0 / cassan_bins[0].1.max(1.0),
+            "0_6_to_0_8": cassan_bins[1].0 / cassan_bins[1].1.max(1.0),
+            "0_8_to_1_0": cassan_bins[2].0 / cassan_bins[2].1.max(1.0),
+            "all_0_14_to_1_0": cassan_all.0 / cassan_all.1.max(1.0),
+        }
+    })
+}

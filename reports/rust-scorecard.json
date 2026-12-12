@@ -41,9 +41,9 @@
       "label": "Planet systems with a belt and a separate outer object",
       "matched": false,
       "python": 0.5185667981961668,
-      "rust": 0.5723347601261394,
+      "rust": 0.5698029520831819,
       "rust_seeds": 32,
-      "standard_error": 0.0031229155482631974,
+      "standard_error": 0.0032540258571363044,
       "tolerance": 0.010371335963923336
     },
     "gameplay_game_belt": {
@@ -56,9 +56,9 @@
       "label": "Planet systems with an asteroid belt of any kind",
       "matched": true,
       "python": 0.8229284103720406,
-      "rust": 0.8391995419722457,
+      "rust": 0.8388987857194794,
       "rust_seeds": 32,
-      "standard_error": 0.0014739110888839688,
+      "standard_error": 0.002138157542201249,
       "tolerance": 0.01645856820744081
     },
     "gameplay_outer": {
@@ -71,9 +71,9 @@
       "label": "Planet systems with a planet or belt beyond the snow line",
       "matched": true,
       "python": 0.9112880496054115,
-      "rust": 0.9046684297100066,
+      "rust": 0.9046026321529848,
       "rust_seeds": 32,
-      "standard_error": 0.0019285912542084955,
+      "standard_error": 0.002081246084444945,
       "tolerance": 0.018225760992108233
     },
     "history_hot_jupiter_neighbours": {
@@ -86,10 +86,10 @@
       "label": "Hot Jupiters with a close companion",
       "matched": true,
       "python": 0.0,
-      "rust": 0.010309278350515464,
+      "rust": 0.0,
       "rust_seeds": 16,
-      "standard_error": 0.02219895584048279,
-      "tolerance": 0.06659686752144837
+      "standard_error": 0.0,
+      "tolerance": 0.0
     },
     "history_inner_given_cold": {
       "accepted": [
@@ -101,10 +101,10 @@
       "label": "Hosts of a cold giant with an inner small planet",
       "matched": true,
       "python": 0.3905325443786982,
-      "rust": 0.32928361960620023,
+      "rust": 0.3302286198137172,
       "rust_seeds": 16,
-      "standard_error": 0.022694006467454328,
-      "tolerance": 0.06808201940236298
+      "standard_error": 0.02688112587075167,
+      "tolerance": 0.08064337761225501
     },
     "history_inner_overall": {
       "accepted": [
@@ -116,10 +116,10 @@
       "label": "Sun-like hosts with an inner small planet",
       "matched": true,
       "python": 0.30704225352112674,
-      "rust": 0.2762138905961893,
+      "rust": 0.2765826674861709,
       "rust_seeds": 16,
-      "standard_error": 0.011316660361087404,
-      "tolerance": 0.033949981083262214
+      "standard_error": 0.011640280502372301,
+      "tolerance": 0.034920841507116905
     },
     "history_multi_rayleigh": {
       "accepted": [
@@ -131,10 +131,10 @@
       "label": "Rayleigh scale of small planets in detected multis",
       "matched": true,
       "python": 0.047350260057573305,
-      "rust": 0.04872296539599979,
+      "rust": 0.048369076271478566,
       "rust_seeds": 16,
-      "standard_error": 0.001392481548417776,
-      "tolerance": 0.004177444645253328
+      "standard_error": 0.0011192567800399652,
+      "tolerance": 0.0033577703401198957
     },
     "history_rogue_slope": {
       "accepted": [
@@ -176,10 +176,10 @@
       "label": "Rayleigh scale of detected single small planets",
       "matched": true,
       "python": 0.0795013329717201,
-      "rust": 0.07811376360536441,
+      "rust": 0.07763054238774758,
       "rust_seeds": 16,
-      "standard_error": 0.0021236078738214514,
-      "tolerance": 0.006370823621464354
+      "standard_error": 0.002201132476672902,
+      "tolerance": 0.006603397430018705
     },
     "history_single_share": {
       "accepted": [
@@ -191,10 +191,10 @@
       "label": "Detected systems with one detected small planet",
       "matched": false,
       "python": 0.691888557623111,
-      "rust": 0.6393401580060086,
+      "rust": 0.6358757296594462,
       "rust_seeds": 16,
-      "standard_error": 0.0084495652000291,
-      "tolerance": 0.0253486956000873
+      "standard_error": 0.007875043401526862,
+      "tolerance": 0.023625130204580586
     },
     "history_warm_jupiter_neighbours": {
       "accepted": [
@@ -206,10 +206,10 @@
       "label": "Warm Jupiters with a close companion",
       "matched": true,
       "python": 0.19727891156462585,
-      "rust": 0.2510504201680672,
+      "rust": 0.24919093851132687,
       "rust_seeds": 16,
-      "standard_error": 0.031621180400382316,
-      "tolerance": 0.09486354120114696
+      "standard_error": 0.03877816445946915,
+      "tolerance": 0.11633449337840744
     },
     "low_mass_stars_20pc": {
       "accepted": [
@@ -281,10 +281,10 @@
       "label": "Binaries 25–135 au apart with a detectable disc",
       "matched": true,
       "python": 0.0653133496518919,
-      "rust": 0.05377414287903199,
+      "rust": 0.05447552773148804,
       "rust_seeds": 32,
-      "standard_error": 0.005722135628203863,
-      "tolerance": 0.017166406884611587
+      "standard_error": 0.005666060683114408,
+      "tolerance": 0.016998182049343225
     },
     "outer_cassan_jupiters": {
       "accepted": [
@@ -296,10 +296,10 @@
       "label": "Giants of 0.3–10 Jupiter masses at 0.5–10 au, per star",
       "matched": false,
       "python": 0.05551502288253631,
-      "rust": 0.06239860122224931,
+      "rust": 0.061465522314035695,
       "rust_seeds": 32,
-      "standard_error": 0.0015092792814632235,
-      "tolerance": 0.004527837844389671
+      "standard_error": 0.0015272250684598924,
+      "tolerance": 0.004581675205379677
     },
     "outer_circumbinary": {
       "accepted": [
@@ -313,8 +313,8 @@
       "python": 0.010086455331412104,
       "rust": 0.0071633237822349575,
       "rust_seeds": 32,
-      "standard_error": 0.0031649135408211683,
-      "tolerance": 0.009494740622463506
+      "standard_error": 0.0030982744183250107,
+      "tolerance": 0.009294823254975031
     },
     "outer_debris_m": {
       "accepted": [
@@ -326,10 +326,10 @@
       "label": "Nearest M dwarfs with a 100 µm excess",
       "matched": true,
       "python": 0.08318163358863215,
-      "rust": 0.0713794337120865,
+      "rust": 0.07196335111626116,
       "rust_seeds": 32,
-      "standard_error": 0.009155088040603623,
-      "tolerance": 0.02746526412181087
+      "standard_error": 0.009251793813694493,
+      "tolerance": 0.027755381441083478
     },
     "outer_debris_total": {
       "accepted": [
@@ -341,10 +341,10 @@
       "label": "DEBRIS F, G, K stars with a 100 µm excess",
       "matched": true,
       "python": 0.15405498554254338,
-      "rust": 0.14492843371414593,
+      "rust": 0.14521556236708075,
       "rust_seeds": 32,
-      "standard_error": 0.004382447539232692,
-      "tolerance": 0.013147342617698076
+      "standard_error": 0.004288231795923739,
+      "tolerance": 0.012864695387771217
     },
     "outer_gpies": {
       "accepted": [
@@ -356,10 +356,10 @@
       "label": "Stars below 1.5 M☉ with a 2–13 Jupiter-mass planet at 3–100 au",
       "matched": false,
       "python": 0.014203776851901953,
-      "rust": 0.01932473236343673,
+      "rust": 0.017142465001372495,
       "rust_seeds": 32,
-      "standard_error": 0.0007053317332358618,
-      "tolerance": 0.0021159951997075854
+      "standard_error": 0.0006011492342892681,
+      "tolerance": 0.0018034477028678044
     },
     "outer_kuiper_percentile": {
       "accepted": [
@@ -384,12 +384,12 @@
       "inside": false,
       "key": "outer_poleski",
       "label": "Wide-orbit planets, 2–6 Einstein radii, per star",
-      "matched": true,
+      "matched": false,
       "python": 0.08443324268753731,
-      "rust": 0.07963113961718546,
+      "rust": 0.07789107354511142,
       "rust_seeds": 32,
-      "standard_error": 0.0017852509686697663,
-      "tolerance": 0.005355752906009299
+      "standard_error": 0.0019321865909920678,
+      "tolerance": 0.005796559772976204
     },
     "outer_seam_ratio": {
       "accepted": [
@@ -401,10 +401,10 @@
       "label": "Planets just above vs below 30 M⊕, relative to Suzuki's law",
       "matched": true,
       "python": 0.7799201735751607,
-      "rust": 0.7175614748492634,
+      "rust": 0.71273669002369,
       "rust_seeds": 32,
-      "standard_error": 0.030434187847198948,
-      "tolerance": 0.09130256354159684
+      "standard_error": 0.02926094797577546,
+      "tolerance": 0.08778284392732638
     },
     "outer_shine": {
       "accepted": [
@@ -416,10 +416,10 @@
       "label": "F, G, K stars with a 2–13 Jupiter-mass planet at 10–100 au",
       "matched": true,
       "python": 0.013613159387407828,
-      "rust": 0.016610892865803386,
+      "rust": 0.016489645472622338,
       "rust_seeds": 32,
-      "standard_error": 0.0010870567425659598,
-      "tolerance": 0.0032611702276978795
+      "standard_error": 0.0011181369640088394,
+      "tolerance": 0.003354410892026518
     },
     "outer_white_dwarf_reservoir": {
       "accepted": [
@@ -431,10 +431,10 @@
       "label": "White dwarfs keeping a belt or planet",
       "matched": true,
       "python": 0.7144754316069057,
-      "rust": 0.7167689161554193,
+      "rust": 0.7166553056123608,
       "rust_seeds": 32,
-      "standard_error": 0.012610548399301338,
-      "tolerance": 0.03783164519790401
+      "standard_error": 0.012601848727312216,
+      "tolerance": 0.03780554618193665
     },
     "planet_binary_suppression": {
       "accepted": [
@@ -461,10 +461,10 @@
       "label": "Giant-host fraction vs [Fe/H] (log slope)",
       "matched": true,
       "python": 0.969135672116696,
-      "rust": 1.043097582534648,
+      "rust": 1.0775646269926138,
       "rust_seeds": 48,
-      "standard_error": 0.09075931404461039,
-      "tolerance": 0.27227794213383116
+      "standard_error": 0.0936204895562125,
+      "tolerance": 0.2808614686686375
     },
     "planet_giants_2_8": {
       "accepted": [
@@ -476,10 +476,10 @@
       "label": "Giants per 100 Sun-like stars, 2–8 au",
       "matched": true,
       "python": 13.854573885848321,
-      "rust": 14.174646043047712,
+      "rust": 14.309681643342335,
       "rust_seeds": 48,
-      "standard_error": 0.6020854510077145,
-      "tolerance": 1.8062563530231435
+      "standard_error": 0.5634974710464534,
+      "tolerance": 1.6904924131393604
     },
     "planet_giants_8_32": {
       "accepted": [
@@ -491,10 +491,10 @@
       "label": "Giants per 100 Sun-like stars, 8–32 au",
       "matched": true,
       "python": 6.051602814698984,
-      "rust": 5.941566412963418,
+      "rust": 6.170717734675505,
       "rust_seeds": 48,
-      "standard_error": 0.40666463790141344,
-      "tolerance": 1.2199939137042404
+      "standard_error": 0.4436065719023019,
+      "tolerance": 1.3308197157069057
     },
     "planet_hill_median": {
       "accepted": [
@@ -506,9 +506,9 @@
       "label": "Median spacing of adjacent small planets (mutual Hill radii)",
       "matched": false,
       "python": 14.453290349786602,
-      "rust": 15.895354013613687,
+      "rust": 15.925034685732339,
       "rust_seeds": 48,
-      "standard_error": 0.044350624431645023,
+      "standard_error": 0.06574824973932775,
       "tolerance": 0.28906580699573203
     },
     "planet_hot_jupiters": {
@@ -521,25 +521,25 @@
       "label": "Hot Jupiters around FGK stars",
       "matched": true,
       "python": 0.00506425270621004,
-      "rust": 0.006070147533799685,
+      "rust": 0.006768052196776654,
       "rust_seeds": 48,
-      "standard_error": 0.0006519221638567632,
-      "tolerance": 0.0019557664915702895
+      "standard_error": 0.0007696456926448035,
+      "tolerance": 0.0023089370779344103
     },
     "planet_m_dwarf_giants": {
       "accepted": [
         0.01,
         0.05
       ],
-      "inside": false,
+      "inside": true,
       "key": "planet_m_dwarf_giants",
       "label": "M dwarfs with a giant at 10–100 d",
       "matched": false,
       "python": 0.0041140837960625945,
-      "rust": 0.007774841605909135,
+      "rust": 0.011429844948899997,
       "rust_seeds": 48,
-      "standard_error": 0.0005847764523827938,
-      "tolerance": 0.0017543293571483814
+      "standard_error": 0.0005245410833651145,
+      "tolerance": 0.0015736232500953434
     },
     "planet_m_dwarf_habitable": {
       "accepted": [
@@ -551,10 +551,10 @@
       "label": "Habitable-zone planets of 1–2 R⊕ per M dwarf",
       "matched": false,
       "python": 0.304467440686522,
-      "rust": 0.28545958164857205,
+      "rust": 0.282734248145436,
       "rust_seeds": 48,
-      "standard_error": 0.0033560788917730527,
-      "tolerance": 0.010068236675319158
+      "standard_error": 0.0032069547933789833,
+      "tolerance": 0.00962086438013695
     },
     "planet_outer_larger": {
       "accepted": [
@@ -566,9 +566,9 @@
       "label": "Adjacent pairs where the outer planet is larger",
       "matched": true,
       "python": 0.5615072659682325,
-      "rust": 0.5567323750660177,
+      "rust": 0.5546614299842757,
       "rust_seeds": 48,
-      "standard_error": 0.0023322409113069,
+      "standard_error": 0.002180640199206486,
       "tolerance": 0.011230145319364651
     },
     "planet_radius_valley": {
@@ -581,10 +581,10 @@
       "label": "Occurrence at 1.5–2.0 R⊕ relative to neighbours",
       "matched": false,
       "python": 0.3857525810218225,
-      "rust": 0.4477529486571686,
+      "rust": 0.44717185242981694,
       "rust_seeds": 48,
-      "standard_error": 0.009570568614793109,
-      "tolerance": 0.028711705844379327
+      "standard_error": 0.011074121777665837,
+      "tolerance": 0.03322236533299751
     },
     "planet_small_per_m_dwarf": {
       "accepted": [
@@ -596,10 +596,10 @@
       "label": "Small planets (1–4 R⊕, P < 200 d) per M dwarf",
       "matched": false,
       "python": 2.2531549722362443,
-      "rust": 2.1324015409595978,
+      "rust": 2.1159603935177813,
       "rust_seeds": 48,
-      "standard_error": 0.015556063637251987,
-      "tolerance": 0.04666819091175596
+      "standard_error": 0.01777033522138275,
+      "tolerance": 0.05331100566414825
     },
     "planet_stability_violations": {
       "accepted": [
@@ -701,10 +701,10 @@
       "label": "Rocky planets 0.5–1.5 R⊕ in the conservative zone per Sun-like star",
       "matched": true,
       "python": 0.24846770391324846,
-      "rust": 0.24594759293113955,
+      "rust": 0.24850700792199878,
       "rust_seeds": 16,
-      "standard_error": 0.017987348559812346,
-      "tolerance": 0.053962045679437035
+      "standard_error": 0.020911206523178242,
+      "tolerance": 0.06273361956953473
     },
     "world_dc_conservative": {
       "accepted": [
@@ -716,10 +716,10 @@
       "label": "1–1.5 R⊕ planets per M dwarf, moist to maximum greenhouse",
       "matched": false,
       "python": 0.2948804946090628,
-      "rust": 0.2723204935356728,
+      "rust": 0.27089243892686454,
       "rust_seeds": 16,
-      "standard_error": 0.004578296272558667,
-      "tolerance": 0.013734888817676002
+      "standard_error": 0.006504829121641711,
+      "tolerance": 0.019514487364925132
     },
     "world_envelope_median": {
       "accepted": [
@@ -731,10 +731,10 @@
       "label": "Median hydrogen envelope of gas dwarfs",
       "matched": true,
       "python": 0.010542090125283263,
-      "rust": 0.010603512249665423,
+      "rust": 0.010608305833694046,
       "rust_seeds": 16,
-      "standard_error": 0.00021486123082940342,
-      "tolerance": 0.0006445836924882102
+      "standard_error": 0.00014523901027230248,
+      "tolerance": 0.0004357170308169075
     },
     "world_galilean": {
       "accepted": [
@@ -746,10 +746,10 @@
       "label": "Planets above 2 R⊕ at 0.1–1 au keeping Galilean-like moons",
       "matched": false,
       "python": 0.0418851556936622,
-      "rust": 0.06334705852934802,
+      "rust": 0.06697223061683624,
       "rust_seeds": 16,
-      "standard_error": 0.002345445655241083,
-      "tolerance": 0.007036336965723249
+      "standard_error": 0.0020692774191586475,
+      "tolerance": 0.006207832257475942
     },
     "world_rings": {
       "accepted": [
@@ -776,10 +776,10 @@
       "label": "Planets of 1.75–3 R⊕ that come out rocky",
       "matched": false,
       "python": 0.003915586066615815,
-      "rust": 0.0069648335154635106,
+      "rust": 0.007703995948071335,
       "rust_seeds": 16,
-      "standard_error": 0.0009378254225232373,
-      "tolerance": 0.0028134762675697117
+      "standard_error": 0.0008249417567657254,
+      "tolerance": 0.002474825270297176
     },
     "world_rocky_small": {
       "accepted": [
@@ -791,9 +791,9 @@
       "label": "Planets of 1–1.5 R⊕ that come out rocky",
       "matched": true,
       "python": 0.8649770399152243,
-      "rust": 0.8751284508538374,
+      "rust": 0.8788327415306677,
       "rust_seeds": 16,
-      "standard_error": 0.0021651262753587257,
+      "standard_error": 0.0023502360094003103,
       "tolerance": 0.017299540798304487
     },
     "world_shoreline_fixtures": {

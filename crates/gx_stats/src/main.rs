@@ -95,6 +95,12 @@ fn main() {
             std::fs::write(root().join("reports/giants.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
         }
+        "giant-audit" => {
+            let started = Instant::now();
+            let report = dust::giant_audit();
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            eprintln!("giant-audit in {:.1} s", started.elapsed().as_secs_f64());
+        }
         "dust" => {
             let report = dust::report();
             std::fs::write(root().join("reports/dust.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");

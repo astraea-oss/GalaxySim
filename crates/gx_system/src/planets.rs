@@ -11,7 +11,7 @@ use serde_json::Value;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const PLANET_MODEL_VERSION: u32 = 5;
+pub const PLANET_MODEL_VERSION: u32 = 7;
 pub const EARTH_PER_JUPITER: f64 = 317.83;
 pub const EARTH_PER_SUN: f64 = 332946.0;
 pub const DAYS_PER_YEAR: f64 = 365.25;
@@ -59,9 +59,12 @@ const EARTH_RADII_PER_AU: f64 = 23_481.0;
 const OBERTAS: (f64, f64, f64) = (1.086, -1.881, 3.0035e-6);
 const SCATTERED_SIGMA: f64 = 0.3;
 const GIANT_GROUP_MEAN: f64 = 3.0;
-/// Primordial giants form outside the hot-Jupiter zone (Phase 5c.6): hot Jupiters are made by
-/// scattering, Kozai cycles, or secular chaos.
-const PRIMORDIAL_GIANT_MIN_AU: f64 = 0.1;
+/// Primordial giants form outside the 10-day hot-Jupiter period zone (Phase 5c.6): hot Jupiters
+/// are made by scattering, Kozai cycles, or secular chaos.
+fn primordial_giant_min_au(host_mass: f64) -> f64 {
+    let p_yr = HOT_JUPITER_DAYS / DAYS_PER_YEAR;
+    cbrt(host_mass * p_yr * p_yr)
+}
 const GIANT_GROUP_SPACING: (f64, f64) = (3.5, 6.0);
 /// Stirred eccentricities stay below this (provisional).
 const STIRRED_SIGMA_CAP: f64 = 0.3;
@@ -70,9 +73,12 @@ const LONELY_WITHIN_DAYS: f64 = 50.0;
 const MUTUAL_INCLINATION_SIGMA_DEG: f64 = 1.5;
 const OUTER_LARGER_SWAP: f64 = 0.3;
 
-// Giants: Fulton et al. (2021) Eq. 5 shape in d ln a.
+// Giants: Fulton et al. (2021) Eq. 5 shape in d ln a, with turnover scaled phenomenologically
+// by host mass as a_0(M★) = 3.6 * (M★/M☉)^δ au (approximating evolving snow lines in
+// Kennedy & Kenyon 2008 and Mulders et al. 2015).
 const GIANT_SHAPE: (f64, f64, f64) = (-0.86, 3.6, 1.59);
-pub const GIANT_A_RANGE: (f64, f64) = (0.03, 30.0);
+const GIANT_SNOW_SLOPE: f64 = 0.5;
+pub const GIANT_A_RANGE: (f64, f64) = (0.03, 32.0);
 const GIANT_MASS: (f64, f64, f64) = (30.0, 900.0, 6000.0);
 const GIANT_METALLICITY_SLOPE: f64 = 1.2;
 
@@ -379,7 +385,7 @@ pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], rounds: usize) -> Val
             let weight = giant_host_weight(birth.initial_mass, birth.feh) * companion_suppression(separations);
             let n = probe_rng.poisson(weight);
             for _ in 0..n {
-                let a = sample_giant_a(probe_rng.random());
+                let a = sample_giant_a_for(probe_rng.random(), birth.initial_mass);
                 let mass = sample_giant_mass(probe_rng.random());
                 let sin_i = sin(acos(1.0 - 2.0 * probe_rng.random())).abs();
                 if (lo..hi).contains(&a) && a <= *outer_limit && (30.0..=6000.0).contains(&(mass * sin_i)) {
@@ -457,34 +463,87 @@ fn weighted_columns(host_mass: f64) -> Vec<f64> {
 
 // --- Giant distribution --------------------------------------------------------------
 
+const GIANT_X_RANGE: (f64, f64) = (1e-4, 2000.0);
+const GIANT_X_STEPS: usize = 2048;
+
+pub fn giant_turnover_au(host_mass: f64) -> f64 {
+    GIANT_SHAPE.1 * pow(host_mass.max(0.075), GIANT_SNOW_SLOPE)
+}
+
+fn giant_density_x(x: f64) -> f64 {
+    let (beta, _, gamma) = GIANT_SHAPE;
+    pow(x, beta) * (1.0 - exp(-pow(x, gamma)))
+}
+
 pub fn giant_density(a_au: f64) -> f64 {
     let (beta, a0, gamma) = GIANT_SHAPE;
     pow(a_au, beta) * (1.0 - exp(-pow(a_au / a0, gamma)))
 }
 
-fn giant_a_table() -> &'static (Vec<f64>, Vec<f64>) {
-    static TABLE: OnceLock<(Vec<f64>, Vec<f64>)> = OnceLock::new();
+struct GiantShapeTable {
+    ln_lo: f64,
+    ln_hi: f64,
+    step: f64,
+    cumulative: Vec<f64>,
+}
+
+fn giant_x_table() -> &'static GiantShapeTable {
+    static TABLE: OnceLock<GiantShapeTable> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let steps = 600;
-        let (low, high) = (log(GIANT_A_RANGE.0), log(GIANT_A_RANGE.1));
-        let edges: Vec<f64> = (0..=steps).map(|i| low + (high - low) * i as f64 / steps as f64).collect();
-        let weights: Vec<f64> = edges.windows(2).map(|w| giant_density(exp((w[0] + w[1]) / 2.0)) * (w[1] - w[0])).collect();
-        let total: f64 = weights.iter().sum();
+        let (ln_lo, ln_hi) = (log(GIANT_X_RANGE.0), log(GIANT_X_RANGE.1));
+        let step = (ln_hi - ln_lo) / GIANT_X_STEPS as f64;
+        let mut cumulative = Vec::with_capacity(GIANT_X_STEPS + 1);
+        cumulative.push(0.0);
         let mut running = 0.0;
-        let cumulative = weights.iter().map(|w| {
-            running += w;
-            running / total
-        }).collect();
-        (edges, cumulative)
+        for i in 0..GIANT_X_STEPS {
+            let x_mid = exp(ln_lo + (i as f64 + 0.5) * step);
+            running += giant_density_x(x_mid) * step;
+            cumulative.push(running);
+        }
+        GiantShapeTable { ln_lo, ln_hi, step, cumulative }
     })
 }
 
-fn sample_giant_a(u: f64) -> f64 {
-    let (edges, cumulative) = giant_a_table();
-    let index = cumulative.partition_point(|&c| c <= u).min(cumulative.len() - 1);
-    let lower = if index > 0 { cumulative[index - 1] } else { 0.0 };
-    let t = (u - lower) / (cumulative[index] - lower).max(1e-300);
-    exp(edges[index] + t * (edges[index + 1] - edges[index]))
+fn giant_shape_cdf_x(x: f64) -> f64 {
+    let t = giant_x_table();
+    let ln_x = log(x).clamp(t.ln_lo, t.ln_hi);
+    let pos = (ln_x - t.ln_lo) / t.step;
+    let idx = (pos as usize).min(GIANT_X_STEPS - 1);
+    let frac = (pos - idx as f64).clamp(0.0, 1.0);
+    t.cumulative[idx] + frac * (t.cumulative[idx + 1] - t.cumulative[idx])
+}
+
+/// Dimensionless radial integral ∫ f(a / a_0(M★)) d ln a over [low_au, high_au].
+pub fn giant_shape_integral(low_au: f64, high_au: f64, host_mass: f64) -> f64 {
+    if high_au <= low_au {
+        return 0.0;
+    }
+    let a0 = giant_turnover_au(host_mass);
+    (giant_shape_cdf_x(high_au / a0) - giant_shape_cdf_x(low_au / a0)).max(0.0)
+}
+
+/// Sample a giant semimajor axis from f(a / a_0(M★)) restricted to [low_au, high_au].
+pub fn sample_giant_a_in_range(u: f64, low_au: f64, high_au: f64, host_mass: f64) -> f64 {
+    if high_au <= low_au {
+        return low_au;
+    }
+    let t = giant_x_table();
+    let a0 = giant_turnover_au(host_mass);
+    let c_lo = giant_shape_cdf_x(low_au / a0);
+    let c_hi = giant_shape_cdf_x(high_au / a0);
+    if c_hi <= c_lo {
+        return low_au;
+    }
+    let target = c_lo + u.clamp(0.0, 1.0) * (c_hi - c_lo);
+    let idx = t.cumulative.partition_point(|&c| c <= target).saturating_sub(1).min(GIANT_X_STEPS - 1);
+    let span = (t.cumulative[idx + 1] - t.cumulative[idx]).max(1e-300);
+    let frac = ((target - t.cumulative[idx]) / span).clamp(0.0, 1.0);
+    let x = exp(t.ln_lo + (idx as f64 + frac) * t.step);
+    (a0 * x).clamp(low_au, high_au)
+}
+
+fn sample_giant_a_for(u: f64, host_mass: f64) -> f64 {
+    sample_giant_a_in_range(u, GIANT_A_RANGE.0, GIANT_A_RANGE.1, host_mass)
 }
 
 /// Flat in ln M from 30 to 900 M⊕, then dN/d ln M ∝ M⁻¹ to 6000 M⊕.
@@ -1123,6 +1182,40 @@ fn ekl_outcome(
     EklResult::Excited { e_obs, i_deg }
 }
 
+/// Phase 0 diagnostic counts for giant-planet formation, dynamical survival, and HJ channels.
+#[derive(Clone, Debug, Default)]
+pub struct GiantStageCounts {
+    pub anchor_2_8: u64,
+    pub anchor_8_32: u64,
+    pub group_2_8: u64,
+    pub group_8_32: u64,
+    pub primordial_2_8: u64,
+    pub primordial_8_32: u64,
+    pub scattered_2_8: u64,
+    pub scattered_8_32: u64,
+    pub secular_2_8: u64,
+    pub secular_8_32: u64,
+    pub binary_2_8: u64,
+    pub binary_8_32: u64,
+    pub rv_2_8: u64,
+    pub rv_8_32: u64,
+    pub hj_scatter: u64,
+    pub hj_stellar_ekl: u64,
+    pub hj_planet_ekl: u64,
+    pub hj_secular_chaos: u64,
+    pub rv_removed_by_microlensing: u64,
+}
+
+fn count_bands(giants: &[Draft], c28: &mut u64, c832: &mut u64) {
+    for g in giants {
+        if (2.0..8.0).contains(&g.a) {
+            *c28 += 1;
+        } else if (8.0..32.0).contains(&g.a) {
+            *c832 += 1;
+        }
+    }
+}
+
 /// High-eccentricity migration via three physical secular channels:
 /// 1. Stellar-companion Eccentric Kozai–Lidov using real companion (a_c, e_c, M_c).
 /// 2. Planet-planet Eccentric Kozai–Lidov for 2-giant systems with scattering-excited inclination.
@@ -1137,6 +1230,7 @@ fn secular_giant_migration(
     age_gyr: f64,
     stellar_radius_au: f64,
     rng: &mut Rng,
+    mut diag: Option<&mut GiantStageCounts>,
 ) {
     if giants.is_empty() {
         return;
@@ -1163,6 +1257,9 @@ fn secular_giant_migration(
                     giants[0].hem = true;
                     giants[0].period = DAYS_PER_YEAR * sqrt(a_final * a_final * a_final / host_mass);
                     scatters.push(Scatter { time_myr: (t_last_yr / 1e6 + time_myr).min(age_gyr * 1e3), ejected_mass_earth: None, hot_jupiter: true });
+                    if let Some(d) = diag.as_deref_mut() {
+                        d.hj_stellar_ekl += 1;
+                    }
                     return;
                 }
                 EklResult::Disrupted => {
@@ -1194,6 +1291,9 @@ fn secular_giant_migration(
                     giants[0].hem = true;
                     giants[0].period = DAYS_PER_YEAR * sqrt(a_final * a_final * a_final / host_mass);
                     scatters.push(Scatter { time_myr: (t_last_yr / 1e6 + time_myr).min(age_gyr * 1e3), ejected_mass_earth: None, hot_jupiter: true });
+                    if let Some(d) = diag.as_deref_mut() {
+                        d.hj_planet_ekl += 1;
+                    }
                     return;
                 }
                 EklResult::Disrupted => {
@@ -1254,6 +1354,9 @@ fn secular_giant_migration(
                     }
                 }
                 scatters.push(Scatter { time_myr: (t_last_yr + t_mig) / 1e6, ejected_mass_earth: None, hot_jupiter: true });
+                if let Some(d) = diag.as_deref_mut() {
+                    d.hj_secular_chaos += 1;
+                }
             }
         }
     }
@@ -1276,10 +1379,14 @@ fn kozai_companion(perturbers: &[(f64, f64, f64)], host_mass: f64, age_gyr: f64)
 /// in a group correlate via a shared disc mass budget (Mordasini et al. 2012; Bryan et al. 2016)
 /// while keeping the exact marginal Fulton mass function.
 pub fn draw_giant_group(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
+    draw_giant_group_with_anchor(rng, host_mass, feh).1
+}
+
+fn draw_giant_group_with_anchor(rng: &mut Rng, host_mass: f64, feh: f64) -> (Option<f64>, Vec<(f64, f64)>) {
     let rate = calibration().giant_rate * giant_host_weight(host_mass, feh);
     let size = rate.max(GIANT_GROUP_MEAN);
     if rate <= 0.0 || rng.random() >= rate / size {
-        return vec![];
+        return (None, vec![]);
     }
     let count = 1 + rng.poisson(size - 1.0);
     let star = host_mass * EARTH_PER_SUN;
@@ -1288,15 +1395,10 @@ pub fn draw_giant_group(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f6
         let z = sqrt(GIANT_MASS_CORRELATION) * shared_m + sqrt(1.0 - GIANT_MASS_CORRELATION) * rng.gauss(0.0, 1.0);
         sample_giant_mass(normal_cdf(z))
     };
-    // Giants form outside the hot-Jupiter zone; hot Jupiters come from high-eccentricity migration.
-    let mut anchor = sample_giant_a(rng.random());
-    for _ in 0..16 {
-        if anchor >= PRIMORDIAL_GIANT_MIN_AU {
-            break;
-        }
-        anchor = sample_giant_a(rng.random());
-    }
-    let mut group = vec![(draw_mass(rng), anchor.max(PRIMORDIAL_GIANT_MIN_AU))];
+    // Giants form outside the 10-day hot-Jupiter zone; hot Jupiters come from high-eccentricity migration.
+    let min_a = primordial_giant_min_au(host_mass);
+    let anchor_a = sample_giant_a_in_range(rng.random(), min_a, GIANT_A_RANGE.1, host_mass);
+    let mut group = vec![(draw_mass(rng), anchor_a)];
     for _ in 1..count {
         let mass = draw_mass(rng);
         let spacing = rng.uniform(GIANT_GROUP_SPACING.0, GIANT_GROUP_SPACING.1);
@@ -1306,13 +1408,13 @@ pub fn draw_giant_group(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f6
             let (from, sign) = if outward { (outer, 1.0) } else { (inner, -1.0) };
             let half = spacing * cbrt((from.0 + mass) / (3.0 * star)) / 2.0;
             let a = if sign > 0.0 { from.1 * (1.0 + half) / (1.0 - half) } else { from.1 * (1.0 - half) / (1.0 + half) };
-            if half < 1.0 && (PRIMORDIAL_GIANT_MIN_AU..GIANT_A_RANGE.1).contains(&a) {
+            if half < 1.0 && (min_a..GIANT_A_RANGE.1).contains(&a) {
                 if outward { group.push((mass, a)) } else { group.insert(0, (mass, a)) }
                 break;
             }
         }
     }
-    group
+    (Some(anchor_a), group)
 }
 
 /// Unscattered present-day giant draws (for circumbinary systems in `outer.rs`).
@@ -1320,7 +1422,7 @@ pub fn draw_giants(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
     let rate = calibration().present_giant_rate * giant_host_weight(host_mass, feh);
     (0..rng.poisson(rate))
         .map(|_| {
-            let a = sample_giant_a(rng.random());
+            let a = sample_giant_a_for(rng.random(), host_mass);
             (sample_giant_mass(rng.random()), a)
         })
         .collect()
@@ -1381,6 +1483,22 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
 
 /// The host's planets and the giant instabilities that shaped them.
 pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>) -> (Vec<Planet>, Vec<Scatter>) {
+    planets_and_scatters_impl(seed, host, members, star, grid, None)
+}
+
+/// Same as `planets_and_scatters`, accumulating per-stage giant diagnostics into `diag`.
+pub fn planets_and_scatters_diag(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>, diag: &mut GiantStageCounts) -> (Vec<Planet>, Vec<Scatter>) {
+    planets_and_scatters_impl(seed, host, members, star, grid, Some(diag))
+}
+
+fn planets_and_scatters_impl(
+    seed: u64,
+    host: &Birth,
+    members: &[Birth],
+    star: &Star,
+    grid: Option<&StellarGrid>,
+    mut diag: Option<&mut GiantStageCounts>,
+) -> (Vec<Planet>, Vec<Scatter>) {
     if no_planet_kind(star.kind) || host.initial_mass < 0.075 {
         return (vec![], vec![]);
     }
@@ -1394,9 +1512,25 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
     let perturbers = companion_perturbers(members, host.component as usize);
     let suppressed = rng.random() >= companion_suppression(separations);
     let small = draw_small(&mut rng, host_mass);
-    let mut giants = draw_giant_group(&mut rng, host_mass, host.feh);
+    let (anchor_a, mut giants) = draw_giant_group_with_anchor(&mut rng, host_mass, host.feh);
     if suppressed {
         return (vec![], vec![]);
+    }
+    if let Some(d) = diag.as_deref_mut() {
+        if let Some(a) = anchor_a {
+            if (2.0..8.0).contains(&a) {
+                d.anchor_2_8 += 1;
+            } else if (8.0..32.0).contains(&a) {
+                d.anchor_8_32 += 1;
+            }
+        }
+        for &(_, a) in &giants {
+            if (2.0..8.0).contains(&a) {
+                d.group_2_8 += 1;
+            } else if (8.0..32.0).contains(&a) {
+                d.group_8_32 += 1;
+            }
+        }
     }
     let stellar_radius_au = (if evolved_kind(star.kind) { pow(host_mass, 0.8) } else { star.radius().unwrap_or(1.0) }) / 215.032;
 
@@ -1416,11 +1550,25 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
             primordial.push(draft);
         }
     }
+    if let Some(d) = diag.as_deref_mut() {
+        count_bands(&primordial, &mut d.primordial_2_8, &mut d.primordial_8_32);
+    }
     let mut scatter_rng = Rng::from_key(subkey(&key, b"giant scattering", &[]));
     let (mut giants_kept, mut scatters) = sculpt_giants(primordial.clone(), host_mass, host.age_gyr, stellar_radius_au, &mut scatter_rng);
+    if let Some(d) = diag.as_deref_mut() {
+        count_bands(&giants_kept, &mut d.scattered_2_8, &mut d.scattered_8_32);
+        d.hj_scatter += scatters.iter().filter(|s| s.hot_jupiter).count() as u64;
+    }
     let mut kozai_rng = Rng::from_key(subkey(&key, b"kozai", &[]));
-    secular_giant_migration(&mut giants_kept, &mut scatters, &perturbers, host_mass, host.age_gyr, stellar_radius_au, &mut kozai_rng);
+    secular_giant_migration(&mut giants_kept, &mut scatters, &perturbers, host_mass, host.age_gyr, stellar_radius_au, &mut kozai_rng, diag.as_deref_mut());
+    if let Some(d) = diag.as_deref_mut() {
+        count_bands(&giants_kept, &mut d.secular_2_8, &mut d.secular_8_32);
+    }
+    let before_keep = giants_kept.len();
     let giants_kept = keep_rv_giants(seed, host, giants_kept);
+    if let Some(d) = diag.as_deref_mut() {
+        d.rv_removed_by_microlensing += (before_keep - giants_kept.len()) as u64;
+    }
 
     // Phase 5c.6 stage 1 + giant-small coupling in chronological order:
     // 1. Small planets do not form within GIANT_CLEARANCE_HILL of primordial giants.
@@ -1485,6 +1633,15 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
     if outer_limit.is_finite() {
         final_.retain(|p| p.a * (1.0 + p.e) <= *outer_limit);
     }
+    if let Some(d) = diag.as_deref_mut() {
+        for p in final_.iter().filter(|p| p.giant) {
+            if (2.0..8.0).contains(&p.a) {
+                d.binary_2_8 += 1;
+            } else if (8.0..32.0).contains(&p.a) {
+                d.binary_8_32 += 1;
+            }
+        }
+    }
     // Evolved hosts: engulfment inside the largest past radius, then adiabatic widening.
     if let Some(grid) = grid.filter(|_| evolved_kind(star.kind) && !final_.is_empty()) {
         let (largest, widening) = mass_loss_history(grid, host, star);
@@ -1497,7 +1654,7 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
     let current_mass = if evolved_kind(star.kind) { star.mass.max(1e-6) } else { host_mass };
     let inclination = acos(1.0 - 2.0 * rng.random()) * 180.0 / PI;
     final_.sort_by(|x, y| x.a.total_cmp(&y.a));
-    let planets = final_
+    let planets: Vec<Planet> = final_
         .iter()
         .enumerate()
         .map(|(index, p)| {
@@ -1516,6 +1673,15 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
             }
         })
         .collect();
+    if let Some(d) = diag.as_deref_mut() {
+        for p in planets.iter().filter(|p| p.population == Population::Giant && p.minimum_mass_earth() >= 30.0) {
+            if (2.0..8.0).contains(&p.semimajor_au) {
+                d.rv_2_8 += 1;
+            } else if (8.0..32.0).contains(&p.semimajor_au) {
+                d.rv_8_32 += 1;
+            }
+        }
+    }
     (planets, scatters)
 }
 
@@ -1543,4 +1709,65 @@ pub fn describe(planet: &Planet, snow_au: Option<f64>) -> String {
         "Neptune-like planet"
     };
     format!("{climate} {size}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn giant_cdf_matches_quadrature_and_is_additive_at_32_au() {
+        for host_mass in [0.075, 0.3, 1.0, 2.5, 10.0] {
+            let a0 = giant_turnover_au(host_mass);
+            for (lo, hi) in [(GIANT_A_RANGE.0, GIANT_A_RANGE.1), (GIANT_A_RANGE.1, 300.0), (2.0, 8.0), (8.0, 32.0)] {
+                let got = giant_shape_integral(lo, hi, host_mass);
+                let steps = 10_000;
+                let (ln_lo, ln_hi) = (log(lo), log(hi));
+                let step = (ln_hi - ln_lo) / steps as f64;
+                let exact: f64 = (0..steps).map(|i| giant_density_x(exp(ln_lo + (i as f64 + 0.5) * step) / a0) * step).sum();
+                let rel = (got - exact).abs() / exact.max(1e-30);
+                assert!(rel < 1e-4, "host_mass={host_mass} [{lo}, {hi}]: rel err {rel}");
+            }
+            let total = giant_shape_integral(GIANT_A_RANGE.0, 300.0, host_mass);
+            let split = giant_shape_integral(GIANT_A_RANGE.0, GIANT_A_RANGE.1, host_mass) + giant_shape_integral(GIANT_A_RANGE.1, 300.0, host_mass);
+            assert!((total - split).abs() < 1e-12 * total);
+        }
+    }
+
+    #[test]
+    fn giant_cdf_inversion_and_period_floor() {
+        for host_mass in [0.1, 0.3, 1.0, 1.5] {
+            let a_min = primordial_giant_min_au(host_mass);
+            let period_days = DAYS_PER_YEAR * sqrt(a_min * a_min * a_min / host_mass);
+            assert!((period_days - HOT_JUPITER_DAYS).abs() < 1e-9);
+            let mut prev = 0.0;
+            for k in 0..=20 {
+                let u = k as f64 / 20.0;
+                let a = sample_giant_a_in_range(u, a_min, GIANT_A_RANGE.1, host_mass);
+                assert!(a >= a_min && a <= GIANT_A_RANGE.1);
+                assert!(a >= prev);
+                prev = a;
+            }
+            // Degenerate/empty intervals clamp cleanly to low_au.
+            assert_eq!(sample_giant_a_in_range(0.5, 5.0, 5.0, host_mass), 5.0);
+        }
+    }
+
+    #[test]
+    fn diag_matches_ordinary_generation() {
+        let grid = StellarGrid::get();
+        let mut checked = 0usize;
+        for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(42, 12.0, gx_galaxy::model::SUN)) {
+            for birth in &members {
+                let star = grid.evolve(birth);
+                let plain = planets_and_scatters(42, birth, &members, &star, Some(grid));
+                let mut diag = GiantStageCounts::default();
+                let with_diag = planets_and_scatters_diag(42, birth, &members, &star, Some(grid), &mut diag);
+                assert_eq!(plain.0, with_diag.0);
+                assert_eq!(plain.1.len(), with_diag.1.len());
+                checked += 1;
+            }
+        }
+        assert!(checked > 20);
+    }
 }
