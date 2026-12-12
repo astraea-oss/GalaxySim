@@ -33,6 +33,10 @@ pub struct StarRecord {
     pub radius_m: f64,
     #[serde(default)]
     pub elements: Option<Elements>,
+    /// Components this star's subsystem orbits (contiguous, see `gx_core::hierarchy`); absent means
+    /// every lower component, the binary and triple convention.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<Vec<usize>>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -110,6 +114,14 @@ pub struct Body {
     pub gm: f64,
     pub mass_kg: f64,
     pub radius_m: f64,
+}
+
+/// (first, count) of the stars component k orbits.
+fn star_host(stars: &[StarRecord], k: usize) -> (usize, usize) {
+    match &stars[k].host {
+        Some(host) if !host.is_empty() => (host[0], host.len()),
+        _ => gx_core::hierarchy::default_host(k),
+    }
 }
 
 /// A loaded system: bodies in a fixed order (stars, planets, moons) with their orbits.
@@ -198,8 +210,19 @@ impl System {
         if record.stability != "stable" {
             return Err(RecordError::Unstable);
         }
-        if record.stars.is_empty() || record.stars.len() > 3 {
-            return Err(RecordError::Invalid("a system has one to three stars".into()));
+        if record.stars.is_empty() || record.stars.len() > 12 {
+            return Err(RecordError::Invalid("a system has one to twelve stars".into()));
+        }
+        for (k, star) in record.stars.iter().enumerate() {
+            if let Some(host) = &star.host
+                && (host.is_empty() || host.windows(2).any(|w| w[1] != w[0] + 1) || host[host.len() - 1] + 1 != k)
+            {
+                return Err(RecordError::Invalid(format!("star {} orbits a non-contiguous host", star.id)));
+            }
+        }
+        let n = record.stars.len();
+        if !gx_core::hierarchy::valid(|k| star_host(&record.stars, k), n) {
+            return Err(RecordError::Invalid("the stars do not form a hierarchy".into()));
         }
         for (k, star) in record.stars.iter().enumerate() {
             if (k == 0) != star.elements.is_none() {
@@ -252,25 +275,20 @@ impl System {
         let n = self.bodies.len();
         let mut positions = vec![Vec3::ZERO; n];
         let mut velocities = vec![Vec3::ZERO; n];
-        if stars.len() >= 2 {
-            let (rel, vrel) = orbit_state(stars[1].elements.as_ref().unwrap(), t);
-            let (ma, mb) = (stars[0].mass_kg, stars[1].mass_kg);
-            let f = mb / (ma + mb);
-            positions[0] = -rel * f;
-            velocities[0] = -vrel * f;
-            positions[1] = rel * (1.0 - f);
-            velocities[1] = vrel * (1.0 - f);
-        }
-        if stars.len() == 3 {
-            let (rel, vrel) = orbit_state(stars[2].elements.as_ref().unwrap(), t);
-            let m_ab = stars[0].mass_kg + stars[1].mass_kg;
-            let f = stars[2].mass_kg / (m_ab + stars[2].mass_kg);
-            for k in 0..2 {
-                positions[k] -= rel * f;
-                velocities[k] -= vrel * f;
+        // Outermost orbit first: each subsystem's barycentre splits along its orbit by mass.
+        for (lo, k, hi) in gx_core::hierarchy::subsystems(|k| star_host(stars, k), stars.len()) {
+            let (rel, vrel) = orbit_state(stars[k].elements.as_ref().unwrap(), t);
+            let m_a: f64 = stars[lo..k].iter().map(|s| s.mass_kg).sum();
+            let m_b: f64 = stars[k..hi].iter().map(|s| s.mass_kg).sum();
+            let f = m_b / (m_a + m_b);
+            for c in lo..k {
+                positions[c] -= rel * f;
+                velocities[c] -= vrel * f;
             }
-            positions[2] = rel * (1.0 - f);
-            velocities[2] = vrel * (1.0 - f);
+            for c in k..hi {
+                positions[c] += rel * (1.0 - f);
+                velocities[c] += vrel * (1.0 - f);
+            }
         }
         let mut snap = Snapshot { t, positions, velocities };
         let first_planet = stars.len();
@@ -369,7 +387,7 @@ mod tests {
     fn equal_binary_midpoint() {
         // Two 1 M☉ stars 1 au apart on a circular orbit: stars at ±0.5 au, midpoint g = 0.04744 m s⁻².
         let period = 2.0 * core::f64::consts::PI * (AU * AU * AU / (2.0 * GM_SUN)).sqrt();
-        let star = |id: &str, elements| StarRecord { id: id.into(), name: id.into(), mass_kg: M_SUN, radius_m: R_SUN, elements };
+        let star = |id: &str, elements| StarRecord { id: id.into(), name: id.into(), mass_kg: M_SUN, radius_m: R_SUN, elements, host: None };
         let record = SystemRecord { schema: SCHEMA.into(), id: "binary".into(), name: "binary".into(), position_pc: [0.0; 3],
                                     stars: vec![star("A", None), star("B", Some(circular(AU, period)))],
                                     planets: vec![], moons: vec![], stability: "stable".into() };
@@ -383,8 +401,29 @@ mod tests {
     }
 
     #[test]
+    fn two_pairs_place_each_pair_about_its_own_barycentre() {
+        // (A, B) 1 au apart and (C, D) 1 au apart, the two pairs 100 au apart; all 1 M☉.
+        let inner = 2.0 * core::f64::consts::PI * (AU * AU * AU / (2.0 * GM_SUN)).sqrt();
+        let wide = 2.0 * core::f64::consts::PI * (1e6 * AU * AU * AU / (4.0 * GM_SUN)).sqrt();
+        let star = |id: &str, elements, host: Option<Vec<usize>>| StarRecord { id: id.into(), name: id.into(), mass_kg: M_SUN, radius_m: R_SUN, elements, host };
+        let mut record = SystemRecord { schema: SCHEMA.into(), id: "quad".into(), name: "quad".into(), position_pc: [0.0; 3],
+                                        stars: vec![star("A", None, None), star("B", Some(circular(AU, inner)), None),
+                                                    star("C", Some(circular(100.0 * AU, wide)), None), star("D", Some(circular(AU, inner)), Some(vec![2]))],
+                                        planets: vec![], moons: vec![], stability: "stable".into() };
+        let system = System::load(record.clone()).unwrap();
+        let p = system.snapshot(0.0).positions;
+        let mid = |i: usize, j: usize| (p[i] + p[j]) * 0.5;
+        assert!(mid(0, 1).length() - 50.0 * AU < 1e-3 * AU && mid(2, 3).length() - 50.0 * AU < 1e-3 * AU);
+        assert!(((p[1] - p[0]).length() - AU).abs() < 1e-3 && ((p[3] - p[2]).length() - AU).abs() < 1e-3);
+        assert!((p[0] + p[1] + p[2] + p[3]).length() < 1e-3);
+        // D about A alone (while B also orbits A) is not a hierarchy.
+        record.stars[3].host = Some(vec![0]);
+        assert!(System::load(record).is_err());
+    }
+
+    #[test]
     fn refuses_unstable_and_wrong_schema() {
-        let star = StarRecord { id: "A".into(), name: "A".into(), mass_kg: M_SUN, radius_m: R_SUN, elements: None };
+        let star = StarRecord { id: "A".into(), name: "A".into(), mass_kg: M_SUN, radius_m: R_SUN, elements: None, host: None };
         let mut record = SystemRecord { schema: "orbits v0".into(), id: "x".into(), name: "x".into(), position_pc: [0.0; 3],
                                         stars: vec![star], planets: vec![], moons: vec![], stability: "stable".into() };
         assert!(matches!(System::load(record.clone()), Err(RecordError::Schema(_))));

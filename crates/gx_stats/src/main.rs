@@ -4,6 +4,7 @@
 //!     gx_stats calibrate-interest     # data/interest_reference.json from the reference sample
 //!     gx_stats interest               # trait rates against Python's table, tiers on held-out seeds
 //!     gx_stats region RADIUS_LY OUTPUT [--seed N]
+//!     gx_stats cascade [--samples N]  # Phase 5c.1 companion cascade prototype (reports/companion-cascade.json)
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
 //!
@@ -11,6 +12,7 @@
 //! Model 27 value by more than 3 standard errors (and 2%).
 
 mod binaries;
+mod cascade;
 mod census;
 mod histories;
 mod hosts;
@@ -76,6 +78,14 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             eprintln!("{} in {:.1} s", path.display(), started.elapsed().as_secs_f64());
         }
+        "cascade" => {
+            let started = Instant::now();
+            let samples: u64 = args.iter().position(|a| a == "--samples").and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(20_000);
+            let report = cascade::report(samples);
+            let path = root().join("reports/companion-cascade.json");
+            std::fs::write(&path, serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
+            eprintln!("{} in {:.1} s", path.display(), started.elapsed().as_secs_f64());
+        }
         "calibrate-interest" => {
             let started = Instant::now();
             let table = interest::calibrate(&root().join("data/interest_reference.json"));
@@ -95,7 +105,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }

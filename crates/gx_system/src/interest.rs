@@ -101,6 +101,7 @@ pub fn traits() -> &'static [Trait] {
             t("star_black_hole", "black hole", "black hole", stars(kind_is("Black hole")), false),
             t("binary", "multiplicity", "binary star", system(|r| arr(&r["stars"]).len() == 2), false),
             t("triple", "multiplicity", "triple star", system(|r| arr(&r["stars"]).len() == 3), false),
+            t("quadruple", "multiplicity", "four or more stars", system(|r| arr(&r["stars"]).len() >= 4), false),
             t("close_binary", "close binary", "stars orbiting each other in under 10 days", stars(|st| !st["orbit"].is_null() && f(&st["orbit"]["period_days"]) < 10.0), false),
             t("eccentric_binary", "eccentric binary", "stars on a very stretched orbit (e > 0.8)", stars(|st| !st["orbit"].is_null() && f(&st["orbit"]["eccentricity"]) > 0.8), false),
             t(

@@ -79,6 +79,11 @@ pub fn flight_record(record: &Value) -> Value {
                                "look": {"kind": star["kind"], "temperature_k": star["temperature"], "luminosity_lsun": star["luminosity"]}});
         if let Some(orbit) = star["orbit"].as_object() {
             entry["elements"] = elements(&orbit["elements"], orbit["semimajor_au"].as_f64().unwrap() * AU, &orbit["eccentricity"], orbit["period_days"].as_f64().unwrap() * DAY);
+            // Only systems beyond the binary/triple convention need the host spelled out.
+            let host: Vec<usize> = orbit["host"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap() as usize).collect();
+            if host != (0..stars.len()).collect::<Vec<_>>() {
+                entry["host"] = json!(host);
+            }
         }
         stars.push(entry);
     }

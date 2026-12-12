@@ -5,6 +5,7 @@
 //! canonical maths uses basic f64 arithmetic or `libm`.
 
 pub mod hash;
+pub mod hierarchy;
 pub mod rng;
 pub mod space;
 pub mod units;

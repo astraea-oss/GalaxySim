@@ -103,7 +103,8 @@ identifiers are unchanged from Model 25. Companions append their component numbe
   Table 4 grouped by `SystemHierarchy` and binned by the largest adopted initial mass.
   Brown-dwarf primaries and primaries above 2 M☉ use [Duchêne & Kraus (2013), Table 1](https://arxiv.org/abs/1303.3028),
   because the census misses close brown-dwarf pairs and many white-dwarf companions.
-  Quadruples are folded into triples.
+  Since Model 29 the two shares only set one number per mass, the companions per star (their
+  sum); how many systems are triples, quadruples or larger is no longer set (see below).
 - **Mass ratios** follow q^γ from Duchêne & Kraus, Table 1, with q ≥ 0.1 and companions
   of at least 0.01 M☉.
 - **Periods** are log-normal with the Duchêne & Kraus typical separations (4.5 AU, 5.3 AU)
@@ -118,8 +119,19 @@ identifiers are unchanged from Model 25. Companions append their component numbe
   Orbits that would put the stars in contact are redrawn.
 - **Eccentricities** are thermal at long periods, below 0.4 under 20 days and zero under
   2 days, following [Moe & Di Stefano (2017)](https://arxiv.org/abs/1606.05347).
-- **Triples** are hierarchical. The outer orbit must pass the Mardling–Aarseth stability
-  limit and is redrawn or widened until it does.
+- **Hierarchies (Model 29, December 2026: the companion cascade).** Every star, primary or
+  companion, gets a Poisson number of companions with the companions-per-star rate of its own
+  mass, each with a mass ratio and period from that mass's distributions. Around one star the
+  companions nest in period order; each orbit must pass the Mardling–Aarseth limit with the one
+  inside it and a companion's own companions must fit inside its orbit, or the lighter star is
+  lost (dynamical decay; it stays a single object, so the mass function holds). Triples,
+  quadruples, two-pairs versus triple-plus-one and their change with mass all come out of this
+  rule; Models 26–28 set a "triple or higher" share per mass and made every such system a triple
+  whose outer orbit was redrawn or widened. Systems can hold up to twelve stars; each star's
+  orbit names the stars it orbits (`gx_core::hierarchy`). The keep-probability solver takes
+  companions per primary and their masses from cascades drawn at fixed keys
+  (`multiplicity::tests::cascade_preserves_mass_function`). Results against Model 28 and the
+  census: `specs/phase-5c-conditions-not-percentages.md` §4 and `gx_stats cascade`.
 - Each component evolves as a single star. Binary evolution is the next Phase 3 step, so
   photometry does not yet blend unresolved pairs.
 

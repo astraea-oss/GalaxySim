@@ -6,7 +6,7 @@ use crate::belts::{BeltKind, DEFAULT_SCENARIO, Scenario, belt_key, build_belt, c
 use crate::histories::{Instability, instabilities};
 use crate::planets::{
     DAYS_PER_YEAR, EARTH_PER_SUN, GIANT_A_RANGE, GIANT_CLEARANCE_HILL, Planet, Population, evolved_kind, giant_radius, holman_wiegert_s_type, host_suppressed,
-    m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host, sample_giant_mass, small_period_limit, stability_limits,
+    m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host, sample_giant_mass, small_period_limit, stability_limits, star_subsystems,
 };
 use crate::planets::{draw_giants, draw_small, giant_density, giant_host_weight, giant_rate};
 use gx_core::Rng;
@@ -352,31 +352,29 @@ pub fn dynamical_hosts(members: &[Birth]) -> Vec<Host> {
         .enumerate()
         .map(|(i, b)| Host { components: vec![b.component], allowed: (0.0, limits[i].0), birth_mass: b.initial_mass, lead: i, shared: false, floor_evolved: 0.0, widening: 1.0 })
         .collect();
-    if members.len() >= 2 {
-        let inner = members[1].orbit.as_ref().unwrap();
-        let pair_mass = masses[0] + masses[1];
-        let floor = holman_wiegert_p_type(inner.semimajor_au, inner.eccentricity, masses[0].min(masses[1]) / pair_mass);
-        let mut ceiling = f64::INFINITY;
-        if members.len() == 3 {
-            let outer = members[2].orbit.as_ref().unwrap();
-            ceiling = holman_wiegert_s_type(outer.semimajor_au, outer.eccentricity, masses[2] / masses.iter().sum::<f64>());
-        }
-        hosts.push(Host { components: vec![0, 1], allowed: (floor, ceiling), birth_mass: pair_mass, lead: 0, shared: true, floor_evolved: 0.0, widening: 1.0 });
-    }
-    if members.len() == 3 {
-        let outer = members[2].orbit.as_ref().unwrap();
-        let total: f64 = masses.iter().sum();
-        let mu = masses[2].min(masses[0] + masses[1]) / total;
-        hosts.push(Host {
-            components: vec![0, 1, 2],
-            allowed: (holman_wiegert_p_type(outer.semimajor_au, outer.eccentricity, mu), f64::INFINITY),
-            birth_mass: total,
-            lead: 0,
-            shared: true,
-            floor_evolved: 0.0,
-            widening: 1.0,
-        });
-    }
+    // Circumbinary hosts: every subsystem of two or more stars, smallest first. The floor is the
+    // P-type limit of its own orbit; the ceiling the S-type limit of the orbit that contains it.
+    let levels = star_subsystems(members);
+    let mut shared: Vec<Host> = levels
+        .iter()
+        .map(|&(lo, k, hi)| {
+            let orbit = members[k].orbit.as_ref().unwrap();
+            let (side_a, side_b): (f64, f64) = (masses[lo..k].iter().sum(), masses[k..hi].iter().sum());
+            let total = side_a + side_b;
+            let floor = holman_wiegert_p_type(orbit.semimajor_au, orbit.eccentricity, side_a.min(side_b) / total);
+            let ceiling = levels
+                .iter()
+                .find(|&&(plo, pk, phi)| (plo, pk) == (lo, hi) || (pk, phi) == (lo, hi))
+                .map_or(f64::INFINITY, |&(plo, pk, phi)| {
+                    let parent = members[pk].orbit.as_ref().unwrap();
+                    let other: f64 = if pk == lo { masses[plo..pk].iter().sum() } else { masses[pk..phi].iter().sum() };
+                    holman_wiegert_s_type(parent.semimajor_au, parent.eccentricity, other / masses[plo..phi].iter().sum::<f64>())
+                });
+            Host { components: (lo..hi).map(|c| c as u8).collect(), allowed: (floor, ceiling), birth_mass: total, lead: lo, shared: true, floor_evolved: 0.0, widening: 1.0 }
+        })
+        .collect();
+    shared.sort_by_key(|h| (h.components.len(), h.components[0]));
+    hosts.extend(shared);
     hosts
 }
 
@@ -506,9 +504,9 @@ pub fn system_bodies(seed: u64, members: &[Birth], stars: &[Star], grid: &Stella
         let components: Vec<&Star> = host.components.iter().map(|&c| &stars[c as usize]).collect();
         let births: Vec<&Birth> = host.components.iter().map(|&c| &members[c as usize]).collect();
         let mut placed = Vec::new();
-        if host.components == [0, 1]
-            && members[1].orbit.as_ref().unwrap().semimajor_au < CIRCUMBINARY_MAX_AU
-            && eligible(&members[0], &stars[0])
+        if host.components.len() == 2
+            && members[host.lead + 1].orbit.as_ref().unwrap().semimajor_au < CIRCUMBINARY_MAX_AU
+            && eligible(&members[host.lead], &stars[host.lead])
             && components.iter().all(|s| !no_planet_kind(s.kind))
         {
             placed = circumbinary_planets(seed, host, members, &mut record);

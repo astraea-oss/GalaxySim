@@ -220,9 +220,13 @@ pub fn rows(seeds: std::ops::Range<u64>) -> Vec<Row> {
                 }
             }
             let primary = sys.stars[0].kind;
-            if sys.members.len() > 1 && sys.members[1].orbit.as_ref().unwrap().period_days < 100.0 && (fgk(primary) || primary == Kind::M) {
+            // Close pairs led by the primary (in A + (B, C) systems stars A and B are not a pair).
+            if let Some(pair) = sys.bodies.get(&[0, 1])
+                && sys.members[1].orbit.as_ref().unwrap().period_days < 100.0
+                && (fgk(primary) || primary == Kind::M)
+            {
                 s.circumbinary.1 += 1.0;
-                s.circumbinary.0 += f64::from(sys.bodies.get(&[0, 1]).unwrap().planets.iter().any(|p| (6.0..10.0).contains(&p.radius_earth) && p.period_days < 300.0));
+                s.circumbinary.0 += f64::from(pair.planets.iter().any(|p| (6.0..10.0).contains(&p.radius_earth) && p.period_days < 300.0));
             }
             let (ratio, _) = sys.flux_ratio();
             if let Some(class) = ["F", "G", "K"].iter().position(|k| Kind::from_name(k) == Some(primary)) {

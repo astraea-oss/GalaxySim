@@ -110,7 +110,7 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
     let age_myr = members[0].age_gyr * 1000.0;
     let mut rng = Rng::from_key(history_key(seed, &members[0].system_id(), b"history log"));
     if members.len() > 1 {
-        events.push((0.0, format!("Formed as a {} star system", if members.len() == 2 { "binary" } else { "triple" })));
+        events.push((0.0, format!("Formed as a {} star system", crate::record::size_name(members.len()))));
     }
     for entry in bodies.sorted() {
         let where_ = around(members.len(), &entry.host);

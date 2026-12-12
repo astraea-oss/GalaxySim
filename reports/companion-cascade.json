@@ -1,0 +1,501 @@
+{
+  "bins": [
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.0757,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 0.7712
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.20805,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.79035,
+          "triple": 0.0016
+        }
+      },
+      "census": {
+        "counts": [
+          448,
+          31,
+          3,
+          0,
+          0
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          0,
+          0
+        ],
+        "share": {
+          "binary": 0.06431535269709543,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.9294605809128631,
+          "triple": 0.006224066390041493
+        },
+        "systems": 482
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 9.158
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.20095,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.78005,
+          "triple": 0.019
+        }
+      },
+      "primary_mass": [
+        0.01,
+        0.075
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.04785,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.12149999999999998,
+          "triple": 2.45025
+        },
+        "quadruple_two_pairs": 0.8333333333333334,
+        "share": {
+          "binary": 0.1663,
+          "five_plus": 0.0,
+          "quadruple": 0.0003,
+          "single": 0.82735,
+          "triple": 0.00605
+        }
+      },
+      "census": {
+        "counts": [
+          332,
+          68,
+          5,
+          0,
+          0
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          0,
+          0
+        ],
+        "share": {
+          "binary": 0.16790123456790124,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.8197530864197531,
+          "triple": 0.012345679012345678
+        },
+        "systems": 405
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 4.9005
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.1678,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.8201,
+          "triple": 0.0121
+        }
+      },
+      "primary_mass": [
+        0.075,
+        0.15
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.0634,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.7811999999999999,
+          "triple": 10.25325
+        },
+        "quadruple_two_pairs": 0.875,
+        "share": {
+          "binary": 0.19955,
+          "five_plus": 0.0,
+          "quadruple": 0.0012,
+          "single": 0.7835,
+          "triple": 0.01575
+        }
+      },
+      "census": {
+        "counts": [
+          511,
+          121,
+          19,
+          0,
+          0
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          0,
+          0
+        ],
+        "share": {
+          "binary": 0.1858678955453149,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.7849462365591398,
+          "triple": 0.029185867895545316
+        },
+        "systems": 651
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 18.879
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.18665,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.78435,
+          "triple": 0.029
+        }
+      },
+      "primary_mass": [
+        0.15,
+        0.3
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.1082,
+        "per_census": {
+          "five_plus": 0.03005,
+          "quadruple": 1.29215,
+          "triple": 14.75455
+        },
+        "quadruple_two_pairs": 0.8604651162790697,
+        "share": {
+          "binary": 0.2547,
+          "five_plus": 0.00005,
+          "quadruple": 0.00215,
+          "single": 0.71855,
+          "triple": 0.02455
+        }
+      },
+      "census": {
+        "counts": [
+          431,
+          143,
+          22,
+          3,
+          2
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          1,
+          2
+        ],
+        "share": {
+          "binary": 0.23793677204658903,
+          "five_plus": 0.0033277870216306157,
+          "quadruple": 0.004991680532445923,
+          "single": 0.7171381031613977,
+          "triple": 0.036605657237936774
+        },
+        "systems": 601
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 27.55585
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.2358,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.71835,
+          "triple": 0.04585
+        }
+      },
+      "primary_mass": [
+        0.3,
+        0.6
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.2153,
+        "per_census": {
+          "five_plus": 0.8389500000000001,
+          "quadruple": 6.39905,
+          "triple": 30.597
+        },
+        "quadruple_two_pairs": 0.6529562982005142,
+        "share": {
+          "binary": 0.3285,
+          "five_plus": 0.00255,
+          "quadruple": 0.01945,
+          "single": 0.5565,
+          "triple": 0.093
+        }
+      },
+      "census": {
+        "counts": [
+          184,
+          100,
+          38,
+          6,
+          1
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          4,
+          2
+        ],
+        "share": {
+          "binary": 0.303951367781155,
+          "five_plus": 0.00303951367781155,
+          "quadruple": 0.0182370820668693,
+          "single": 0.5592705167173252,
+          "triple": 0.11550151975683891
+        },
+        "systems": 329
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 44.7769
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.30185,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.56205,
+          "triple": 0.1361
+        }
+      },
+      "primary_mass": [
+        0.6,
+        1.05
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.27615,
+        "per_census": {
+          "five_plus": 0.8536,
+          "quadruple": 3.8606000000000003,
+          "triple": 17.1787
+        },
+        "quadruple_two_pairs": 0.6155778894472361,
+        "share": {
+          "binary": 0.33255,
+          "five_plus": 0.0044,
+          "quadruple": 0.0199,
+          "single": 0.5546,
+          "triple": 0.08855
+        }
+      },
+      "census": {
+        "counts": [
+          102,
+          69,
+          20,
+          1,
+          2
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          1,
+          0
+        ],
+        "share": {
+          "binary": 0.3556701030927835,
+          "five_plus": 0.010309278350515464,
+          "quadruple": 0.005154639175257732,
+          "single": 0.5257731958762887,
+          "triple": 0.10309278350515463
+        },
+        "systems": 194
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 23.9202
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.3562,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.5205,
+          "triple": 0.1233
+        }
+      },
+      "primary_mass": [
+        1.05,
+        2.0
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 0.6953,
+        "per_census": {
+          "five_plus": 0.71795,
+          "quadruple": 4.3492,
+          "triple": 14.8072
+        },
+        "quadruple_two_pairs": 0.7604961832061069,
+        "share": {
+          "binary": 0.3979,
+          "five_plus": 0.00865,
+          "quadruple": 0.0524,
+          "single": 0.36265,
+          "triple": 0.1784
+        }
+      },
+      "census": {
+        "counts": [
+          65,
+          11,
+          4,
+          2,
+          1
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          2,
+          0
+        ],
+        "share": {
+          "binary": 0.13253012048192772,
+          "five_plus": 0.012048192771084338,
+          "quadruple": 0.024096385542168676,
+          "single": 0.7831325301204819,
+          "triple": 0.04819277108433735
+        },
+        "systems": 83
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 28.9919
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.303,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.3477,
+          "triple": 0.3493
+        }
+      },
+      "primary_mass": [
+        2.0,
+        8.0
+      ]
+    },
+    {
+      "cascade": {
+        "dropped_unstable_per_system": 1.4323,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 0.0
+        },
+        "quadruple_two_pairs": 0.8572428271518544,
+        "share": {
+          "binary": 0.47965,
+          "five_plus": 0.0181,
+          "quadruple": 0.07145,
+          "single": 0.2715,
+          "triple": 0.1593
+        }
+      },
+      "census": {
+        "counts": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "quadruples_two_pairs_triple_plus_one": [
+          0,
+          0
+        ],
+        "share": {
+          "binary": 0.0,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.0,
+          "triple": 0.0
+        },
+        "systems": 0
+      },
+      "model_28": {
+        "dropped_unstable_per_system": 0.0,
+        "per_census": {
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "triple": 0.0
+        },
+        "quadruple_two_pairs": 0.0,
+        "share": {
+          "binary": 0.29925,
+          "five_plus": 0.0,
+          "quadruple": 0.0,
+          "single": 0.2014,
+          "triple": 0.49935
+        }
+      },
+      "primary_mass": [
+        8.0,
+        120.0
+      ]
+    }
+  ],
+  "census_source": "https://exoplanetarchive.ipac.caltech.edu/docs/20pcCensus.html",
+  "model_version": 29,
+  "o_star_closest_companion_interacts": {
+    "cascade": 0.66485,
+    "model_28": 0.68,
+    "sana_2012": "0.71 ± 0.08"
+  },
+  "samples_per_bin": 20000,
+  "within_20pc": {
+    "cascade": {
+      "five_plus": 2.44055,
+      "quadruple": 16.8037,
+      "triple": 90.81215
+    },
+    "census": {
+      "five_plus": 6.0,
+      "quadruple": 12.0,
+      "triple": 111.0
+    },
+    "model_28": {
+      "five_plus": 0.0,
+      "quadruple": 0.0,
+      "triple": 158.18234999999999
+    }
+  }
+}

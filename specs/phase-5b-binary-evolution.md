@@ -86,6 +86,9 @@ today:
 
 ### 2.7 Quadruples
 
+*Superseded (2026-12-12): a fixed quadruple share is an outcome set by hand. Model 29's companion
+cascade (Phase 5c.1) produces quadruples instead; the original draft follows for the record.*
+
 The "triple or higher" share splits into triples and quadruples: 30% of higher-order systems are
 quadruples (between Raghavan et al. 2010, 3/11, and Tokovinin 2014, about 5/13; provisional), of which
 two thirds are 2+2 (two pairs in a wide orbit) and one third 3+1 (Tokovinin 2014 finds 2+2 more
@@ -123,7 +126,7 @@ Every existing scorecard row must still pass, or a moved row is explained.
 | Milestone | Gate |
 |---|---|
 | **5b.0 Interaction census** | Radius history and Roche-lobe test; `gx_stats binaries` reports which pairs interact, when and by which case, for O-star and Sun-like primaries. No generated value changes. Compared with Sana et al. |
-| **5b.1 Quadruples** | 2+2 and 3+1 systems; stability limits, shared planet hosts, records and orbit export generalised to any hierarchy; census rows still pass; Tokovinin row |
+| **5b.1 Quadruples** (superseded by Phase 5c.1, the companion cascade, Model 29) | 2+2 and 3+1 systems; stability limits, shared planet hosts, records and orbit export generalised to any hierarchy; census rows still pass; Tokovinin row |
 | **5b.2 Interaction outcomes** | Mergers, common envelopes, stable transfer, Algols, blue stragglers, stripped remnants; white-dwarf companion, double white dwarf, low-mass white dwarf and Sirius-like rows |
 | **5b.3 Orbital decay** | Contact binaries (rate, age trend, period cut-off), post-common-envelope binaries and cataclysmic variables |
 | **5b.4 Wind pollution** | Barium stars |

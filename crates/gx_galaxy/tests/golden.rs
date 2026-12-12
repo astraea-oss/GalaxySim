@@ -83,9 +83,8 @@ fn masses_and_multiples_match_python() {
     for row in g["initial_mass"].as_array().unwrap() {
         close("initial mass", model::initial_mass(f(&row[0])), f(&row[1]), 1e-12);
     }
-    for row in g["primary_probability"].as_array().unwrap() {
-        close("keep probability", multiplicity::primary_probability(f(&row[0])), f(&row[1]), 1e-9);
-    }
+    // Model 29 replaced the Python companion solver with the cascade; its keep probabilities are
+    // checked against the mass function in `multiplicity::tests` instead.
     for row in g["mass_ratio_cdf"].as_array().unwrap() {
         let actual = multiplicity::mass_ratio_cdf(f(&row[0]), f(&row[1]));
         assert!((actual - f(&row[2])).abs() < 1e-12, "mass ratio cdf {row}");
@@ -93,7 +92,6 @@ fn masses_and_multiples_match_python() {
     for row in g["mardling_aarseth"].as_array().unwrap() {
         close("Mardling–Aarseth", multiplicity::mardling_aarseth_limit(f(&row[0]), f(&row[1])), f(&row[2]), 1e-12);
     }
-    close("systems per object", multiplicity::expected_systems_per_object(), f(&g["expected_systems_per_object"]), 1e-9);
 }
 
 #[test]

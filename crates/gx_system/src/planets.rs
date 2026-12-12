@@ -380,27 +380,31 @@ pub fn holman_wiegert_s_type(binary_au: f64, eccentricity: f64, mu: f64) -> f64 
 
 /// Per component: (outer stable semimajor axis in au, companion separations in au).
 pub fn stability_limits(members: &[Birth]) -> Vec<(f64, Vec<f64>)> {
-    if members.len() == 1 {
-        return vec![(f64::INFINITY, vec![])];
-    }
     let masses: Vec<f64> = members.iter().map(|b| b.initial_mass).collect();
-    let inner = members[1].orbit.as_ref().expect("companion orbit");
-    let outer = members.get(2).and_then(|b| b.orbit.as_ref());
-    let mut limits = Vec::new();
-    for component in 0..2 {
-        let other = masses[1 - component];
-        let mu = other / (other + masses[component]);
-        let separations = match outer {
-            None => vec![inner.semimajor_au],
-            Some(o) => vec![inner.semimajor_au, o.semimajor_au],
-        };
-        limits.push((holman_wiegert_s_type(inner.semimajor_au, inner.eccentricity, mu), separations));
-    }
-    if let Some(outer) = outer {
-        let pair = masses[0] + masses[1];
-        limits.push((holman_wiegert_s_type(outer.semimajor_au, outer.eccentricity, pair / (pair + masses[2])), vec![outer.semimajor_au]));
-    }
-    limits
+    let levels = star_subsystems(members);
+    (0..members.len())
+        .map(|c| {
+            // Orbits containing this star, innermost first.
+            let around: Vec<&(usize, usize, usize)> = levels.iter().rev().filter(|&&(lo, _, hi)| lo <= c && c < hi).collect();
+            let Some(&&(lo, k, hi)) = around.first() else { return (f64::INFINITY, vec![]) };
+            let orbit = members[k].orbit.as_ref().expect("companion orbit");
+            let (own, other) = if c < k { (lo..k, k..hi) } else { (k..hi, lo..k) };
+            let (own, other): (f64, f64) = (masses[own].iter().sum(), masses[other].iter().sum());
+            let separations = around.iter().map(|&&(_, k, _)| members[k].orbit.as_ref().unwrap().semimajor_au).collect();
+            (holman_wiegert_s_type(orbit.semimajor_au, orbit.eccentricity, other / (other + own)), separations)
+        })
+        .collect()
+}
+
+/// (first, count) of the stars component k orbits.
+fn host_range(members: &[Birth], k: usize) -> (usize, usize) {
+    members[k].orbit.as_ref().map_or((0, 0), |o| (o.host[0] as usize, o.host.len()))
+}
+
+/// Every orbit of the system as (lo, k, hi): stars [lo, k) and [k, hi) on member k's orbit,
+/// outermost first (`gx_core::hierarchy`).
+pub fn star_subsystems(members: &[Birth]) -> Vec<(usize, usize, usize)> {
+    gx_core::hierarchy::subsystems(|k| host_range(members, k), members.len())
 }
 
 /// Moe & Kratter suppression for every companion of the host.

@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use std::f64::consts::PI;
 
 pub const SYSTEM_VIEW_VERSION: u32 = 2;
-const LETTERS: [&str; 3] = ["A", "B", "C"];
+const LETTERS: [&str; 12] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
 
 /// Versions of every generator stage (Rust implementation).
 pub fn versions() -> Value {
@@ -55,6 +55,19 @@ fn join(parts: &[String]) -> String {
     }
 }
 
+/// "binary", "triple", "quadruple", …
+pub fn size_name(stars: usize) -> &'static str {
+    match stars {
+        1 => "single",
+        2 => "binary",
+        3 => "triple",
+        4 => "quadruple",
+        5 => "quintuple",
+        6 => "sextuple",
+        _ => "multiple",
+    }
+}
+
 fn capitalise(text: &str) -> String {
     let mut chars = text.chars();
     chars.next().map_or_else(String::new, |c| c.to_uppercase().collect::<String>() + chars.as_str())
@@ -66,7 +79,7 @@ pub fn summary(stars: &[Star], labels: &[String]) -> String {
     let head = match names.len() {
         1 => names[0].to_string(),
         2 => names.join(" and "),
-        _ => format!("triple: {}", names.join(", ")),
+        n => format!("{}: {}", crate::record::size_name(n), names.join(", ")),
     };
     if labels.is_empty() {
         return format!("{} with no planets or belts", capitalise(&head));
