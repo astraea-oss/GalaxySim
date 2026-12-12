@@ -11,7 +11,7 @@ use serde_json::Value;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const PLANET_MODEL_VERSION: u32 = 7;
+pub const PLANET_MODEL_VERSION: u32 = 8;
 pub const EARTH_PER_JUPITER: f64 = 317.83;
 pub const EARTH_PER_SUN: f64 = 332946.0;
 pub const DAYS_PER_YEAR: f64 = 365.25;
@@ -79,6 +79,12 @@ const OUTER_LARGER_SWAP: f64 = 0.3;
 const GIANT_SHAPE: (f64, f64, f64) = (-0.86, 3.6, 1.59);
 const GIANT_SNOW_SLOPE: f64 = 0.5;
 pub const GIANT_A_RANGE: (f64, f64) = (0.03, 32.0);
+/// Radial bins (au) for reconciling scattered Phase 4a giants beyond 32 au against the extrapolated
+/// Phase 4b wide-giant budget.
+pub const WIDE_RADIAL_EDGES: [f64; 5] = [32.0, 56.0, 100.0, 175.0, 300.0];
+/// Mass split (2 M_J in Earth masses) separating lower-mass giants from SHINE-class massive giants
+/// during wide-giant budget reconciliation.
+pub const WIDE_MASS_SPLIT_EARTH: f64 = 2.0 * EARTH_PER_JUPITER;
 const GIANT_MASS: (f64, f64, f64) = (30.0, 900.0, 6000.0);
 const GIANT_METALLICITY_SLOPE: f64 = 1.2;
 
@@ -306,6 +312,7 @@ struct Calibration {
     high: Vec<f64>,
     giant_rate: f64,
     present_giant_rate: f64,
+    wide_residual: [[f64; 4]; 2],
 }
 
 /// Weights under trial while `calibrate` runs (None: the stored calibration).
@@ -322,7 +329,23 @@ fn calibration() -> Calibration {
             let weights = |m: &str| v["period_weights"][m].as_array().unwrap().iter().map(|w| w.as_f64().unwrap()).collect();
             let giant_rate = v["giant_rate"].as_f64().unwrap();
             let present_giant_rate = v["present_giant_rate"].as_f64().unwrap_or(0.6061297982228616);
-            Calibration { low: weights("0.6"), high: weights("0.8"), giant_rate, present_giant_rate }
+            let wide_residual = v
+                .get("wide_residual")
+                .and_then(|w| w.as_array())
+                .filter(|rows| rows.len() == 2)
+                .map(|rows| {
+                    let mut out = [[1.0; 4]; 2];
+                    for (m, row) in rows.iter().enumerate() {
+                        if let Some(cols) = row.as_array().filter(|c| c.len() == 4) {
+                            for (r, val) in cols.iter().enumerate() {
+                                out[m][r] = val.as_f64().unwrap_or(1.0).clamp(0.0, 1.0);
+                            }
+                        }
+                    }
+                    out
+                })
+                .unwrap_or([[1.0; 4]; 2]);
+            Calibration { low: weights("0.6"), high: weights("0.8"), giant_rate, present_giant_rate, wide_residual }
         })
         .clone()
 }
@@ -333,9 +356,16 @@ pub fn giant_rate() -> f64 {
 }
 
 /// The present-day giant rate (per unit host weight) matching Fulton's 2–8 au occurrence without
-/// scattering, for unscattered outer/circumbinary draws so they stay continuous at 30 au.
+/// scattering, for unscattered outer/circumbinary draws so they stay continuous at 32 au.
 pub fn present_giant_rate() -> f64 {
     calibration().present_giant_rate
+}
+
+/// Residual wide-giant fraction `clamp(1 - N_scattered / N_target, 0, 1)` by
+/// `[mass_bin (<2 M_J, >=2 M_J)][radial_bin in WIDE_RADIAL_EDGES]` for circumstellar hosts,
+/// subtracting Phase 4a giants scattered beyond 32 au from the extrapolated Phase 4b budget.
+pub fn wide_residual() -> [[f64; 4]; 2] {
+    calibration().wide_residual
 }
 
 // --- Occurrence calibration (Python `calibrate_planets.py`, ported in Phase 5c.6) ------
@@ -365,10 +395,11 @@ fn small_targets(host_mass: f64) -> Vec<f64> {
 /// Iterate the input weights until the planets that come out (after placement, sculpting, giant
 /// clearing and companions) match the occurrence targets: small-planet weights by period on M
 /// dwarfs and on F, G and K stars (companions included), one giant rate on 0.8–1.5 M☉ F, G and K
-/// hosts. `hosts`: (seed, host, its system's members, host today), from seeds the benchmarks never use.
-pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], rounds: usize) -> Value {
+/// hosts, and the 32–300 au residual wide-giant fractions over `wide_hosts` (or `hosts` if empty).
+/// `hosts`: (seed, host, its system's members, host today), from seeds the benchmarks never use.
+pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], wide_hosts: &[(u64, Birth, Vec<Birth>, Star)], rounds: usize) -> Value {
     let bins = PERIOD_WEIGHT_EDGES.len() - 1;
-    let mut trial = Calibration { low: vec![1.0; bins], high: vec![1.0; bins], giant_rate: 1.0, present_giant_rate: 0.6 };
+    let mut trial = Calibration { low: vec![1.0; bins], high: vec![1.0; bins], giant_rate: 1.0, present_giant_rate: 0.6, wide_residual: [[1.0; 4]; 2] };
     let fgk = |k: Kind| matches!(k, Kind::F | Kind::G | Kind::K);
     let classes: Vec<Vec<&(u64, Birth, Vec<Birth>, Star)>> = SMALL_CLASSES
         .iter()
@@ -432,11 +463,60 @@ pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], rounds: usize) -> Val
         trial.giant_rate *= pow(target / giants, if round == 0 { 1.0 } else { 0.5 });
         history.push(serde_json::json!({"round": round, "giants_2_8_au": giants, "phase_4a_giants": giants, "giant_rate": trial.giant_rate}));
     }
+    // Reconcile Phase 4a scattered giants beyond 32 au against the extrapolated Phase 4b budget.
+    let wide_survey: Vec<_> = if wide_hosts.is_empty() {
+        survey.clone()
+    } else {
+        wide_hosts.iter().filter(|h| (SURVEY_HOST_MASS.0..SURVEY_HOST_MASS.1).contains(&h.1.initial_mass) && fgk(h.3.kind)).collect()
+    };
+    *TRIAL.write().unwrap() = Some(trial.clone());
+    let mut wide_scattered = [[0.0_f64; 4]; 2];
+    let mut wide_target = [[0.0_f64; 4]; 2];
+    let mass_split = giant_mass_split_u();
+    let mass_frac = [mass_split, 1.0 - mass_split];
+    for (seed, birth, system, star) in &wide_survey {
+        if host_suppressed(*seed, birth, system) {
+            continue;
+        }
+        let (outer_limit, _) = stability_limits(system)[birth.component as usize];
+        let inner_int = giant_shape_integral(GIANT_A_RANGE.0, GIANT_A_RANGE.1, birth.initial_mass);
+        if inner_int > 0.0 {
+            let base = trial.present_giant_rate * giant_host_weight(birth.initial_mass, birth.feh) / inner_int;
+            for r_bin in 0..4 {
+                let b_lo = WIDE_RADIAL_EDGES[r_bin];
+                let b_hi = WIDE_RADIAL_EDGES[r_bin + 1].min(outer_limit);
+                if b_hi > b_lo {
+                    let bin_rate = base * giant_shape_integral(b_lo, b_hi, birth.initial_mass);
+                    wide_target[0][r_bin] += bin_rate * mass_frac[0];
+                    wide_target[1][r_bin] += bin_rate * mass_frac[1];
+                }
+            }
+        }
+        for p in planets_for_host(*seed, birth, system, star, None) {
+            if p.population == Population::Giant && p.semimajor_au >= WIDE_RADIAL_EDGES[0] && p.semimajor_au < WIDE_RADIAL_EDGES[4] {
+                let r_bin = WIDE_RADIAL_EDGES.partition_point(|&e| e <= p.semimajor_au).saturating_sub(1).min(3);
+                let m_bin = usize::from(p.mass_earth >= WIDE_MASS_SPLIT_EARTH);
+                wide_scattered[m_bin][r_bin] += 1.0;
+            }
+        }
+    }
+    for m_bin in 0..2 {
+        for r_bin in 0..4 {
+            let t = wide_target[m_bin][r_bin];
+            trial.wide_residual[m_bin][r_bin] = if t > 0.0 { (1.0 - wide_scattered[m_bin][r_bin] / t).clamp(0.0, 1.0) } else { 1.0 };
+        }
+    }
     *TRIAL.write().unwrap() = None;
     serde_json::json!({
         "period_weights": {"0.6": trial.low, "0.8": trial.high},
         "giant_rate": trial.giant_rate,
         "present_giant_rate": trial.present_giant_rate,
+        "wide_radial_edges_au": WIDE_RADIAL_EDGES,
+        "wide_mass_split_mj": WIDE_MASS_SPLIT_EARTH / EARTH_PER_JUPITER,
+        "wide_residual": trial.wide_residual,
+        "wide_scattered_counts": wide_scattered,
+        "wide_target_counts": wide_target,
+        "wide_survey_hosts": wide_survey.len(),
         "survey_hosts": survey.len(),
         "microlensing_giants_2_8_au": 0.0,
         "class_hosts": {"0.6": classes[0].len(), "0.8": classes[1].len()},
@@ -553,6 +633,27 @@ pub fn sample_giant_mass(u: f64) -> f64 {
     let tail = 1.0 - knee / high;
     let x = u * (flat + tail);
     if x < flat { low * exp(x) } else { knee / (1.0 - (x - flat)) }
+}
+
+/// Exact cumulative fraction of `sample_giant_mass` below `WIDE_MASS_SPLIT_EARTH` (2 M_J).
+pub fn giant_mass_split_u() -> f64 {
+    let (low, knee, high) = GIANT_MASS;
+    let flat = log(knee / low);
+    let tail = 1.0 - knee / high;
+    let x = if WIDE_MASS_SPLIT_EARTH < knee {
+        log(WIDE_MASS_SPLIT_EARTH / low)
+    } else {
+        flat + 1.0 - knee / WIDE_MASS_SPLIT_EARTH
+    };
+    (x / (flat + tail)).clamp(0.0, 1.0)
+}
+
+/// Sample a giant mass conditioned on `< 2 M_J` (`high_mass == false`) or `≥ 2 M_J` (`true`).
+pub fn sample_giant_mass_in_bin(u: f64, high_mass: bool) -> f64 {
+    let split = giant_mass_split_u();
+    let u_clamped = u.clamp(0.0, 1.0 - 1e-15);
+    let u_mapped = if high_mass { split + u_clamped * (1.0 - split) } else { u_clamped * split };
+    sample_giant_mass(u_mapped)
 }
 
 // --- Binary constraints --------------------------------------------------------------
@@ -1003,12 +1104,112 @@ fn petrovich_unstable(inner: &Draft, outer: &Draft, star_mass_earth: f64) -> boo
     ratio < 2.4 * cbrt(mu) * sqrt(outer.a / inner.a) + 1.15
 }
 
+fn scatter_rad_bin(a: f64) -> usize {
+    if a < 2.0 {
+        0
+    } else if a < 8.0 {
+        1
+    } else if a < 10.0 {
+        2
+    } else if a < 32.0 {
+        3
+    } else {
+        4
+    }
+}
+
+fn encode_prim_tag(mass_earth: f64, a_au: f64) -> u8 {
+    let m_bin = usize::from(mass_earth >= 2.0 * EARTH_PER_JUPITER);
+    ((m_bin << 4) | scatter_rad_bin(a_au)) as u8
+}
+
+fn record_transition(diag: &mut Option<&mut GiantStageCounts>, tag: u8, outcome: usize) {
+    if let Some(d) = diag.as_deref_mut() {
+        let m_bin = ((tag >> 4) & 1) as usize;
+        let r_bin = (tag & 0x0f) as usize;
+        d.scatter_matrix[m_bin][r_bin][outcome] += 1;
+    }
+}
+
+/// Phenomenological hyperbolic excess kinetic energy of an ejected giant in units of its initial
+/// binding energy `|E_ej,0| = G M★ m_ej / (2 a_ej)` (`ε_ej = (v_∞ / v_orb)² = 0.30`, corresponding
+/// to `v_∞ ≈ 0.55 v_orb`, i.e., multi-km/s escape velocities consistent with N-body free-floating
+/// planet scattering distributions, e.g. Bhaskar & Perets 2025).
+const ESCAPER_EXCESS_ENERGY: f64 = 0.30;
+
+/// 3-body giant ejection conserving Keplerian energy and the projected angular-momentum proxy
+/// `L = Σ m_k √a_k √(1 - e_k²) cos(inclination_sigma_k)` at the 3-body solve (inspired by
+/// Chatterjee et al. 2008; Raymond et al. 2010). The lightest giant `ej` escapes hyperbolically
+/// from the trio's energy-weighted effective encounter radius `a_enc = (m_in + m_out + m_ej) / B_tot`
+/// with excess energy `E_ej' = +ε_ej |E_ej,0|`, leaving `s_in` inward and `s_out` outward with
+/// post-encounter angular-momentum factors `j_k = √(1 - e_k²) cos(inclination_sigma_k)`:
+///   m_in / a_in' + m_out / a_out' = B_tot + ε_ej m_ej / a_ej
+///   m_in √a_in' j_in + m_out √a_out' j_out + m_ej √(2 a_enc + ε_ej a_enc² / a_ej) = L_tot
+/// Returns `(a_in', a_out')` on the unique separated branch `R = a_out'/a_in' ≥ R_min`,
+/// or `None` if no real solution exists for `(j_in, j_out)`.
+fn solve_three_body_scatter(s_in: &Draft, s_out: &Draft, ej: &Draft, j_in: f64, j_out: f64) -> Option<(f64, f64)> {
+    if j_in <= 1e-4 || j_out <= 1e-4 {
+        return None;
+    }
+    let b_tot = s_in.mass / s_in.a + s_out.mass / s_out.a + ej.mass / ej.a;
+    let a_enc = (s_in.mass + s_out.mass + ej.mass) / b_tot;
+    let b_bound = b_tot + ESCAPER_EXCESS_ENERGY * ej.mass / ej.a;
+    let l_of = |g: &Draft| {
+        let inc = g.inclination_sigma.to_radians().min(1.5);
+        g.mass * sqrt(g.a * (1.0 - g.e * g.e).max(0.0)) * cos(inc)
+    };
+    let l_tot = l_of(s_in) + l_of(s_out) + l_of(ej);
+    let l_ej = ej.mass * sqrt(2.0 * a_enc + ESCAPER_EXCESS_ENERGY * a_enc * a_enc / ej.a);
+    let l_need = l_tot - l_ej;
+    if l_need <= 0.0 {
+        return None;
+    }
+    let eval_l = |r: f64| {
+        let a_in = (s_in.mass + s_out.mass / r) / b_bound;
+        let a_out = r * a_in;
+        let l_bound = s_in.mass * sqrt(a_in) * j_in + s_out.mass * sqrt(a_out) * j_out;
+        (l_bound, a_in, a_out)
+    };
+    // Exact analytical minimum of L_bound(R) is at R_min = max(1, (j_in / j_out)^(2/3));
+    // for R > R_min, L_bound(R) increases strictly monotonically to +∞.
+    let r_min = pow(j_in / j_out, 2.0 / 3.0).max(1.0);
+    if eval_l(r_min).0 > l_need {
+        return None;
+    }
+    let mut lo = r_min;
+    let mut hi = (r_min * 2.0).max(2.0);
+    while eval_l(hi).0 < l_need {
+        hi *= 2.0;
+        if hi > 1e6 {
+            return None;
+        }
+    }
+    for _ in 0..48 {
+        let mid = 0.5 * (lo + hi);
+        if eval_l(mid).0 < l_need {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let (_, a_in, a_out) = eval_l(0.5 * (lo + hi));
+    Some((a_in, a_out))
+}
+
 /// Giants scatter until the configuration outlives the system: each adjacent pair's instability time
 /// comes from Obertas et al. (2017); a two-giant system only goes unstable if Petrovich says so.
-/// Θ ≥ 1 throws the lighter giant out (energy conserved, total AMD shared across dynamically
-/// coupled surviving giants); Θ < 1 merges them. High-e survivors circularise by Hut (1981) tides
-/// or are tidally disrupted inside the Roche limit.
-fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_radius_au: f64, rng: &mut Rng) -> (Vec<Draft>, Vec<Scatter>) {
+/// Θ ≥ 1 throws the lightest participating giant out (exact Keplerian energy and projected
+/// angular-momentum proxy conservation at the 3-body solve for dynamically coupled 3+ giant
+/// encounters; energy conservation + AMD sharing for 2-giant encounters); Θ < 1 merges them.
+/// High-e survivors circularise by Hut (1981) tides or are tidally disrupted inside the Roche limit.
+fn sculpt_giants(
+    mut giants: Vec<Draft>,
+    host_mass: f64,
+    age_gyr: f64,
+    stellar_radius_au: f64,
+    rng: &mut Rng,
+    mut diag: Option<&mut GiantStageCounts>,
+) -> (Vec<Draft>, Vec<Scatter>) {
     let star = host_mass * EARTH_PER_SUN;
     let mut events = Vec::new();
     let age_yr = age_gyr * 1e9;
@@ -1037,37 +1238,143 @@ fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_r
         let Some((t, i)) = next.filter(|x| x.0 <= age_yr) else { break };
         clock_yr = t;
         let rem_yr = (age_yr - clock_yr).max(0.0);
+        if let Some(d) = diag.as_deref_mut() {
+            if n == 2 {
+                d.scatter_encounters_n2 += 1;
+            } else {
+                d.scatter_encounters_n3plus += 1;
+            }
+        }
         let (p, q) = (giants[i], giants[i + 1]);
         let (big, small) = if p.mass >= q.mass { (p, q) } else { (q, p) };
         let theta = big.mass / star * big.a * EARTH_RADII_PER_AU / big.radius;
         let mut event = Scatter { time_myr: t / 1e6, ejected_mass_earth: None, hot_jupiter: false };
-        let mut survivor = big;
         let ejected = theta >= 1.0;
+        let mut did_three_body = false;
+        let mut three_body_survivors: Option<(usize, usize)> = None;
+        let mut a_ref_share = 0.0;
+
         if ejected {
-            event.ejected_mass_earth = Some(small.mass);
-            survivor.a = 1.0 / (1.0 / big.a + small.mass / big.mass / small.a);
-            survivor.e = (SCATTERED_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.999);
-            survivor.inclination_sigma = (survivor.e / 2.0).to_degrees();
+            if let Some(d) = diag.as_deref_mut() {
+                if n == 2 {
+                    d.scatter_ejections_n2 += 1;
+                } else {
+                    d.scatter_ejections_n3plus += 1;
+                }
+            }
+            // In ≥3-giant systems, check for a Hill-coupled third neighbour (within 10 mutual Hill
+            // radii of the unstable pair) to participate in a 3-body encounter.
+            let third_base = if n >= 3 {
+                let left = (i > 0 && !giants[i - 1].hem)
+                    .then(|| (mutual_hill_spacing((giants[i - 1].mass, giants[i - 1].a), (giants[i].mass, giants[i].a), star), i - 1))
+                    .filter(|&(k, _)| k <= 10.0);
+                let right = (i + 2 < n && !giants[i + 2].hem)
+                    .then(|| (mutual_hill_spacing((giants[i + 1].mass, giants[i + 1].a), (giants[i + 2].mass, giants[i + 2].a), star), i))
+                    .filter(|&(k, _)| k <= 10.0);
+                match (left, right) {
+                    (Some((kl, bl)), Some((kr, br))) => Some(if kl <= kr { bl } else { br }),
+                    (Some((_, bl)), None) => Some(bl),
+                    (None, Some((_, br))) => Some(br),
+                    (None, None) => None,
+                }
+            } else {
+                None
+            };
+
+            if let Some(base) = third_base {
+                if let Some(d) = diag.as_deref_mut() {
+                    d.three_body_eligible += 1;
+                }
+                let trio = [giants[base], giants[base + 1], giants[base + 2]];
+                let ej_pos = (0..3).min_by(|&a, &b| trio[a].mass.total_cmp(&trio[b].mass)).unwrap_or(0);
+                let ej = trio[ej_pos];
+                let surv: Vec<Draft> = (0..3).filter(|&k| k != ej_pos).map(|k| trio[k]).collect();
+                let (heavy, light) = if surv[0].mass >= surv[1].mass { (surv[0], surv[1]) } else { (surv[1], surv[0]) };
+                let (mut s_in, mut s_out) = if rng.random() < heavy.mass / (heavy.mass + light.mass) { (heavy, light) } else { (light, heavy) };
+                // Recoil eccentricity scale shared between the two surviving giants via equal
+                // eccentricity variance (σ_pair = SCATTERED_SIGMA / √2 per survivor).
+                let sigma_pair = SCATTERED_SIGMA / sqrt(2.0);
+                let e_in = (sigma_pair * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.95);
+                let e_out = (sigma_pair * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.95);
+                let inc_in = (e_in / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+                let inc_out = (e_out / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+                let j_in = sqrt((1.0 - e_in * e_in).max(0.0)) * cos(inc_in.to_radians().min(1.5));
+                let j_out = sqrt((1.0 - e_out * e_out).max(0.0)) * cos(inc_out.to_radians().min(1.5));
+                if let Some((a_in, a_out)) = solve_three_body_scatter(&s_in, &s_out, &ej, j_in, j_out) {
+                    if let Some(d) = diag.as_deref_mut() {
+                        d.three_body_solved += 1;
+                    }
+                    record_transition(&mut diag, ej.prim_tag, 5);
+                    event.ejected_mass_earth = Some(ej.mass);
+                    s_in.a = a_in;
+                    s_out.a = a_out;
+                    s_in.period = DAYS_PER_YEAR * sqrt(a_in * a_in * a_in / host_mass);
+                    s_out.period = DAYS_PER_YEAR * sqrt(a_out * a_out * a_out / host_mass);
+                    s_in.e = e_in;
+                    s_out.e = e_out;
+                    s_in.inclination_sigma = inc_in;
+                    s_out.inclination_sigma = inc_out;
+                    giants.remove(base + 2);
+                    giants[base] = s_in;
+                    giants[base + 1] = s_out;
+                    a_ref_share = sqrt(a_in * a_out);
+                    three_body_survivors = Some((base, base + 1));
+                    did_three_body = true;
+                } else if let Some(d) = diag.as_deref_mut() {
+                    d.three_body_infeasible += 1;
+                }
+            } else if n >= 3
+                && let Some(d) = diag.as_deref_mut()
+            {
+                d.three_body_no_neighbour += 1;
+            }
+
+            if !did_three_body {
+                let mut survivor = big;
+                record_transition(&mut diag, small.prim_tag, 5);
+                event.ejected_mass_earth = Some(small.mass);
+                survivor.a = 1.0 / (1.0 / big.a + small.mass / big.mass / small.a);
+                survivor.e = (SCATTERED_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.999);
+                survivor.inclination_sigma = (survivor.e / 2.0).to_degrees();
+                survivor.period = DAYS_PER_YEAR * sqrt(survivor.a * survivor.a * survivor.a / host_mass);
+                a_ref_share = survivor.a;
+                giants.remove(i + 1);
+                giants[i] = survivor;
+            }
         } else {
+            if let Some(d) = diag.as_deref_mut() {
+                d.scatter_mergers += 1;
+            }
+            record_transition(&mut diag, small.prim_tag, 6);
+            let mut survivor = big;
             let mass = p.mass + q.mass;
             survivor.a = pow((p.mass * sqrt(p.a) + q.mass * sqrt(q.a)) / mass, 2.0);
             survivor.mass = mass;
             survivor.e = (0.5 * sqrt(p.e * p.e + q.e * q.e)).max(SMALL_ECCENTRICITY_SIGMA);
             survivor.inclination_sigma = (survivor.e / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+            survivor.period = DAYS_PER_YEAR * sqrt(survivor.a * survivor.a * survivor.a / host_mass);
+            giants.remove(i + 1);
+            giants[i] = survivor;
         }
-        survivor.period = DAYS_PER_YEAR * sqrt(survivor.a * survivor.a * survivor.a / host_mass);
-        giants.remove(i + 1);
-        giants[i] = survivor;
 
         // Share total AMD across dynamically coupled surviving giants (Jurić & Tremaine 2008;
         // Chatterjee et al. 2008): conserves the recoil AMD while exciting spectator giants and
-        // making lighter survivors more eccentric.
-        if ejected && giants.len() >= 2 {
-            let a_ref = giants[i].a;
+        // making lighter survivors more eccentric. For a 3-body encounter that already solved
+        // eccentricities for its two survivors, only redistribute when at least one additional
+        // spectator giant is dynamically coupled alongside both survivors.
+        let min_coupled = if did_three_body { 3 } else { 2 };
+        if ejected && giants.len() >= min_coupled {
             let coupled: Vec<usize> = (0..giants.len())
-                .filter(|&k| !giants[k].hem && (giants[k].a / a_ref).max(a_ref / giants[k].a) <= 10.0)
+                .filter(|&k| !giants[k].hem && (giants[k].a / a_ref_share).max(a_ref_share / giants[k].a) <= 10.0)
                 .collect();
-            if coupled.len() >= 2 {
+            let participants_coupled = match three_body_survivors {
+                Some((k_in, k_out)) => coupled.contains(&k_in) && coupled.contains(&k_out),
+                None => coupled.contains(&i),
+            };
+            if coupled.len() >= min_coupled && participants_coupled {
+                if let Some(d) = diag.as_deref_mut() {
+                    d.spectator_redistributions += 1;
+                }
                 let total_amd: f64 = coupled.iter().map(|&k| giant_amd(&giants[k])).sum();
                 let weights: Vec<f64> = coupled.iter().map(|_| -log(1.0 - rng.random())).collect();
                 let w_sum: f64 = weights.iter().sum::<f64>().max(1e-12);
@@ -1092,6 +1399,11 @@ fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_r
             let q_peri = g.a * (1.0 - g.e);
             let q_roche = roche_limit_au(g.mass, g.radius, host_mass, stellar_radius_au);
             if q_peri <= q_roche {
+                let tag = g.prim_tag;
+                if let Some(d) = diag.as_deref_mut() {
+                    d.scatter_disruptions += 1;
+                }
+                record_transition(&mut diag, tag, 7);
                 giants.remove(idx);
                 continue;
             }
@@ -1105,6 +1417,9 @@ fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_r
             idx += 1;
         }
         events.push(event);
+    }
+    for g in &giants {
+        record_transition(&mut diag, g.prim_tag, scatter_rad_bin(g.a));
     }
     (giants, events)
 }
@@ -1204,6 +1519,19 @@ pub struct GiantStageCounts {
     pub hj_planet_ekl: u64,
     pub hj_secular_chaos: u64,
     pub rv_removed_by_microlensing: u64,
+    pub scatter_encounters_n2: u64,
+    pub scatter_encounters_n3plus: u64,
+    pub scatter_ejections_n2: u64,
+    pub scatter_ejections_n3plus: u64,
+    pub three_body_eligible: u64,
+    pub three_body_solved: u64,
+    pub three_body_infeasible: u64,
+    pub three_body_no_neighbour: u64,
+    pub spectator_redistributions: u64,
+    pub scatter_mergers: u64,
+    pub scatter_disruptions: u64,
+    /// `[mass_bin (<2 M_J, >=2 M_J)][init_rad_bin (<2, 2-8, 8-10, 10-32, >=32)][outcome (5 rad bins, ejected, merged, disrupted)]`
+    pub scatter_matrix: [[[u64; 8]; 5]; 2],
 }
 
 fn count_bands(giants: &[Draft], c28: &mut u64, c832: &mut u64) {
@@ -1453,6 +1781,8 @@ struct Draft {
     inclination_sigma: f64,
     /// A hot Jupiter made by high-eccentricity migration after scattering or secular cycles.
     hem: bool,
+    /// Packed primordial diagnostic tag `(mass_bin << 4) | init_rad_bin`.
+    prim_tag: u8,
     mass: f64,
     radius: f64,
     a: f64,
@@ -1541,7 +1871,7 @@ fn planets_and_scatters_impl(
     for (mass, a) in giants {
         let period = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
         let e = (GIANT_PRIMORDIAL_ECCENTRICITY_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.3);
-        let draft = Draft { giant: true, inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG, hem: false, mass, radius: giant_radius(mass, &mut rng), a, period, e };
+        let draft = Draft { giant: true, inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG, hem: false, prim_tag: encode_prim_tag(mass, a), mass, radius: giant_radius(mass, &mut rng), a, period, e };
         let fits = primordial.iter().all(|o| {
             let (inner, outer) = if o.a <= draft.a { (o, &draft) } else { (&draft, o) };
             mutual_hill_spacing((inner.mass, inner.a), (outer.mass, outer.a), star_mass_earth) >= HILL_STABLE_SPACING && !crosses(inner, outer)
@@ -1554,7 +1884,7 @@ fn planets_and_scatters_impl(
         count_bands(&primordial, &mut d.primordial_2_8, &mut d.primordial_8_32);
     }
     let mut scatter_rng = Rng::from_key(subkey(&key, b"giant scattering", &[]));
-    let (mut giants_kept, mut scatters) = sculpt_giants(primordial.clone(), host_mass, host.age_gyr, stellar_radius_au, &mut scatter_rng);
+    let (mut giants_kept, mut scatters) = sculpt_giants(primordial.clone(), host_mass, host.age_gyr, stellar_radius_au, &mut scatter_rng, diag.as_deref_mut());
     if let Some(d) = diag.as_deref_mut() {
         count_bands(&giants_kept, &mut d.scattered_2_8, &mut d.scattered_8_32);
         d.hj_scatter += scatters.iter().filter(|s| s.hot_jupiter).count() as u64;
@@ -1579,7 +1909,7 @@ fn planets_and_scatters_impl(
     let clear_small = |p: &Small, sigma_e: f64, giant: &Draft| {
         let (inner_m, inner_a, outer_m, outer_a) = if p.3 <= giant.a { (p.2, p.3, giant.mass, giant.a) } else { (giant.mass, giant.a, p.2, p.3) };
         let hit_hill = mutual_hill_spacing((inner_m, inner_a), (outer_m, outer_a), star_mass_earth) < GIANT_CLEARANCE_HILL;
-        let p_draft = Draft { giant: false, inclination_sigma: 0.0, hem: false, mass: p.2, radius: p.0, a: p.3, period: p.1, e: sigma_e.min(SINGLE_ECCENTRICITY_CAP) };
+        let p_draft = Draft { giant: false, inclination_sigma: 0.0, hem: false, prim_tag: 0, mass: p.2, radius: p.0, a: p.3, period: p.1, e: sigma_e.min(SINGLE_ECCENTRICITY_CAP) };
         hit_hill || crosses(&p_draft, giant)
     };
     let mut small_state: Vec<(Small, f64, f64)> = small
@@ -1614,7 +1944,7 @@ fn planets_and_scatters_impl(
             cap = cap.min(0.9 * (b - a).abs() / (a + b));
         }
         let e = (sigma * sqrt(-2.0 * log(1.0 - u))).min(cap).max(0.0);
-        let draft = Draft { giant: false, inclination_sigma: sigma_i.to_degrees(), hem: false, mass, radius, a, period, e };
+        let draft = Draft { giant: false, inclination_sigma: sigma_i.to_degrees(), hem: false, prim_tag: 0, mass, radius, a, period, e };
         if !giants_kept.iter().any(|g| crosses(&draft, g)) {
             final_.push(draft);
         }
@@ -1769,5 +2099,110 @@ mod tests {
             }
         }
         assert!(checked > 20);
+    }
+
+    #[test]
+    fn three_body_scatter_conserves_energy_and_angular_momentum() {
+        let mk = |m_j: f64, a: f64, e: f64| Draft {
+            giant: true,
+            inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG,
+            hem: false,
+            prim_tag: 0,
+            mass: m_j * EARTH_PER_JUPITER,
+            radius: 11.2,
+            a,
+            period: DAYS_PER_YEAR * sqrt(a * a * a),
+            e,
+        };
+        let cases = [
+            (mk(1.0, 4.0, 0.05), mk(1.0, 5.5, 0.05), mk(1.0, 7.5, 0.05), 0.25, 0.35),
+            (mk(2.0, 3.5, 0.04), mk(1.0, 5.0, 0.06), mk(0.3, 6.8, 0.05), 0.20, 0.35),
+            (mk(3.0, 5.0, 0.05), mk(0.5, 7.2, 0.05), mk(0.5, 10.0, 0.05), 0.18, 0.30),
+            (mk(0.5, 2.5, 0.05), mk(0.3, 3.4, 0.05), mk(0.2, 4.5, 0.05), 0.25, 0.25),
+        ];
+        for (s_in, s_out, ej, e_in, e_out) in cases {
+            let j_in = sqrt(1.0 - e_in * e_in) * cos(0.5 * e_in);
+            let j_out = sqrt(1.0 - e_out * e_out) * cos(0.5 * e_out);
+            let (a_in, a_out) = solve_three_body_scatter(&s_in, &s_out, &ej, j_in, j_out).expect("valid 3-body root");
+            assert!(a_out > a_in);
+            let b_before = s_in.mass / s_in.a + s_out.mass / s_out.a + ej.mass / ej.a;
+            let b_expected = b_before + ESCAPER_EXCESS_ENERGY * ej.mass / ej.a;
+            let b_after = s_in.mass / a_in + s_out.mass / a_out;
+            assert!((b_after - b_expected).abs() < 1e-10 * b_expected, "energy mismatch: {b_expected} vs {b_after}");
+            let a_enc = (s_in.mass + s_out.mass + ej.mass) / b_before;
+            let l_of = |g: &Draft| g.mass * sqrt(g.a * (1.0 - g.e * g.e)) * cos(g.inclination_sigma.to_radians());
+            let l_before = l_of(&s_in) + l_of(&s_out) + l_of(&ej);
+            let l_ej = ej.mass * sqrt(2.0 * a_enc + ESCAPER_EXCESS_ENERGY * a_enc * a_enc / ej.a);
+            let l_after = s_in.mass * sqrt(a_in) * j_in + s_out.mass * sqrt(a_out) * j_out + l_ej;
+            assert!((l_after - l_before).abs() < 1e-10 * l_before, "angular momentum mismatch: {l_before} vs {l_after}");
+            assert!(a_out > s_out.a);
+        }
+        // Infeasible roots must return None cleanly: degenerate j, or circular post-encounter
+        // survivors demanding more angular momentum than a highly eccentric initial trio holds.
+        let (s_in, s_out, ej) = (mk(1.0, 4.0, 0.05), mk(1.0, 5.5, 0.05), mk(1.0, 7.5, 0.05));
+        assert!(solve_three_body_scatter(&s_in, &s_out, &ej, 0.0, 0.9).is_none());
+        assert!(solve_three_body_scatter(&s_in, &s_out, &ej, 0.9, 0.0).is_none());
+        let (hi_in, hi_out, hi_ej) = (mk(1.0, 4.0, 0.90), mk(1.0, 5.5, 0.90), mk(1.0, 7.5, 0.90));
+        assert!(solve_three_body_scatter(&hi_in, &hi_out, &hi_ej, 0.999, 0.999).is_none());
+    }
+
+    #[test]
+    fn inert_distant_fourth_giant_does_not_redistribute_three_body_survivors() {
+        let mk = |m_j: f64, a: f64, e: f64| Draft {
+            giant: true,
+            inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG,
+            hem: false,
+            prim_tag: 0,
+            mass: m_j * EARTH_PER_JUPITER,
+            radius: 11.2,
+            a,
+            period: DAYS_PER_YEAR * sqrt(a * a * a),
+            e,
+        };
+        let trio = vec![mk(2.0, 3.0, 0.05), mk(1.2, 4.1, 0.05), mk(0.5, 5.4, 0.05)];
+        let distant = mk(1.0, 200.0, 0.04);
+        let mut with_distant = trio.clone();
+        with_distant.push(distant);
+
+        let mut checked = 0usize;
+        for seed in 0..128u64 {
+            let mut diag3 = GiantStageCounts::default();
+            let mut rng3 = Rng::keyed(seed, b"inert spectator test", &[]);
+            let (surv3, _) = sculpt_giants(trio.clone(), 1.0, 5.0, 1.0 / 215.032, &mut rng3, Some(&mut diag3));
+            if diag3.three_body_solved != 1 || surv3.len() != 2 {
+                continue;
+            }
+            let mut diag4 = GiantStageCounts::default();
+            let mut rng4 = Rng::keyed(seed, b"inert spectator test", &[]);
+            let (surv4, _) = sculpt_giants(with_distant.clone(), 1.0, 5.0, 1.0 / 215.032, &mut rng4, Some(&mut diag4));
+
+            assert_eq!(diag4.three_body_solved, 1);
+            assert_eq!(diag4.spectator_redistributions, 0);
+            assert_eq!(surv4.len(), 3);
+            for k in 0..2 {
+                assert_eq!(surv3[k].a, surv4[k].a);
+                assert_eq!(surv3[k].e, surv4[k].e);
+                assert_eq!(surv3[k].inclination_sigma, surv4[k].inclination_sigma);
+            }
+            assert_eq!(surv4[2].a, distant.a);
+            assert_eq!(surv4[2].e, distant.e);
+            checked += 1;
+        }
+        assert!(checked >= 5, "expected at least 5 clean 3-body 2-survivor cases, got {checked}");
+    }
+
+    #[test]
+    fn giant_mass_split_matches_two_jupiter_masses() {
+        let split = giant_mass_split_u();
+        assert!(split > 0.0 && split < 1.0);
+        let at_split = sample_giant_mass(split);
+        assert!((at_split - WIDE_MASS_SPLIT_EARTH).abs() < 1e-11 * WIDE_MASS_SPLIT_EARTH);
+        for k in 0..=20 {
+            let u = k as f64 / 20.0;
+            let lo = sample_giant_mass_in_bin(u, false);
+            let hi = sample_giant_mass_in_bin(u, true);
+            assert!(lo >= GIANT_MASS.0 && lo < WIDE_MASS_SPLIT_EARTH);
+            assert!(hi >= WIDE_MASS_SPLIT_EARTH && hi <= GIANT_MASS.2);
+        }
     }
 }

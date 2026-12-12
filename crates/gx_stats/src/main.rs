@@ -96,8 +96,24 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
         }
         "giant-audit" => {
+            let mut seed_start: u64 = 42;
+            let mut seed_count: u64 = 16;
+            let mut i = 1;
+            while i < args.len() {
+                match args[i].as_str() {
+                    "--seed-start" if i + 1 < args.len() => {
+                        seed_start = args[i + 1].parse().expect("seed-start");
+                        i += 2;
+                    }
+                    "--seeds" if i + 1 < args.len() => {
+                        seed_count = args[i + 1].parse().expect("seeds");
+                        i += 2;
+                    }
+                    other => panic!("unknown giant-audit flag {other}"),
+                }
+            }
             let started = Instant::now();
-            let report = dust::giant_audit();
+            let report = dust::giant_audit(seed_start, seed_count);
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             eprintln!("giant-audit in {:.1} s", started.elapsed().as_secs_f64());
         }
@@ -108,7 +124,8 @@ fn main() {
         }
         "calibrate-planets" => {
             // Re-solve the planet input weights against the occurrence targets (seeds 9000–9007,
-            // never used by the benchmarks); rebuild afterwards so the generator embeds them.
+            // never used by the benchmarks) and measure the 32–300 au scattered-giant residual over
+            // 64 disjoint calibration seeds (9000–9063); rebuild afterwards so the generator embeds them.
             let started = Instant::now();
             let grid = gx_galaxy::stellar::StellarGrid::get();
             let seeds: Vec<u64> = (9000..9008).collect();
@@ -120,12 +137,25 @@ fn main() {
                     }
                 }
             }
-            let mut result = gx_system::planets::calibrate(&hosts, 6);
+            let mut wide_hosts: Vec<_> = hosts
+                .iter()
+                .filter(|h| (0.8..1.5).contains(&h.1.initial_mass))
+                .cloned()
+                .collect();
+            for seed in 9008..9064 {
+                for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(seed, 25.0, gx_galaxy::model::SUN)) {
+                    for birth in members.iter().filter(|b| (0.8..1.5).contains(&b.initial_mass)) {
+                        wide_hosts.push((seed, birth.clone(), members.clone(), grid.evolve(birth)));
+                    }
+                }
+            }
+            let mut result = gx_system::planets::calibrate(&hosts, &wide_hosts, 6);
             result["seeds"] = serde_json::json!(seeds);
+            result["wide_seeds"] = serde_json::json!("9000..9064");
             let path = root().join("data/planet_calibration.json");
             std::fs::write(&path, serde_json::to_string_pretty(&result).unwrap() + "\n").expect("write calibration");
             println!("{}", serde_json::to_string_pretty(&result).unwrap());
-            eprintln!("{} in {:.1} s ({} hosts); rebuild to embed it", path.display(), started.elapsed().as_secs_f64(), hosts.len());
+            eprintln!("{} in {:.1} s ({} hosts, {} wide-survey candidates); rebuild to embed it", path.display(), started.elapsed().as_secs_f64(), hosts.len(), wide_hosts.len());
         }
         "cascade" => {
             let started = Instant::now();

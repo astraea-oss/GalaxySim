@@ -5,8 +5,9 @@
 use crate::belts::{BeltKind, DEFAULT_SCENARIO, Scenario, belt_key, build_belt, chaotic_zone, draw_main_belt, sample_initial_mass, sculpt, snow_line_au};
 use crate::histories::{Instability, instabilities};
 use crate::planets::{
-    DAYS_PER_YEAR, EARTH_PER_SUN, GIANT_A_RANGE, GIANT_CLEARANCE_HILL, Planet, Population, evolved_kind, giant_radius, holman_wiegert_s_type, host_suppressed,
-    m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host, sample_giant_mass, small_period_limit, stability_limits, star_subsystems,
+    DAYS_PER_YEAR, EARTH_PER_SUN, GIANT_A_RANGE, GIANT_CLEARANCE_HILL, Planet, Population, WIDE_RADIAL_EDGES, evolved_kind, giant_mass_split_u, giant_radius,
+    holman_wiegert_s_type, host_suppressed, m_to_fgk, mass_loss_history, microlensing_range_au, mutual_hill_spacing, no_planet_kind, planets_for_host,
+    sample_giant_mass, sample_giant_mass_in_bin, small_period_limit, stability_limits, star_subsystems, wide_residual,
 };
 use crate::planets::{draw_giants, draw_small, giant_host_weight, giant_shape_integral, present_giant_rate, sample_giant_a_in_range};
 use gx_core::Rng;
@@ -18,7 +19,7 @@ use std::collections::{HashMap, HashSet};
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const OUTER_MODEL_VERSION: u32 = 3;
+pub const OUTER_MODEL_VERSION: u32 = 4;
 
 // Suzuki et al. (2016), Table 4, combined fit: planets per star per dex².
 const SUZUKI_A: f64 = 0.61;
@@ -276,12 +277,70 @@ fn wide_candidates(rng: &mut Rng, host_mass: f64, feh: f64, a_high: f64) -> (Vec
     (bodies, (low, high))
 }
 
+fn place_reconciled_wide_giants(
+    rng: &mut Rng,
+    placed: &mut Vec<Body>,
+    host_mass: f64,
+    feh: f64,
+    allowed: (f64, f64),
+    record: &mut Option<&mut Record>,
+    label: &str,
+) {
+    let residuals = wide_residual();
+    let split = giant_mass_split_u();
+    let mass_frac = [split, 1.0 - split];
+    let weight = present_giant_rate() * giant_host_weight(host_mass, feh);
+    if weight <= 0.0 {
+        return;
+    }
+    for r_bin in 0..4 {
+        let b_lo = WIDE_RADIAL_EDGES[r_bin];
+        let b_hi = WIDE_RADIAL_EDGES[r_bin + 1].min(allowed.1);
+        if b_hi <= b_lo {
+            continue;
+        }
+        let bin_rate = weight * wide_giant_ratio(host_mass, b_lo, b_hi);
+        // Place more massive (≥ 2 M_J) wide giants first, then lighter (< 2 M_J) wide giants.
+        for m_bin in [1usize, 0usize] {
+            let rate = bin_rate * mass_frac[m_bin] * residuals[m_bin][r_bin];
+            if rate <= 0.0 {
+                continue;
+            }
+            let candidates: Vec<Body> = (0..rng.poisson(rate))
+                .map(|_| {
+                    let mass = sample_giant_mass_in_bin(rng.random(), m_bin == 1);
+                    let radius = giant_radius(mass, rng);
+                    let a = sample_wide_a(rng, b_lo, b_hi, host_mass);
+                    Body { population: Population::Giant, mass, radius, a, e: rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1), frozen: false }
+                })
+                .collect();
+            place(rng, candidates, placed, host_mass, allowed, &|r| sample_wide_a(r, b_lo, b_hi, host_mass), record, label);
+        }
+    }
+}
+
 /// Wide giants first (rarer, more massive), then microlensing giants, then cold planets.
 #[allow(clippy::too_many_arguments)]
-fn add_outer_planets(rng: &mut Rng, placed: &mut Vec<Body>, host_mass: f64, feh: f64, primary_mass: f64, allowed: (f64, f64), record: &mut Option<&mut Record>, prefix: &str, microlensing_giants: bool) {
+fn add_outer_planets(
+    rng: &mut Rng,
+    placed: &mut Vec<Body>,
+    host_mass: f64,
+    feh: f64,
+    primary_mass: f64,
+    allowed: (f64, f64),
+    record: &mut Option<&mut Record>,
+    prefix: &str,
+    microlensing_giants: bool,
+    reconcile_wide: bool,
+) {
     let snow = snow_line_au(host_mass);
-    let (wide, (w_low, w_high)) = wide_candidates(rng, host_mass, feh, allowed.1);
-    place(rng, wide, placed, host_mass, allowed, &|r| sample_wide_a(r, w_low, w_high, host_mass), record, &format!("{prefix}wide_giant"));
+    let wide_label = format!("{prefix}wide_giant");
+    if reconcile_wide {
+        place_reconciled_wide_giants(rng, placed, host_mass, feh, allowed, record, &wide_label);
+    } else {
+        let (wide, (w_low, w_high)) = wide_candidates(rng, host_mass, feh, allowed.1);
+        place(rng, wide, placed, host_mass, allowed, &|r| sample_wide_a(r, w_low, w_high, host_mass), record, &wide_label);
+    }
     let a_low = period_axis(host_mass, small_period_limit(primary_mass)).max(allowed.0);
     let a_high = (COLD_OUTER_SNOW * snow).min(allowed.1);
     if microlensing_giants {
@@ -453,7 +512,7 @@ pub fn system_bodies(seed: u64, members: &[Birth], stars: &[Star], grid: &Stella
         let mut placed = frozen;
         let mut rng = Rng::from_key(outer_key(seed, &birth.id(), b"outer planets"));
         if !host_suppressed(seed, birth, members) {
-            add_outer_planets(&mut rng, &mut placed, birth.initial_mass, birth.feh, birth.initial_mass, host.allowed, &mut record, "", true);
+            add_outer_planets(&mut rng, &mut placed, birth.initial_mass, birth.feh, birth.initial_mass, host.allowed, &mut record, "", true, true);
         }
         let mut new: Vec<Body> = placed.iter().filter(|b| !b.frozen).cloned().collect();
         let (mut widening, mut floor) = (1.0, 0.0);
@@ -575,7 +634,7 @@ fn circumbinary_planets(seed: u64, host: &Host, members: &[Birth], record: &mut 
             body.a = park(&mut rng);
         }
     }
-    add_outer_planets(&mut rng, &mut placed, pair_mass, primary.feh, primary.initial_mass, host.allowed, record, "circumbinary_", false);
+    add_outer_planets(&mut rng, &mut placed, pair_mass, primary.feh, primary.initial_mass, host.allowed, record, "circumbinary_", false, false);
     placed
 }
 

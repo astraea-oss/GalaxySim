@@ -125,7 +125,7 @@ pub fn giants_report() -> Value {
 
 /// Phase 0 diagnostic audit: stage-by-stage 2–8 vs 8–32 au giant attrition, HJ migration
 /// channels, SHINE source breakdown, M-dwarf 10–100 d breakdown, and mass-stratified seam/Cassan.
-pub fn giant_audit() -> Value {
+pub fn giant_audit(seed_start: u64, seed_count: u64) -> Value {
     use gx_system::planets::{EARTH_PER_JUPITER, EARTH_PER_SUN, GiantStageCounts, Population, planets_and_scatters_diag};
     const Q_BREAK: f64 = 1.7e-4;
     let q_density = |low: f64, high: f64, mass: f64| -> f64 {
@@ -147,6 +147,7 @@ pub fn giant_audit() -> Value {
 
     let (mut survey_hosts, mut fgk_hosts, mut m_hosts) = (0.0, 0.0, 0.0);
     let (mut assembled_2_8, mut assembled_8_32) = (0.0, 0.0);
+    let (mut radial_below_32, mut radial_above_32, mut radial_exp_below, mut radial_exp_above) = (0.0, 0.0, 0.0, 0.0);
     let (mut hj_actual, mut m_giant_4a, mut m_giant_assembled) = (0.0, 0.0, 0.0);
     let (mut shine_4a, mut shine_wide_only, mut shine_both, mut shine_total) = (0.0, 0.0, 0.0, 0.0);
 
@@ -154,7 +155,8 @@ pub fn giant_audit() -> Value {
     let mut seam_bins = [(0.0f64, 0.0f64, 0.0f64, 0.0f64); 3];
     let mut cassan_bins = [(0.0f64, 0.0f64); 3];
 
-    for seed in 42..58 {
+    let seed_end = seed_start + seed_count;
+    for seed in seed_start..seed_end {
         for sys in systems(seed, 25.0) {
             if sys.members[0].initial_mass < 0.075 {
                 continue;
@@ -189,11 +191,38 @@ pub fn giant_audit() -> Value {
                     dst.hj_planet_ekl += src.hj_planet_ekl;
                     dst.hj_secular_chaos += src.hj_secular_chaos;
                     dst.rv_removed_by_microlensing += src.rv_removed_by_microlensing;
+                    dst.scatter_encounters_n2 += src.scatter_encounters_n2;
+                    dst.scatter_encounters_n3plus += src.scatter_encounters_n3plus;
+                    dst.scatter_ejections_n2 += src.scatter_ejections_n2;
+                    dst.scatter_ejections_n3plus += src.scatter_ejections_n3plus;
+                    dst.three_body_eligible += src.three_body_eligible;
+                    dst.three_body_solved += src.three_body_solved;
+                    dst.three_body_infeasible += src.three_body_infeasible;
+                    dst.three_body_no_neighbour += src.three_body_no_neighbour;
+                    dst.spectator_redistributions += src.spectator_redistributions;
+                    dst.scatter_mergers += src.scatter_mergers;
+                    dst.scatter_disruptions += src.scatter_disruptions;
+                    for m in 0..2 {
+                        for r in 0..5 {
+                            for o in 0..8 {
+                                dst.scatter_matrix[m][r][o] += src.scatter_matrix[m][r][o];
+                            }
+                        }
+                    }
                 };
 
                 if is_survey {
                     survey_hosts += 1.0;
                     merge(&mut survey_diag, &local);
+                    radial_exp_below += gx_system::planets::giant_shape_integral(25.4, 32.0, birth.initial_mass);
+                    radial_exp_above += gx_system::planets::giant_shape_integral(32.0, 40.3, birth.initial_mass);
+                    for p in entry.planets.iter().filter(|p| p.population == Population::Giant) {
+                        if (25.4..32.0).contains(&p.semimajor_au) {
+                            radial_below_32 += 1.0;
+                        } else if (32.0..40.3).contains(&p.semimajor_au) {
+                            radial_above_32 += 1.0;
+                        }
+                    }
                     for p in entry.planets.iter().filter(|p| p.population == Population::Giant && p.minimum_mass_earth() >= 30.0) {
                         if (2.0..8.0).contains(&p.semimajor_au) {
                             assembled_2_8 += 1.0;
@@ -282,8 +311,30 @@ pub fn giant_audit() -> Value {
     );
     let cassan_all = (cassan_bins.iter().map(|x| x.0).sum::<f64>(), cassan_bins.iter().map(|x| x.1).sum::<f64>());
 
+    let format_matrix = |mat: &[[u64; 8]; 5]| {
+        let rows = ["lt_2", "2_to_8", "8_to_10", "10_to_32", "ge_32"];
+        let mut out = serde_json::Map::new();
+        for (i, name) in rows.iter().enumerate() {
+            let r = mat[i];
+            out.insert(
+                (*name).to_string(),
+                json!({
+                    "to_lt_2": r[0], "to_2_8": r[1], "to_8_10": r[2], "to_10_32": r[3], "to_ge_32": r[4],
+                    "ejected": r[5], "merged": r[6], "disrupted": r[7],
+                    "total": r.iter().sum::<u64>()
+                }),
+            );
+        }
+        Value::Object(out)
+    };
+    let radial_seam_32au = if radial_below_32 > 0.0 && radial_exp_above > 0.0 {
+        (radial_above_32 / radial_below_32) / (radial_exp_above / radial_exp_below)
+    } else {
+        0.0
+    };
+
     json!({
-        "seeds": "42..58",
+        "seeds": format!("{seed_start}..{seed_end}"),
         "hosts": {"survey_fgk_0_8_1_5": survey_hosts, "fgk_all": fgk_hosts, "m_dwarf": m_hosts},
         "stage_per_100_survey_hosts": {
             "1_anchor": stage(survey_diag.anchor_2_8 as f64, survey_diag.anchor_8_32 as f64),
@@ -294,6 +345,27 @@ pub fn giant_audit() -> Value {
             "6_binary": stage(survey_diag.binary_2_8 as f64, survey_diag.binary_8_32 as f64),
             "7_rv_4a": stage(survey_diag.rv_2_8 as f64, survey_diag.rv_8_32 as f64),
             "8_rv_assembled": stage(assembled_2_8, assembled_8_32),
+        },
+        "radial_seam_32au_survey": {
+            "below_25_4_to_32": radial_below_32,
+            "above_32_to_40_3": radial_above_32,
+            "norm_ratio": radial_seam_32au,
+        },
+        "scatter_audit_survey": {
+            "encounters_n2": survey_diag.scatter_encounters_n2,
+            "encounters_n3plus": survey_diag.scatter_encounters_n3plus,
+            "ejections_n2": survey_diag.scatter_ejections_n2,
+            "ejections_n3plus": survey_diag.scatter_ejections_n3plus,
+            "three_body_eligible": survey_diag.three_body_eligible,
+            "three_body_solved": survey_diag.three_body_solved,
+            "three_body_infeasible": survey_diag.three_body_infeasible,
+            "three_body_no_neighbour": survey_diag.three_body_no_neighbour,
+            "three_body_solve_rate": survey_diag.three_body_solved as f64 / survey_diag.three_body_eligible.max(1) as f64,
+            "spectator_redistributions": survey_diag.spectator_redistributions,
+            "mergers": survey_diag.scatter_mergers,
+            "disruptions": survey_diag.scatter_disruptions,
+            "matrix_lt_2mj": format_matrix(&survey_diag.scatter_matrix[0]),
+            "matrix_ge_2mj": format_matrix(&survey_diag.scatter_matrix[1]),
         },
         "hj_migration_events_per_fgk_host": {
             "scatter": fgk_diag.hj_scatter as f64 / fgk_hosts,
