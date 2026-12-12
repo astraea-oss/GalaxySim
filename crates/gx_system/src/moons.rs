@@ -12,17 +12,25 @@ use gx_galaxy::stellar::Star;
 use libm::{cbrt, exp, log10, pow, sqrt};
 use std::f64::consts::PI;
 
-pub const MOON_MODEL_VERSION: u32 = 2;
+pub const MOON_MODEL_VERSION: u32 = 3;
 const GIANT_MOON_RATIO: (f64, f64) = (-3.698_970_004_336_018_7, 0.15); // log10(2.0e-4)
 const ICE_GIANT_MOON_RATIO: (f64, f64) = (-3.958_607_314_841_775, 0.15); // log10(1.1e-4)
 const LARGE_MOON_COUNT: (i64, i64) = (1, 5);
 const FIRST_MOON_RP: (f64, f64) = (4.0, 8.0);
 const MOON_SPACING: (f64, f64) = (1.5, 2.5);
 const ICY_MOON_RP: f64 = 8.0;
-const IMPACT_MOON_PROBABILITY: f64 = 1.0 / 12.0;
+/// The last giant impact on a rocky planet (Phase 5c.5): impactor/target mass ratio log-uniform in
+/// 0.01–0.5 and speed 1–1.5 × mutual escape speed, the range of late-stage N-body assembly
+/// (provisional); impact angle from dP = sin 2θ dθ (isotropic impacts, Shoemaker 1962). A moon forms
+/// in the moon-forming window of impact simulations (Canup 2004): 30–60°, at most 1.1 × escape
+/// speed, impactor at least 5% of the target.
+const LAST_IMPACT_RATIO: (f64, f64) = (0.01, 0.5);
+const LAST_IMPACT_SPEED: (f64, f64) = (1.0, 1.5);
+const MOON_FORMING_ANGLE_DEG: (f64, f64) = (30.0, 60.0);
+const MOON_FORMING_SPEED: f64 = 1.1;
+const MOON_FORMING_RATIO: f64 = 0.05;
 const IMPACT_MOON_RATIO: (f64, f64) = (1e-3, 3e-2);
 const IMPACT_MOON_RP: (f64, f64) = (3.0, 5.0);
-const POST_IMPACT_SPIN_HOURS: (f64, f64) = (3.0, 7.0);
 const CAPTURED_SMALL_PROBABILITY: f64 = 0.3;
 const TRITON_PROBABILITY: f64 = 0.25;
 const TRITON_RATIO: f64 = 2.1e-4;
@@ -135,11 +143,24 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host) -> Moon
             births.push(("captured retrograde", mp * TRITON_RATIO, rng.uniform(10.0, 20.0) * rp, "icy", true, 0.0));
         }
     } else {
-        if matches!(world.bulk, "Earth-like rock" | "iron-rich rock" | "water-rich") && rng.random() < IMPACT_MOON_PROBABILITY {
-            let (lo, hi) = IMPACT_MOON_RATIO;
-            let ratio = pow(10.0, log10(lo) + rng.random() * (log10(hi) - log10(lo)));
-            births.push(("impact", mp * ratio, rng.uniform(IMPACT_MOON_RP.0, IMPACT_MOON_RP.1) * rp, "rocky", false, 0.01));
-            impact_spin = Some(rng.uniform(POST_IMPACT_SPIN_HOURS.0, POST_IMPACT_SPIN_HOURS.1) * 3600.0);
+        if matches!(world.bulk, "Earth-like rock" | "iron-rich rock" | "water-rich") {
+            let (g_lo, g_hi) = LAST_IMPACT_RATIO;
+            let gamma = pow(10.0, log10(g_lo) + rng.random() * (log10(g_hi) - log10(g_lo)));
+            let speed = rng.uniform(LAST_IMPACT_SPEED.0, LAST_IMPACT_SPEED.1);
+            let angle = 0.5 * libm::acos(1.0 - 2.0 * rng.random());
+            let degrees = angle.to_degrees();
+            if (MOON_FORMING_ANGLE_DEG.0..=MOON_FORMING_ANGLE_DEG.1).contains(&degrees) && speed <= MOON_FORMING_SPEED && gamma >= MOON_FORMING_RATIO {
+                let (lo, hi) = IMPACT_MOON_RATIO;
+                let ratio = pow(10.0, log10(lo) + rng.random() * (log10(hi) - log10(lo)));
+                births.push(("impact", mp * ratio, rng.uniform(IMPACT_MOON_RP.0, IMPACT_MOON_RP.1) * rp, "rocky", false, 0.01));
+                // Spin from the impact's angular momentum, no faster than break-up.
+                let (target, impactor) = (mp / (1.0 + gamma), mp * gamma / (1.0 + gamma));
+                let escape = sqrt(2.0 * G * mp / (rp * (1.0 + cbrt(gamma))));
+                let lever = rp * (1.0 + cbrt(gamma)) * libm::sin(angle);
+                let momentum = target * impactor / mp * speed * escape * lever;
+                let omega = (momentum / (0.33 * mp * rp * rp)).min(sqrt(G * mp / (rp * rp * rp)));
+                impact_spin = Some(2.0 * PI / omega);
+            }
         }
         if rng.random() < CAPTURED_SMALL_PROBABILITY {
             for _ in 0..rng.randint(1, 2) {

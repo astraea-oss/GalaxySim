@@ -344,6 +344,23 @@ planet inside its gas disc (Canup 2010). They belong with 5c.8. Against the Sola
 0 of 4 giants bright, where Saturn is 1 of 4; if Saturn's rings are young, they are a rare event in
 any case.
 
+### 5c.5 Impact moons (moon model 3, built 2026-12-12)
+
+**Rule.** Every rocky planet has a last giant impact.
+- *Angle:* the impact angle follows dP = sin 2θ dθ.
+- *Impactor and speed:* the impactor/target mass ratio is log-uniform in 0.01–0.5 and the speed is
+  1–1.5 × escape speed, the range of late-stage assembly (provisional inputs, not outcome shares).
+- *Moon:* a moon forms in Canup's (2004) window: 30–60°, at most 1.1 × escape speed, impactor at
+  least 5% of the target.
+- *Spin:* the planet's spin after a moon-forming impact comes from the impact's angular momentum,
+  capped at break-up, instead of a random 3–7 h. An Earth–Theia impact gives 4.3 h.
+
+**Results.**
+- *Moons per rocky planet:* about 6% (1 in 17) form one, against 1 in 12 before.
+- *Systems with an impact moon:* 4.1% → 2.9%.
+- *Scorecard:* unchanged.
+- *Solar System:* Earth yes; Venus and Mars no.
+
 ## 5. What changes in the game
 
 - Milestones 5c.3–5c.8 change planets, moons, rings and belts in existing star systems.
