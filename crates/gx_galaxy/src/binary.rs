@@ -95,6 +95,12 @@ pub enum Outcome {
     StableTransfer,
     /// Stable transfer still under way today (a semi-detached pair, an Algol).
     Transferring,
+    /// Orbital decay brought two main-sequence stars into contact; still in contact today (W UMa).
+    Contact,
+    /// A contact pair that reached the Darwin instability and merged.
+    ContactMerger,
+    /// Orbital decay brought a main-sequence or brown-dwarf donor into contact with a white dwarf.
+    Cataclysmic,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -173,22 +179,99 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
     for _ in 0..3 * masses.len() {
         let n = bodies.len();
         let mut next: Option<(f64, usize, usize, usize, f64)> = None; // time, donor, accretor, group, lobe
+        let mut decayed: Option<(f64, usize, usize, f64)> = None; // time, filler, other, a (au)
         for (lo, k, hi) in gx_core::hierarchy::subsystems(|c| host_range(orbits, c), n) {
             if k - lo != 1 || hi - k != 1 || bodies[lo].busy || bodies[k].busy {
                 continue;
             }
             let a = circularised_au(&orbits[k - 1]);
+            let mut nuclear = age_gyr;
             for (d, c) in [(lo, k), (k, lo)] {
                 if bodies[d].stripped {
                     continue;
                 }
                 if let Some((t, g, lobe)) = overflow(history, &bodies[d], bodies[c].mass, feh, a) {
                     let t = t.max(bodies[d].last).max(bodies[c].last);
+                    nuclear = nuclear.min(t);
                     if t <= age_gyr && next.is_none_or(|x| t < x.0) {
                         next = Some((t, d, c, g, lobe));
                     }
                 }
             }
+            // Orbital decay first? Main-sequence pairs, and main-sequence stars around white dwarfs.
+            let t0 = bodies[lo].last.max(bodies[k].last);
+            let on_ms = |b: &Body| !b.stripped && t0 - b.shift < main_sequence_gyr(history, b.mass, feh);
+            let white_dwarf = |b: &Body| b.stripped && b.evolution.stripped.is_some_and(|x| x.collapse_gyr.is_none());
+            let (p, q) = (&bodies[lo], &bodies[k]);
+            let ms = [on_ms(p), on_ms(q)];
+            if !((ms[0] && ms[1]) || (ms[0] && white_dwarf(q)) || (ms[1] && white_dwarf(p))) {
+                continue;
+            }
+            let ms_end = [p, q].iter().zip(ms).filter(|(_, m)| *m).map(|(b, _)| b.shift + main_sequence_gyr(history, b.mass, feh)).fold(f64::INFINITY, f64::min);
+            let t1 = nuclear.min(ms_end).min(age_gyr);
+            if t1 <= t0 {
+                continue;
+            }
+            if let (t, Some(i), a_now) = decay(history, [p, q], ms, feh, a, t0, t1)
+                && t < nuclear
+                && decayed.is_none_or(|x| t < x.0)
+            {
+                let (f, o) = if i == 0 { (lo, k) } else { (k, lo) };
+                decayed = Some((t, f, o, a_now));
+            }
+        }
+        if let Some((t, f, o, a_now)) = decayed
+            && next.is_none_or(|x| t < x.0)
+        {
+            let (lo, k) = (f.min(o), f.max(o));
+            let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
+            let mut event = Interaction { outcome: Outcome::Contact, time_gyr: t, group: 0, donor_mass: bodies[f].mass, accretor_mass: bodies[o].mass };
+            if bodies[o].stripped {
+                // A cataclysmic variable: the donor shrinks under angular-momentum loss.
+                match cataclysmic(bodies[o].mass, bodies[f].mass, t, age_gyr) {
+                    Some((donor_now, a_today)) => {
+                        event.outcome = Outcome::Cataclysmic;
+                        let b = bodies[f];
+                        bodies[f].evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: donor_now, shift_gyr: b.shift });
+                        bodies[f].mass = donor_now;
+                        bodies[f].busy = true;
+                        bodies[o].busy = true;
+                        set_pair_orbit(orbits, &bodies, k, a_today);
+                        widen_around(orbits, &bodies, &before, lo, k + 1);
+                    }
+                    None => {
+                        event.outcome = Outcome::Merger;
+                        merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
+                    }
+                }
+            } else if bodies[f].mass / bodies[o].mass > critical_mass_ratio(bodies[f].mass, 0, 0.0) {
+                // Unstable from the start: the pair merges.
+                event.outcome = Outcome::Merger;
+                merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
+            } else {
+                // A contact binary, merging at the Darwin instability.
+                let (m1, m2) = (bodies[lo].mass.max(bodies[k].mass), bodies[lo].mass.min(bodies[k].mass));
+                let (merged_at, p_now, s_now, a_today) = contact(m1, m2, t, age_gyr);
+                if let Some(tm) = merged_at {
+                    event.outcome = Outcome::ContactMerger;
+                    event.time_gyr = tm;
+                    merge_pair(masses, orbits, &mut bodies, lo, k, tm, history, feh, &before);
+                } else {
+                    let heavy = if bodies[lo].mass >= bodies[k].mass { lo } else { k };
+                    for (i, m) in [(heavy, p_now), (lo + k - heavy, s_now)] {
+                        let b = bodies[i];
+                        bodies[i].evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: m, shift_gyr: b.shift });
+                        bodies[i].mass = m;
+                        bodies[i].busy = true;
+                    }
+                    set_pair_orbit(orbits, &bodies, k, a_today);
+                    widen_around(orbits, &bodies, &before, lo, k + 1);
+                }
+            }
+            let _ = a_now;
+            tag(&mut bodies, lo, k, event.outcome);
+            events.push(event);
+            continue;
         }
         let Some((t, d, c, g, lobe)) = next else { break };
         let (md, ma) = (bodies[d].mass, bodies[c].mass);
@@ -204,16 +287,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
         if md / ma > critical_mass_ratio(md, g, core) {
             if g == 0 {
                 // Main-sequence merger, rejuvenated.
-                let burnt = |b: &Body| if b.stripped { 1.0 } else { ((t - b.shift) / t_ms(b.mass)).clamp(0.0, 1.0) };
-                let m3 = MERGER_MASS_KEPT * (md + ma);
-                let effective = MERGER_MIXING * t_ms(m3) * (md * burnt(&bodies[d]) + ma * burnt(&bodies[c])) / m3;
-                let shift = t - effective;
-                let birth_mass = bodies[lo].birth_mass.max(bodies[k].birth_mass);
-                let mut evolution = bodies[lo].evolution;
-                evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: m3, shift_gyr: shift });
-                evolution.stripped = None;
-                bodies[lo] = Body { mass: m3, shift, birth_mass, evolution, stripped: false, busy: false, last: t };
-                remove(masses, orbits, &mut bodies, k, &before);
+                merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
             } else {
                 // Common envelope (α λ formalism).
                 let envelope = md - core;
@@ -280,9 +354,223 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 widen_around(orbits, &bodies, &before, lo, k + 1);
             }
         }
+        tag(&mut bodies, lo, k, event.outcome);
         events.push(event);
     }
     (bodies.iter().map(|b| b.evolution).collect(), events)
+}
+
+// --- Phase 5b.3 / 5c.2: orbital decay, contact binaries, cataclysmic variables ---------------
+
+const G_CGS: f64 = 6.674e-8;
+const C_CGS: f64 = 2.998e10;
+const MSUN_G: f64 = 1.989e33;
+const RSUN_CM: f64 = 6.957e10;
+const AU_CM: f64 = 1.496e13;
+const GYR_S: f64 = 3.156e16;
+/// Magnetic braking (Rappaport, Verbunt & Joss 1983, γ = 3) acts on stars with a convective
+/// envelope and a radiative core: 0.35–1.3 M☉ on the main sequence.
+const BRAKING: (f64, f64) = (0.35, 1.3);
+const RVJ: f64 = 3.8e-30;
+/// Tidal synchronisation (Zahn 1977 convective envelopes): t ≈ 10⁴ yr ((1 + q)/2q)² P⁴ (P in days).
+const SYNC_YR: f64 = 1e4;
+/// Squared gyration radius of main-sequence stars for the Darwin instability (Rasio 1995).
+const GYRATION_SQUARED: f64 = 0.06;
+/// Below this mass donors are degenerate: R ∝ M^−1/3.
+const DEGENERATE_MASS: f64 = 0.07;
+
+fn ms_radius_rsun(mass: f64) -> f64 {
+    if mass >= DEGENERATE_MASS { zams_radius(mass) } else { zams_radius(DEGENERATE_MASS) * pow(mass / DEGENERATE_MASS, -1.0 / 3.0) }
+}
+
+fn radius_exponent(mass: f64) -> f64 {
+    if mass >= DEGENERATE_MASS { if mass < 1.0 { 0.8 } else { 0.57 } } else { -1.0 / 3.0 }
+}
+
+/// Orbital angular-momentum loss (cgs, positive) of a circular pair: gravitational radiation, plus
+/// magnetic braking from each synchronised star in the braking range.
+fn jdot(m1: f64, m2: f64, a_cm: f64, brakes: [bool; 2], radii_rsun: [f64; 2]) -> f64 {
+    let (g1, g2, total) = (m1 * MSUN_G, m2 * MSUN_G, (m1 + m2) * MSUN_G);
+    let gr = 32.0 / 5.0 * pow(G_CGS, 3.5) / pow(C_CGS, 5.0) * g1 * g1 * g2 * g2 * sqrt(total) / pow(a_cm, 3.5);
+    let omega = sqrt(G_CGS * total / (a_cm * a_cm * a_cm));
+    let mut mb = 0.0;
+    for (i, &(m, r)) in [(g1, radii_rsun[0]), (g2, radii_rsun[1])].iter().enumerate() {
+        if brakes[i] {
+            mb += RVJ * m * pow(RSUN_CM, 4.0) * pow(r, 3.0) * pow(omega, 3.0);
+        }
+    }
+    gr + mb
+}
+
+fn orbital_j(m1: f64, m2: f64, a_cm: f64) -> f64 {
+    m1 * m2 * MSUN_G * MSUN_G * sqrt(G_CGS * a_cm / ((m1 + m2) * MSUN_G))
+}
+
+fn synchronised(mass: f64, other: f64, period_days: f64, elapsed_gyr: f64) -> bool {
+    let q = other / mass;
+    SYNC_YR * pow((1.0 + q) / (2.0 * q), 2.0) * pow(period_days, 4.0) < elapsed_gyr * 1e9
+}
+
+/// Detached decay of a circular pair from `t0` until a main-sequence member fills its Roche lobe or
+/// `t1`: (time, filler or None, final a in au). `ms[i]`: still a main-sequence star (radius from
+/// `radius_at`), otherwise compact. Steps adapt to the angular-momentum loss timescale.
+fn decay(history: &RadiusHistory, bodies: [&Body; 2], ms: [bool; 2], feh: f64, a_au: f64, t0: f64, t1: f64) -> (f64, Option<usize>, f64) {
+    let (m1, m2) = (bodies[0].mass, bodies[1].mass);
+    let radius = |i: usize, t: f64| {
+        let b = bodies[i];
+        let r0 = zams_radius(b.mass);
+        let r_max = history.span(b.mass, feh, 0).map_or(r0, |s| s.max_radius);
+        let share = ((t - b.shift) / main_sequence_gyr(history, b.mass, feh)).clamp(0.0, 1.0);
+        r0 + share * (r_max - r0)
+    };
+    let (mut t, mut a) = (t0, a_au * AU_CM);
+    for _ in 0..4000 {
+        let radii = [radius(0, t), radius(1, t)];
+        for i in 0..2 {
+            let (mass, other) = if i == 0 { (m1, m2) } else { (m2, m1) };
+            if ms[i] && radii[i] >= roche_lobe_fraction(mass / other) * a / RSUN_CM {
+                return (t, Some(i), a / AU_CM);
+            }
+        }
+        if t >= t1 {
+            break;
+        }
+        let period = DAYS_PER_YEAR * sqrt(pow(a / AU_CM, 3.0) / (m1 + m2));
+        let brakes = [0, 1].map(|i| {
+            let (mass, other) = if i == 0 { (m1, m2) } else { (m2, m1) };
+            ms[i] && (BRAKING.0..=BRAKING.1).contains(&mass) && synchronised(mass, other, period, t - t0)
+        });
+        let j = orbital_j(m1, m2, a);
+        let loss = jdot(m1, m2, a, brakes, radii);
+        let timescale = j / loss / GYR_S;
+        // Stop early when radiation is negligible over the window and no star can ever brake in it.
+        let can_brake = [0, 1].iter().any(|&i| {
+            let (mass, other) = if i == 0 { (m1, m2) } else { (m2, m1) };
+            ms[i] && (BRAKING.0..=BRAKING.1).contains(&mass) && synchronised(mass, other, period, t1 - t0)
+        });
+        if !can_brake && timescale > 1e3 * (t1 - t0) {
+            break;
+        }
+        let dt = (0.02 * timescale).min((t1 - t0) / 400.0).min(t1 - t).max(1e-6);
+        let next_j = j - loss * dt * GYR_S;
+        if next_j <= 0.0 {
+            return (t + dt, Some(if radii[0] >= radii[1] { 0 } else { 1 }), a / AU_CM * 0.5);
+        }
+        a *= pow(next_j / j, 2.0);
+        t += dt;
+    }
+    (t.min(t1), None, a / AU_CM)
+}
+
+/// Contact phase from `t0`: angular-momentum loss at fixed total mass moves mass onto the primary
+/// (q falls, both stars on the main-sequence mass–radius relation, the primary filling its lobe)
+/// until orbital angular momentum drops below three times the spin angular momentum (the Darwin
+/// instability, Rasio 1995): (merger time or None if still in contact at `t1`, M1, M2, a in au).
+fn contact(m1: f64, m2: f64, t0: f64, t1: f64) -> (Option<f64>, f64, f64, f64) {
+    let total = m1 + m2;
+    let geometry = |q: f64| {
+        let (p, s) = (total / (1.0 + q), total * q / (1.0 + q));
+        let a = ms_radius_rsun(p) * RSUN_CM / roche_lobe_fraction(p / s);
+        (p, s, a)
+    };
+    let darwin = |q: f64| {
+        let (p, s, a) = geometry(q);
+        let omega = sqrt(G_CGS * total * MSUN_G / (a * a * a));
+        let spin = GYRATION_SQUARED * (p * pow(ms_radius_rsun(p), 2.0) + s * pow(ms_radius_rsun(s), 2.0)) * MSUN_G * RSUN_CM * RSUN_CM * omega;
+        orbital_j(p, s, a) < 3.0 * spin
+    };
+    let solve = |j: f64| {
+        // J_orb(q) rises with q on 0 < q ≤ 1.
+        let (mut lo, mut hi) = (1e-4, 1.0);
+        for _ in 0..60 {
+            let mid = 0.5 * (lo + hi);
+            let (p, s, a) = geometry(mid);
+            if orbital_j(p, s, a) < j { lo = mid } else { hi = mid }
+        }
+        0.5 * (lo + hi)
+    };
+    let mut q = (m2 / m1).min(1.0);
+    let (p, s, a) = geometry(q);
+    let mut j = orbital_j(p, s, a);
+    let mut t = t0;
+    for _ in 0..4000 {
+        if darwin(q) {
+            let (p, s, a) = geometry(q);
+            return (Some(t), p, s, a / AU_CM);
+        }
+        if t >= t1 {
+            break;
+        }
+        let (p, s, a) = geometry(q);
+        let brakes = [(BRAKING.0..=BRAKING.1).contains(&p), (BRAKING.0..=BRAKING.1).contains(&s)];
+        let loss = jdot(p, s, a, brakes, [ms_radius_rsun(p), ms_radius_rsun(s)]);
+        let dt = (0.01 * j / loss / GYR_S).min(t1 - t).max(1e-6);
+        j -= loss * dt * GYR_S;
+        if j <= 0.0 {
+            return (Some(t + dt), p, s, a / AU_CM);
+        }
+        q = solve(j);
+        t += dt;
+    }
+    let (p, s, a) = geometry(q);
+    (None, p, s, a / AU_CM)
+}
+
+/// A main-sequence (or brown-dwarf) donor filling its lobe around a white dwarf from `t0` to `t1`:
+/// mass loss set by angular-momentum loss, −Ṁ₂/M₂ = (J̇/J) / (5/6 + ξ/2 − q) (conservative transfer;
+/// nova ejecta keep the white dwarf's mass). Returns (donor mass, a in au) at `t1`, or None if the
+/// transfer is unstable.
+fn cataclysmic(white_dwarf: f64, donor: f64, t0: f64, t1: f64) -> Option<(f64, f64)> {
+    let mut m2 = donor;
+    let mut t = t0;
+    let a_of = |m2: f64| ms_radius_rsun(m2) * RSUN_CM / roche_lobe_fraction(m2 / white_dwarf);
+    for _ in 0..20000 {
+        let q = m2 / white_dwarf;
+        let zeta = 5.0 / 6.0 + radius_exponent(m2) / 2.0 - q;
+        if zeta <= 0.0 {
+            return None;
+        }
+        if t >= t1 || m2 < 0.005 {
+            break;
+        }
+        let a = a_of(m2);
+        let brakes = [false, (BRAKING.0..=BRAKING.1).contains(&m2)];
+        let rate = jdot(white_dwarf, m2, a, brakes, [0.01, ms_radius_rsun(m2)]) / orbital_j(white_dwarf, m2, a) / zeta; // per second, fractional
+        let dt = (0.01 / rate / GYR_S).min(t1 - t).max(1e-7);
+        m2 *= 1.0 - rate * dt * GYR_S;
+        t += dt;
+    }
+    Some((m2, a_of(m2) / AU_CM))
+}
+
+/// Record the outcome on the pair's survivors (after a merger only `lo` remains).
+fn tag(bodies: &mut [Body], lo: usize, k: usize, outcome: Outcome) {
+    for i in [lo, k] {
+        if let Some(b) = bodies.get_mut(i) {
+            if i == k && matches!(outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::ContactMerger) {
+                continue;
+            }
+            b.evolution.last_outcome = Some(outcome);
+        }
+    }
+}
+
+/// Two main-sequence stars (or one around a white dwarf) merge at `t`: one star of 90% of the mass,
+/// rejuvenated with 10% of the burnt hydrogen mixed in (Glebbeek et al. 2008; Hurley et al. 2002).
+#[allow(clippy::too_many_arguments)]
+fn merge_pair(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, bodies: &mut Vec<Body>, lo: usize, k: usize, t: f64, history: &RadiusHistory, feh: f64, before: &[f64]) {
+    let t_ms = |m: f64| main_sequence_gyr(history, m, feh);
+    let burnt = |b: &Body| if b.stripped { 1.0 } else { ((t - b.shift) / t_ms(b.mass)).clamp(0.0, 1.0) };
+    let (m1, m2) = (bodies[lo].mass, bodies[k].mass);
+    let m3 = MERGER_MASS_KEPT * (m1 + m2);
+    let effective = MERGER_MIXING * t_ms(m3) * (m1 * burnt(&bodies[lo]) + m2 * burnt(&bodies[k])) / m3;
+    let shift = t - effective;
+    let birth_mass = bodies[lo].birth_mass.max(bodies[k].birth_mass);
+    let mut evolution = bodies[lo].evolution;
+    evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: m3, shift_gyr: shift });
+    evolution.stripped = None;
+    bodies[lo] = Body { mass: m3, shift, birth_mass, evolution, stripped: false, busy: false, last: t };
+    remove(masses, orbits, bodies, k, before);
 }
 
 /// Semimajor-axis factor for stable transfer from `donor` down to `core`, the accretor keeping
@@ -374,6 +662,31 @@ mod tests {
         // Wide pairs never interact.
         let (mut m, mut o) = (vec![1.0, 0.5], vec![orbit(vec![0], 100.0, 1.5)]);
         assert!(evolve_system(&mut m, &mut o, 13.0, 0.0).1.is_empty());
+    }
+
+    #[test]
+    fn decay_makes_contact_binaries_and_cataclysmic_variables() {
+        let period_au = |p_days: f64, total: f64| libm::cbrt(total * (p_days / DAYS_PER_YEAR).powi(2));
+        // 1.0 + 0.8 M☉ on a 2-day orbit: magnetic braking brings them into contact within a few Gyr.
+        let (mut m, mut o) = (vec![1.0, 0.8], vec![orbit(vec![0], period_au(2.0, 1.8), 1.8)]);
+        let (_, events) = evolve_system(&mut m, &mut o, 9.0, 0.0);
+        assert!(matches!(events[0].outcome, Outcome::Contact | Outcome::ContactMerger), "{events:?}");
+        let started = events[0].time_gyr;
+        assert!(started > 0.0 && started < 9.0);
+        if events[0].outcome == Outcome::Contact {
+            assert!((0.2..0.5).contains(&o[0].period_days), "contact period {} d", o[0].period_days);
+        }
+        // 0.2 + 0.15 M☉ fully convective dwarfs on 2 days: no braking, no contact.
+        let (mut m, mut o) = (vec![0.2, 0.15], vec![orbit(vec![0], period_au(2.0, 0.35), 0.35)]);
+        assert!(evolve_system(&mut m, &mut o, 12.0, 0.0).1.is_empty());
+        // Unequal pairs end at the Darwin instability.
+        let (merged, _, _, _) = contact(1.0, 0.3, 1.0, 13.0);
+        assert!(merged.is_some());
+        // White dwarf + 0.5 M☉ dwarf on 8 hours: a cataclysmic variable whose donor loses mass.
+        let (donor, a) = cataclysmic(0.75, 0.5, 1.0, 5.0).unwrap();
+        assert!(donor < 0.5, "donor {donor}");
+        let period_h = 24.0 * DAYS_PER_YEAR * libm::sqrt(a * a * a / (0.75 + donor));
+        assert!((0.5..8.0).contains(&period_h), "CV period {period_h} h with donor {donor}");
     }
 
     /// Merging the inner pair of a triple and of a two-pairs quadruple keeps a valid hierarchy.

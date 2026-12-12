@@ -97,6 +97,9 @@ impl Kind {
 pub struct Evolution {
     pub rejuvenated: Option<Rejuvenated>,
     pub stripped: Option<Stripped>,
+    /// The last interaction this star took part in (its pair's state today for contact,
+    /// semi-detached and cataclysmic pairs).
+    pub last_outcome: Option<crate::binary::Outcome>,
 }
 
 /// From system age `from_gyr` the star evolves as one of `mass` whose effective age is the system

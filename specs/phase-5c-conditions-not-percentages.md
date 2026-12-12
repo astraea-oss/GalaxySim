@@ -283,6 +283,12 @@ ionizing stars 20,589 → 20,454; ionizing photons 1.577 → 1.560 × 10⁵³ s�
 - **Giant-planet surveys mostly exclude close binaries.** The "giants per Sun-like star" row should
   probably be measured the same way before the 12.2 is read as a miss.
 
+### 5c.2 Binary-evolution processes (Models 30–31, built 2026-12-12)
+
+Contact binaries and cataclysmic variables now come from orbital decay, as specified. Results:
+`specs/phase-5b-binary-evolution.md`, Milestones 5b.2 and 5b.3. Barium stars (wind accretion)
+follow in 5b.4.
+
 ## 5. What changes in the game
 
 - Milestones 5c.3–5c.8 change planets, moons, rings and belts in existing star systems.

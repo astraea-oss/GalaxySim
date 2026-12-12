@@ -231,3 +231,39 @@ evolution too (63% of white dwarfs with a companion against about 25%).
 
 Too many low-mass white dwarfs (20% against 10%) point at the case A and red-giant core masses.
 
+## Milestone 5b.3 results (Model 31, 2026-12-12): orbital decay, built with the Phase 5c.2 rules
+
+**Rules.** No tuned lifetimes or rates. The original draft's tuned contact lifetime and fixed
+cataclysmic-variable mass-loss rates are replaced:
+- **Decay.** Main-sequence pairs, and main-sequence stars around white dwarfs, lose orbital angular
+  momentum to gravitational radiation and to magnetic braking. Braking uses Rappaport, Verbunt &
+  Joss (1983), γ = 3, for 0.35–1.3 M☉ stars. It acts only once tides have synchronised the star
+  (Zahn 1977: 10⁴ yr ((1 + q)/2q)² P⁴).
+- **Contact binaries.** When a main-sequence star fills its lobe, an unstable mass ratio merges at
+  once. Otherwise the pair is a contact binary: angular-momentum loss at fixed total mass moves mass
+  onto the primary until the Darwin instability, J_orb < 3 J_spin with k² = 0.06 (Rasio 1995), and
+  then it merges. Contact lifetimes are the result.
+- **Cataclysmic variables.** A white dwarf's companion that fills its lobe loses mass at
+  −Ṁ₂/M₂ = (J̇/J)/(5/6 + ξ/2 − q). Braking switches off below 0.35 M☉ and donors are degenerate below
+  0.07 M☉, so the period minimum is a result.
+
+`gx_stats outcomes` (contact binaries: 6 seeds within 50 pc and 2 within 100 pc; cataclysmic variables
+within 100 pc):
+
+| Check | Target | Model 31 |
+|---|---|---|
+| Contact binaries per F–K star | about 0.002 | 0.0025–0.0029 |
+| … under 2 Gyr / 2–5 Gyr / over 5 Gyr | 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr | 0.0018–0.0020 / 0.0029–0.0030 / 0.0031–0.0042 |
+| Shortest contact period | about 0.22 d | 0.26 d (median 0.34 d) |
+| Cataclysmic variables per pc³ | 4.8 (+0.6, −0.8) × 10⁻⁶ | 6.4–7.5 × 10⁻⁶ |
+| Shortest cataclysmic-variable period | about 80 min (period minimum) | 1.4 h (median 3.2 h, longest 4.1 h) |
+
+**Open.**
+- Cataclysmic variables come out about 1.5× too common.
+- Their periods are too short: few lie above 4 h, where many are observed. The donor follows the
+  main-sequence mass–radius relation instead of being bloated by mass loss, and no period gap
+  detachment is modelled.
+
+**Scorecard.** Unchanged except Sun-like primaries whose close planets a companion suppresses,
+0.220 → 0.215. Rows differing from the frozen Python model: 3 → 2. Galaxy-wide numbers unchanged.
+

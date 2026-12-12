@@ -79,7 +79,7 @@ fn neighbourhood_rows() -> Value {
 fn o_stars(samples: u64) -> Value {
     let (lo, hi, total) = (imf_cdf(15.0), imf_cdf(60.0), imf_cdf(IMF_EDGES[7]));
     let (mut systems, mut interact, mut merge, mut on_ms, mut first) = (0.0, 0.0, 0.0, 0.0, 0.0f64);
-    let mut by_outcome = [0.0; 5];
+    let mut by_outcome = [0.0; 8];
     for index in 0..samples {
         let k = key(42, b"outcomes o stars", &[index as i64]);
         let mass = initial_mass((lo + draw(&k, b"mass", 0) * (hi - lo)) / total);
@@ -118,6 +118,62 @@ fn o_stars(samples: u64) -> Value {
     })
 }
 
+/// Contact binaries, Algols and cataclysmic variables in larger volumes (Rucinski 1998, 2002, 2007;
+/// Pala et al. 2020).
+fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
+    let grid = StellarGrid::get();
+    let (mut fgk, mut contact, mut algol, mut cv, mut merged) = (0.0, 0.0, 0.0, 0.0, 0.0);
+    let mut by_age = [[0.0f64; 2]; 3]; // (contact, FGK) for < 2, 2–5, > 5 Gyr
+    let mut periods: Vec<f64> = Vec::new();
+    let mut cv_periods_h: Vec<f64> = Vec::new();
+    let seeds_n = seeds.clone().count() as f64;
+    for seed in seeds {
+        for members in group_systems(neighbourhood(seed, radius_pc, SUN)) {
+            let age = members[0].age_gyr;
+            let bin = if age < 2.0 { 0 } else if age < 5.0 { 1 } else { 2 };
+            let now: Vec<_> = members.iter().map(|b| grid.evolve(b)).collect();
+            let stars = now.iter().filter(|s| matches!(s.kind, Kind::F | Kind::G | Kind::K)).count() as f64;
+            fgk += stars;
+            by_age[bin][1] += stars;
+            // The pair's own orbit belongs to its higher-numbered member.
+            let state = |o: Outcome| members.iter().rposition(|b| b.evolution.last_outcome == Some(o));
+            if let Some(i) = state(Outcome::Contact) {
+                contact += 1.0;
+                by_age[bin][0] += 1.0;
+                if let Some(o) = members[i].orbit.as_ref() {
+                    periods.push(o.period_days);
+                }
+            }
+            algol += f64::from(state(Outcome::Transferring).is_some());
+            merged += f64::from(state(Outcome::ContactMerger).is_some());
+            if let Some(i) = state(Outcome::Cataclysmic) {
+                cv += 1.0;
+                if let Some(o) = members[i].orbit.as_ref() {
+                    cv_periods_h.push(o.period_days * 24.0);
+                }
+            }
+        }
+    }
+    periods.sort_by(f64::total_cmp);
+    cv_periods_h.sort_by(f64::total_cmp);
+    let volume = 4.0 / 3.0 * std::f64::consts::PI * radius_pc.powi(3) * seeds_n;
+    json!({
+        "radius_pc": radius_pc, "seeds": seeds_n,
+        "fgk_stars_per_seed": fgk / seeds_n,
+        "contact_binaries_per_fgk_star": contact / fgk,
+        "contact_binaries_per_fgk_star_by_age": {"under_2_gyr": by_age[0][0] / by_age[0][1], "2_to_5_gyr": by_age[1][0] / by_age[1][1], "over_5_gyr": by_age[2][0] / by_age[2][1]},
+        "contact_binaries": contact,
+        "contact_period_days": {"shortest": periods.first(), "median": periods.get(periods.len() / 2)},
+        "contact_mergers_today_per_fgk_star": merged / fgk,
+        "algols_per_seed": algol / seeds_n,
+        "cataclysmic_variables": cv,
+        "cataclysmic_variables_per_pc3": cv / volume,
+        "cataclysmic_period_hours": {"shortest": cv_periods_h.first(), "median": cv_periods_h.get(cv_periods_h.len() / 2), "longest": cv_periods_h.last()},
+        "targets": {"contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)", "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
+                    "shortest_contact_period_days": "about 0.22 (Rucinski 2007)", "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)"},
+    })
+}
+
 pub fn report() -> Value {
     PAIR_EVOLUTION.store(false, Ordering::Relaxed);
     let off = neighbourhood_rows();
@@ -129,5 +185,7 @@ pub fn report() -> Value {
             "targets": {"white_dwarfs_with_a_companion": "about 0.25 (Toonen et al. 2017)", "double_white_dwarfs_wider_than_10_au": "about 0.017 resolved (Toonen et al. 2017)",
                         "white_dwarfs_below_0_45_msun": "about 0.10 (Liebert et al. 2005)", "sirius_like_share_of_white_dwarfs": "about 0.08 (Holberg et al. 2013)"}},
         "o_star_primaries_15_60": o_stars(20_000),
+        "contact_binaries_and_algols_50pc": decay_rows(50.0, 42..48),
+        "cataclysmic_variables_100pc": decay_rows(100.0, 42..44),
     })
 }

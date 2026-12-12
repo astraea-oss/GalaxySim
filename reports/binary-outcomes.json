@@ -1,5 +1,67 @@
 {
-  "model_version": 29,
+  "cataclysmic_variables_100pc": {
+    "algols_per_seed": 11.0,
+    "cataclysmic_period_hours": {
+      "longest": 4.055100948901617,
+      "median": 3.191110613547508,
+      "shortest": 1.44150090289542
+    },
+    "cataclysmic_variables": 63.0,
+    "cataclysmic_variables_per_pc3": 7.520071061092056e-6,
+    "contact_binaries": 452.0,
+    "contact_binaries_per_fgk_star": 0.0029087539335748715,
+    "contact_binaries_per_fgk_star_by_age": {
+      "2_to_5_gyr": 0.002991683120923832,
+      "over_5_gyr": 0.004195936070906605,
+      "under_2_gyr": 0.0019735166793990325
+    },
+    "contact_mergers_today_per_fgk_star": 0.0014929887446667482,
+    "contact_period_days": {
+      "median": 0.3337698869044854,
+      "shortest": 0.2614680434441952
+    },
+    "fgk_stars_per_seed": 77696.5,
+    "radius_pc": 100.0,
+    "seeds": 2.0,
+    "targets": {
+      "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
+      "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
+      "contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)",
+      "shortest_contact_period_days": "about 0.22 (Rucinski 2007)"
+    }
+  },
+  "contact_binaries_and_algols_50pc": {
+    "algols_per_seed": 1.6666666666666667,
+    "cataclysmic_period_hours": {
+      "longest": 3.805343867173293,
+      "median": 3.020302450066053,
+      "shortest": 1.8187079340917924
+    },
+    "cataclysmic_variables": 20.0,
+    "cataclysmic_variables_per_pc3": 6.366197723675814e-6,
+    "contact_binaries": 152.0,
+    "contact_binaries_per_fgk_star": 0.002487969358693161,
+    "contact_binaries_per_fgk_star_by_age": {
+      "2_to_5_gyr": 0.002862943105512467,
+      "over_5_gyr": 0.003098661378284581,
+      "under_2_gyr": 0.0018254553928613042
+    },
+    "contact_mergers_today_per_fgk_star": 0.0014240350934625332,
+    "contact_period_days": {
+      "median": 0.3364321034119678,
+      "shortest": 0.26272483250349377
+    },
+    "fgk_stars_per_seed": 10182.333333333334,
+    "radius_pc": 50.0,
+    "seeds": 6.0,
+    "targets": {
+      "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
+      "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
+      "contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)",
+      "shortest_contact_period_days": "about 0.22 (Rucinski 2007)"
+    }
+  },
+  "model_version": 31,
   "o_star_primaries_15_60": {
     "first_interaction_on_main_sequence": 0.44516457908534807,
     "interact": 0.6866,
@@ -32,17 +94,17 @@
       "white_dwarfs_within_0_1_au_of_a_star_per_seed": 6.583333333333333
     },
     "pair_evolution_on": {
-      "double_white_dwarfs": 0.38371411833626246,
-      "double_white_dwarfs_wider_than_10_au": 0.22290568248388987,
-      "objects_per_system": 1.3073823720408524,
-      "sirius_like_share_of_white_dwarfs": 0.17926186291739896,
-      "stars_that_gained_mass_or_merged_per_seed": 23.666666666666668,
+      "double_white_dwarfs": 0.37701553796540604,
+      "double_white_dwarfs_wider_than_10_au": 0.22046320727059512,
+      "objects_per_system": 1.3058917291457584,
+      "sirius_like_share_of_white_dwarfs": 0.178246848431545,
+      "stars_that_gained_mass_or_merged_per_seed": 32.166666666666664,
       "systems_per_seed": 2823.1666666666665,
-      "systems_with_a_merger_product_per_seed": 1.125,
-      "white_dwarfs_below_0_45_msun": 0.2047451669595782,
-      "white_dwarfs_per_seed": 142.25,
-      "white_dwarfs_with_a_companion": 0.5761570005858231,
-      "white_dwarfs_within_0_1_au_of_a_star_per_seed": 3.9166666666666665
+      "systems_with_a_merger_product_per_seed": 7.708333333333333,
+      "white_dwarfs_below_0_45_msun": 0.18997361477572558,
+      "white_dwarfs_per_seed": 142.125,
+      "white_dwarfs_with_a_companion": 0.5754910583406626,
+      "white_dwarfs_within_0_1_au_of_a_star_per_seed": 4.958333333333333
     },
     "targets": {
       "double_white_dwarfs_wider_than_10_au": "about 0.017 resolved (Toonen et al. 2017)",
