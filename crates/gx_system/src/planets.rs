@@ -52,6 +52,11 @@ const EARTH_RADII_PER_AU: f64 = 23_481.0;
 /// falls inside 0.05 au circularises into a hot Jupiter (high-eccentricity migration).
 const OBERTAS: (f64, f64, f64) = (1.086, -1.881, 3.0035e-6);
 const SCATTERED_SIGMA: f64 = 0.3;
+const GIANT_GROUP_MEAN: f64 = 3.0;
+/// Primordial giants form outside the hot-Jupiter zone (Phase 5c.6): hot Jupiters are made by
+/// scattering or by Kozai cycles from a stellar companion (Fabrycky & Tremaine 2007).
+const PRIMORDIAL_GIANT_MIN_AU: f64 = 0.1;
+const GIANT_GROUP_SPACING: (f64, f64) = (3.5, 6.0);
 const HEM_PERICENTRE_AU: f64 = 0.05;
 /// Stirred eccentricities stay below this (provisional).
 const STIRRED_SIGMA_CAP: f64 = 0.3;
@@ -772,7 +777,7 @@ fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_r
         if theta >= 1.0 {
             event.ejected_mass_earth = Some(small.mass);
             survivor.a = 1.0 / (1.0 / big.a + small.mass / big.mass / small.a);
-            survivor.e = (SCATTERED_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.98);
+            survivor.e = (SCATTERED_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.999);
             survivor.inclination_sigma = (survivor.e / 2.0).to_degrees();
             let pericentre = survivor.a * (1.0 - survivor.e);
             if pericentre < HEM_PERICENTRE_AU && pericentre > 2.0 * stellar_radius_au {
@@ -799,6 +804,40 @@ fn sculpt_giants(mut giants: Vec<Draft>, host_mass: f64, age_gyr: f64, stellar_r
     (giants, events)
 }
 
+/// Kozai cycles from a stellar companion (Fabrycky & Tremaine 2007) on the innermost giant: with an
+/// isotropic mutual inclination the peak eccentricity is √(1 − 5/3 cos² i); they run if the Kozai
+/// time (2/3π) P_out²/P_in (equal-mass companion on a circular orbit, provisional) is shorter than
+/// both the age and the giant's relativistic precession time, and no other giant lies within a
+/// factor 5 in orbit (which would quench them). A peak pericentre inside 0.05 au makes a hot Jupiter.
+fn kozai_migration(giants: &mut [Draft], scatters: &mut Vec<Scatter>, separations: &[f64], host_mass: f64, age_gyr: f64, stellar_radius_au: f64, rng: &mut Rng) {
+    let Some(&companion) = separations.iter().min_by(|a, b| a.total_cmp(b)) else { return };
+    let Some(i) = (0..giants.len()).min_by(|&x, &y| giants[x].a.total_cmp(&giants[y].a)) else { return };
+    let g = giants[i];
+    if g.hem || giants.iter().any(|o| o.a != g.a && o.a < 5.0 * g.a) || companion < 3.0 * g.a {
+        return;
+    }
+    let cos_i = 2.0 * rng.random() - 1.0;
+    let squared = 1.0 - 5.0 / 3.0 * cos_i * cos_i;
+    if squared <= 0.0 {
+        return;
+    }
+    let e_max = sqrt(squared);
+    let p_in = sqrt(g.a * g.a * g.a / host_mass);
+    let p_out = sqrt(companion * companion * companion / (2.0 * host_mass));
+    let kozai_yr = 2.0 / (3.0 * PI) * p_out * p_out / p_in;
+    // GR precession period ≈ P_in a c² / (3 G M) with c² a/(G M) = 1.01×10⁸ a/M (au, M☉).
+    let gr_yr = p_in * 1.01e8 * g.a / host_mass / 3.0;
+    let pericentre = g.a * (1.0 - e_max);
+    if kozai_yr < age_gyr * 1e9 && kozai_yr < gr_yr && pericentre < HEM_PERICENTRE_AU && pericentre > 2.0 * stellar_radius_au {
+        let giant = &mut giants[i];
+        giant.a *= 1.0 - e_max * e_max;
+        giant.e = 0.0;
+        giant.hem = true;
+        giant.period = DAYS_PER_YEAR * sqrt(giant.a * giant.a * giant.a / host_mass);
+        scatters.push(Scatter { time_myr: kozai_yr / 1e6, ejected_mass_earth: None, hot_jupiter: true });
+    }
+}
+
 /// Fabrycky & Tremaine (2007): a stellar companion drives Kozai cycles on a giant born near 1 au if
 /// t_K ≈ (2/3π) P_out²/P_in (equal-mass companion, circular orbit; provisional) is shorter than the age.
 fn kozai_companion(separations: &[f64], host_mass: f64, age_gyr: f64) -> bool {
@@ -807,6 +846,44 @@ fn kozai_companion(separations: &[f64], host_mass: f64, age_gyr: f64) -> bool {
         let p_out = sqrt(a * a * a / (2.0 * host_mass));
         2.0 / (3.0 * PI) * p_out * p_out / p_in < age_gyr * 1e9
     })
+}
+
+/// Giants form in groups (Phase 5c.6 option 1): a disc either makes giants or not, and one that does
+/// makes on average 3, spaced 3.5–6 mutual Hill radii apart, the compact starting conditions of
+/// scattering simulations (Jurić & Tremaine 2008; Chatterjee et al. 2008; provisional). The
+/// calibrated rate is the expected number of primordial giants per star; the first giant of a group
+/// takes its orbit from the Fulton et al. (2021) shape and each next one sits on a random side.
+pub fn draw_giant_group(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
+    let rate = calibration().giant_rate * giant_host_weight(host_mass, feh);
+    let size = rate.max(GIANT_GROUP_MEAN);
+    if rate <= 0.0 || rng.random() >= rate / size {
+        return vec![];
+    }
+    let count = 1 + rng.poisson(size - 1.0);
+    let star = host_mass * EARTH_PER_SUN;
+    // Giants form outside the hot-Jupiter zone; hot Jupiters come from high-eccentricity migration.
+    let mut anchor = sample_giant_a(rng.random());
+    for _ in 0..16 {
+        if anchor >= PRIMORDIAL_GIANT_MIN_AU {
+            break;
+        }
+        anchor = sample_giant_a(rng.random());
+    }
+    let mut group = vec![(sample_giant_mass(rng.random()), anchor.max(PRIMORDIAL_GIANT_MIN_AU))];
+    for _ in 1..count {
+        let mass = sample_giant_mass(rng.random());
+        let spacing = rng.uniform(GIANT_GROUP_SPACING.0, GIANT_GROUP_SPACING.1);
+        let outward = rng.random() < 0.5;
+        let (inner, outer) = (group[0], group[group.len() - 1]);
+        let (from, sign) = if outward { (outer, 1.0) } else { (inner, -1.0) };
+        let half = spacing * cbrt((from.0 + mass) / (3.0 * star)) / 2.0;
+        let a = if sign > 0.0 { from.1 * (1.0 + half) / (1.0 - half) } else { from.1 * (1.0 - half) / (1.0 + half) };
+        if half >= 1.0 || !(PRIMORDIAL_GIANT_MIN_AU..GIANT_A_RANGE.1).contains(&a) {
+            continue;
+        }
+        if outward { group.push((mass, a)) } else { group.insert(0, (mass, a)) }
+    }
+    group
 }
 
 pub fn draw_giants(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
@@ -887,7 +964,7 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
     let (outer_limit, separations) = &limits[host.component as usize];
     let suppressed = rng.random() >= companion_suppression(separations);
     let small = draw_small(&mut rng, host_mass);
-    let giants = keep_rv_giants(seed, host, draw_giants(&mut rng, host_mass, host.feh));
+    let giants = keep_rv_giants(seed, host, draw_giant_group(&mut rng, host_mass, host.feh));
     if suppressed {
         return (vec![], vec![]);
     }
@@ -926,7 +1003,9 @@ pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &S
         }
     }
     let mut scatter_rng = Rng::from_key(subkey(&key, b"giant scattering", &[]));
-    let (giants_kept, scatters) = sculpt_giants(primordial.clone(), host_mass, host.age_gyr, stellar_radius_au, &mut scatter_rng);
+    let (mut giants_kept, mut scatters) = sculpt_giants(primordial.clone(), host_mass, host.age_gyr, stellar_radius_au, &mut scatter_rng);
+    let mut kozai_rng = Rng::from_key(subkey(&key, b"kozai", &[]));
+    kozai_migration(&mut giants_kept, &mut scatters, separations, host_mass, host.age_gyr, stellar_radius_au, &mut kozai_rng);
     // Small planets: none form near a giant's birth orbit; those its final orbit reaches are lost;
     // the rest feel the secular pull of eccentric outer giants (forced e ≈ 5/4 (a/a_g) e_g/(1 − e_g²)).
     let clear = |planet: &Draft, giant: &Draft| {
