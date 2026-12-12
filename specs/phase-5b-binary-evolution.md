@@ -182,3 +182,52 @@ quintuples and larger.
   earlier note that the nebulae would move was wrong). 13 of 54 scorecard rows moved by under half a
   standard error and all still match; the interest table (rebuilt for Model 28) gives 1.01% notable
   and 0.101% remarkable on held-out systems.
+
+## Milestone 5b.2 results (Model 30, 2026-12-12)
+
+Built as §2.4, with these choices (all provisional, none tuned):
+- **Main-sequence timing.** A main-sequence donor's radius grows linearly in time from its ZAMS
+  radius to its largest main-sequence radius, so case A overflow happens partway through the main
+  sequence, not at birth.
+- **Core masses.** Case A donors keep 10% of their mass as a helium core (at least 0.15 M☉). Giant
+  luminosity at overflow is taken at 4000 K.
+- **Transfer duration.** Stable transfer lasts the donor's remaining main-sequence time (case A) or
+  its thermal timescale (later cases). A pair still transferring today is left as it is.
+- **Massive donors.** Stripped massive donors are helium (Wolf–Rayet) stars for a tenth of their
+  main-sequence lifetime, then collapse.
+- **Accretor rejuvenation.** A star that gains mass has its burnt hydrogen fraction scaled by
+  M/M′. White-dwarf accretors keep nothing (novae).
+- **Not modelled yet.** An outer star overflowing onto an inner pair is not modelled yet.
+
+`gx_stats outcomes` (24 seeds within 20 pc; pair evolution off = Model 29):
+
+| Check | Target | Off | On |
+|---|---|---|---|
+| O stars that interact in their lifetime | 71 ± 8% | — | 68.7% |
+| O stars that merge | 20–30% | — | 22.4% |
+| O-star first interactions on the main sequence | over half | — | 44.5% |
+| White dwarfs below 0.45 M☉ | about 10% | 0% | 20% |
+| White dwarfs with a companion | about 25% | 63% | 58% |
+| Double white dwarfs wider than 10 au (share of white dwarfs) | about 1.7% resolved | 22% | 22% |
+| Sirius-like systems (share of white dwarfs) | about 8% | 26% | 18% |
+| White dwarfs within 0.1 au of a star (per seed) | — | 6.6 | 3.9 |
+| Objects per system with a stellar primary, 20 pc | 1.35 | 1.336 | 1.328 |
+
+**Scorecard.**
+- *Back in range or back to matching:* white dwarfs keeping a belt or planet 0.60 → 0.71 (back to
+  matching), and giants per 100 Sun-like stars 2–8 au 12.2 → 12.5 (back inside 12.3–16.1).
+- *Rows differing from the frozen Python model:* 6 → 3.
+- *Galaxy-wide:* nebulae 4,201 → 4,781 and ionizing photons 1.56 → 1.74 × 10⁵³ s⁻¹, because
+  massive mergers make younger, heavier stars. Ionizing stars 20,454 → 20,918; young groups unchanged.
+
+**Open: white-dwarf companions.** The white-dwarf rows were far from the surveys before pair
+evolution too (63% of white dwarfs with a companion against about 25%).
+- *Why the model is high:* white-dwarf progenitors (1–8 M☉) carry the 0.6–1.0 companions per star
+  of their mass.
+- *Why the survey is low:* the survey sees resolved or known companions only. Toonen et al. (2017)
+  discuss the same gap between progenitor and white-dwarf multiplicity.
+- *What's needed:* a fair check observes the model the way the survey does (resolution, faint
+  companions) before reading these as misses.
+
+Too many low-mass white dwarfs (20% against 10%) point at the case A and red-giant core masses.
+

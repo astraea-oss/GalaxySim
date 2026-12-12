@@ -91,6 +91,32 @@ impl Kind {
     }
 }
 
+/// What a star's companions did to it, in system time (Phase 5b). Before `from_gyr` the star
+/// evolves alone, so evolving it at a past age stays right.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Evolution {
+    pub rejuvenated: Option<Rejuvenated>,
+    pub stripped: Option<Stripped>,
+}
+
+/// From system age `from_gyr` the star evolves as one of `mass` whose effective age is the system
+/// age minus `shift_gyr` (merger products and stars that gained mass).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rejuvenated {
+    pub from_gyr: f64,
+    pub mass: f64,
+    pub shift_gyr: f64,
+}
+
+/// From system age `from_gyr` the star has lost its envelope and is its core of `mass`: a white
+/// dwarf, or a helium star that collapses at `collapse_gyr`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stripped {
+    pub from_gyr: f64,
+    pub mass: f64,
+    pub collapse_gyr: Option<f64>,
+}
+
 /// An object today.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Star {
@@ -337,7 +363,38 @@ impl StellarGrid {
     }
 
     /// The object a birth has become (Python `StellarGrid.evolve` with every calibration on).
+    /// The star today (at `birth.age_gyr`), after anything its companions did to it.
     pub fn evolve(&self, birth: &Birth) -> Star {
+        let t = birth.age_gyr;
+        if let Some(stripped) = birth.evolution.stripped.filter(|x| t >= x.from_gyr) {
+            return self.stripped(birth, stripped, t);
+        }
+        if let Some(r) = birth.evolution.rejuvenated.filter(|x| t >= x.from_gyr) {
+            let alone = Birth { initial_mass: r.mass, age_gyr: (t - r.shift_gyr).max(1e-4), evolution: Evolution::default(), ..birth.clone() };
+            return self.evolve_alone(&alone);
+        }
+        self.evolve_alone(birth)
+    }
+
+    /// A star stripped of its envelope: a white dwarf of the core mass, or for massive donors a
+    /// helium (Wolf–Rayet) star until its core collapses.
+    fn stripped(&self, birth: &Birth, s: Stripped, t: f64) -> Star {
+        match s.collapse_gyr {
+            Some(collapse) if t < collapse => {
+                // Helium-star mass–luminosity relation L ≈ 10^3.3 M^2.2 (provisional) at 60 kK.
+                let luminosity = pow(10.0, 3.3) * pow(s.mass, 2.2);
+                Star { kind: Kind::WolfRayet, mass: s.mass, temperature: Some(60_000.0), luminosity: Some(luminosity), absolute_g: None, bp_rp: None, absolute_ks: None, phase: None }
+            }
+            Some(_) if birth.initial_mass >= 25.0 => Star::bare(Kind::BlackHole, s.mass),
+            Some(_) => Star::bare(Kind::NeutronStar, 1.4),
+            None => {
+                let [log_t, log_l, g, color] = self.cooling(s.mass, t - s.from_gyr);
+                Star { kind: Kind::WhiteDwarf, mass: s.mass, temperature: Some(pow(10.0, log_t)), luminosity: Some(pow(10.0, log_l)), absolute_g: Some(g), bp_rp: Some(color), absolute_ks: None, phase: None }
+            }
+        }
+    }
+
+    fn evolve_alone(&self, birth: &Birth) -> Star {
         let mass = birth.initial_mass;
         if mass < HYDROGEN_LIMIT {
             let (log_t, log_l, ks, g, color) = brown_dwarf_sample(mass, birth.age_gyr, birth.feh);

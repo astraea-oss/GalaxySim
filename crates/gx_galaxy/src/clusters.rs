@@ -170,6 +170,7 @@ pub fn member_births(group: &YoungGroup, minimum_mass: f64) -> Vec<Birth> {
                 component: 0,
                 system_size: 1,
                 orbit: None,
+                evolution: Default::default(),
             };
             out.extend(system_members(birth, &member_key, index as u64).into_iter().filter(|m| m.initial_mass >= minimum_mass));
         }

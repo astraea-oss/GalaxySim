@@ -33,6 +33,8 @@ pub struct Birth {
     pub system_size: u8,
     /// Orbit about its host (companions only).
     pub orbit: Option<Orbit>,
+    /// What its companions did to it (Phase 5b binary evolution); default: evolves alone.
+    pub evolution: crate::stellar::Evolution,
 }
 
 /// A system ID: (cell x, y, z, population, index) or, for young-group members,
@@ -77,20 +79,27 @@ pub fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
 
 /// Expand a sampled object into its coeval system (nothing if it is a companion slot).
 pub fn system_members(birth: Birth, key: &[u8; 16], index: u64) -> Vec<Birth> {
-    let Some(plan) = system_plan(birth.initial_mass, key, index) else {
+    let Some(mut plan) = system_plan(birth.initial_mass, key, index) else {
         return vec![];
     };
-    let size = plan.masses.len() as u8;
-    if size == 1 {
+    if plan.masses.len() == 1 {
         return vec![birth];
     }
-    let mut members = vec![Birth { system_size: size, ..birth.clone() }];
+    // Phase 5b.2: pairs interact between birth and today.
+    let evolutions = if crate::binary::PAIR_EVOLUTION.load(std::sync::atomic::Ordering::Relaxed) {
+        crate::binary::evolve_system(&mut plan.masses, &mut plan.orbits, birth.age_gyr, birth.feh).0
+    } else {
+        vec![Default::default(); plan.masses.len()]
+    };
+    let size = plan.masses.len() as u8;
+    let mut members = vec![Birth { initial_mass: plan.masses[0], system_size: size, evolution: evolutions[0], ..birth.clone() }];
     for (component, (mass, orbit)) in plan.masses[1..].iter().zip(plan.orbits).enumerate() {
         members.push(Birth {
             initial_mass: *mass,
             component: component as u8 + 1,
             system_size: size,
             orbit: Some(orbit),
+            evolution: evolutions[component + 1],
             ..birth.clone()
         });
     }
@@ -159,6 +168,7 @@ pub fn cell_births(seed: u64, cell: [i64; 3], sphere: Option<([f64; 3], f64)>, s
                 component: 0,
                 system_size: 1,
                 orbit: None,
+                evolution: Default::default(),
             };
             out.extend(system_members(birth, &key, index));
         }

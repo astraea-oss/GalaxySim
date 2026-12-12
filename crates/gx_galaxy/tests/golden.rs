@@ -133,6 +133,7 @@ fn stellar_evolution_matches_python() {
             component: 0,
             system_size: 1,
             orbit: None,
+            evolution: Default::default(),
         };
         let star = grid.evolve(&birth);
         if star.kind != Kind::from_name(row[4].as_str().unwrap()).unwrap() {

@@ -100,6 +100,7 @@ fn mean_luminosity(grid: &StellarGrid, population: usize, radius: f64) -> f64 {
                 component: 0,
                 system_size: 1,
                 orbit: None,
+                evolution: Default::default(),
             };
             total += grid.evolve(&birth).luminosity.unwrap_or(0.0);
         }
@@ -128,6 +129,7 @@ pub fn young_light_per_mass(grid: &StellarGrid) -> Vec<(f64, f64)> {
                     component: 0,
                     system_size: 1,
                     orbit: None,
+                    evolution: Default::default(),
                 };
                 let light = grid.evolve(&birth).luminosity.unwrap_or(0.0);
                 all += light;

@@ -5,6 +5,7 @@
 //!     gx_stats interest               # trait rates against Python's table, tiers on held-out seeds
 //!     gx_stats region RADIUS_LY OUTPUT [--seed N]
 //!     gx_stats cascade [--samples N]  # Phase 5c.1 companion cascade prototype (reports/companion-cascade.json)
+//!     gx_stats outcomes               # Phase 5b.2 pair evolution off vs on (reports/binary-outcomes.json)
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
 //!
@@ -13,6 +14,7 @@
 
 mod binaries;
 mod cascade;
+mod outcomes;
 mod census;
 mod histories;
 mod hosts;
@@ -78,6 +80,14 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             eprintln!("{} in {:.1} s", path.display(), started.elapsed().as_secs_f64());
         }
+        "outcomes" => {
+            let started = Instant::now();
+            let report = outcomes::report();
+            let path = root().join("reports/binary-outcomes.json");
+            std::fs::write(&path, serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            eprintln!("{} in {:.1} s", path.display(), started.elapsed().as_secs_f64());
+        }
         "cascade" => {
             let started = Instant::now();
             let samples: u64 = args.iter().position(|a| a == "--samples").and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(20_000);
@@ -105,7 +115,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }

@@ -132,8 +132,16 @@ identifiers are unchanged from Model 25. Companions append their component numbe
   companions per primary and their masses from cascades drawn at fixed keys
   (`multiplicity::tests::cascade_preserves_mass_function`). Results against Model 28 and the
   census: `specs/phase-5c-conditions-not-percentages.md` §4 and `gx_stats cascade`.
-- Each component evolves as a single star. Binary evolution is the next Phase 3 step, so
-  photometry does not yet blend unresolved pairs.
+- **Pair evolution (Model 30, December 2026; `gx_galaxy::binary`).** Each innermost pair is
+  followed from birth to today through Roche-lobe overflow (MIST radius history, Eggleton lobes)
+  and its outcome by the Hurley et al. (2002) stability limits: main-sequence mergers (90% of the
+  mass kept, rejuvenated), common envelopes (α = 1, λ = 0.5), mergers inside an envelope, and
+  stable transfer (half the envelope accreted, the rest leaving with the accretor's angular
+  momentum), up to three interactions per star. Results are kept per star as overrides in system
+  time (`stellar::Evolution`), so every caller of `StellarGrid::evolve` sees them and past ages
+  stay right; mergers remove a component and orbits around a pair widen as it loses mass.
+  Photometry does not yet blend unresolved pairs. Results: `specs/phase-5b-binary-evolution.md`
+  (Milestone 5b.2) and `gx_stats outcomes`.
 
 Run `python3 -m prototype.galaxy_lab.systems_benchmark` for the 20-pc comparison. Over 24
 seeds the model has 1.349 objects per system with a stellar primary against 1.349 in the

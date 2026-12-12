@@ -42,6 +42,7 @@ fn population_weights(grid: &StellarGrid, population: usize, radius: f64) -> [f6
             component: 0,
             system_size: 1,
             orbit: None,
+            evolution: Default::default(),
         };
         let star = grid.evolve(&birth);
         if star.kind == Kind::BrownDwarf {
@@ -77,6 +78,7 @@ fn young_mass_fractions(grid: &StellarGrid) -> [f64; 2] {
                 component: 0,
                 system_size: 1,
                 orbit: None,
+                evolution: Default::default(),
             };
             let star = grid.evolve(&birth);
             if star.kind != Kind::BrownDwarf {

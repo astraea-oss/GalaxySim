@@ -1,0 +1,54 @@
+{
+  "model_version": 29,
+  "o_star_primaries_15_60": {
+    "first_interaction_on_main_sequence": 0.44516457908534807,
+    "interact": 0.6866,
+    "interactions_per_system": {
+      "common envelope survived": 0.40255,
+      "main-sequence merger": 0.08515,
+      "merged inside a common envelope": 0.1576,
+      "stable transfer": 0.5414
+    },
+    "merge": 0.22425,
+    "sana_2012": {
+      "first_interaction_on_main_sequence": "over half",
+      "interact": "0.71 ± 0.08",
+      "merge": "0.20–0.30"
+    },
+    "systems": 20000.0
+  },
+  "within_20pc": {
+    "pair_evolution_off": {
+      "double_white_dwarfs": 0.36870183758150565,
+      "double_white_dwarfs_wider_than_10_au": 0.22169531713100177,
+      "objects_per_system": 1.3135220497077749,
+      "sirius_like_share_of_white_dwarfs": 0.26052163604030826,
+      "stars_that_gained_mass_or_merged_per_seed": 0.0,
+      "systems_per_seed": 2823.1666666666665,
+      "systems_with_a_merger_product_per_seed": 0.0,
+      "white_dwarfs_below_0_45_msun": 0.0,
+      "white_dwarfs_per_seed": 140.58333333333334,
+      "white_dwarfs_with_a_companion": 0.6348547717842323,
+      "white_dwarfs_within_0_1_au_of_a_star_per_seed": 6.583333333333333
+    },
+    "pair_evolution_on": {
+      "double_white_dwarfs": 0.38371411833626246,
+      "double_white_dwarfs_wider_than_10_au": 0.22290568248388987,
+      "objects_per_system": 1.3073823720408524,
+      "sirius_like_share_of_white_dwarfs": 0.17926186291739896,
+      "stars_that_gained_mass_or_merged_per_seed": 23.666666666666668,
+      "systems_per_seed": 2823.1666666666665,
+      "systems_with_a_merger_product_per_seed": 1.125,
+      "white_dwarfs_below_0_45_msun": 0.2047451669595782,
+      "white_dwarfs_per_seed": 142.25,
+      "white_dwarfs_with_a_companion": 0.5761570005858231,
+      "white_dwarfs_within_0_1_au_of_a_star_per_seed": 3.9166666666666665
+    },
+    "targets": {
+      "double_white_dwarfs_wider_than_10_au": "about 0.017 resolved (Toonen et al. 2017)",
+      "sirius_like_share_of_white_dwarfs": "about 0.08 (Holberg et al. 2013)",
+      "white_dwarfs_below_0_45_msun": "about 0.10 (Liebert et al. 2005)",
+      "white_dwarfs_with_a_companion": "about 0.25 (Toonen et al. 2017)"
+    }
+  }
+}
