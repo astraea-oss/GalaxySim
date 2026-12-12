@@ -95,6 +95,27 @@ fn main() {
             std::fs::write(root().join("reports/dust.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
         }
+        "calibrate-planets" => {
+            // Re-solve the planet input weights against the occurrence targets (seeds 9000–9007,
+            // never used by the benchmarks); rebuild afterwards so the generator embeds them.
+            let started = Instant::now();
+            let grid = gx_galaxy::stellar::StellarGrid::get();
+            let seeds: Vec<u64> = (9000..9008).collect();
+            let mut hosts = Vec::new();
+            for &seed in &seeds {
+                for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(seed, 25.0, gx_galaxy::model::SUN)) {
+                    for birth in members.iter().filter(|b| b.initial_mass >= 0.075) {
+                        hosts.push((seed, birth.clone(), members.clone(), grid.evolve(birth)));
+                    }
+                }
+            }
+            let mut result = gx_system::planets::calibrate(&hosts, 6);
+            result["seeds"] = serde_json::json!(seeds);
+            let path = root().join("data/planet_calibration.json");
+            std::fs::write(&path, serde_json::to_string_pretty(&result).unwrap() + "\n").expect("write calibration");
+            println!("{}", serde_json::to_string_pretty(&result).unwrap());
+            eprintln!("{} in {:.1} s ({} hosts); rebuild to embed it", path.display(), started.elapsed().as_secs_f64(), hosts.len());
+        }
         "cascade" => {
             let started = Instant::now();
             let samples: u64 = args.iter().position(|a| a == "--samples").and_then(|i| args.get(i + 1)).and_then(|v| v.parse().ok()).unwrap_or(20_000);
@@ -122,7 +143,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }

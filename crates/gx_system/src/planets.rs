@@ -11,7 +11,7 @@ use serde_json::Value;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const PLANET_MODEL_VERSION: u32 = 3;
+pub const PLANET_MODEL_VERSION: u32 = 4;
 pub const EARTH_PER_JUPITER: f64 = 317.83;
 pub const EARTH_PER_SUN: f64 = 332946.0;
 pub const DAYS_PER_YEAR: f64 = 365.25;
@@ -33,15 +33,21 @@ const SYSTEM_FRACTION: (f64, f64) = (0.8, 0.5);
 const SMALL_PERIOD_LIMIT_DAYS: (f64, f64) = (200.0, 640.0);
 const SIZE_CORRELATION: f64 = 0.5;
 const MIN_PERIOD_RATIO: f64 = 1.2;
-const MIN_HILL_SPACING: f64 = 10.0;
+/// Primordial packing (Phase 5c.6): protoplanets finish oligarchic growth about 10 mutual Hill
+/// radii apart (Kokubo & Ida 1998, 2002); sculpting by instabilities widens that over time.
+const PRIMORDIAL_HILL_SPACING: f64 = 10.0;
+/// Two planets are stable for ever above 2√3 mutual Hill radii (Gladman 1993).
+const HILL_STABLE_SPACING: f64 = 3.464_101_615_137_754_6;
 pub const GIANT_CLEARANCE_HILL: f64 = 8.0;
 const SMALL_ECCENTRICITY_SIGMA: f64 = 0.0355;
-const SINGLE_ECCENTRICITY_SIGMA: f64 = 0.25;
 const SINGLE_ECCENTRICITY_CAP: f64 = 0.8;
 const MIN_PERICENTRE_STELLAR_RADII: f64 = 2.0;
 const TIDAL_CIRCULAR_DAYS: f64 = 10.0;
-const HOT_SYSTEM_SHARE: f64 = 0.3;
-const HOT_MUTUAL_INCLINATION_DEG: f64 = 10.0;
+/// Pu & Wu (2015) calibration mass ratio, and the Earth radii in an au.
+const PU_WU_MU: f64 = 2e-5;
+const EARTH_RADII_PER_AU: f64 = 23_481.0;
+/// Stirred eccentricities stay below this (provisional).
+const STIRRED_SIGMA_CAP: f64 = 0.3;
 const HOT_JUPITER_DAYS: f64 = 10.0;
 const LONELY_WITHIN_DAYS: f64 = 50.0;
 const DISC_MIGRATION_SHARE: f64 = 0.05;
@@ -273,24 +279,118 @@ pub fn giant_host_weight(host_mass: f64, feh: f64) -> f64 {
     mass_term * pow(10.0, GIANT_METALLICITY_SLOPE * feh)
 }
 
+#[derive(Clone)]
 struct Calibration {
     low: Vec<f64>,
     high: Vec<f64>,
     giant_rate: f64,
 }
 
-fn calibration() -> &'static Calibration {
+/// Weights under trial while `calibrate` runs (None: the stored calibration).
+static TRIAL: std::sync::RwLock<Option<Calibration>> = std::sync::RwLock::new(None);
+
+fn calibration() -> Calibration {
+    if let Some(trial) = TRIAL.read().unwrap().as_ref() {
+        return trial.clone();
+    }
     static CALIBRATION: OnceLock<Calibration> = OnceLock::new();
-    CALIBRATION.get_or_init(|| {
-        let v: Value = serde_json::from_str(include_str!("../../../data/planet_calibration.json")).unwrap();
-        let weights = |m: &str| v["period_weights"][m].as_array().unwrap().iter().map(|w| w.as_f64().unwrap()).collect();
-        Calibration { low: weights("0.6"), high: weights("0.8"), giant_rate: v["giant_rate"].as_f64().unwrap() }
-    })
+    CALIBRATION
+        .get_or_init(|| {
+            let v: Value = serde_json::from_str(include_str!("../../../data/planet_calibration.json")).unwrap();
+            let weights = |m: &str| v["period_weights"][m].as_array().unwrap().iter().map(|w| w.as_f64().unwrap()).collect();
+            Calibration { low: weights("0.6"), high: weights("0.8"), giant_rate: v["giant_rate"].as_f64().unwrap() }
+        })
+        .clone()
 }
 
 /// The calibrated giant rate (per unit host weight).
 pub fn giant_rate() -> f64 {
     calibration().giant_rate
+}
+
+// --- Occurrence calibration (Python `calibrate_planets.py`, ported in Phase 5c.6) ------
+
+/// Fulton et al. (2021): 14.1 giants (30 ≤ M sin i ≤ 6000 M⊕) per 100 stars at 2–8 au.
+const GIANT_TARGET: (f64, f64, f64) = (2.0, 8.0, 0.141);
+/// Small-planet weight classes: (birth-mass range, F/G/K or M).
+const SMALL_CLASSES: [((f64, f64), bool); 2] = [((0.075, 0.6), false), ((0.8, 1.4), true)];
+const SURVEY_HOST_MASS: (f64, f64) = (0.8, 1.5);
+
+fn period_bin(period: f64) -> usize {
+    PERIOD_WEIGHT_EDGES.partition_point(|&e| e <= period).saturating_sub(1).min(PERIOD_WEIGHT_EDGES.len() - 2)
+}
+
+/// Target small planets per period bin for one host: the scaled SAG13 grid it is drawn from.
+fn small_targets(host_mass: f64) -> Vec<f64> {
+    let grid = small_grid();
+    let mut targets = vec![0.0; PERIOD_WEIGHT_EDGES.len() - 1];
+    for (&period, &total) in grid.periods.iter().zip(&grid.column_totals) {
+        if period < small_period_limit(host_mass) {
+            targets[period_bin(period)] += small_rate_scale(host_mass) * total;
+        }
+    }
+    targets
+}
+
+/// Iterate the input weights until the planets that come out (after placement, sculpting, giant
+/// clearing and companions) match the occurrence targets: small-planet weights by period on M
+/// dwarfs and on F, G and K stars (companions included), one giant rate on 0.8–1.5 M☉ F, G and K
+/// hosts. `hosts`: (seed, host, its system's members, host today), from seeds the benchmarks never use.
+pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], rounds: usize) -> Value {
+    let bins = PERIOD_WEIGHT_EDGES.len() - 1;
+    let mut trial = Calibration { low: vec![1.0; bins], high: vec![1.0; bins], giant_rate: 1.0 };
+    let fgk = |k: Kind| matches!(k, Kind::F | Kind::G | Kind::K);
+    let classes: Vec<Vec<&(u64, Birth, Vec<Birth>, Star)>> = SMALL_CLASSES
+        .iter()
+        .map(|&((lo, hi), want_fgk)| hosts.iter().filter(|h| (lo..hi).contains(&h.1.initial_mass) && if want_fgk { fgk(h.3.kind) } else { h.3.kind == Kind::M }).collect())
+        .collect();
+    let survey: Vec<_> = hosts.iter().filter(|h| (SURVEY_HOST_MASS.0..SURVEY_HOST_MASS.1).contains(&h.1.initial_mass) && fgk(h.3.kind)).collect();
+    let mut history = Vec::new();
+    for round in 0..rounds {
+        for (class, members) in classes.iter().enumerate() {
+            *TRIAL.write().unwrap() = Some(trial.clone());
+            let (mut counts, mut targets) = (vec![0.0; bins], vec![0.0; bins]);
+            for (seed, birth, system, star) in members {
+                for (t, x) in targets.iter_mut().zip(small_targets(birth.initial_mass)) {
+                    *t += x;
+                }
+                for p in planets_for_host(*seed, birth, system, star, None) {
+                    if p.population == Population::Small {
+                        counts[period_bin(p.period_days)] += 1.0;
+                    }
+                }
+            }
+            let weights = if class == 0 { &mut trial.low } else { &mut trial.high };
+            for ((w, t), m) in weights.iter_mut().zip(&targets).zip(&counts) {
+                if *t > 0.0 && *m > 0.0 {
+                    *w *= t / m;
+                }
+            }
+        }
+        *TRIAL.write().unwrap() = Some(trial.clone());
+        let (lo, hi, target) = GIANT_TARGET;
+        let giants: f64 = survey
+            .iter()
+            .map(|(seed, birth, system, star)| {
+                planets_for_host(*seed, birth, system, star, None)
+                    .iter()
+                    .filter(|p| p.population == Population::Giant && (lo..hi).contains(&p.semimajor_au) && (30.0..=6000.0).contains(&p.minimum_mass_earth()))
+                    .count() as f64
+            })
+            .sum::<f64>()
+            / survey.len() as f64;
+        trial.giant_rate *= target / giants;
+        history.push(serde_json::json!({"round": round, "giants_2_8_au": giants, "phase_4a_giants": giants, "giant_rate": trial.giant_rate}));
+    }
+    *TRIAL.write().unwrap() = None;
+    serde_json::json!({
+        "period_weights": {"0.6": trial.low, "0.8": trial.high},
+        "giant_rate": trial.giant_rate,
+        "survey_hosts": survey.len(),
+        "microlensing_giants_2_8_au": 0.0,
+        "class_hosts": {"0.6": classes[0].len(), "0.8": classes[1].len()},
+        "history": history,
+    })
 }
 
 fn weighted_columns(host_mass: f64) -> Vec<f64> {
@@ -472,7 +572,7 @@ type Small = (f64, f64, f64, f64);
 fn compatible(candidate: Small, placed: &[Small], star_mass_earth: f64) -> bool {
     placed.iter().all(|&other| {
         let (inner, outer) = if candidate.1 <= other.1 { (candidate, other) } else { (other, candidate) };
-        outer.1 / inner.1 >= MIN_PERIOD_RATIO && mutual_hill_spacing((inner.2, inner.3), (outer.2, outer.3), star_mass_earth) >= MIN_HILL_SPACING
+        outer.1 / inner.1 >= MIN_PERIOD_RATIO && mutual_hill_spacing((inner.2, inner.3), (outer.2, outer.3), star_mass_earth) >= PRIMORDIAL_HILL_SPACING
     })
 }
 
@@ -544,6 +644,71 @@ pub fn draw_small(rng: &mut Rng, host_mass: f64) -> Vec<Small> {
     placed
 }
 
+/// Phase 5c.6 stage 1: tightly packed primordial small planets go unstable on the Pu & Wu (2015)
+/// timescale (scaled by (μ/2×10⁻⁵)^{1/12} and lowered by their eccentricity and inclination spread);
+/// at each instability the closest pair collides (Safronov number Θ < 1) or the lighter planet is
+/// ejected (Θ ≥ 1), and the survivors are stirred to σ_e = √Θ (velocities at escape speed),
+/// σ_i = σ_e/2. Returns the survivors with their eccentricity and inclination (radians) scales, and
+/// whether any instability happened.
+fn sculpt_small(planets: &[Small], host_mass: f64, age_gyr: f64, rng: &mut Rng) -> (Vec<(Small, f64, f64)>, bool) {
+    let star = host_mass * EARTH_PER_SUN;
+    let theta = |p: &Small| p.2 / star * p.3 * EARTH_RADII_PER_AU / p.0;
+    let mut state: Vec<(Small, f64, f64)> = planets.iter().map(|&p| (p, SMALL_ECCENTRICITY_SIGMA, MUTUAL_INCLINATION_SIGMA_DEG.to_radians())).collect();
+    let (mut t_yr, age_yr, mut hot) = (0.0, age_gyr * 1e9, false);
+    for _ in 0..30 {
+        let n = state.len();
+        if n < 2 {
+            break;
+        }
+        let spacing: Vec<f64> = state.windows(2).map(|w| mutual_hill_spacing((w[0].0.2, w[0].0.3), (w[1].0.2, w[1].0.3), star)).collect();
+        let (closest, k_min) = spacing.iter().enumerate().fold((0, f64::INFINITY), |acc, (i, &k)| if k < acc.1 { (i, k) } else { acc });
+        let inner_period_yr = state[0].0.1 / DAYS_PER_YEAR;
+        let wait_orbits = if n == 2 {
+            if k_min >= HILL_STABLE_SPACING { break } else { 1.0 }
+        } else {
+            let mean = spacing.iter().sum::<f64>() / spacing.len() as f64;
+            let spread = sqrt(spacing.iter().map(|k| (k - mean) * (k - mean)).sum::<f64>() / spacing.len() as f64);
+            let mu = state.iter().map(|p| p.0.2).sum::<f64>() / n as f64 / star;
+            let e_hill = state.windows(2).map(|w| cbrt((w[0].0.2 + w[1].0.2) / (3.0 * star))).sum::<f64>() / (n - 1) as f64;
+            let rms = |f: fn(&(Small, f64, f64)) -> f64| sqrt(state.iter().map(|p| f(p) * f(p)).sum::<f64>() / n as f64);
+            let k_eff = (mean - 0.5 * spread) * pow(mu / PU_WU_MU, 1.0 / 12.0) - 0.4 * rms(|p| p.1) / e_hill - rms(|p| p.2) / (4.0 * e_hill);
+            // Survival s(τ) = 1 − exp(−y²), y = 0.5 K − 0.6 − 0.35 log τ; s = 0 once K < 1.2 + 0.7 log τ.
+            let y = sqrt(-log(1.0 - rng.random()));
+            let log_tau = ((0.5 * k_eff - 0.6 - y) / 0.35).min((k_eff - 1.2) / 0.7).max(0.0);
+            pow(10.0, log_tau)
+        };
+        let t_event = t_yr + wait_orbits * inner_period_yr;
+        if t_event > age_yr {
+            break;
+        }
+        t_yr = t_event;
+        hot = true;
+        let (i, j) = (closest, closest + 1);
+        let (p, q) = (state[i].0, state[j].0);
+        let (big, small) = if p.2 >= q.2 { (p, q) } else { (q, p) };
+        let survivor = if theta(&big) < 1.0 {
+            // Collision: masses add, orbital angular momentum is kept.
+            let mass = p.2 + q.2;
+            let a = pow((p.2 * sqrt(p.3) + q.2 * sqrt(q.3)) / mass, 2.0);
+            let radius = mean_radius(mass).min(SMALL_RADIUS.1);
+            (radius, DAYS_PER_YEAR * sqrt(a * a * a / host_mass), mass, a)
+        } else {
+            // Ejection of the lighter planet: the survivor carries the pair's orbital energy.
+            let a = 1.0 / (1.0 / big.3 + small.2 / big.2 / small.3);
+            (big.0, DAYS_PER_YEAR * sqrt(a * a * a / host_mass), big.2, a)
+        };
+        state.remove(j);
+        state[i].0 = survivor;
+        state.sort_by(|x, y| x.0.3.total_cmp(&y.0.3));
+        for planet in &mut state {
+            let stirred = sqrt(theta(&planet.0)).min(STIRRED_SIGMA_CAP);
+            planet.1 = planet.1.max(stirred);
+            planet.2 = planet.2.max(stirred / 2.0);
+        }
+    }
+    (state, hot)
+}
+
 pub fn draw_giants(rng: &mut Rng, host_mass: f64, feh: f64) -> Vec<(f64, f64)> {
     let rate = calibration().giant_rate * giant_host_weight(host_mass, feh);
     (0..rng.poisson(rate))
@@ -575,6 +740,8 @@ fn keep_rv_giants(seed: u64, host: &Birth, giants: Vec<(f64, f64)>) -> Vec<(f64,
 #[derive(Clone, Copy, Debug)]
 struct Draft {
     giant: bool,
+    /// Scale of its inclination offset from the system plane (degrees).
+    inclination_sigma: f64,
     mass: f64,
     radius: f64,
     a: f64,
@@ -622,31 +789,29 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
         return vec![];
     }
     let mut kept: Vec<Draft> = Vec::new();
-    // Dynamically hot systems (He, Ford & Ragozzine 2019) on their own stream.
-    let mut hot_rng = Rng::from_key(subkey(&key, b"hot systems", &[]));
-    let hot = hot_rng.random() < HOT_SYSTEM_SHARE || small.len() == 1;
-    let mut axes: Vec<f64> = small.iter().map(|s| s.3).collect();
+    // Phase 5c.6 stage 1: the primordial small planets are sculpted by their own instabilities.
+    let mut sculpt_rng = Rng::from_key(subkey(&key, b"sculpt", &[]));
+    let (small, _hot) = sculpt_small(&small, host_mass, host.age_gyr, &mut sculpt_rng);
+    let mut axes: Vec<f64> = small.iter().map(|s| s.0.3).collect();
     axes.sort_by(f64::total_cmp);
     let stellar_radius_au = (if evolved_kind(star.kind) { pow(host_mass, 0.8) } else { star.radius().unwrap_or(1.0) }) / 215.032;
-    for &(radius, period, mass, a) in &small {
+    for &((radius, period, mass, a), sigma_e, sigma_i) in &small {
         let u = rng.random();
-        let e = if hot && period >= TIDAL_CIRCULAR_DAYS {
-            let mut cap = SINGLE_ECCENTRICITY_CAP.min(1.0 - MIN_PERICENTRE_STELLAR_RADII * stellar_radius_au / a);
-            for &b in axes.iter().filter(|&&b| b != a) {
-                cap = cap.min(0.9 * (b - a).abs() / (a + b));
-            }
-            (SINGLE_ECCENTRICITY_SIGMA * sqrt(-2.0 * log(1.0 - u))).min(cap).max(0.0)
-        } else {
-            (SMALL_ECCENTRICITY_SIGMA * sqrt(-2.0 * log(1.0 - u))).min(0.3)
-        };
-        kept.push(Draft { giant: false, mass, radius, a, period, e });
+        // Tides keep the closest planets circular.
+        let sigma = if period < TIDAL_CIRCULAR_DAYS { SMALL_ECCENTRICITY_SIGMA.min(sigma_e) } else { sigma_e };
+        let mut cap = SINGLE_ECCENTRICITY_CAP.min(1.0 - MIN_PERICENTRE_STELLAR_RADII * stellar_radius_au / a);
+        for &b in axes.iter().filter(|&&b| b != a) {
+            cap = cap.min(0.9 * (b - a).abs() / (a + b));
+        }
+        let e = (sigma * sqrt(-2.0 * log(1.0 - u))).min(cap).max(0.0);
+        kept.push(Draft { giant: false, inclination_sigma: sigma_i.to_degrees(), mass, radius, a, period, e });
     }
     let mut giants = giants;
     giants.sort_by(|x, y| x.1.total_cmp(&y.1));
     for (mass, a) in giants {
         let period = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
         let e = rng.betavariate(GIANT_ECCENTRICITY_BETA.0, GIANT_ECCENTRICITY_BETA.1);
-        kept.push(Draft { giant: true, mass, radius: giant_radius(mass, &mut rng), a, period, e });
+        kept.push(Draft { giant: true, inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG, mass, radius: giant_radius(mass, &mut rng), a, period, e });
     }
     kept.sort_by(|x, y| x.a.total_cmp(&y.a));
 
@@ -704,10 +869,7 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
         .iter()
         .enumerate()
         .map(|(index, p)| {
-            let mut offset = rng.gauss(0.0, MUTUAL_INCLINATION_SIGMA_DEG);
-            if hot && !p.giant {
-                offset *= HOT_MUTUAL_INCLINATION_DEG / MUTUAL_INCLINATION_SIGMA_DEG;
-            }
+            let offset = rng.gauss(0.0, p.inclination_sigma);
             Planet {
                 host_id: host_id.clone(),
                 index,
