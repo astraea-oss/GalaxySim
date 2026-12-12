@@ -3,31 +3,27 @@
 //! surveys that already include past history, so nothing here moves a planet or changes belt dust.
 
 use crate::outer::SystemBodies;
-use crate::planets::{Population, sample_giant_mass};
+use crate::planets::Population;
 use gx_core::Rng;
 use gx_core::rng::key;
 use gx_galaxy::Birth;
 use libm::{log10, pow};
 
-pub const HISTORY_MODEL_VERSION: u32 = 1;
+pub const HISTORY_MODEL_VERSION: u32 = 2;
 const GIANT_EARTH: f64 = 30.0;
-const ECCENTRIC_GIANT: f64 = 0.2;
-const MULTI_GIANT_INSTABILITY: f64 = 0.5;
-const INSTABILITY_MYR: (f64, f64) = (10.0, 1000.0);
 const DEPLETION: (f64, f64) = (10.0, 1000.0);
-const EJECTION_SHARE: f64 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Trigger {
-    EccentricGiant,
-    SeveralOuterGiants,
+    /// Giants scattered off each other (Phase 5c.6: from their spacing, Petrovich 2015 and Obertas
+    /// et al. 2017), throwing one out or merging.
+    Scattering,
 }
 
 impl Trigger {
     pub fn name(self) -> &'static str {
         match self {
-            Trigger::EccentricGiant => "eccentric giant",
-            Trigger::SeveralOuterGiants => "several outer giants",
+            Trigger::Scattering => "giant scattering",
         }
     }
 }
@@ -47,45 +43,23 @@ pub fn history_key(seed: u64, system_id: &[i64], stream: &[u8]) -> [u8; 16] {
     key(seed, stream, system_id)
 }
 
-/// Hosts whose giants have already gone through an instability (sorted by host). A giant with
-/// e > 0.2 always counts; two or more giants beyond the snow line get one with probability 0.5;
-/// the time is log-uniform in 10 Myr – 1 Gyr and must be within the system's age.
+/// Hosts whose giants went through an instability (sorted by host), from the scattering worked out
+/// with their planets. Belt depletion is still drawn log-uniform in 10–1000 (provisional).
 pub fn instabilities(seed: u64, members: &[Birth], bodies: &SystemBodies) -> Vec<Instability> {
     let mut result = Vec::new();
-    let age_myr = members[0].age_gyr * 1000.0;
     for entry in bodies.sorted() {
-        let giants: Vec<_> = entry.planets.iter().filter(|p| p.population == Population::Giant && p.mass_earth >= GIANT_EARTH).collect();
-        if giants.is_empty() {
-            continue;
-        }
+        let Some(first) = entry.scatters.first() else { continue };
         let mut id = members[0].system_id().to_vec();
         id.extend(entry.host.iter().map(|&c| c as i64));
         let mut rng = Rng::from_key(history_key(seed, &id, b"instability"));
-        let snow = 2.7 * entry.host.iter().map(|&c| members[c as usize].initial_mass).sum::<f64>();
-        let eccentric = giants.iter().any(|p| p.eccentricity > ECCENTRIC_GIANT);
-        let outer: Vec<_> = giants.iter().filter(|p| p.semimajor_au > snow).collect();
-        let draw = rng.random();
-        let trigger = if eccentric {
-            Trigger::EccentricGiant
-        } else if outer.len() >= 2 && draw < MULTI_GIANT_INSTABILITY {
-            Trigger::SeveralOuterGiants
-        } else {
-            continue;
-        };
-        let (lo, hi) = INSTABILITY_MYR;
-        let time = pow(10.0, log10(lo) + rng.random() * (log10(hi) - log10(lo)));
         let (d_lo, d_hi) = DEPLETION;
         let depletion = pow(10.0, log10(d_lo) + rng.random() * (log10(d_hi) - log10(d_lo)));
-        let mut ejected = None;
-        if rng.random() < EJECTION_SHARE {
-            ejected = Some(if rng.random() < 0.5 { sample_giant_mass(rng.random()) } else { pow(10.0, rng.random() * log10(30.0)) });
-        }
-        if time > age_myr {
-            continue;
-        }
-        let edge_from = if outer.is_empty() { giants.iter().map(|p| p.semimajor_au).collect::<Vec<_>>() } else { outer.iter().map(|p| p.semimajor_au).collect() };
-        let edge = edge_from.into_iter().fold(f64::INFINITY, f64::min);
-        result.push(Instability { host: entry.host.clone(), time_myr: time, trigger, depletion, ejected_mass_earth: ejected, edge_au: edge });
+        let snow = 2.7 * entry.host.iter().map(|&c| members[c as usize].initial_mass).sum::<f64>();
+        let giants: Vec<f64> = entry.planets.iter().filter(|p| p.population == Population::Giant && p.mass_earth >= GIANT_EARTH).map(|p| p.semimajor_au).collect();
+        let outer: Vec<f64> = giants.iter().copied().filter(|&a| a > snow).collect();
+        let edge = if outer.is_empty() { giants.iter().copied().fold(f64::INFINITY, f64::min) } else { outer.iter().copied().fold(f64::INFINITY, f64::min) };
+        let ejected = entry.scatters.iter().find_map(|s| s.ejected_mass_earth);
+        result.push(Instability { host: entry.host.clone(), time_myr: first.time_myr, trigger: Trigger::Scattering, depletion, ejected_mass_earth: ejected, edge_au: edge });
     }
     result
 }

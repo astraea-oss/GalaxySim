@@ -90,6 +90,11 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             eprintln!("{} in {:.1} s", path.display(), started.elapsed().as_secs_f64());
         }
+        "giants" => {
+            let report = dust::giants_report();
+            std::fs::write(root().join("reports/giants.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+        }
         "dust" => {
             let report = dust::report();
             std::fs::write(root().join("reports/dust.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
@@ -143,7 +148,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | giants | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }
