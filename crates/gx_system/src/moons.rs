@@ -12,7 +12,7 @@ use gx_galaxy::stellar::Star;
 use libm::{cbrt, exp, log10, pow, sqrt};
 use std::f64::consts::PI;
 
-pub const MOON_MODEL_VERSION: u32 = 1;
+pub const MOON_MODEL_VERSION: u32 = 2;
 const GIANT_MOON_RATIO: (f64, f64) = (-3.698_970_004_336_018_7, 0.15); // log10(2.0e-4)
 const ICE_GIANT_MOON_RATIO: (f64, f64) = (-3.958_607_314_841_775, 0.15); // log10(1.1e-4)
 const LARGE_MOON_COUNT: (i64, i64) = (1, 5);
@@ -26,7 +26,9 @@ const POST_IMPACT_SPIN_HOURS: (f64, f64) = (3.0, 7.0);
 const CAPTURED_SMALL_PROBABILITY: f64 = 0.3;
 const TRITON_PROBABILITY: f64 = 0.25;
 const TRITON_RATIO: f64 = 2.1e-4;
-const BRIGHT_RING_PROBABILITY: f64 = 0.25;
+/// Fresh ring ice darkens under meteoroid pollution within a few hundred Myr (Kempf et al. 2023:
+/// Saturn's rings have an exposure age below 400 Myr); rings of rocky planets spread away as fast.
+const RING_BRIGHT_GYR: f64 = 0.4;
 const FORCED_E: f64 = 0.004;
 
 fn density(composition: &str) -> f64 {
@@ -149,6 +151,7 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host) -> Moon
     }
 
     let (mut moons, mut lost) = (Vec::new(), 0);
+    let mut youngest_ring: Option<(f64, &'static str)> = None; // (age Gyr, composition of the moon)
     for &(origin, mass, a_birth, composition, retrograde, e) in &births {
         let rho_m = density(composition);
         let roche = roche_rp(rho_p, rho_m) * rp;
@@ -163,8 +166,17 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host) -> Moon
         }
         let a_now = match migrate(a_birth, mass, mp, rp, co, age_s, q, k2, retrograde) {
             Some(a) if a >= roche.max(rp) && a <= limit => a,
-            _ => {
+            fate => {
                 lost += 1;
+                // Spiralled inside the Roche limit: torn apart into a ring at that time (Canup 2010).
+                if fate.is_none_or(|a| a < roche.max(rp)) {
+                    let rate = 39.0 * k2 * mass * pow(rp, 5.0) / (2.0 * q) * sqrt(G / mp);
+                    let crossed_s = (pow(a_birth, 6.5) - pow(roche.max(rp), 6.5)) / rate;
+                    let ring_age_gyr = (age_s - crossed_s) / (1e9 * YEAR_S);
+                    if youngest_ring.is_none_or(|(age, _)| ring_age_gyr < age) {
+                        youngest_ring = Some((ring_age_gyr, composition));
+                    }
+                }
                 continue;
             }
         };
@@ -196,12 +208,18 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host) -> Moon
     if (giant || ice_giant) && stability_limit(hill, planet.eccentricity, 0.0, true) / rp > 100.0 {
         irregular = rng.poisson(if giant { 30.0 } else { 10.0 });
     }
+    // Rings: a moon torn apart at the Roche limit makes one, bright while young if the moon was icy
+    // (Phase 5c.4); giants otherwise keep a faint ring of impact debris.
     let (mut rings, mut ring_outer) = ("none", None);
-    if giant || ice_giant {
-        let ice_roche = roche_rp(rho_p, density("ice"));
-        let bright = formed_beyond_snow && world.equilibrium_k.unwrap_or(1e9) < 150.0 && rng.random() < BRIGHT_RING_PROBABILITY;
-        rings = if bright { "bright" } else { "faint" };
-        ring_outer = Some(if bright { ice_roche.min(2.3) } else { ice_roche.min(1.8) });
+    let ice_roche = roche_rp(rho_p, density("ice"));
+    let young = youngest_ring.filter(|(age, _)| *age < RING_BRIGHT_GYR);
+    if let Some((_, composition)) = young {
+        let icy = composition != "rocky";
+        rings = if icy && world.equilibrium_k.unwrap_or(1e9) < 150.0 { "bright" } else { "faint" };
+        ring_outer = Some(if icy { ice_roche.min(2.3) } else { roche_rp(rho_p, density("rocky")).min(1.8) });
+    } else if giant || ice_giant {
+        rings = "faint";
+        ring_outer = Some(ice_roche.min(1.8));
     }
     MoonSystem { moons, rings, ring_outer_rp: ring_outer, irregular_moons: irregular, lost_moons: lost, stable_rp: stable, formed: births.iter().map(|b| b.0).collect() }
 }

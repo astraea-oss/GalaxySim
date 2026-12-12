@@ -314,6 +314,36 @@ to almost no dust over billions of years, so steady-state belts cannot make the 
 excesses of old stars. The likely cause is the known need for transient dust (Wyatt et al. 2007), a
 candidate process rule for later.
 
+### 5c.4 Rings (moon model 2, built 2026-12-12)
+
+**Rule.**
+- A moon that tides drag inside the Roche limit is torn apart into a ring (Canup 2010). The time it
+  crossed follows from the existing migration law.
+- The ring is bright if the moon was icy, the planet is colder than 150 K and the ring is younger
+  than 0.4 Gyr: fresh ice darkens under meteoroid pollution (Kempf et al. 2023). Otherwise it is
+  faint.
+- Giants without such a ring keep a faint ring of impact debris.
+
+**Results.**
+- *Systems with a bright-ringed planet:* 6.2% → 1.7%.
+- *Planets within 150 ly:*
+
+  | Planets | Rings |
+  |---|---|
+  | Giants | none bright, all faint (25% of cold giants bright before) |
+  | Frozen worlds and frozen water worlds | 0.9–1.2% bright |
+  | Small worlds | 1–2.5% faint |
+
+- *Scorecard:* unchanged.
+
+**Open: bright rings on giants now never form.** Giants' regular moons lie outside corotation, so
+tides push them outward and they never reach the Roche limit. The processes that could make young
+rings around giants are not modelled yet: moons destabilised by resonances (Wisdom et al. 2022),
+icy bodies torn apart on close passes (Dones 1991; Hyodo et al. 2017), and moons migrating into the
+planet inside its gas disc (Canup 2010). They belong with 5c.8. Against the Solar System this is
+0 of 4 giants bright, where Saturn is 1 of 4; if Saturn's rings are young, they are a rare event in
+any case.
+
 ## 5. What changes in the game
 
 - Milestones 5c.3–5c.8 change planets, moons, rings and belts in existing star systems.
