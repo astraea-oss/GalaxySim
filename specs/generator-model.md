@@ -108,7 +108,13 @@ identifiers are unchanged from Model 25. Companions append their component numbe
   of at least 0.01 M☉.
 - **Periods** are log-normal with the Duchêne & Kraus typical separations (4.5 AU, 5.3 AU)
   and the [Raghavan et al. (2010)](https://arxiv.org/abs/1007.0414) solar-type peak of about
-  300 years. Above 1.5 M☉ the bimodal and peak-plus-flat forms use provisional widths.
+  300 years. For 1.5–8 M☉ the bimodal form uses provisional widths. Above 8 M☉ (Model 28,
+  December 2026) 86% of companions follow [Sana et al. (2012)](https://arxiv.org/abs/1207.6397),
+  f(log P) ∝ (log P)^−0.55 on log P 0.15–3.5 (their 69% spectroscopic binary fraction within the
+  80% multiple fraction), and the rest are flat in log P out to 10⁷ days; Model 26–27 used half
+  log-normal around 5 days and half flat from 2 to 10⁷ days, which left only 59% of O stars
+  interacting against Sana's 71 ± 8% (now 68%; `gx_stats binaries`). Masses, the nebulae and every
+  scorecard row are unchanged or within half a standard error.
   Orbits that would put the stars in contact are redrawn.
 - **Eccentricities** are thermal at long periods, below 0.4 under 20 days and zero under
   2 days, following [Moe & Di Stefano (2017)](https://arxiv.org/abs/1606.05347).

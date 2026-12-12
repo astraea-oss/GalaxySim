@@ -156,8 +156,26 @@ quintuples and larger.
 | … of those, unstable (common envelope) | 92% | — |
 | Systems within 25 pc whose inner pair has already interacted | 65 per seed of 5,464 (1.2%); the primary is now a white dwarf in 54 | — |
 
-- **The warn:** above 8 M☉, half of the Model 26 periods are flat in log P out to 10⁷ days
-  (provisional widths, §Phase 3), so about a quarter of O-star companions are too wide ever to
-  interact. Sana et al. count only spectroscopic companions (log P < 3.5) and assume they are all of
-  them, while Moe & Di Stefano (2017) find many wide companions to O stars. Left for review: narrowing
-  the flat part would also move the nebula and young-group numbers.
+- **The warn, resolved as Model 28 (12 December 2026):** above 8 M☉, half of the Model 26–27 periods
+  were flat in log P out to 10⁷ days, so about a quarter of O-star companions were too wide ever to
+  interact. Model 28 gives 86% of their companions Sana et al.'s own distribution
+  (f(log P) ∝ (log P)^−0.55 on 0.15–3.5, i.e. their 69% spectroscopic binary fraction within our 80%
+  multiple fraction) and keeps the rest flat out to 10⁷ days (wide companions, Moe & Di Stefano 2017).
+
+| O-star primaries (15–60 M☉) | Model 27 | Model 28 | Sana et al. 2012 |
+|---|---|---|---|
+| Interact in their lifetime | 59% | 68% | 71 ± 8% — pass |
+| Counting every O star (companions too) | 54% | 62% | — |
+| Unstable transfer (merger or common envelope) | 22% | 30% | 20–30% merge — pass (edge) |
+| Share of interactions on the main sequence | 47% | 34% | over half — **warn** |
+
+  The main-sequence share is low because MIST's main-sequence radii (25 R☉ at 40 M☉ when hydrogen
+  runs out) set the case A limit at periods of about 7 days, where Sana's distribution has only 38%
+  of its binaries; their estimate used larger main-sequence radii. It matters once 5b.2 decides what
+  case A produces.
+
+  Unchanged: periods are drawn separately from masses, so the galaxy overview is identical (8,390
+  young groups, 4,160 nebulae, 20,589 ionizing stars, 1.58 × 10⁵³ ionizing photons s⁻¹; the spec's
+  earlier note that the nebulae would move was wrong). 13 of 54 scorecard rows moved by under half a
+  standard error and all still match; the interest table (rebuilt for Model 28) gives 1.01% notable
+  and 0.101% remarkable on held-out systems.

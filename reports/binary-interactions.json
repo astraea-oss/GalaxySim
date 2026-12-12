@@ -1,17 +1,17 @@
 {
   "o_star_primaries_15_60": {
     "by_case": {
-      "A (main sequence)": 0.27895,
-      "B (gap or giant branch)": 0.21385,
-      "C (AGB)": 0.0034,
-      "C (core helium burning)": 0.09495
+      "A (main sequence)": 0.23235,
+      "B (gap or giant branch)": 0.25525,
+      "C (AGB)": 0.00315,
+      "C (core helium burning)": 0.18485
     },
-    "interact": 0.59115,
-    "main_sequence_share_of_interacting": 0.4718768502072232,
+    "interact": 0.6756,
+    "main_sequence_share_of_interacting": 0.3439165186500888,
     "multiple": 0.79575,
-    "per_star_interact": 0.542005602997266,
+    "per_star_interact": 0.6208526006683093,
     "systems": 20000.0,
-    "unstable": 0.22105
+    "unstable": 0.30315
   },
   "sun_like_primaries_0.8_1.2": {
     "by_case": {
@@ -33,18 +33,18 @@
   },
   "within_25_pc_today": {
     "by_case_per_seed": {
-      "A (main sequence)": 8.5,
-      "B (gap or giant branch)": 50.25,
+      "A (main sequence)": 8.25,
+      "B (gap or giant branch)": 51.25,
       "C (AGB)": 5.5,
-      "C (core helium burning)": 0.75
+      "C (core helium burning)": 1.25
     },
-    "interacted_per_seed": 65.0,
-    "interacted_share_of_systems": 0.011896046852122987,
+    "interacted_per_seed": 66.25,
+    "interacted_share_of_systems": 0.012124816983894582,
     "multiple_per_seed": 1545.5,
     "primary_today_per_seed": {
       "Black hole": 2.25,
       "Evolved": 1.75,
-      "Neutron star": 6.75,
+      "Neutron star": 8.0,
       "White dwarf": 54.25
     },
     "systems_per_seed": 5464.0

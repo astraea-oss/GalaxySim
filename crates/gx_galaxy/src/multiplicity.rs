@@ -28,6 +28,8 @@ enum PeriodMode {
     LogP(f64, f64),
     /// Flat in log10 P between two values.
     Flat(f64, f64),
+    /// (log10 P)^index between two values of log10 P (Sana et al. 2012: index −0.55 on 0.15–3.5).
+    Power(f64, f64, f64),
 }
 
 const PERIOD_EDGES: [f64; 6] = [0.01, 0.1, 0.6, 1.5, 8.0, 120.0];
@@ -36,7 +38,9 @@ const PERIOD_MODES: [&[(f64, PeriodMode)]; 5] = [
     &[(1.0, PeriodMode::PeakAu(5.3, 1.3))],
     &[(1.0, PeriodMode::LogP(5.03, 2.3))],
     &[(0.5, PeriodMode::LogP(1.0, 0.5)), (0.5, PeriodMode::PeakAu(350.0, 1.0))],
-    &[(0.5, PeriodMode::LogP(0.7, 0.3)), (0.5, PeriodMode::Flat(0.3, 7.0))],
+    // Sana et al. (2012): 69% of O stars have a spectroscopic companion (log P 0.15–3.5); with the
+    // 80% multiple fraction, 86% of companions follow their distribution and the rest are wide.
+    &[(0.8625, PeriodMode::Power(-0.55, 0.15, 3.5)), (0.1375, PeriodMode::Flat(3.5, 7.0))],
 ];
 const SOLVER_BINS: usize = 480;
 const MAX_ORBIT_ATTEMPTS: u8 = 16;
@@ -168,6 +172,11 @@ fn log_period(primary_mass: f64, total_mass: f64, key: &[u8; 16], stage: &[u8], 
     let value = match chosen {
         PeriodMode::Flat(lo, hi) => lo + (hi - lo) * uniform(key, &[stage, b":flat"].concat(), index),
         PeriodMode::LogP(mean, sigma) => mean + sigma * normal(key, stage, index),
+        PeriodMode::Power(index_, lo, hi) => {
+            let k = index_ + 1.0;
+            let u = uniform(key, &[stage, b":flat"].concat(), index);
+            pow(pow(lo, k) + u * (pow(hi, k) - pow(lo, k)), 1.0 / k)
+        }
         PeriodMode::PeakAu(peak_au, sigma) => {
             let mean = log10(DAYS_PER_YEAR * sqrt(peak_au * peak_au * peak_au / total_mass));
             mean + sigma * normal(key, stage, index)
