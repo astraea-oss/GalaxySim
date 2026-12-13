@@ -55,6 +55,54 @@ fn rayleigh(values: &[f64]) -> Option<f64> {
     (!values.is_empty()).then(|| sqrt(values.iter().map(|e| e * e).sum::<f64>() / (2.0 * values.len() as f64)))
 }
 
+pub(crate) fn is_kepler_small(p: &Planet) -> bool {
+    (1.0..6.0).contains(&p.radius_earth) && 5.0 < p.period_days && p.period_days < 400.0
+}
+
+pub(crate) fn kepler_detects(p: &Planet, r_star_sun: f64, plane: f64, centre_deg: f64, omega: f64) -> bool {
+    let r_star = r_star_sun / 215.032;
+    let i = plane + (p.inclination_deg - centre_deg) * PI / 180.0;
+    let e = p.eccentricity;
+    let k = p.radius_earth / (r_star_sun * 109.1);
+    let b = p.semimajor_au / r_star * cos(i).abs() * (1.0 - e * e) / (1.0 + e * sin(omega));
+    if b >= 1.0 + k {
+        return false;
+    }
+    let duration_h = p.period_days * 24.0 / PI * r_star / p.semimajor_au * sqrt(((1.0 + k) * (1.0 + k) - b * b).max(0.0)) * sqrt(1.0 - e * e) / (1.0 + e * sin(omega));
+    let transits = KEPLER_YEARS * 365.25 / p.period_days;
+    k * k / KEPLER_CDPP_6H * sqrt(transits * duration_h / 6.0) > DETECTION_SNR
+}
+
+/// Observe one FGK host across `VIEWS` random viewing planes using the exact `histories.rs` RNG
+/// draw sequence, invoking `on_view(det_centre_all, det_centre_small)` for each view.
+/// Returns the number of intrinsic Kepler-window small planets on the host.
+pub(crate) fn observe_kepler_host<F: FnMut(&[(f64, f64)], &[f64])>(planets: &[Planet], r_star_sun: f64, rng: &mut Rng, mut on_view: F) -> usize {
+    let small: Vec<&Planet> = planets.iter().filter(|p| is_kepler_small(p)).collect();
+    if small.is_empty() {
+        return 0;
+    }
+    let centre_all = planets.iter().map(|p| p.inclination_deg).sum::<f64>() / planets.len() as f64;
+    let centre_small = small.iter().map(|p| p.inclination_deg).sum::<f64>() / small.len() as f64;
+    let mut det_all = Vec::with_capacity(small.len());
+    let mut det_small = Vec::with_capacity(small.len());
+    for _ in 0..VIEWS {
+        let plane = acos(2.0 * rng.random() - 1.0);
+        det_all.clear();
+        det_small.clear();
+        for p in &small {
+            let omega = 2.0 * PI * rng.random();
+            if kepler_detects(p, r_star_sun, plane, centre_all, omega) {
+                det_all.push((p.eccentricity, p.period_days));
+            }
+            if kepler_detects(p, r_star_sun, plane, centre_small, omega) {
+                det_small.push(p.eccentricity);
+            }
+        }
+        on_view(&det_all, &det_small);
+    }
+    small.len()
+}
+
 pub fn rows(seeds: std::ops::Range<u64>) -> Vec<Row> {
     let grid = StellarGrid::get();
     let python_seeds = 4;
@@ -105,42 +153,17 @@ pub fn rows(seeds: std::ops::Range<u64>) -> Vec<Row> {
                 let Some(r_star_sun) = star.radius().filter(|r| fgk && 0.5 < *r && *r < 2.0) else {
                     continue;
                 };
-                let small: Vec<&Planet> = planets.iter().filter(|p| (1.0..6.0).contains(&p.radius_earth) && 5.0 < p.period_days && p.period_days < 400.0).collect();
-                if small.is_empty() {
-                    continue;
-                }
-                let r_star = r_star_sun / 215.032;
-                let centre = planets.iter().map(|p| p.inclination_deg).sum::<f64>() / planets.len() as f64;
-                for _ in 0..VIEWS {
-                    let plane = acos(2.0 * rng.random() - 1.0);
-                    let mut detected = Vec::new();
-                    for p in &small {
-                        let i = plane + (p.inclination_deg - centre) * PI / 180.0;
-                        let omega = 2.0 * PI * rng.random();
-                        let e = p.eccentricity;
-                        let k = p.radius_earth / (r_star_sun * 109.1);
-                        let b = p.semimajor_au / r_star * cos(i).abs() * (1.0 - e * e) / (1.0 + e * sin(omega));
-                        if b >= 1.0 + k {
-                            continue;
-                        }
-                        let duration_h = p.period_days * 24.0 / PI * r_star / p.semimajor_au * sqrt(((1.0 + k) * (1.0 + k) - b * b).max(0.0)) * sqrt(1.0 - e * e) / (1.0 + e * sin(omega));
-                        let transits = KEPLER_YEARS * 365.25 / p.period_days;
-                        if k * k / KEPLER_CDPP_6H * sqrt(transits * duration_h / 6.0) > DETECTION_SNR {
-                            detected.push(e);
-                        }
+                observe_kepler_host(planets, r_star_sun, &mut rng, |detected, _| match detected.len() {
+                    0 => {}
+                    1 => {
+                        s.detected[0] += 1.0;
+                        s.singles.push(detected[0].0);
                     }
-                    match detected.len() {
-                        0 => {}
-                        1 => {
-                            s.detected[0] += 1.0;
-                            s.singles.push(detected[0]);
-                        }
-                        n => {
-                            s.detected[(n - 1).min(2)] += 1.0;
-                            s.multis.extend(detected);
-                        }
+                    n => {
+                        s.detected[(n - 1).min(2)] += 1.0;
+                        s.multis.extend(detected.iter().map(|&(e, _)| e));
                     }
-                }
+                });
             }
         }
         per_seed.push(s);

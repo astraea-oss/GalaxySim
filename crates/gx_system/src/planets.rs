@@ -1,17 +1,17 @@
 //! Planetary systems from completeness-corrected occurrence rates (Python `planets.py`, Phase 4a,
-//! planet model 3). Planets are a separate stream keyed by the galaxy seed and the host's ID and
+//! planet model 9). Planets are a separate stream keyed by the galaxy seed and the host's ID and
 //! never change the stars. Sources and provisional choices: specs/phase-4a-planets.md.
 
 use gx_core::Rng;
 use gx_core::rng::{key, normal_cdf, subkey};
 use gx_galaxy::Birth;
 use gx_galaxy::stellar::{Kind, Star, StellarGrid};
-use libm::{acos, cbrt, cos, exp, log, pow, sin, sqrt};
+use libm::{acos, cbrt, cos, exp, hypot, log, pow, sin, sqrt};
 use serde_json::Value;
 use std::f64::consts::PI;
 use std::sync::OnceLock;
 
-pub const PLANET_MODEL_VERSION: u32 = 8;
+pub const PLANET_MODEL_VERSION: u32 = 9;
 pub const EARTH_PER_JUPITER: f64 = 317.83;
 pub const EARTH_PER_SUN: f64 = 332946.0;
 pub const DAYS_PER_YEAR: f64 = 365.25;
@@ -23,23 +23,61 @@ const SMALL_RADIUS: (f64, f64) = (0.67, 6.0);
 const SMALL_PERIOD_DAYS: (f64, f64) = (0.5, 640.0);
 const SHORT_PERIOD_DAYS: f64 = 10.0;
 const SHORT_PERIOD_SLOPE: f64 = 2.0;
-const VALLEY: (f64, f64, f64, f64) = (1.5, 2.0, 100.0, 0.4);
+/// Intrinsic photoevaporation / core-powered-mass-loss radius valley before post-disc giant
+/// impacts partially fill the 1.5–2.0 R⊕ gap (Fulton & Petigura 2018; Petigura et al. 2022;
+/// Ho & Van Eylen 2023; Izidoro et al. 2022).
+const VALLEY: (f64, f64, f64, f64) = (1.5, 2.0, 100.0, 0.30);
 const VALLEY_BELOW: (f64, f64) = (1.0, 1.5);
 const VALLEY_ABOVE: (f64, f64) = (2.0, 3.0);
 const M_DWARF_TARGET: (f64, f64, f64, f64) = (1.0, 4.0, 200.0, 2.5);
 const GRID_RADIUS_BINS: usize = 48;
 const GRID_PERIOD_BINS: usize = 72;
-const SYSTEM_FRACTION: (f64, f64) = (0.8, 0.5);
+const SYSTEM_FRACTION: (f64, f64) = (0.95, 0.51);
 const SMALL_PERIOD_LIMIT_DAYS: (f64, f64) = (200.0, 640.0);
 const SIZE_CORRELATION: f64 = 0.5;
+/// Intra-system radial size-ordering correlation (Ciardi et al. 2013; Millholland et al. 2017;
+/// Weiss et al. 2018; Burn et al. 2021): Gaussian-copula correlation between a planet's within-
+/// system size residual and its radial rank inside the system, preserving the exact multiset of
+/// accepted latent Gaussian size draws and exact Hill spacing during placement.
+const SIZE_ORDER_CORRELATION: f64 = 0.88;
+/// Gentler radial size-ordering correlation in the outer in-situ oligarchic zone (`P >= p_mig`),
+/// where photoevaporation is negligible and temperate feeding-zone ordering is weaker.
+const SIZE_ORDER_CORRELATION_OUT: f64 = 0.50;
 const MIN_PERIOD_RATIO: f64 = 1.2;
-/// Primordial packing (Phase 5c.6): protoplanets finish oligarchic growth about 10 mutual Hill
-/// radii apart (Kokubo & Ida 1998, 2002); sculpting by instabilities widens that over time.
-const PRIMORDIAL_HILL_SPACING: f64 = 10.0;
 /// Two planets are stable for ever above 2√3 mutual Hill radii (Gladman 1993).
 const HILL_STABLE_SPACING: f64 = 3.464_101_615_137_754_6;
+/// Lower edge of the shifted log-normal primordial spacing distribution (`K = K_min + ΔK`),
+/// giving zero probability mass at the exact 2√3 Hill boundary.
+const PRIMORDIAL_HILL_MIN: f64 = HILL_STABLE_SPACING * 1.02;
+/// Primordial chain packing (Phase 5c.6 / Izidoro et al. 2017, 2021; Weiss et al. 2018; Burn et
+/// al. 2021; Ballard & Johnson 2016): upper-truncated shifted log-normal `(median K, σ_ln(ΔK))`
+/// on `(PRIMORDIAL_HILL_MIN, PRIMORDIAL_CHAIN_HILL_MAX]` inside the inner migration zone.
+const PRIMORDIAL_CHAIN_HILL_M: (f64, f64) = (12.0, 0.10);
+const PRIMORDIAL_CHAIN_HILL_FGK: (f64, f64) = (7.3, 1.18);
+const PRIMORDIAL_CHAIN_HILL_MAX: f64 = 65.0;
+/// Effective outer semimajor-axis boundary (au) of inner Type I migration pileup (Tanaka et al.
+/// 2002; Ida & Lin 2008; Izidoro et al. 2017, 2021; Mulders et al. 2018): ~0.42 au (~100 d at
+/// 1 M☉; ~140–180 d at 0.3–0.5 M☉). Beyond this radius, temperate planets finish in-situ
+/// oligarchic growth near post-disc stability spacing (~14 R_H; Kokubo & Ida 2002; Chambers 2006).
+const MIGRATION_LIMIT_AU: f64 = 0.42;
+const OLIGARCHIC_HILL_SPACING: f64 = 14.0;
+/// Maximum mutual Hill spacing between adjacent small planets that belong to the same
+/// dynamically coupled Pu & Wu (2015) cluster (wider gaps split the system into independent
+/// subsystems).
+const SMALL_CLUSTER_HILL_MAX: f64 = 25.0;
+
+fn migration_limit_days(host_mass: f64) -> f64 {
+    DAYS_PER_YEAR * sqrt(MIGRATION_LIMIT_AU * MIGRATION_LIMIT_AU * MIGRATION_LIMIT_AU / host_mass)
+}
+const MAX_PLACEMENT_ATTEMPTS: usize = 24;
+/// Isolation-mass reference spacing (Kokubo & Ida 1998, 2002; Dawson et al. 2016): chains tighter
+/// than ~10 R_H finish gas dispersal as smaller isolation-mass embryos (M_iso ∝ K^{3/2}) that
+/// assemble into final-mass planets via post-disc giant impacts.
+const K_ISO_REF: f64 = 10.0;
 pub const GIANT_CLEARANCE_HILL: f64 = 8.0;
-const SMALL_ECCENTRICITY_SIGMA: f64 = 0.0355;
+/// Intrinsic Rayleigh eccentricity scale of unbroken dynamically cold multis (Van Eylen et al. 2019;
+/// He et al. 2020), before giant-perturbed and surviving stirred multis are mixed in.
+const SMALL_ECCENTRICITY_SIGMA: f64 = 0.025;
 /// Primordial eccentricity of gap-opening gas giants in protoplanetary discs (Papaloizou et al.
 /// 2001; Dunhill et al. 2013; Duffell & Chiang 2015).
 const GIANT_PRIMORDIAL_ECCENTRICITY_SIGMA: f64 = 0.055;
@@ -48,7 +86,10 @@ const GIANT_PRIMORDIAL_ECCENTRICITY_SIGMA: f64 = 0.055;
 const GIANT_MASS_CORRELATION: f64 = 0.75;
 const SINGLE_ECCENTRICITY_CAP: f64 = 0.8;
 const MIN_PERICENTRE_STELLAR_RADII: f64 = 2.0;
-const TIDAL_CIRCULAR_DAYS: f64 = 10.0;
+/// Modified tidal quality factors Q'_p for Goldreich & Soter (1966) eccentricity circularization:
+/// rocky super-Earths (Q' ~ 500) vs volatile-envelope sub-Neptunes (Q' ~ 3×10⁴).
+const TIDAL_Q_ROCKY: f64 = 500.0;
+const TIDAL_Q_NEPTUNIAN: f64 = 3.0e4;
 /// Pu & Wu (2015) calibration mass ratio, and the Earth radii in an au.
 const PU_WU_MU: f64 = 2e-5;
 const EARTH_RADII_PER_AU: f64 = 23_481.0;
@@ -70,8 +111,12 @@ const GIANT_GROUP_SPACING: (f64, f64) = (3.5, 6.0);
 const STIRRED_SIGMA_CAP: f64 = 0.3;
 const HOT_JUPITER_DAYS: f64 = 10.0;
 const LONELY_WITHIN_DAYS: f64 = 50.0;
-const MUTUAL_INCLINATION_SIGMA_DEG: f64 = 1.5;
-const OUTER_LARGER_SWAP: f64 = 0.3;
+/// Intrinsic mutual inclination dispersion of dynamically cold multi-planet small systems (Fang &
+/// Margot 2012: 1.5°–2.5°; Fabrycky et al. 2014; He, Ford & Ragozzine 2019).
+const SMALL_INCLINATION_SIGMA_DEG: f64 = 1.75;
+/// Primordial inclination dispersion of gap-opening gas giants (decoupled from small-planet cold
+/// dispersion so small-planet tuning preserves Model 8 giant dynamics).
+const GIANT_INCLINATION_SIGMA_DEG: f64 = 1.5;
 
 // Giants: Fulton et al. (2021) Eq. 5 shape in d ln a, with turnover scaled phenomenologically
 // by host mass as a_0(M★) = 3.6 * (M★/M☉)^δ au (approximating evolving snow lines in
@@ -98,7 +143,6 @@ pub const GIANT_MIN_EARTH: f64 = 30.0;
 const SUPPRESSION_POINTS: [(f64, f64); 3] = [(1.0, 0.0), (10.0, 0.15), (200.0, 1.0)];
 const PERIOD_WEIGHT_EDGES: [f64; 10] = [0.5, 2.0, 5.0, 10.0, 20.0, 40.0, 80.0, 160.0, 320.0, 640.0];
 const CALIBRATION_MASSES: (f64, f64) = (0.6, 0.8);
-const MAX_PLACEMENT_ATTEMPTS: usize = 24;
 pub const MICROLENSING_OUTER_SNOW: f64 = 10.0;
 
 pub fn no_planet_kind(kind: Kind) -> bool {
@@ -189,10 +233,14 @@ pub fn mean_mass_for_radius(radius_earth: f64) -> f64 {
 
 // --- Small-planet occurrence grid ----------------------------------------------------
 
-fn sag13(radius_earth: f64, period_days: f64) -> f64 {
+fn pre_cav_sag13(radius_earth: f64, period_days: f64) -> f64 {
     let (gamma, alpha, beta) = SAG13[usize::from(radius_earth >= SAG13_BREAK_EARTH)];
     let period = period_days.max(SHORT_PERIOD_DAYS);
-    let mut density = gamma * pow(radius_earth, alpha) * pow(period / DAYS_PER_YEAR, beta);
+    gamma * pow(radius_earth, alpha) * pow(period / DAYS_PER_YEAR, beta)
+}
+
+fn sag13(radius_earth: f64, period_days: f64) -> f64 {
+    let mut density = pre_cav_sag13(radius_earth, period_days);
     if period_days < SHORT_PERIOD_DAYS {
         density *= pow(period_days / SHORT_PERIOD_DAYS, SHORT_PERIOD_SLOPE);
     }
@@ -202,11 +250,32 @@ fn sag13(radius_earth: f64, period_days: f64) -> f64 {
 struct SmallGrid {
     radii: Vec<f64>,
     periods: Vec<f64>,
+    lp0: f64,
     d_ln_r: f64,
     d_ln_p: f64,
     column_totals: Vec<f64>,
+    pre_cav_totals: Vec<f64>,
     column_cumulative: Vec<Vec<f64>>,
     m_dwarf_scale: f64,
+}
+
+fn column_overlap(grid: &SmallGrid, j: usize, lo: f64, hi: f64) -> f64 {
+    if !lo.is_finite() || !hi.is_finite() || hi <= lo || lo <= 0.0 {
+        return 0.0;
+    }
+    let c_lo = grid.lp0 + j as f64 * grid.d_ln_p;
+    let c_hi = c_lo + grid.d_ln_p;
+    let o_lo = c_lo.max(log(lo));
+    let o_hi = c_hi.min(log(hi));
+    ((o_hi - o_lo).max(0.0) / grid.d_ln_p).clamp(0.0, 1.0)
+}
+
+fn sample_period_in_column(grid: &SmallGrid, j: usize, lo: f64, hi: f64, u: f64) -> f64 {
+    let c_lo = grid.lp0 + j as f64 * grid.d_ln_p;
+    let c_hi = c_lo + grid.d_ln_p;
+    let o_lo = c_lo.max(log(lo.max(SMALL_PERIOD_DAYS.0)));
+    let o_hi = c_hi.min(log(hi.max(SMALL_PERIOD_DAYS.0))).max(o_lo);
+    exp(o_lo + u.clamp(0.0, 1.0) * (o_hi - o_lo))
 }
 
 fn small_grid() -> &'static SmallGrid {
@@ -219,6 +288,7 @@ fn small_grid() -> &'static SmallGrid {
         let d_ln_r = (lr1 - lr0) / GRID_RADIUS_BINS as f64;
         let d_ln_p = (lp1 - lp0) / GRID_PERIOD_BINS as f64;
         let mut cells: Vec<Vec<f64>> = periods.iter().map(|&p| radii.iter().map(|&r| sag13(r, p) * d_ln_r * d_ln_p).collect()).collect();
+        let pre_cav_totals: Vec<f64> = periods.iter().map(|&p| radii.iter().map(|&r| pre_cav_sag13(r, p) * d_ln_r * d_ln_p).sum()).collect();
         let (low, high, period_limit, factor) = VALLEY;
         for (column, &period) in cells.iter_mut().zip(&periods) {
             if period >= period_limit {
@@ -263,7 +333,7 @@ fn small_grid() -> &'static SmallGrid {
                 }
             }
         }
-        SmallGrid { radii, periods, d_ln_r, d_ln_p, column_totals, column_cumulative, m_dwarf_scale: target / rate }
+        SmallGrid { radii, periods, lp0, d_ln_r, d_ln_p, column_totals, pre_cav_totals, column_cumulative, m_dwarf_scale: target / rate }
     })
 }
 
@@ -308,6 +378,8 @@ pub fn giant_host_weight(host_mass: f64, feh: f64) -> f64 {
 
 #[derive(Clone)]
 struct Calibration {
+    rate_low: f64,
+    rate_high: f64,
     low: Vec<f64>,
     high: Vec<f64>,
     giant_rate: f64,
@@ -315,8 +387,34 @@ struct Calibration {
     wide_residual: [[f64; 4]; 2],
 }
 
-/// Weights under trial while `calibrate` runs (None: the stored calibration).
+#[derive(Clone, Copy)]
+struct SmallSweepOverride {
+    m_median_k: f64,
+    m_sigma_delta: f64,
+    use_iso: bool,
+}
+
+/// Weights under trial while `calibrate` or `m_dwarf_packing_sweep` runs (None: stored calibration).
 static TRIAL: std::sync::RwLock<Option<Calibration>> = std::sync::RwLock::new(None);
+static SWEEP_OVERRIDE: std::sync::RwLock<Option<SmallSweepOverride>> = std::sync::RwLock::new(None);
+
+fn normalize_shape(weights: &mut [f64], targets: &[f64]) {
+    let sum_t: f64 = targets.iter().copied().filter(|&t| t > 0.0).sum();
+    if sum_t <= 0.0 {
+        return;
+    }
+    let weighted_sum: f64 = weights.iter().zip(targets).filter(|(_, t)| **t > 0.0).map(|(w, t)| w * t).sum();
+    if weighted_sum > 0.0 {
+        let norm = weighted_sum / sum_t;
+        for (w, &t) in weights.iter_mut().zip(targets) {
+            if t > 0.0 {
+                *w /= norm;
+            } else {
+                *w = 1.0;
+            }
+        }
+    }
+}
 
 fn calibration() -> Calibration {
     if let Some(trial) = TRIAL.read().unwrap().as_ref() {
@@ -327,6 +425,7 @@ fn calibration() -> Calibration {
         .get_or_init(|| {
             let v: Value = serde_json::from_str(include_str!("../../../data/planet_calibration.json")).unwrap();
             let weights = |m: &str| v["period_weights"][m].as_array().unwrap().iter().map(|w| w.as_f64().unwrap()).collect();
+            let rate = |m: &str| v.get("small_rate").and_then(|r| r.get(m)).and_then(|x| x.as_f64()).unwrap_or(1.0);
             let giant_rate = v["giant_rate"].as_f64().unwrap();
             let present_giant_rate = v["present_giant_rate"].as_f64().unwrap_or(0.6061297982228616);
             let wide_residual = v
@@ -345,7 +444,7 @@ fn calibration() -> Calibration {
                     out
                 })
                 .unwrap_or([[1.0; 4]; 2]);
-            Calibration { low: weights("0.6"), high: weights("0.8"), giant_rate, present_giant_rate, wide_residual }
+            Calibration { rate_low: rate("0.6"), rate_high: rate("0.8"), low: weights("0.6"), high: weights("0.8"), giant_rate, present_giant_rate, wide_residual }
         })
         .clone()
 }
@@ -380,32 +479,150 @@ fn period_bin(period: f64) -> usize {
     PERIOD_WEIGHT_EDGES.partition_point(|&e| e <= period).saturating_sub(1).min(PERIOD_WEIGHT_EDGES.len() - 2)
 }
 
-/// Target small planets per period bin for one host: the scaled SAG13 grid it is drawn from.
-fn small_targets(host_mass: f64) -> Vec<f64> {
+/// Target small planets per period bin for one host: the scaled SAG13 grid integrated with exact
+/// partial-cell overlaps against `PERIOD_WEIGHT_EDGES` and `small_period_limit(host_mass)`.
+pub fn small_targets(host_mass: f64) -> Vec<f64> {
     let grid = small_grid();
-    let mut targets = vec![0.0; PERIOD_WEIGHT_EDGES.len() - 1];
-    for (&period, &total) in grid.periods.iter().zip(&grid.column_totals) {
-        if period < small_period_limit(host_mass) {
-            targets[period_bin(period)] += small_rate_scale(host_mass) * total;
+    let scale = small_rate_scale(host_mass);
+    let limit = small_period_limit(host_mass);
+    let bins = PERIOD_WEIGHT_EDGES.len() - 1;
+    let mut targets = vec![0.0; bins];
+    for j in 0..grid.periods.len() {
+        let total = scale * grid.column_totals[j];
+        if total <= 0.0 {
+            continue;
+        }
+        for b in 0..bins {
+            let b_lo = PERIOD_WEIGHT_EDGES[b];
+            let b_hi = PERIOD_WEIGHT_EDGES[b + 1].min(limit);
+            if b_hi > b_lo {
+                let frac = column_overlap(grid, j, b_lo, b_hi);
+                if frac > 0.0 {
+                    targets[b] += total * frac;
+                }
+            }
         }
     }
     targets
 }
 
+/// Stage B M-dwarf packing feasibility sweep: measures surviving 80–160 d and 1–4 R⊕ (< 200 d)
+/// occurrence, placement efficiency, and merger losses across primordial M-dwarf spacing `(K_med, σ)`
+/// and multiplicity scales on calibration hosts before optimizing shape weights.
+pub fn m_dwarf_packing_sweep(hosts: &[(u64, Birth, Vec<Birth>, Star)]) -> Value {
+    let m_hosts: Vec<_> = hosts.iter().filter(|h| (0.075..0.6).contains(&h.1.initial_mass) && h.3.kind == Kind::M).collect();
+    let bins = PERIOD_WEIGHT_EDGES.len() - 1;
+    let mut targets = vec![0.0; bins];
+    for (_, birth, _, _) in &m_hosts {
+        for (t, x) in targets.iter_mut().zip(small_targets(birth.initial_mass)) {
+            *t += x;
+        }
+    }
+    let target_per_host: Vec<f64> = targets.iter().map(|t| t / m_hosts.len().max(1) as f64).collect();
+    let mut rows = Vec::new();
+    let base = calibration();
+    for &use_iso in &[false, true] {
+        for &m_median_k in &[7.0, 8.0, 8.5, 9.5, 10.5, 12.0, 14.0, 16.0] {
+            for &m_sigma_delta in &[0.25, 0.35] {
+                for &rate_low in &[1.5, 2.5, 4.0, 6.0] {
+                    let mut trial = base.clone();
+                    trial.rate_low = rate_low;
+                    trial.low = vec![1.0; bins];
+                    *TRIAL.write().unwrap() = Some(trial);
+                    *SWEEP_OVERRIDE.write().unwrap() = Some(SmallSweepOverride { m_median_k, m_sigma_delta, use_iso });
+                    let mut counts = vec![0.0; bins];
+                    let mut placed_counts = vec![0.0; bins];
+                    let (mut proposed, mut placed, mut mergers, mut final_1_4) = (0.0, 0.0, 0.0, 0.0);
+                    for (seed, birth, system, star) in &m_hosts {
+                        if !host_suppressed(*seed, birth, system) {
+                            let mut s_rng = Rng::from_key(subkey(&host_key(*seed, &birth.id()), b"small", &[]));
+                            for p in draw_small(&mut s_rng, birth.initial_mass) {
+                                placed_counts[period_bin(p.1)] += 1.0;
+                            }
+                        }
+                        let mut trace = SmallHostTrace::default();
+                        let (planets, _) = planets_and_scatters_small_trace(*seed, birth, system, star, None, &mut trace);
+                        proposed += trace.proposed as f64;
+                        placed += trace.placed as f64;
+                        mergers += trace.sculpt_mergers as f64;
+                        for p in planets.iter().filter(|p| p.population == Population::Small) {
+                            counts[period_bin(p.period_days)] += 1.0;
+                            if (1.0..4.0).contains(&p.radius_earth) && p.period_days < 200.0 {
+                                final_1_4 += 1.0;
+                            }
+                        }
+                    }
+                    let n = m_hosts.len().max(1) as f64;
+                    let per_host: Vec<f64> = counts.iter().map(|c| c / n).collect();
+                    let placed_per_host: Vec<f64> = placed_counts.iter().map(|c| c / n).collect();
+                    rows.push(serde_json::json!({
+                        "use_iso": use_iso,
+                        "m_median_k": m_median_k,
+                        "m_sigma_delta": m_sigma_delta,
+                        "rate_low": rate_low,
+                        "placed_80_160": placed_per_host[6],
+                        "placed_ratio_80_160": placed_per_host[6] / target_per_host[6].max(1e-9),
+                        "placed_all_small": placed_counts.iter().sum::<f64>() / n,
+                        "surv_80_160": per_host[6],
+                        "target_80_160": target_per_host[6],
+                        "ratio_80_160": per_host[6] / target_per_host[6].max(1e-9),
+                        "surv_1_4_lt200": final_1_4 / n,
+                        "surv_all_small": counts.iter().sum::<f64>() / n,
+                        "target_all_small": target_per_host.iter().sum::<f64>(),
+                        "placement_eff": placed / proposed.max(1.0),
+                        "mergers_per_m": mergers / n,
+                        "per_bin": per_host,
+                        "placed_per_bin": placed_per_host,
+                    }));
+                }
+            }
+        }
+    }
+    *SWEEP_OVERRIDE.write().unwrap() = None;
+    *TRIAL.write().unwrap() = None;
+    serde_json::json!({
+        "m_hosts": m_hosts.len(),
+        "target_per_host": target_per_host,
+        "rows": rows,
+    })
+}
+
 /// Iterate the input weights until the planets that come out (after placement, sculpting, giant
-/// clearing and companions) match the occurrence targets: small-planet weights by period on M
-/// dwarfs and on F, G and K stars (companions included), one giant rate on 0.8–1.5 M☉ F, G and K
-/// hosts, and the 32–300 au residual wide-giant fractions over `wide_hosts` (or `hosts` if empty).
+/// clearing and companions) match the occurrence targets: decoupled scalar `small_rate` and
+/// target-weighted normalized `period_weights` on M dwarfs and on F, G and K stars (companions
+/// included), one giant rate on 0.8–1.5 M☉ F, G and K hosts, and the 32–300 au residual
+/// wide-giant fractions over `wide_hosts` (or `hosts` if empty).
 /// `hosts`: (seed, host, its system's members, host today), from seeds the benchmarks never use.
 pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], wide_hosts: &[(u64, Birth, Vec<Birth>, Star)], rounds: usize) -> Value {
     let bins = PERIOD_WEIGHT_EDGES.len() - 1;
-    let mut trial = Calibration { low: vec![1.0; bins], high: vec![1.0; bins], giant_rate: 1.0, present_giant_rate: 0.6, wide_residual: [[1.0; 4]; 2] };
+    let mut trial = Calibration {
+        rate_low: 1.5,
+        rate_high: 1.5,
+        low: vec![1.0; bins],
+        high: vec![1.0; bins],
+        giant_rate: 1.0,
+        present_giant_rate: 0.6,
+        wide_residual: [[1.0; 4]; 2],
+    };
     let fgk = |k: Kind| matches!(k, Kind::F | Kind::G | Kind::K);
     let classes: Vec<Vec<&(u64, Birth, Vec<Birth>, Star)>> = SMALL_CLASSES
         .iter()
         .map(|&((lo, hi), want_fgk)| hosts.iter().filter(|h| (lo..hi).contains(&h.1.initial_mass) && if want_fgk { fgk(h.3.kind) } else { h.3.kind == Kind::M }).collect())
         .collect();
-    let survey: Vec<_> = hosts.iter().filter(|h| (SURVEY_HOST_MASS.0..SURVEY_HOST_MASS.1).contains(&h.1.initial_mass) && fgk(h.3.kind)).collect();
+    let class_targets: Vec<Vec<f64>> = classes
+        .iter()
+        .map(|members| {
+            let mut targets = vec![0.0; bins];
+            for (_, birth, _, _) in members {
+                for (t, x) in targets.iter_mut().zip(small_targets(birth.initial_mass)) {
+                    *t += x;
+                }
+            }
+            targets
+        })
+        .collect();
+    let giant_pool = if wide_hosts.is_empty() { hosts } else { wide_hosts };
+    let survey: Vec<_> = giant_pool.iter().filter(|h| (SURVEY_HOST_MASS.0..SURVEY_HOST_MASS.1).contains(&h.1.initial_mass) && fgk(h.3.kind)).collect();
     // Present-day giant rate (without scattering): expected unscattered 2–8 au hits per unit rate.
     let (lo, hi, target) = GIANT_TARGET;
     let unscattered_hits: f64 = {
@@ -427,28 +644,48 @@ pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], wide_hosts: &[(u64, B
         hits / survey.len() as f64
     };
     trial.present_giant_rate = target / unscattered_hits.max(1e-9);
-    let mut history = Vec::new();
-    for round in 0..rounds {
-        for (class, members) in classes.iter().enumerate() {
-            *TRIAL.write().unwrap() = Some(trial.clone());
-            let (mut counts, mut targets) = (vec![0.0; bins], vec![0.0; bins]);
-            for (seed, birth, system, star) in members {
-                for (t, x) in targets.iter_mut().zip(small_targets(birth.initial_mass)) {
-                    *t += x;
-                }
-                for p in planets_for_host(*seed, birth, system, star, None) {
-                    if p.population == Population::Small {
-                        counts[period_bin(p.period_days)] += 1.0;
+
+    let eval_small_class = |t_cal: &Calibration, class: usize| -> (Vec<f64>, f64) {
+        *TRIAL.write().unwrap() = Some(t_cal.clone());
+        let mut counts = vec![0.0; bins];
+        let mut m_window = 0.0;
+        for (seed, birth, system, star) in &classes[class] {
+            for p in planets_for_host(*seed, birth, system, star, None) {
+                if p.population == Population::Small {
+                    counts[period_bin(p.period_days)] += 1.0;
+                    if class == 0 && (1.0..4.0).contains(&p.radius_earth) && p.period_days < 200.0 {
+                        m_window += 1.0;
                     }
                 }
             }
-            let weights = if class == 0 { &mut trial.low } else { &mut trial.high };
-            for ((w, t), m) in weights.iter_mut().zip(&targets).zip(&counts) {
-                if *t > 0.0 && *m > 0.0 {
-                    *w *= t / m;
+        }
+        (counts, m_window / classes[class].len().max(1) as f64)
+    };
+    let score_residuals = |counts: &[f64], targets: &[f64]| -> (f64, Vec<f64>) {
+        let mut max_err = 0.0_f64;
+        let mut rels = Vec::with_capacity(bins);
+        for (&m, &t) in counts.iter().zip(targets) {
+            if t > 0.0 {
+                let rel = (m - t) / t;
+                rels.push(rel);
+                if t >= 100.0 {
+                    max_err = max_err.max(rel.abs());
                 }
+            } else {
+                rels.push(0.0);
             }
         }
+        (max_err, rels)
+    };
+
+    let mut history = Vec::new();
+    let mut small_history = [Vec::new(), Vec::new()];
+    let mut best_small = [(f64::INFINITY, trial.rate_low, trial.low.clone()), (f64::INFINITY, trial.rate_high, trial.high.clone())];
+
+    // Calibrate giant rate first (giants are RNG-independent of small planets, while small-planet
+    // clearing depends on giants).
+    let giant_rounds = rounds.min(6);
+    for round in 0..giant_rounds {
         *TRIAL.write().unwrap() = Some(trial.clone());
         let giants: f64 = survey
             .iter()
@@ -460,9 +697,106 @@ pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], wide_hosts: &[(u64, B
             })
             .sum::<f64>()
             / survey.len() as f64;
-        trial.giant_rate *= pow(target / giants, if round == 0 { 1.0 } else { 0.5 });
         history.push(serde_json::json!({"round": round, "giants_2_8_au": giants, "phase_4a_giants": giants, "giant_rate": trial.giant_rate}));
+        trial.giant_rate *= pow(target / giants.max(1e-9), if round == 0 { 1.0 } else { 0.5 });
     }
+    // Fresh final giant evaluation matching stored giant_rate.
+    *TRIAL.write().unwrap() = Some(trial.clone());
+    let final_giants: f64 = survey
+        .iter()
+        .map(|(seed, birth, system, star)| {
+            planets_for_host(*seed, birth, system, star, None)
+                .iter()
+                .filter(|p| p.population == Population::Giant && (lo..hi).contains(&p.semimajor_au) && (30.0..=6000.0).contains(&p.minimum_mass_earth()))
+                .count() as f64
+        })
+        .sum::<f64>()
+        / survey.len() as f64;
+    history.push(serde_json::json!({"round": giant_rounds, "giants_2_8_au": final_giants, "phase_4a_giants": final_giants, "giant_rate": trial.giant_rate}));
+
+    // Calibrate decoupled small-planet scalar rate and target-weighted shape weights.
+    for round in 0..rounds {
+        for class in 0..2 {
+            let (counts, m_win) = eval_small_class(&trial, class);
+            let targets = &class_targets[class];
+            let (max_err, rels) = score_residuals(&counts, targets);
+            let sum_t: f64 = targets.iter().sum();
+            let sum_m: f64 = counts.iter().sum();
+            let cur_rate = if class == 0 { trial.rate_low } else { trial.rate_high };
+            let cur_weights = if class == 0 { trial.low.clone() } else { trial.high.clone() };
+            let mut zero_bins = Vec::new();
+            for (b, (&t, &m)) in targets.iter().zip(&counts).enumerate() {
+                if t > 0.0 && m == 0.0 {
+                    zero_bins.push(b);
+                }
+            }
+            small_history[class].push(serde_json::json!({
+                "round": round,
+                "rate": cur_rate,
+                "weights": cur_weights,
+                "counts": counts,
+                "targets": targets,
+                "rel_residuals": rels,
+                "max_resolved_rel_err": max_err,
+                "total_rel_err": if sum_t > 0.0 { (sum_m - sum_t) / sum_t } else { 0.0 },
+                "zero_count_bins": zero_bins,
+                "m_1_4_lt200": if class == 0 { Value::from(m_win) } else { Value::Null },
+            }));
+            if max_err < best_small[class].0 {
+                best_small[class] = (max_err, cur_rate, cur_weights);
+            }
+            let damp = if round == 0 { 0.65 } else { 0.45 };
+            let (rate, weights) = if class == 0 { (&mut trial.rate_low, &mut trial.low) } else { (&mut trial.rate_high, &mut trial.high) };
+            if sum_t > 0.0 && sum_m > 0.0 {
+                *rate = (*rate * pow(sum_t / sum_m, damp)).clamp(0.1, 20.0);
+                for ((w, &t), &m) in weights.iter_mut().zip(targets).zip(&counts) {
+                    if t > 0.0 {
+                        let ratio = if m > 0.0 { (t / sum_t) / (m / sum_m) } else { 2.0 };
+                        *w = (*w * pow(ratio, damp)).clamp(1e-2, 50.0);
+                    }
+                }
+                normalize_shape(weights, targets);
+            }
+        }
+    }
+    // Evaluate the final updated weights too, then retain the best iteration per class.
+    let mut final_small_eval = [Value::Null, Value::Null];
+    for class in 0..2 {
+        let (counts, m_win) = eval_small_class(&trial, class);
+        let targets = &class_targets[class];
+        let (max_err, rels) = score_residuals(&counts, targets);
+        let cur_rate = if class == 0 { trial.rate_low } else { trial.rate_high };
+        let cur_weights = if class == 0 { trial.low.clone() } else { trial.high.clone() };
+        if max_err < best_small[class].0 {
+            best_small[class] = (max_err, cur_rate, cur_weights);
+        }
+        if class == 0 {
+            trial.rate_low = best_small[0].1;
+            trial.low = best_small[0].2.clone();
+        } else {
+            trial.rate_high = best_small[1].1;
+            trial.high = best_small[1].2.clone();
+        }
+        // Fresh evaluation of the actually selected best parameters.
+        let (b_counts, b_m_win) = eval_small_class(&trial, class);
+        let (b_max_err, b_rels) = score_residuals(&b_counts, targets);
+        let sum_t: f64 = targets.iter().sum();
+        let sum_m: f64 = b_counts.iter().sum();
+        final_small_eval[class] = serde_json::json!({
+            "rate": if class == 0 { trial.rate_low } else { trial.rate_high },
+            "weights": if class == 0 { &trial.low } else { &trial.high },
+            "counts": b_counts,
+            "targets": targets,
+            "rel_residuals": b_rels,
+            "max_resolved_rel_err": b_max_err,
+            "total_rel_err": if sum_t > 0.0 { (sum_m - sum_t) / sum_t } else { 0.0 },
+            "m_1_4_lt200": if class == 0 { Value::from(b_m_win) } else { Value::Null },
+            "last_round_max_resolved_rel_err": max_err,
+            "last_round_m_1_4_lt200": if class == 0 { Value::from(m_win) } else { Value::Null },
+            "last_round_rel_residuals": rels,
+        });
+    }
+
     // Reconcile Phase 4a scattered giants beyond 32 au against the extrapolated Phase 4b budget.
     let wide_survey: Vec<_> = if wide_hosts.is_empty() {
         survey.clone()
@@ -508,7 +842,10 @@ pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], wide_hosts: &[(u64, B
     }
     *TRIAL.write().unwrap() = None;
     serde_json::json!({
+        "small_rate": {"0.6": trial.rate_low, "0.8": trial.rate_high},
         "period_weights": {"0.6": trial.low, "0.8": trial.high},
+        "small_final": {"0.6": final_small_eval[0], "0.8": final_small_eval[1]},
+        "small_history": {"0.6": small_history[0], "0.8": small_history[1]},
         "giant_rate": trial.giant_rate,
         "present_giant_rate": trial.present_giant_rate,
         "wide_radial_edges_au": WIDE_RADIAL_EDGES,
@@ -524,21 +861,37 @@ pub fn calibrate(hosts: &[(u64, Birth, Vec<Birth>, Star)], wide_hosts: &[(u64, B
     })
 }
 
-fn weighted_columns(host_mass: f64) -> Vec<f64> {
-    let grid = small_grid();
+/// Interpolated scalar multiplicity rate and target-weighted normalized period-bin shape weights.
+fn small_rate_and_shape(host_mass: f64) -> (f64, Vec<f64>) {
     let c = calibration();
     let t = (log(host_mass / CALIBRATION_MASSES.0) / log(CALIBRATION_MASSES.1 / CALIBRATION_MASSES.0)).clamp(0.0, 1.0);
-    let weights: Vec<f64> = c.low.iter().zip(&c.high).map(|(a, b)| exp((1.0 - t) * log(*a) + t * log(*b))).collect();
-    let scale = small_rate_scale(host_mass);
+    let rate = exp((1.0 - t) * log(c.rate_low.max(1e-6)) + t * log(c.rate_high.max(1e-6)));
+    let mut shape: Vec<f64> = c.low.iter().zip(&c.high).map(|(a, b)| exp((1.0 - t) * log(a.max(1e-6)) + t * log(b.max(1e-6)))).collect();
+    let targets = small_targets(host_mass);
+    normalize_shape(&mut shape, &targets);
+    (rate, shape)
+}
+
+/// Pre-cavity base column intensities (before applying the disc cavity `p_cav`), weighted by the
+/// decoupled scalar rate and target-weighted normalized shape weights.
+fn pre_cav_weighted_columns(host_mass: f64) -> (Vec<f64>, f64) {
+    let grid = small_grid();
+    let (rate, shape) = small_rate_and_shape(host_mass);
+    let scale = small_rate_scale(host_mass) * rate;
     let limit = small_period_limit(host_mass);
-    grid.periods
-        .iter()
-        .zip(&grid.column_totals)
-        .map(|(&period, &total)| {
-            let index = PERIOD_WEIGHT_EDGES.partition_point(|&e| e <= period).saturating_sub(1).min(weights.len() - 1);
-            if period < limit { scale * weights[index] * total } else { 0.0 }
-        })
-        .collect()
+    let mut pre_cols = vec![0.0; grid.periods.len()];
+    let mut expected_uncond = 0.0;
+    for j in 0..grid.periods.len() {
+        let overlap = column_overlap(grid, j, SMALL_PERIOD_DAYS.0, limit);
+        if overlap <= 0.0 {
+            continue;
+        }
+        let b = period_bin(grid.periods[j]);
+        let w = shape[b];
+        pre_cols[j] = scale * w * grid.pre_cav_totals[j];
+        expected_uncond += scale * w * grid.column_totals[j] * overlap;
+    }
+    (pre_cols, expected_uncond)
 }
 
 // --- Giant distribution --------------------------------------------------------------
@@ -791,10 +1144,10 @@ fn sample_column(columns: &[f64], u: f64) -> usize {
 /// (radius, period, mass, semimajor axis)
 type Small = (f64, f64, f64, f64);
 
-fn compatible(candidate: Small, placed: &[Small], star_mass_earth: f64) -> bool {
+fn compatible_hill(candidate: Small, placed: &[Small], star_mass_earth: f64, min_hill: f64, min_period_ratio: f64) -> bool {
     placed.iter().all(|&other| {
         let (inner, outer) = if candidate.1 <= other.1 { (candidate, other) } else { (other, candidate) };
-        outer.1 / inner.1 >= MIN_PERIOD_RATIO && mutual_hill_spacing((inner.2, inner.3), (outer.2, outer.3), star_mass_earth) >= PRIMORDIAL_HILL_SPACING
+        outer.1 / inner.1 >= min_period_ratio && mutual_hill_spacing((inner.2, inner.3), (outer.2, outer.3), star_mass_earth) + 1e-9 >= min_hill
     })
 }
 
@@ -814,55 +1167,342 @@ pub fn giant_radius(mass: f64, rng: &mut Rng) -> f64 {
     mean_radius(mass) * exp(rng.gauss(0.0, DISPERSION[regime(mass)]))
 }
 
-/// The host's inner small planets, ordered outward. Draws too close to a placed planet are
-/// redrawn; only planets that find no room after 24 attempts are dropped.
+fn period_column(grid: &SmallGrid, period: f64) -> usize {
+    if !period.is_finite() || period <= SMALL_PERIOD_DAYS.0 {
+        return 0;
+    }
+    let idx = ((log(period) - grid.lp0) / grid.d_ln_p).floor() as isize;
+    idx.clamp(0, (GRID_PERIOD_BINS - 1) as isize) as usize
+}
+
+fn hill_step_period(from_a: f64, m_pair: f64, k_pair: f64, host_mass: f64, p_lo: f64, p_hi: f64, outward: bool) -> Option<(f64, f64)> {
+    let star_mass_earth = host_mass * EARTH_PER_SUN;
+    let half = k_pair * cbrt(m_pair / (3.0 * star_mass_earth)) / 2.0;
+    if half >= 0.95 {
+        return None;
+    }
+    let a = if outward { from_a * (1.0 + half) / (1.0 - half) } else { from_a * (1.0 - half) / (1.0 + half) };
+    let p = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
+    (p >= p_lo && p < p_hi).then_some((a, p))
+}
+
+fn draw_radius_mass(grid: &SmallGrid, col: usize, size_u: f64, rng: &mut Rng) -> (f64, f64) {
+    let i = grid.column_cumulative[col].partition_point(|&c| c <= size_u).min(GRID_RADIUS_BINS - 1);
+    let radius = exp(log(grid.radii[i]) + (rng.random() - 0.5) * grid.d_ln_r);
+    let mass = small_mass(radius, rng);
+    (radius, mass)
+}
+
+/// The host's inner small planets, ordered outward. Protoplanets migrate into compact chains
+/// truncated at an independent magnetospheric disc cavity `p_cav` and spaced by a disc-level
+/// shifted log-normal Hill separation (Izidoro et al. 2017, 2021; Weiss et al. 2018; Lee &
+/// Chiang 2017).
 pub fn draw_small(rng: &mut Rng, host_mass: f64) -> Vec<Small> {
-    let columns = weighted_columns(host_mass);
-    let expected: f64 = columns.iter().sum();
-    if expected <= 0.0 {
+    draw_small_traced(rng, host_mass, None)
+}
+
+fn draw_small_traced(rng: &mut Rng, host_mass: f64, mut trace: Option<&mut SmallHostTrace>) -> Vec<Small> {
+    let (pre_cols, expected_uncond) = pre_cav_weighted_columns(host_mass);
+    if let Some(t) = trace.as_deref_mut() {
+        t.expected = expected_uncond;
+    }
+    if expected_uncond <= 0.0 {
         return vec![];
     }
-    let fraction = system_fraction(host_mass).min(expected);
+    let fraction = system_fraction(host_mass).min(expected_uncond);
     if rng.random() >= fraction {
         return vec![];
     }
-    let count = 1 + rng.poisson(expected / fraction - 1.0);
     let grid = small_grid();
     let star_mass_earth = host_mass * EARTH_PER_SUN;
+    let p_min = SMALL_PERIOD_DAYS.0;
+    let p_max = small_period_limit(host_mass);
+    let p_mig = p_max.min(migration_limit_days(host_mass));
+
+    // Independent magnetospheric inner disc cavity (Lee & Chiang 2017; Mulders et al. 2015):
+    // P_cav ~ 10 U^{1/2} on [p_min, 10 d], so Pr(P_cav <= P) = min(P / 10, 1)^2 matches SAG13's
+    // short-period drop-off identically when integrating the pre-cavity density over [P_cav, p_max).
+    let p_cav = (SHORT_PERIOD_DAYS * pow(rng.random(), 1.0 / SHORT_PERIOD_SLOPE)).max(p_min);
+    let mut col_in = vec![0.0; pre_cols.len()];
+    let mut col_out = vec![0.0; pre_cols.len()];
+    let out_lo = p_mig.max(p_cav);
+    for j in 0..pre_cols.len() {
+        let w = pre_cols[j];
+        if w <= 0.0 {
+            continue;
+        }
+        col_in[j] = w * column_overlap(grid, j, p_cav, p_mig);
+        col_out[j] = w * column_overlap(grid, j, out_lo, p_max);
+    }
+    let expected_in: f64 = col_in.iter().sum();
+    let expected_out: f64 = col_out.iter().sum();
+
+    let count_in = if expected_in > 0.0 { rng.poisson((expected_in / fraction).max(0.0)) } else { 0 };
+    let count_out = if expected_out > 0.0 { rng.poisson((expected_out / fraction).max(0.0)) } else { 0 };
+    if let Some(t) = trace.as_deref_mut() {
+        t.proposed = (count_in + count_out) as usize;
+    }
+    if count_in == 0 && count_out == 0 {
+        return vec![];
+    }
+
     let shared = rng.gauss(0.0, 1.0);
+    let sweep = *SWEEP_OVERRIDE.read().unwrap();
+    let (m_med_k, m_sig_delta, use_iso_flag) = match sweep {
+        Some(ov) => (ov.m_median_k, ov.m_sigma_delta, ov.use_iso),
+        None => (PRIMORDIAL_CHAIN_HILL_M.0, PRIMORDIAL_CHAIN_HILL_M.1, true),
+    };
+    // Smooth primordial disc-packing transition across the M/K boundary (0.48–0.62 M☉):
+    // M dwarfs follow compact, near-uniform chains (Ballard & Johnson 2016; Burn et al. 2021),
+    // while K/G/F stars span the broader FGK spacing distribution.
+    let fgk = (log(host_mass / 0.48) / log(0.62 / 0.48)).clamp(0.0, 1.0);
+    let delta_m = (m_med_k - PRIMORDIAL_HILL_MIN).max(1e-3);
+    let delta_fgk = (PRIMORDIAL_CHAIN_HILL_FGK.0 - PRIMORDIAL_HILL_MIN).max(1e-3);
+    let mu_delta = (1.0 - fgk) * log(delta_m) + fgk * log(delta_fgk);
+    let sig_delta = (1.0 - fgk) * m_sig_delta + fgk * PRIMORDIAL_CHAIN_HILL_FGK.1;
+    let max_delta = PRIMORDIAL_CHAIN_HILL_MAX - PRIMORDIAL_HILL_MIN;
+    let mut k_disc = PRIMORDIAL_HILL_MIN + exp(mu_delta).min(max_delta);
+    for _ in 0..32 {
+        let delta = exp(mu_delta + rng.gauss(0.0, sig_delta));
+        if delta <= max_delta {
+            k_disc = PRIMORDIAL_HILL_MIN + delta;
+            break;
+        }
+    }
+    // Kokubo & Ida (1998, 2002) / Dawson et al. (2016): tighter migrated chains finish gas dispersal
+    // as lighter isolation-mass embryos (M_iso ∝ K^{3/2}) that assemble via post-disc giant impacts.
+    let f_iso = if use_iso_flag && count_in >= 2 {
+        pow((k_disc / K_ISO_REF).min(1.0), 1.5)
+    } else {
+        1.0
+    };
+
+    let draw_size = |rng: &mut Rng| -> (f64, f64) {
+        let eps = rng.gauss(0.0, 1.0);
+        (sqrt(SIZE_CORRELATION) * shared + sqrt(1.0 - SIZE_CORRELATION) * eps, eps)
+    };
+    let draw_embryo = |col: usize, size_u: f64, rng: &mut Rng| -> (f64, f64) {
+        let (r_t, m_t) = draw_radius_mass(grid, col, size_u, rng);
+        if f_iso >= 0.999 {
+            return (r_t, m_t);
+        }
+        let m = (m_t * f_iso).max(0.05);
+        // Lighter cores with H/He envelopes retain puffed scale heights (Lopez & Fortney 2014),
+        // while rocky embryos shrink along the rocky mass-radius branch.
+        let r = if r_t >= VALLEY.1 { r_t } else { rocky_radius(m).min(r_t) };
+        (r.min(SMALL_RADIUS.1), m)
+    };
+
+    let n_in = count_in as usize;
+    let n_out = count_out as usize;
     let mut placed: Vec<Small> = Vec::new();
-    for _ in 0..count {
-        let z = sqrt(SIZE_CORRELATION) * shared + sqrt(1.0 - SIZE_CORRELATION) * rng.gauss(0.0, 1.0);
-        let size_u = normal_cdf(z);
-        for _ in 0..MAX_PLACEMENT_ATTEMPTS {
-            let j = sample_column(&columns, rng.random());
-            let period = exp(log(grid.periods[j]) + (rng.random() - 0.5) * grid.d_ln_p);
-            let i = grid.column_cumulative[j].partition_point(|&c| c <= size_u).min(GRID_RADIUS_BINS - 1);
-            let radius = exp(log(grid.radii[i]) + (rng.random() - 0.5) * grid.d_ln_r);
-            let mass = small_mass(radius, rng);
-            let candidate = (radius, period, mass, cbrt(host_mass * (period / DAYS_PER_YEAR) * (period / DAYS_PER_YEAR)));
-            if compatible(candidate, &placed, star_mass_earth) {
-                placed.push(candidate);
+    // Inner Type I migration zone (p_cav <= P < p_mig): compact migrated chain anchored in col_in
+    // with local boundary thinning so blocked ends do not force inward overflow.
+    if n_in > 0 && expected_in > 0.0 {
+        let anchor_col = sample_column(&col_in, rng.random());
+        let anchor_p = sample_period_in_column(grid, anchor_col, p_cav, p_mig, rng.random());
+        let (anchor_z, anchor_eps) = draw_size(rng);
+        let (anchor_r, anchor_m) = draw_embryo(anchor_col, normal_cdf(anchor_z), rng);
+        let anchor_a = cbrt(host_mass * (anchor_p / DAYS_PER_YEAR) * (anchor_p / DAYS_PER_YEAR));
+        placed.push((anchor_r, anchor_p, anchor_m, anchor_a));
+        let mut in_ze: Vec<(f64, f64)> = vec![(anchor_z, anchor_eps)];
+
+        for _ in 1..n_in {
+            let (z_base, eps) = draw_size(rng);
+            let size_u = normal_cdf(z_base);
+            let k_pair = (PRIMORDIAL_HILL_MIN + (k_disc - PRIMORDIAL_HILL_MIN) * rng.uniform(0.85, 1.15))
+                .clamp(HILL_STABLE_SPACING, PRIMORDIAL_CHAIN_HILL_MAX);
+            let mut propose = |outward: bool| -> Option<(Small, f64)> {
+                let from = if outward { placed[placed.len() - 1] } else { placed[0] };
+                let (_, p_est) = hill_step_period(from.3, 2.0 * from.2, k_pair, host_mass, p_cav, p_mig, outward)?;
+                let col = period_column(grid, p_est);
+                let (radius, mass) = draw_embryo(col, size_u, rng);
+                let (a, period) = hill_step_period(from.3, from.2 + mass, k_pair, host_mass, p_cav, p_mig, outward)?;
+                let candidate = (radius, period, mass, a);
+                if !compatible_hill(candidate, &placed, star_mass_earth, HILL_STABLE_SPACING, 1.05) {
+                    return None;
+                }
+                let w = col_in[period_column(grid, period)];
+                (w > 0.0).then_some((candidate, w))
+            };
+            let cand_out = propose(true);
+            let cand_in = propose(false);
+            match (cand_out, cand_in) {
+                (Some((co, w_out)), Some((ci, w_in))) => {
+                    if rng.random() * (w_out + w_in) < w_out {
+                        placed.push(co);
+                        in_ze.push((z_base, eps));
+                    } else {
+                        placed.insert(0, ci);
+                        in_ze.insert(0, (z_base, eps));
+                    }
+                }
+                (Some((co, _)), None) => {
+                    if rng.random() < 0.5 {
+                        placed.push(co);
+                        in_ze.push((z_base, eps));
+                    }
+                }
+                (None, Some((ci, _))) => {
+                    if rng.random() < 0.5 {
+                        placed.insert(0, ci);
+                        in_ze.insert(0, (z_base, eps));
+                    }
+                }
+                (None, None) => break,
+            }
+        }
+
+        // Apply intra-system radial size ordering to the actually placed migrated chain via a pure
+        // Gaussian-copula permutation of `in_ze` (zero tail truncation, exact N(0,1) marginal),
+        // then rebuild from `placed[0]` using the exact original pair Hill spacings (with scale-
+        // invariant uniform period shift if the outer edge crosses `p_mig`).
+        let m = placed.len();
+        if m >= 2 && SIZE_ORDER_CORRELATION > 0.0 {
+            let orig_k: Vec<f64> = placed
+                .windows(2)
+                .map(|w| mutual_hill_spacing((w[0].2, w[0].3), (w[1].2, w[1].3), star_mass_earth))
+                .collect();
+            let order_noise = sqrt((1.0 - SIZE_ORDER_CORRELATION * SIZE_ORDER_CORRELATION).max(0.0));
+            let mut keyed: Vec<(f64, f64)> = in_ze
+                .iter()
+                .map(|&(z, eps)| (SIZE_ORDER_CORRELATION * eps + order_noise * rng.gauss(0.0, 1.0), z))
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut rebuilt: Vec<Small> = Vec::with_capacity(m);
+            let col0 = period_column(grid, placed[0].1);
+            let (r0, m0) = draw_embryo(col0, normal_cdf(keyed[0].1), rng);
+            rebuilt.push((r0, placed[0].1, m0, placed[0].3));
+            let mut ok = true;
+            for idx in 1..m {
+                let from = rebuilt[idx - 1];
+                let k_p = orig_k[idx - 1];
+                if let Some((_, p_est)) = hill_step_period(from.3, 2.0 * from.2, k_p, host_mass, p_cav, p_mig * 4.0, true) {
+                    let col = period_column(grid, p_est.min(p_mig * 0.999));
+                    let (r, mass) = draw_embryo(col, normal_cdf(keyed[idx].1), rng);
+                    if let Some((a, per)) = hill_step_period(from.3, from.2 + mass, k_p, host_mass, p_cav, p_mig * 4.0, true) {
+                        rebuilt.push((r, per, mass, a));
+                        continue;
+                    }
+                }
+                ok = false;
                 break;
             }
-        }
-    }
-    placed.sort_by(|a, b| a.1.total_cmp(&b.1));
-    // Outer-larger tendency: swap an adjacent pair's sizes when the result still fits.
-    for i in 0..placed.len().saturating_sub(1) {
-        let (inner, outer) = (placed[i], placed[i + 1]);
-        if inner.0 > outer.0 && rng.random() < OUTER_LARGER_SWAP {
-            let swapped_inner = (outer.0, inner.1, outer.2, inner.3);
-            let swapped_outer = (inner.0, outer.1, inner.2, outer.3);
-            let others: Vec<Small> = placed[..i].iter().chain(&placed[i + 2..]).copied().collect();
-            let mut with_outer = others.clone();
-            with_outer.push(swapped_outer);
-            if compatible(swapped_inner, &with_outer, star_mass_earth) && compatible(swapped_outer, &others, star_mass_earth) {
-                placed[i] = swapped_inner;
-                placed[i + 1] = swapped_outer;
+            if ok && rebuilt[m - 1].1 >= p_mig {
+                let scale_p = placed[m - 1].1 / rebuilt[m - 1].1;
+                if rebuilt[0].1 * scale_p >= p_cav {
+                    let scale_a = pow(scale_p, 2.0 / 3.0);
+                    for p in &mut rebuilt {
+                        p.1 *= scale_p;
+                        p.3 *= scale_a;
+                    }
+                } else {
+                    ok = false;
+                }
+            }
+            if ok
+                && rebuilt[0].1 >= p_cav
+                && rebuilt[m - 1].1 < p_mig
+                && rebuilt.windows(2).all(|w| {
+                    w[1].1 >= w[0].1 * 1.05
+                        && mutual_hill_spacing((w[0].2, w[0].3), (w[1].2, w[1].3), star_mass_earth) >= HILL_STABLE_SPACING
+                })
+            {
+                placed = rebuilt;
             }
         }
     }
+
+    // Outer in-situ oligarchic zone (max(p_mig, p_cav) <= P < p_max): embryos finish near
+    // post-disc oligarchic stability spacing with gentle within-zone feeding-zone size ordering.
+    if n_out > 0 && expected_out > 0.0 {
+        let n_inner_placed = placed.len();
+        let mut out_ze: Vec<(f64, f64)> = Vec::new();
+        for _ in 0..n_out {
+            let (z_base, eps) = draw_size(rng);
+            let size_u = normal_cdf(z_base);
+            for _ in 0..MAX_PLACEMENT_ATTEMPTS {
+                let j = sample_column(&col_out, rng.random());
+                let period = sample_period_in_column(grid, j, out_lo, p_max, rng.random());
+                let (radius, mass) = draw_radius_mass(grid, j, size_u, rng);
+                let a = cbrt(host_mass * (period / DAYS_PER_YEAR) * (period / DAYS_PER_YEAR));
+                let candidate = (radius, period, mass, a);
+                if compatible_hill(candidate, &placed, star_mass_earth, OLIGARCHIC_HILL_SPACING, MIN_PERIOD_RATIO) {
+                    placed.push(candidate);
+                    out_ze.push((z_base, eps));
+                    break;
+                }
+            }
+        }
+        let m_out = out_ze.len();
+        if m_out >= 2 && SIZE_ORDER_CORRELATION_OUT > 0.0 {
+            let mut out_pairs: Vec<(Small, f64, f64)> = placed
+                .drain(n_inner_placed..)
+                .zip(out_ze)
+                .map(|(p, (z, e))| (p, z, e))
+                .collect();
+            out_pairs.sort_by(|a, b| a.0.1.total_cmp(&b.0.1));
+            let orig_out: Vec<Small> = out_pairs.iter().map(|&(p, _, _)| p).collect();
+            let orig_k: Vec<f64> = orig_out
+                .windows(2)
+                .map(|w| mutual_hill_spacing((w[0].2, w[0].3), (w[1].2, w[1].3), star_mass_earth))
+                .collect();
+            let order_noise = sqrt((1.0 - SIZE_ORDER_CORRELATION_OUT * SIZE_ORDER_CORRELATION_OUT).max(0.0));
+            let mut keyed: Vec<(f64, f64)> = out_pairs
+                .iter()
+                .map(|&(_, z, eps)| (SIZE_ORDER_CORRELATION_OUT * eps + order_noise * rng.gauss(0.0, 1.0), z))
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut rebuilt: Vec<Small> = Vec::with_capacity(m_out);
+            let col0 = period_column(grid, orig_out[0].1);
+            let (r0, m0) = draw_radius_mass(grid, col0, normal_cdf(keyed[0].1), rng);
+            rebuilt.push((r0, orig_out[0].1, m0, orig_out[0].3));
+            let mut ok = true;
+            for idx in 1..m_out {
+                let from = rebuilt[idx - 1];
+                let k_p = orig_k[idx - 1];
+                if let Some((_, p_est)) = hill_step_period(from.3, 2.0 * from.2, k_p, host_mass, out_lo, p_max * 4.0, true) {
+                    let col = period_column(grid, p_est.min(p_max * 0.999));
+                    let (r, mass) = draw_radius_mass(grid, col, normal_cdf(keyed[idx].1), rng);
+                    if let Some((a, per)) = hill_step_period(from.3, from.2 + mass, k_p, host_mass, out_lo, p_max * 4.0, true) {
+                        rebuilt.push((r, per, mass, a));
+                        continue;
+                    }
+                }
+                ok = false;
+                break;
+            }
+            if ok && rebuilt[m_out - 1].1 >= p_max {
+                let scale_p = orig_out[m_out - 1].1 / rebuilt[m_out - 1].1;
+                if rebuilt[0].1 * scale_p >= out_lo {
+                    let scale_a = pow(scale_p, 2.0 / 3.0);
+                    for p in &mut rebuilt {
+                        p.1 *= scale_p;
+                        p.3 *= scale_a;
+                    }
+                } else {
+                    ok = false;
+                }
+            }
+            let fits_inner = ok
+                && rebuilt[0].1 >= out_lo
+                && rebuilt[m_out - 1].1 < p_max
+                && compatible_hill(rebuilt[0], &placed, star_mass_earth, OLIGARCHIC_HILL_SPACING, MIN_PERIOD_RATIO)
+                && rebuilt.windows(2).all(|w| {
+                    w[1].1 >= w[0].1 * MIN_PERIOD_RATIO
+                        && mutual_hill_spacing((w[0].2, w[0].3), (w[1].2, w[1].3), star_mass_earth) >= OLIGARCHIC_HILL_SPACING * 0.98
+                });
+            if fits_inner {
+                placed.extend(rebuilt);
+            } else {
+                placed.extend(orig_out);
+            }
+        }
+    }
+    if let Some(t) = trace.as_deref_mut() {
+        t.placed = placed.len();
+    }
+    placed.sort_by(|a, b| a.1.total_cmp(&b.1));
     placed
 }
 
@@ -871,139 +1511,566 @@ fn rocky_radius(mass_earth: f64) -> f64 {
     pow(mass_earth.max(1e-6), SLOPES[0])
 }
 
-/// Giant-impact merger radius (Inamdar & Schlichting 2016; Lopez & Fortney 2014): rocky mergers
-/// stay on the rocky branch; sub-Neptune collisions lose envelope mass fraction χ = m_small / m_tot
-/// while envelope thickness scales as R_env ∝ (1 − χ)^0.59, keeping massive sub-Neptunes above
-/// the radius valley instead of dumping stripped cores into 1.5–2.0 R⊕.
-fn merger_radius(p: Small, q: Small) -> f64 {
-    let (big, small) = if p.2 >= q.2 { (p, q) } else { (q, p) };
-    let total = big.2 + small.2;
+/// Goldreich & Soter (1966) tidal eccentricity circularization timescale (years) for a small planet.
+fn small_tidal_circ_yr(a_au: f64, period_days: f64, mass_earth: f64, radius_earth: f64, host_mass: f64) -> f64 {
+    let q_prime = if radius_earth <= rocky_radius(mass_earth) * 1.15 { TIDAL_Q_ROCKY } else { TIDAL_Q_NEPTUNIAN };
+    let star_mass_earth = host_mass * EARTH_PER_SUN;
+    let a_over_rp = a_au * EARTH_RADII_PER_AU / radius_earth.max(1e-3);
+    let p_yr = period_days / DAYS_PER_YEAR;
+    (4.0 / 63.0) * q_prime * (mass_earth / star_mass_earth) * pow(a_over_rp, 5.0) * (p_yr / (2.0 * PI))
+}
+
+/// Critical collision AMD C_c(alpha, gamma) * Lambda_2 for an adjacent pair (Laskar & Petit 2017,
+/// Eq. 35): minimum angular momentum deficit required for apocentre/pericentre crossing
+/// a_1(1 + e_1) = a_2(1 - e_2).
+fn pair_critical_amd(m1: f64, a1: f64, m2: f64, a2: f64) -> f64 {
+    if a2 <= a1 || m1 <= 0.0 || m2 <= 0.0 {
+        return 0.0;
+    }
+    let alpha = a1 / a2;
+    let gamma = m1 / m2;
+    let lambda2 = m2 * sqrt(a2);
+    let mut lo = 0.0;
+    let mut hi = ((1.0 - alpha) / alpha).min(0.999_999);
+    for _ in 0..20 {
+        let e1 = 0.5 * (lo + hi);
+        let e2 = 1.0 - alpha - alpha * e1;
+        if e2 <= 0.0 {
+            hi = e1;
+            continue;
+        }
+        let lhs = gamma * sqrt(alpha) * e1 / sqrt((1.0 - e1 * e1).max(1e-12));
+        let rhs = alpha * e2 / sqrt((1.0 - e2 * e2).max(1e-12));
+        if lhs < rhs {
+            lo = e1;
+        } else {
+            hi = e1;
+        }
+    }
+    let e1 = 0.5 * (lo + hi);
+    let e2 = (1.0 - alpha - alpha * e1).clamp(0.0, 0.999_999);
+    let c = gamma * sqrt(alpha) * (1.0 - sqrt((1.0 - e1 * e1).max(0.0))) + (1.0 - sqrt((1.0 - e2 * e2).max(0.0)));
+    c * lambda2
+}
+
+/// Dynamical state of one small planet during evolutionary sculpting.
+#[derive(Clone, Copy, Debug)]
+struct SmallState {
+    /// Monotonic version ID; incremented on merger, ejection, or meaningful new excitation
+    /// (passive tidal damping does NOT change `id`).
+    id: u64,
+    planet: Small,
+    sigma_e: f64,
+    sigma_i: f64,
+    /// Sustained secular forced eccentricity from surviving outer giants (`sigma_e` damps toward
+    /// `forced_e / √2`).
+    forced_e: f64,
+    stirred: bool,
+    last_update_yr: f64,
+}
+
+/// Persistent event scheduler across pre- and post-scatter sculpting intervals so disconnected
+/// clusters do not redraw deadlines when an unrelated cluster has an event, and splitting `[0, T]`
+/// at `t_mid` with no giant change is invariant.
+/// SplitMix64 mixer for deterministic, local-ancestry planet state IDs so disconnected clusters
+/// share zero mutable allocator state across events.
+fn mix64(mut x: u64) -> u64 {
+    x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    x ^ (x >> 31)
+}
+
+fn derive_small_id(tag: u64, a: u64, b: u64) -> u64 {
+    let h = mix64(tag.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ mix64(a) ^ mix64(b.rotate_left(17)));
+    if h == 0 { 1 } else { h }
+}
+
+fn initial_small_id(planet: Small) -> u64 {
+    derive_small_id(0, planet.3.to_bits(), planet.2.to_bits() ^ planet.0.to_bits().rotate_left(11))
+}
+
+#[derive(Clone, Debug)]
+struct SmallScheduler {
+    seed: u64,
+    cluster_deadlines: Vec<(Vec<u64>, f64)>,
+    pair_deadlines: Vec<((u64, u64), f64)>,
+}
+
+impl SmallScheduler {
+    fn new(seed: u64) -> Self {
+        Self { seed, cluster_deadlines: Vec::new(), pair_deadlines: Vec::new() }
+    }
+
+    fn lookup_cluster(&self, ids: &[u64]) -> Option<f64> {
+        self.cluster_deadlines.iter().find(|(k, _)| k.as_slice() == ids).map(|&(_, t)| t)
+    }
+
+    fn lookup_pair(&self, pair: (u64, u64)) -> Option<f64> {
+        self.pair_deadlines.iter().find(|&&(k, _)| k == pair).map(|&(_, t)| t)
+    }
+}
+
+/// Semigroup-exact Goldreich–Soter tidal eccentricity damping of `sigma_e` from `s.last_update_yr`
+/// to `t_yr` toward the sustained secular floor `s.forced_e / √2` (`0` when no outer giant forces
+/// the orbit).
+fn damped_sigma_e(s: &SmallState, t_yr: f64, host_mass: f64) -> f64 {
+    let dt = t_yr - s.last_update_yr;
+    if dt <= 0.0 {
+        return s.sigma_e;
+    }
+    let tau_e = small_tidal_circ_yr(s.planet.3, s.planet.1, s.planet.2, s.planet.0, host_mass);
+    if !(tau_e > 0.0 && tau_e.is_finite()) {
+        return s.sigma_e;
+    }
+    let f2 = 0.5 * s.forced_e * s.forced_e;
+    let s2 = s.sigma_e * s.sigma_e;
+    if s2 <= f2 {
+        return s.sigma_e;
+    }
+    let decay = exp(-(2.0 * dt / tau_e).min(200.0));
+    sqrt(f2 + (s2 - f2) * decay)
+}
+
+fn damp_small_state_to(s: &mut SmallState, t_yr: f64, host_mass: f64) {
+    if t_yr > s.last_update_yr {
+        s.sigma_e = damped_sigma_e(s, t_yr, host_mass);
+        s.last_update_yr = t_yr;
+    }
+}
+
+/// Total AMD of dynamically stirred planets within one contiguous cluster (in units of G M★ = 1),
+/// using RMS eccentricity √2 σ_e and RMS inclination √2 σ_i (Laskar & Petit 2017). Used as a
+/// read-only diagnostic in `SmallHostTrace`.
+fn cluster_stirred_amd(cluster: &[SmallState], t_yr: f64, host_mass: f64) -> f64 {
+    let thresh = SMALL_ECCENTRICITY_SIGMA * 1.5;
+    cluster
+        .iter()
+        .filter_map(|s| {
+            let se = damped_sigma_e(s, t_yr, host_mass);
+            (s.stirred && se > thresh).then(|| {
+                let e_rms = (std::f64::consts::SQRT_2 * se).min(0.99);
+                let i_rms = (std::f64::consts::SQRT_2 * s.sigma_i).min(PI * 0.5);
+                s.planet.2 * sqrt(s.planet.3) * (1.0 - sqrt((1.0 - e_rms * e_rms).max(0.0)) * cos(i_rms))
+            })
+        })
+        .sum()
+}
+
+/// Giant-impact merger radius (Inamdar & Schlichting 2016; Biersteker & Schlichting 2019;
+/// Lopez & Fortney 2014; Owen & Wu 2017): symmetric in `(p, q)`. Rocky mergers stay on the rocky
+/// branch; envelopes combine via mass-weighted envelope mass fraction conservation
+/// (`f_comb = (m_p f_p + m_q f_q) / (m_p + m_q)` with `R_env ∝ f_env^0.59`) before losing impact
+/// mass fraction `χ ≈ 0.5 min(m_p, m_q) / (m_p + m_q)`. Close-in (`P < 100 d`) post-impact
+/// remnants left with tenuous envelopes below the evaporation threshold (`2.0 R⊕`) undergo runaway
+/// photoevaporation + core-powered mass loss down to their bare rocky core.
+fn merger_radius(p: Small, q: Small, period_days: f64) -> f64 {
+    let total = p.2 + q.2;
     let core = rocky_radius(total);
-    let env_big = (big.0 - rocky_radius(big.2)).max(0.0);
-    let keep = (1.0 - small.2 / total).max(0.0);
-    (core + env_big * pow(keep, 0.59)).min(SMALL_RADIUS.1)
+    let env_p = (p.0 - rocky_radius(p.2)).max(0.0);
+    let env_q = (q.0 - rocky_radius(q.2)).max(0.0);
+    let inv = 1.0 / 0.59;
+    let f_comb = (p.2 * pow(env_p, inv) + q.2 * pow(env_q, inv)) / total.max(1e-9);
+    let env_comb = if f_comb > 0.0 { pow(f_comb, 0.59) } else { 0.0 };
+    let keep = (1.0 - 0.5 * p.2.min(q.2) / total.max(1e-9)).max(0.0);
+    let r = (core + env_comb * pow(keep, 0.59)).min(SMALL_RADIUS.1);
+    if period_days < VALLEY.2 && env_comb > 0.0 && r < VALLEY.1 {
+        core.min(SMALL_RADIUS.1)
+    } else {
+        r
+    }
 }
 
 /// Laplace coefficient b_{3/2}^{(1)}(alpha) = (2/π) ∫_0^π cos ψ / (1 − 2 α cos ψ + α²)^{3/2} dψ.
+/// Uses the exact half-angle tangent substitution tan(ψ/2) = ((1 − α)/(1 + α)) tan u on [0, π/2]
+/// so the near-singular peak at ψ = 0 is resolved smoothly up to α → 0.99.
 fn laplace_b32_1(alpha: f64) -> f64 {
-    let a = alpha.clamp(0.0, 0.92);
-    let n = 24usize;
-    let d = PI / n as f64;
+    let a = alpha.clamp(0.0, 0.99);
+    if a <= 0.0 {
+        return 0.0;
+    }
+    let s = (1.0 - a) / (1.0 + a);
+    let s2 = s * s;
+    let n = 48usize;
+    let du = (0.5 * PI) / n as f64;
     let mut sum = 0.0;
     for k in 0..n {
-        let psi = (k as f64 + 0.5) * d;
-        let c = cos(psi);
-        let denom = (1.0 - 2.0 * a * c + a * a).max(1e-12);
-        sum += c / (denom * sqrt(denom));
+        let u = (k as f64 + 0.5) * du;
+        let c = cos(u);
+        let sn = sin(u);
+        let c2 = c * c;
+        let sn2 = sn * sn;
+        let denom = sqrt((c2 + s2 * sn2).max(1e-30));
+        sum += (c2 - s2 * sn2) / denom;
     }
-    (2.0 / PI * sum * d).max(0.0)
+    let pref = 4.0 / (PI * (1.0 - a) * (1.0 - a) * (1.0 + a));
+    (pref * sum * du).max(0.0)
 }
 
-/// Phase 5c.6 stage 1: evolve small planets from `t_start_yr` to `t_end_yr` under Pu & Wu (2015)
-/// instability times (scaled by (μ/2×10⁻⁵)^{1/12} and lowered by their e and i spread).
-/// At each instability the closest pair collides (Θ < 1, with envelope stripping) or ejects the
-/// lighter planet (Θ ≥ 1), and survivors are stirred to σ_e = √Θ, σ_i = σ_e/2.
-fn sculpt_small_step(state: &mut Vec<(Small, f64, f64)>, host_mass: f64, t_start_yr: f64, t_end_yr: f64, rng: &mut Rng) -> bool {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SmallEventKind {
+    ColdDirect,
+    StirredDirect,
+    PuWu,
+}
+
+/// Phase 5c.6 stage 1 (Model 9b Stage C): evolve small planets from `t_start_yr` to `t_end_yr`
+/// under:
+/// 1. Direct eccentric-orbit crossing (`hypot(a1 e1_rms, a2 e2_rms) >= a2 - a1` or `K < 2√3`)
+///    resolving on the synodic timescale `P1 / (1 - P1/P2)`.
+/// 2. Pu & Wu (2015) multi-planet instability evaluated independently per contiguous dynamical
+///    cluster (`K <= SMALL_CLUSTER_HILL_MAX`, `len >= 3`) with persistent, cluster-keyed deadlines.
+/// 3. Semigroup-exact intermediate Goldreich–Soter tidal damping before each event.
+/// 4. Local radial + AMD excitation restricted strictly to the participating dynamical cluster,
+///    plus sustained giant-forcing refresh when surviving outer `giants` are present.
+fn sculpt_small_step(
+    state: &mut Vec<SmallState>,
+    scheduler: &mut SmallScheduler,
+    giants: &[Draft],
+    host_mass: f64,
+    t_start_yr: f64,
+    t_end_yr: f64,
+    mut trace: Option<&mut SmallHostTrace>,
+) -> bool {
     if t_end_yr <= t_start_yr || state.len() < 2 {
         return false;
     }
     let star = host_mass * EARTH_PER_SUN;
     let theta = |p: &Small| p.2 / star * p.3 * EARTH_RADII_PER_AU / p.0;
+    let stir_thresh = SMALL_ECCENTRICITY_SIGMA * 1.5;
     let (mut t_yr, mut hot) = (t_start_yr, false);
-    for _ in 0..30 {
+    let mut seen_amd_pairs: Vec<(u64, u64)> = Vec::new();
+
+    for _ in 0..40 {
         let n = state.len();
         if n < 2 {
             break;
         }
-        let spacing: Vec<f64> = state.windows(2).map(|w| mutual_hill_spacing((w[0].0.2, w[0].0.3), (w[1].0.2, w[1].0.3), star)).collect();
-        let (closest, k_min) = spacing.iter().enumerate().fold((0, f64::INFINITY), |acc, (i, &k)| if k < acc.1 { (i, k) } else { acc });
-        let inner_period_yr = state[0].0.1 / DAYS_PER_YEAR;
-        let wait_orbits = if n == 2 {
-            // Gladman (1993): eccentric pair goes Hill-unstable once pericentre/apocentre spacing
-            // drops below 2√3 mutual Hill radii.
-            let e_hill = cbrt((state[0].0.2 + state[1].0.2) / (3.0 * star));
-            let k_eff_2 = k_min - (state[0].1 + state[1].1) / e_hill.max(1e-9);
-            if k_eff_2 >= HILL_STABLE_SPACING { break } else { 1.0 }
-        } else {
-            let mean = spacing.iter().sum::<f64>() / spacing.len() as f64;
-            let spread = sqrt(spacing.iter().map(|k| (k - mean) * (k - mean)).sum::<f64>() / spacing.len() as f64);
-            let mu = state.iter().map(|p| p.0.2).sum::<f64>() / n as f64 / star;
-            let e_hill = state.windows(2).map(|w| cbrt((w[0].0.2 + w[1].0.2) / (3.0 * star))).sum::<f64>() / (n - 1) as f64;
-            let rms = |f: fn(&(Small, f64, f64)) -> f64| sqrt(state.iter().map(|p| f(p) * f(p)).sum::<f64>() / n as f64);
-            let k_eff = (mean - 0.5 * spread) * pow(mu / PU_WU_MU, 1.0 / 12.0) - 0.4 * rms(|p| p.1) / e_hill - rms(|p| p.2) / (4.0 * e_hill);
-            // Survival s(τ) = 1 − exp(−y²), y = 0.5 K − 0.6 − 0.35 log τ; s = 0 once K < 1.2 + 0.7 log τ.
-            let y = sqrt(-log(1.0 - rng.random()));
-            let log_tau = ((0.5 * k_eff - 0.6 - y) / 0.35).min((k_eff - 1.2) / 0.7).max(0.0);
-            pow(10.0, log_tau)
+        let spacing: Vec<f64> = state
+            .windows(2)
+            .map(|w| mutual_hill_spacing((w[0].planet.2, w[0].planet.3), (w[1].planet.2, w[1].planet.3), star))
+            .collect();
+
+        // Partition into contiguous dynamically coupled clusters (adjacent K <= SMALL_CLUSTER_HILL_MAX).
+        let mut clusters: Vec<(usize, usize)> = Vec::new();
+        let mut lo = 0usize;
+        for (i, &k) in spacing.iter().enumerate() {
+            if k > SMALL_CLUSTER_HILL_MAX {
+                clusters.push((lo, i + 1));
+                lo = i + 1;
+            }
+        }
+        clusters.push((lo, n));
+
+        if let Some(t) = trace.as_deref_mut() {
+            for &(c_lo, c_hi) in &clusters {
+                t.max_cluster_len = t.max_cluster_len.max(c_hi - c_lo);
+                if c_hi - c_lo >= 2 {
+                    let amd = cluster_stirred_amd(&state[c_lo..c_hi], t_yr, host_mass);
+                    if amd > 0.0 {
+                        for i in c_lo..c_hi - 1 {
+                            let (s0, s1) = (&state[i], &state[i + 1]);
+                            let se0 = damped_sigma_e(s0, t_yr, host_mass);
+                            let se1 = damped_sigma_e(s1, t_yr, host_mass);
+                            if s0.stirred && s1.stirred && se0 > stir_thresh && se1 > stir_thresh {
+                                let pair_key = (s0.id, s1.id);
+                                if !seen_amd_pairs.contains(&pair_key) {
+                                    let cc = pair_critical_amd(s0.planet.2, s0.planet.3, s1.planet.2, s1.planet.3);
+                                    if cc <= 0.0 || amd >= cc {
+                                        seen_amd_pairs.push(pair_key);
+                                        t.amd_exceedances += 1;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        let mut next_event: Option<(f64, usize, SmallEventKind)> = None;
+        let mut consider = |t_cand: f64, idx: usize, kind: SmallEventKind| {
+            if next_event.is_none_or(|(best_t, _, _)| t_cand < best_t) {
+                next_event = Some((t_cand, idx, kind));
+            }
         };
-        let t_event = t_yr + wait_orbits * inner_period_yr;
+
+        // Channel 1: Direct eccentric radial crossing on all adjacent pairs. Stirred non-resonant
+        // pairs precess through anti-aligned apsides (Δϖ = π) on secular timescales, crossing when
+        // a_0 e_0 + a_1 e_1 >= a_1 − a_0; cold pairs use apsidal-averaged RMS excursion.
+        for i in 0..n - 1 {
+            let (s0, s1) = (&state[i], &state[i + 1]);
+            let pair_key = (s0.id, s1.id);
+            let stirred_pair_flag = s0.stirred || s1.stirred;
+            let kind = if stirred_pair_flag { SmallEventKind::StirredDirect } else { SmallEventKind::ColdDirect };
+            if let Some(t_dead) = scheduler.lookup_pair(pair_key) {
+                consider(t_dead, i, kind);
+                continue;
+            }
+            let se0 = damped_sigma_e(s0, t_yr, host_mass);
+            let se1 = damped_sigma_e(s1, t_yr, host_mass);
+            let e0_rms = (std::f64::consts::SQRT_2 * se0).min(0.99);
+            let e1_rms = (std::f64::consts::SQRT_2 * se1).min(0.99);
+            let delta_a = (s1.planet.3 - s0.planet.3).max(0.0);
+            let radial_excursion = if stirred_pair_flag {
+                s0.planet.3 * e0_rms + s1.planet.3 * e1_rms
+            } else {
+                hypot(s0.planet.3 * e0_rms, s1.planet.3 * e1_rms)
+            };
+            if spacing[i] < HILL_STABLE_SPACING || radial_excursion >= delta_a {
+                let p0_yr = s0.planet.1 / DAYS_PER_YEAR;
+                let ratio = (s0.planet.1 / s1.planet.1).clamp(0.0, 1.0 - 1e-4);
+                let t_syn = p0_yr / (1.0 - ratio);
+                let t_dead = t_yr + t_syn;
+                scheduler.pair_deadlines.push((pair_key, t_dead));
+                consider(t_dead, i, kind);
+            }
+        }
+
+        // Channel 2: Pu & Wu (2015) multi-planet instability per contiguous cluster with len >= 3.
+        for &(c_lo, c_hi) in &clusters {
+            let len = c_hi - c_lo;
+            if len < 3 {
+                continue;
+            }
+            let sub = &state[c_lo..c_hi];
+            let sp = &spacing[c_lo..c_hi - 1];
+            let ids: Vec<u64> = sub.iter().map(|s| s.id).collect();
+            let t_dead = if let Some(cached) = scheduler.lookup_cluster(&ids) {
+                cached
+            } else {
+                let mean = sp.iter().sum::<f64>() / sp.len() as f64;
+                let spread = sqrt(sp.iter().map(|k| (k - mean) * (k - mean)).sum::<f64>() / sp.len() as f64);
+                let mu = sub.iter().map(|s| s.planet.2).sum::<f64>() / len as f64 / star;
+                let e_hill = sub
+                    .windows(2)
+                    .map(|w| cbrt((w[0].planet.2 + w[1].planet.2) / (3.0 * star)))
+                    .sum::<f64>()
+                    / (len - 1) as f64;
+                let rms_e = sqrt(
+                    sub.iter()
+                        .map(|s| {
+                            let se = damped_sigma_e(s, t_yr, host_mass);
+                            se * se
+                        })
+                        .sum::<f64>()
+                        / len as f64,
+                );
+                let rms_i = sqrt(sub.iter().map(|s| s.sigma_i * s.sigma_i).sum::<f64>() / len as f64);
+                let k_eff = (mean - 0.5 * spread) * pow(mu / PU_WU_MU, 1.0 / 12.0) - 0.4 * rms_e / e_hill - rms_i / (4.0 * e_hill);
+                let p0_yr = sub[0].planet.1 / DAYS_PER_YEAR;
+                let cluster_key: Vec<i64> = ids.iter().map(|&id| id as i64).collect();
+                let mut c_rng = Rng::keyed(scheduler.seed, b"pu_wu_cluster", &cluster_key);
+                let y = sqrt(-log(1.0 - c_rng.random()));
+                let log_tau = ((0.5 * k_eff - 0.6 - y) / 0.35).min((k_eff - 1.2) / 0.7).max(0.0);
+                let deadline = t_yr + pow(10.0, log_tau) * p0_yr;
+                scheduler.cluster_deadlines.push((ids, deadline));
+                deadline
+            };
+            let tight = c_lo + sp.iter().enumerate().fold((0, f64::INFINITY), |acc, (k, &v)| if v < acc.1 { (k, v) } else { acc }).0;
+            consider(t_dead, tight, SmallEventKind::PuWu);
+        }
+
+        let Some((t_event, closest, kind)) = next_event else { break };
         if t_event > t_end_yr {
             break;
         }
         t_yr = t_event;
         hot = true;
+        if let Some(t) = trace.as_deref_mut() {
+            match kind {
+                SmallEventKind::ColdDirect => t.cold_direct_encounters += 1,
+                SmallEventKind::StirredDirect => t.stirred_direct_encounters += 1,
+                SmallEventKind::PuWu => t.pu_wu_events += 1,
+            }
+        }
+
+        // Advance tidal damping to `t_yr` before resolving the collision/ejection and applying new
+        // excitation (passive damping preserves untouched planet IDs and cluster deadlines).
+        for s in state.iter_mut() {
+            damp_small_state_to(s, t_yr, host_mass);
+        }
+
         let (i, j) = (closest, closest + 1);
-        let (p, q) = (state[i].0, state[j].0);
+        let (p, q) = (state[i].planet, state[j].planet);
+        let cluster_ids: Vec<u64> = clusters
+            .iter()
+            .filter(|&&(c_lo, c_hi)| (c_lo..c_hi).contains(&i) || (c_lo..c_hi).contains(&j))
+            .flat_map(|&(c_lo, c_hi)| state[c_lo..c_hi].iter().map(|s| s.id))
+            .filter(|&id| id != state[i].id && id != state[j].id)
+            .collect();
         let (big, small) = if p.2 >= q.2 { (p, q) } else { (q, p) };
+        let surv_forced_e = if p.2 >= q.2 { state[i].forced_e } else { state[j].forced_e };
+        let surv_se = state[i].sigma_e.max(state[j].sigma_e);
+        let surv_si = state[i].sigma_i.max(state[j].sigma_i);
+
+        // Colliding/scattering pair's mutual Safronov number Θ_pair = (m_p + m_q)/M★ · ā/(R_p + R_q)
+        // (Goldreich, Lithwick & Sari 2004; Kokubo & Ida 2002): in 3D isotropic epicyclic
+        // scattering ((5/4) σ_e² + σ_i² ≈ 1.26 Θ_pair for v_rand ≈ 0.8 v_esc with σ_i ≈ σ_e),
+        // σ_e = σ_i = √(0.56 Θ_pair) (Jurić & Tremaine 2008; Zhu et al. 2018; He et al. 2020).
+        let a_bar = 0.5 * (p.3 + q.3);
+        let theta_pair = (p.2 + q.2) / star * a_bar * EARTH_RADII_PER_AU / (p.0 + q.0);
+        let stirred_pair = sqrt(0.56 * theta_pair).min(STIRRED_SIGMA_CAP);
+        let e_pair = (std::f64::consts::SQRT_2 * stirred_pair).min(0.95);
+        let i_pair = (std::f64::consts::SQRT_2 * stirred_pair).min(PI * 0.45);
+        let amd_inj = (p.2 + q.2) * sqrt(a_bar) * (1.0 - sqrt((1.0 - e_pair * e_pair).max(0.0)) * cos(i_pair));
+        let amd_share = amd_inj / (1 + cluster_ids.len()) as f64;
         let survivor = if theta(&big) < 1.0 {
+            if let Some(t) = trace.as_deref_mut() {
+                t.sculpt_mergers += 1;
+            }
             // Collision: masses add, orbital angular momentum is kept, envelope stripped by impact.
             let mass = p.2 + q.2;
             let a = pow((p.2 * sqrt(p.3) + q.2 * sqrt(q.3)) / mass, 2.0);
-            let radius = merger_radius(p, q);
-            (radius, DAYS_PER_YEAR * sqrt(a * a * a / host_mass), mass, a)
+            let period = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
+            let radius = merger_radius(p, q, period);
+            (radius, period, mass, a)
         } else {
+            if let Some(t) = trace.as_deref_mut() {
+                t.sculpt_ejections += 1;
+            }
             // Ejection of the lighter planet: the survivor carries the pair's orbital energy.
             let a = 1.0 / (1.0 / big.3 + small.2 / big.2 / small.3);
             (big.0, DAYS_PER_YEAR * sqrt(a * a * a / host_mass), big.2, a)
         };
+        let surv_id = derive_small_id(1, state[i].id, state[j].id);
         state.remove(j);
-        state[i].0 = survivor;
-        state.sort_by(|x, y| x.0.3.total_cmp(&y.0.3));
-        for planet in state.iter_mut() {
-            let stirred = sqrt(theta(&planet.0)).min(STIRRED_SIGMA_CAP);
-            planet.1 = planet.1.max(stirred);
-            planet.2 = planet.2.max(stirred / 2.0);
+        state[i] = SmallState {
+            id: surv_id,
+            planet: survivor,
+            sigma_e: surv_se.max(stirred_pair),
+            sigma_i: surv_si.max(stirred_pair),
+            forced_e: surv_forced_e,
+            stirred: true,
+            last_update_yr: t_yr,
+        };
+        state.sort_by(|x, y| x.planet.3.total_cmp(&y.planet.3));
+
+        // Combine smooth local crossing-zone excitation with secular AMD equipartition strictly
+        // within the unstable contiguous cluster (Laskar & Petit 2017; He et al. 2020; Izidoro et
+        // al. 2021): disconnected clusters (K > SMALL_CLUSTER_HILL_MAX) stay strictly decoupled
+        // and retain their existing dispersions, IDs, and deadlines.
+        let a_event = survivor.3;
+        let e_cross = (std::f64::consts::SQRT_2 * stirred_pair).min(0.5);
+        let a_lo = a_event * (1.0 - e_cross);
+        let a_hi = a_event * (1.0 + e_cross);
+        for s in state.iter_mut() {
+            if s.id == surv_id || !cluster_ids.contains(&s.id) {
+                continue;
+            }
+            let a = s.planet.3;
+            let atten = if a < a_lo {
+                pow((a / a_lo).max(0.0), 1.5)
+            } else if a > a_hi {
+                pow((a_hi / a).max(0.0), 1.5)
+            } else {
+                1.0
+            };
+            let eff_local = stirred_pair * atten;
+            let eff_amd = sqrt(amd_share / (2.0 * s.planet.2 * sqrt(a)).max(1e-12)).min(STIRRED_SIGMA_CAP);
+            let eff = eff_local.max(eff_amd);
+            if eff > s.sigma_e + 1e-6 || eff > s.sigma_i + 1e-6 {
+                s.sigma_e = s.sigma_e.max(eff);
+                s.sigma_i = s.sigma_i.max(eff);
+                s.stirred = true;
+                s.id = derive_small_id(2, s.id, surv_id);
+            }
+        }
+        // Recompute sustained giant secular forcing for the updated small-planet architecture
+        // without re-adding giant excitation in quadrature.
+        if !giants.is_empty() {
+            refresh_giant_secular_floor(state, giants, host_mass);
         }
     }
     hot
 }
 
-/// Secular forcing of outer giants on surviving inner small planets (Pu & Lai 2018; Lai & Pu 2017):
-/// differential eccentricity and mutual inclination excitation are attenuated by the ratio of
-/// giant secular precession to GR plus inner planet-planet self-gravity precession.
-fn apply_giant_secular_stirring(state: &mut [(Small, f64, f64)], giants: &[Draft], host_mass: f64) {
-    if state.is_empty() || giants.is_empty() {
-        return;
+/// Compute sustained secular forced eccentricity and inclination `(forced_e, forced_i)` of each
+/// surviving inner small planet from outer `giants` (Pu & Lai 2018; Lai & Pu 2017), attenuated by
+/// GR and current inner planet-planet self-gravity precession.
+fn compute_giant_secular_forcing(state: &[SmallState], giants: &[Draft], host_mass: f64) -> Vec<(f64, f64)> {
+    let n = state.len();
+    if n == 0 || giants.is_empty() {
+        return vec![(0.0, 0.0); n];
     }
     let star = host_mass * EARTH_PER_SUN;
-    let n = state.len();
     let mut self_precession = vec![0.0; n];
     for k in 0..n {
-        let ak = state[k].0.3;
+        let ak = state[k].planet.3;
         for (j, other) in state.iter().enumerate() {
             if j == k {
                 continue;
             }
-            let aj = other.0.3;
+            let aj = other.planet.3;
             let (alpha, alpha_bar) = if ak < aj { (ak / aj, ak / aj) } else { (aj / ak, 1.0) };
-            self_precession[k] += 0.25 * (other.0.2 / star) * alpha * alpha_bar * laplace_b32_1(alpha);
+            self_precession[k] += 0.25 * (other.planet.2 / star) * alpha * alpha_bar * laplace_b32_1(alpha);
         }
     }
-    for (k, entry) in state.iter_mut().enumerate() {
-        let ak = entry.0.3;
-        // Dimensionless GR apsidal precession ω_GR / n = 3 G M★ / (c² a).
-        let w_gr = 2.9612e-8 * host_mass / ak;
-        let w_self = self_precession[k];
-        for g in giants.iter().filter(|g| g.a > ak && g.e > 0.0) {
-            let one_minus_e2 = (1.0 - g.e * g.e).max(1e-4);
-            let w_g = 0.75 * (g.mass / star) * pow(ak / g.a, 3.0) / (one_minus_e2 * sqrt(one_minus_e2));
-            let coupling = w_g / (w_g + w_gr + w_self).max(1e-30);
-            let e_bare = 1.25 * (ak / g.a) * g.e / one_minus_e2;
-            let forced_e = e_bare * coupling;
-            let forced_i = g.inclination_sigma.to_radians() * coupling;
-            // entry.1 is the Rayleigh scale σ_e (<e²> = 2 σ_e²), so adding forced_e² to <e²> adds forced_e² / 2 to σ_e².
-            entry.1 = sqrt(entry.1 * entry.1 + 0.5 * forced_e * forced_e).min(SINGLE_ECCENTRICITY_CAP);
-            entry.2 = sqrt(entry.2 * entry.2 + forced_i * forced_i).min(1.0);
+    state
+        .iter()
+        .enumerate()
+        .map(|(k, entry)| {
+            let ak = entry.planet.3;
+            // Dimensionless GR apsidal precession ω_GR / n = 3 G M★ / (c² a).
+            let w_gr = 2.9612e-8 * host_mass / ak;
+            let w_self = self_precession[k];
+            let mut forced_e_sq = 0.0;
+            let mut forced_i_sq = 0.0;
+            for g in giants.iter().filter(|g| g.a > ak && g.e > 0.0) {
+                let one_minus_e2 = (1.0 - g.e * g.e).max(1e-4);
+                let w_g = 0.75 * (g.mass / star) * pow(ak / g.a, 3.0) / (one_minus_e2 * sqrt(one_minus_e2));
+                let coupling = w_g / (w_g + w_gr + w_self).max(1e-30);
+                let e_bare = 1.25 * (ak / g.a) * g.e / one_minus_e2;
+                let forced_e = e_bare * coupling;
+                let forced_i = g.inclination_sigma.to_radians() * coupling;
+                forced_e_sq += forced_e * forced_e;
+                forced_i_sq += forced_i * forced_i;
+            }
+            (sqrt(forced_e_sq).min(SINGLE_ECCENTRICITY_CAP), sqrt(forced_i_sq).min(1.0))
+        })
+        .collect()
+}
+
+/// Apply initial giant secular excitation at the giant-instability epoch: adds `(forced_e / √2,
+/// forced_i)` in quadrature and sets each planet's sustained `forced_e` tidal floor.
+fn apply_giant_secular_stirring(state: &mut [SmallState], giants: &[Draft], host_mass: f64) {
+    if state.is_empty() || giants.is_empty() {
+        return;
+    }
+    let forcing = compute_giant_secular_forcing(state, giants, host_mass);
+    for (entry, (new_forced_e, forced_i)) in state.iter_mut().zip(forcing) {
+        // entry.sigma_e is the Rayleigh scale σ_e (<e²> = 2 σ_e²), so adding forced_e² to <e²> adds forced_e² / 2 to σ_e².
+        let new_se = sqrt(entry.sigma_e * entry.sigma_e + 0.5 * new_forced_e * new_forced_e).min(SINGLE_ECCENTRICITY_CAP);
+        let new_si = sqrt(entry.sigma_i * entry.sigma_i + forced_i * forced_i).min(1.0);
+        let raised = new_se > entry.sigma_e + 1e-6 || new_si > entry.sigma_i + 1e-6;
+        entry.forced_e = new_forced_e;
+        entry.sigma_e = new_se;
+        entry.sigma_i = new_si;
+        if raised {
+            if new_se > SMALL_ECCENTRICITY_SIGMA * 1.5 {
+                entry.stirred = true;
+            }
+            entry.id = derive_small_id(3, entry.id, new_se.to_bits() ^ new_si.to_bits().rotate_left(13));
+        }
+    }
+}
+
+/// Update each surviving planet's sustained `forced_e` tidal floor after a post-scatter merger or
+/// ejection changes semimajor axes and self-precession screening, without re-adding giant
+/// excitation in quadrature.
+fn refresh_giant_secular_floor(state: &mut [SmallState], giants: &[Draft], host_mass: f64) {
+    if state.is_empty() || giants.is_empty() {
+        return;
+    }
+    let forcing = compute_giant_secular_forcing(state, giants, host_mass);
+    for (entry, (new_forced_e, _)) in state.iter_mut().zip(forcing) {
+        entry.forced_e = new_forced_e;
+        let floor_se = new_forced_e / std::f64::consts::SQRT_2;
+        if floor_se > entry.sigma_e + 1e-6 {
+            entry.sigma_e = floor_se.min(SINGLE_ECCENTRICITY_CAP);
+            if entry.sigma_e > SMALL_ECCENTRICITY_SIGMA * 1.5 {
+                entry.stirred = true;
+            }
+            entry.id = derive_small_id(4, entry.id, entry.sigma_e.to_bits());
         }
     }
 }
@@ -1296,8 +2363,8 @@ fn sculpt_giants(
                 let sigma_pair = SCATTERED_SIGMA / sqrt(2.0);
                 let e_in = (sigma_pair * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.95);
                 let e_out = (sigma_pair * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.95);
-                let inc_in = (e_in / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
-                let inc_out = (e_out / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+                let inc_in = (e_in / 2.0).to_degrees().max(GIANT_INCLINATION_SIGMA_DEG);
+                let inc_out = (e_out / 2.0).to_degrees().max(GIANT_INCLINATION_SIGMA_DEG);
                 let j_in = sqrt((1.0 - e_in * e_in).max(0.0)) * cos(inc_in.to_radians().min(1.5));
                 let j_out = sqrt((1.0 - e_out * e_out).max(0.0)) * cos(inc_out.to_radians().min(1.5));
                 if let Some((a_in, a_out)) = solve_three_body_scatter(&s_in, &s_out, &ej, j_in, j_out) {
@@ -1351,7 +2418,7 @@ fn sculpt_giants(
             survivor.a = pow((p.mass * sqrt(p.a) + q.mass * sqrt(q.a)) / mass, 2.0);
             survivor.mass = mass;
             survivor.e = (0.5 * sqrt(p.e * p.e + q.e * q.e)).max(SMALL_ECCENTRICITY_SIGMA);
-            survivor.inclination_sigma = (survivor.e / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+            survivor.inclination_sigma = (survivor.e / 2.0).to_degrees().max(GIANT_INCLINATION_SIGMA_DEG);
             survivor.period = DAYS_PER_YEAR * sqrt(survivor.a * survivor.a * survivor.a / host_mass);
             giants.remove(i + 1);
             giants[i] = survivor;
@@ -1383,7 +2450,7 @@ fn sculpt_giants(
                     let lambda = giants[k].mass * sqrt(giants[k].a);
                     let e_new = eccentricity_from_norm_amd(share / lambda.max(1e-12));
                     giants[k].e = e_new;
-                    giants[k].inclination_sigma = (e_new / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+                    giants[k].inclination_sigma = (e_new / 2.0).to_degrees().max(GIANT_INCLINATION_SIGMA_DEG);
                 }
             }
         }
@@ -1678,7 +2745,7 @@ fn secular_giant_migration(
                         let new_amd = giant_amd(g) * keep;
                         let e_new = eccentricity_from_norm_amd(new_amd / (g.mass * sqrt(g.a)).max(1e-12));
                         g.e = e_new;
-                        g.inclination_sigma = (e_new / 2.0).to_degrees().max(MUTUAL_INCLINATION_SIGMA_DEG);
+                        g.inclination_sigma = (e_new / 2.0).to_degrees().max(GIANT_INCLINATION_SIGMA_DEG);
                     }
                 }
                 scatters.push(Scatter { time_myr: (t_last_yr + t_mig) / 1e6, ejected_mass_earth: None, hot_jupiter: true });
@@ -1779,6 +2846,8 @@ struct Draft {
     giant: bool,
     /// Scale of its inclination offset from the system plane (degrees).
     inclination_sigma: f64,
+    /// Post-damping Rayleigh eccentricity scale for small planets (0 for giants).
+    ecc_sigma: f64,
     /// A hot Jupiter made by high-eccentricity migration after scattering or secular cycles.
     hem: bool,
     /// Packed primordial diagnostic tag `(mass_bin << 4) | init_rad_bin`.
@@ -1811,14 +2880,45 @@ pub fn planets_for_host(seed: u64, host: &Birth, members: &[Birth], star: &Star,
     planets_and_scatters(seed, host, members, star, grid).0
 }
 
+/// Per-host small-planet diagnostic trace for Cluster 1 audits (read-only; does not alter RNG).
+#[derive(Clone, Debug, Default)]
+pub struct SmallHostTrace {
+    pub suppressed: bool,
+    pub expected: f64,
+    pub proposed: usize,
+    pub placed: usize,
+    pub after_prim_clear: usize,
+    pub after_pre_sculpt: usize,
+    pub after_post_clear: usize,
+    pub after_post_sculpt: usize,
+    pub sculpt_mergers: usize,
+    pub sculpt_ejections: usize,
+    pub cold_direct_encounters: usize,
+    pub stirred_direct_encounters: usize,
+    pub pu_wu_events: usize,
+    pub amd_exceedances: usize,
+    pub max_cluster_len: usize,
+    pub hot_pre: bool,
+    pub hot_post: bool,
+    pub has_giant_kept: bool,
+    pub giant_stirred_max_delta_sigma_e: f64,
+    pub giant_stirred_max_delta_sigma_i_deg: f64,
+    pub final_small_sigmas: Vec<(f64, f64, f64, f64, f64)>, // (period_days, radius_earth, sigma_e, sigma_i_deg, e)
+}
+
 /// The host's planets and the giant instabilities that shaped them.
 pub fn planets_and_scatters(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>) -> (Vec<Planet>, Vec<Scatter>) {
-    planets_and_scatters_impl(seed, host, members, star, grid, None)
+    planets_and_scatters_impl(seed, host, members, star, grid, None, None)
 }
 
 /// Same as `planets_and_scatters`, accumulating per-stage giant diagnostics into `diag`.
 pub fn planets_and_scatters_diag(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>, diag: &mut GiantStageCounts) -> (Vec<Planet>, Vec<Scatter>) {
-    planets_and_scatters_impl(seed, host, members, star, grid, Some(diag))
+    planets_and_scatters_impl(seed, host, members, star, grid, Some(diag), None)
+}
+
+/// Same as `planets_and_scatters`, recording per-host small-planet stage trace into `trace`.
+pub fn planets_and_scatters_small_trace(seed: u64, host: &Birth, members: &[Birth], star: &Star, grid: Option<&StellarGrid>, trace: &mut SmallHostTrace) -> (Vec<Planet>, Vec<Scatter>) {
+    planets_and_scatters_impl(seed, host, members, star, grid, None, Some(trace))
 }
 
 fn planets_and_scatters_impl(
@@ -1828,24 +2928,33 @@ fn planets_and_scatters_impl(
     star: &Star,
     grid: Option<&StellarGrid>,
     mut diag: Option<&mut GiantStageCounts>,
+    mut strace: Option<&mut SmallHostTrace>,
 ) -> (Vec<Planet>, Vec<Scatter>) {
+    if let Some(t) = strace.as_deref_mut() {
+        *t = SmallHostTrace::default();
+    }
     if no_planet_kind(star.kind) || host.initial_mass < 0.075 {
         return (vec![], vec![]);
     }
     let host_id = host.id();
     let key = host_key(seed, &host_id);
-    let mut rng = Rng::from_key(key);
+    let mut sup_rng = Rng::from_key(key);
     let host_mass = host.initial_mass;
     let star_mass_earth = host_mass * EARTH_PER_SUN;
     let limits = stability_limits(members);
     let (outer_limit, separations) = &limits[host.component as usize];
     let perturbers = companion_perturbers(members, host.component as usize);
-    let suppressed = rng.random() >= companion_suppression(separations);
-    let small = draw_small(&mut rng, host_mass);
-    let (anchor_a, mut giants) = draw_giant_group_with_anchor(&mut rng, host_mass, host.feh);
+    let suppressed = sup_rng.random() >= companion_suppression(separations);
     if suppressed {
+        if let Some(t) = strace.as_deref_mut() {
+            t.suppressed = true;
+        }
         return (vec![], vec![]);
     }
+    let mut small_rng = Rng::from_key(subkey(&key, b"small", &[]));
+    let small = draw_small_traced(&mut small_rng, host_mass, strace.as_deref_mut());
+    let mut giant_rng = Rng::from_key(subkey(&key, b"giants", &[]));
+    let (anchor_a, mut giants) = draw_giant_group_with_anchor(&mut giant_rng, host_mass, host.feh);
     if let Some(d) = diag.as_deref_mut() {
         if let Some(a) = anchor_a {
             if (2.0..8.0).contains(&a) {
@@ -1870,8 +2979,19 @@ fn planets_and_scatters_impl(
     let mut primordial: Vec<Draft> = Vec::new();
     for (mass, a) in giants {
         let period = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
-        let e = (GIANT_PRIMORDIAL_ECCENTRICITY_SIGMA * sqrt(-2.0 * log(1.0 - rng.random()))).min(0.3);
-        let draft = Draft { giant: true, inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG, hem: false, prim_tag: encode_prim_tag(mass, a), mass, radius: giant_radius(mass, &mut rng), a, period, e };
+        let e = (GIANT_PRIMORDIAL_ECCENTRICITY_SIGMA * sqrt(-2.0 * log(1.0 - giant_rng.random()))).min(0.3);
+        let draft = Draft {
+            giant: true,
+            inclination_sigma: GIANT_INCLINATION_SIGMA_DEG,
+            ecc_sigma: 0.0,
+            hem: false,
+            prim_tag: encode_prim_tag(mass, a),
+            mass,
+            radius: giant_radius(mass, &mut giant_rng),
+            a,
+            period,
+            e,
+        };
         let fits = primordial.iter().all(|o| {
             let (inner, outer) = if o.a <= draft.a { (o, &draft) } else { (&draft, o) };
             mutual_hill_spacing((inner.mass, inner.a), (outer.mass, outer.a), star_mass_earth) >= HILL_STABLE_SPACING && !crosses(inner, outer)
@@ -1903,21 +3023,34 @@ fn planets_and_scatters_impl(
     // Phase 5c.6 stage 1 + giant-small coupling in chronological order:
     // 1. Small planets do not form within GIANT_CLEARANCE_HILL of primordial giants.
     // 2. Evolve small planets from t = 0 to the giant instability epoch t_scatter.
-    // 3. Remove small planets cleared by post-scatter giants, apply secular-coupled giant forcing,
-    //    and continue small-planet sculpting from t_scatter to age so destabilised multis merge.
+    // 3. Damp to t_scatter, remove small planets cleared by post-scatter giants, apply secular-coupled
+    //    giant forcing (updating sustained forced_e), and continue sculpting from t_scatter to age.
     let age_yr = host.age_gyr * 1e9;
     let clear_small = |p: &Small, sigma_e: f64, giant: &Draft| {
         let (inner_m, inner_a, outer_m, outer_a) = if p.3 <= giant.a { (p.2, p.3, giant.mass, giant.a) } else { (giant.mass, giant.a, p.2, p.3) };
         let hit_hill = mutual_hill_spacing((inner_m, inner_a), (outer_m, outer_a), star_mass_earth) < GIANT_CLEARANCE_HILL;
-        let p_draft = Draft { giant: false, inclination_sigma: 0.0, hem: false, prim_tag: 0, mass: p.2, radius: p.0, a: p.3, period: p.1, e: sigma_e.min(SINGLE_ECCENTRICITY_CAP) };
+        let p_draft = Draft { giant: false, inclination_sigma: 0.0, ecc_sigma: sigma_e, hem: false, prim_tag: 0, mass: p.2, radius: p.0, a: p.3, period: p.1, e: sigma_e.min(SINGLE_ECCENTRICITY_CAP) };
         hit_hill || crosses(&p_draft, giant)
     };
-    let mut small_state: Vec<(Small, f64, f64)> = small
+    let mut sculpt_rng = Rng::from_key(subkey(&key, b"sculpt", &[]));
+    let mut scheduler = SmallScheduler::new(sculpt_rng.random().to_bits());
+    let mut small_state: Vec<SmallState> = small
         .into_iter()
         .filter(|p| !primordial.iter().any(|g| clear_small(p, SMALL_ECCENTRICITY_SIGMA, g)))
-        .map(|p| (p, SMALL_ECCENTRICITY_SIGMA, MUTUAL_INCLINATION_SIGMA_DEG.to_radians()))
+        .map(|p| SmallState {
+            id: initial_small_id(p),
+            planet: p,
+            sigma_e: SMALL_ECCENTRICITY_SIGMA,
+            sigma_i: SMALL_INCLINATION_SIGMA_DEG.to_radians(),
+            forced_e: 0.0,
+            stirred: false,
+            last_update_yr: 0.0,
+        })
         .collect();
-    let mut sculpt_rng = Rng::from_key(subkey(&key, b"sculpt", &[]));
+    if let Some(t) = strace.as_deref_mut() {
+        t.after_prim_clear = small_state.len();
+        t.has_giant_kept = !giants_kept.is_empty();
+    }
     let t_scatter_yr = if giants_kept.is_empty() {
         age_yr
     } else if let Some(first) = scatters.first() {
@@ -1925,26 +3058,54 @@ fn planets_and_scatters_impl(
     } else {
         0.0
     };
-    sculpt_small_step(&mut small_state, host_mass, 0.0, t_scatter_yr, &mut sculpt_rng);
+    let hot_pre = sculpt_small_step(&mut small_state, &mut scheduler, &[], host_mass, 0.0, t_scatter_yr, strace.as_deref_mut());
+    if let Some(t) = strace.as_deref_mut() {
+        t.hot_pre = hot_pre;
+        t.after_pre_sculpt = small_state.len();
+        t.after_post_clear = small_state.len();
+        t.after_post_sculpt = small_state.len();
+    }
     if !giants_kept.is_empty() {
-        small_state.retain(|(p, se, _)| !giants_kept.iter().any(|g| clear_small(p, *se, g)));
+        for s in &mut small_state {
+            damp_small_state_to(s, t_scatter_yr, host_mass);
+        }
+        small_state.retain(|s| !giants_kept.iter().any(|g| clear_small(&s.planet, s.sigma_e, g)));
+        let before_stir: Vec<(f64, f64)> = if strace.is_some() { small_state.iter().map(|s| (s.sigma_e, s.sigma_i)).collect() } else { vec![] };
         apply_giant_secular_stirring(&mut small_state, &giants_kept, host_mass);
-        sculpt_small_step(&mut small_state, host_mass, t_scatter_yr, age_yr, &mut sculpt_rng);
+        if let Some(t) = strace.as_deref_mut() {
+            t.after_post_clear = small_state.len();
+            for (s, (bse, bsi)) in small_state.iter().zip(before_stir) {
+                t.giant_stirred_max_delta_sigma_e = t.giant_stirred_max_delta_sigma_e.max(s.sigma_e - bse);
+                t.giant_stirred_max_delta_sigma_i_deg = t.giant_stirred_max_delta_sigma_i_deg.max((s.sigma_i - bsi).to_degrees());
+            }
+        }
+        let hot_post = sculpt_small_step(&mut small_state, &mut scheduler, &giants_kept, host_mass, t_scatter_yr, age_yr, strace.as_deref_mut());
+        if let Some(t) = strace.as_deref_mut() {
+            t.hot_post = hot_post;
+            t.after_post_sculpt = small_state.len();
+        }
     }
 
-    let mut axes: Vec<f64> = small_state.iter().map(|s| s.0.3).collect();
+    // Final Goldreich–Soter tidal eccentricity damping to system age (toward sustained forced_e / √2).
+    for s in &mut small_state {
+        damp_small_state_to(s, age_yr, host_mass);
+    }
+
+    let mut axes: Vec<f64> = small_state.iter().map(|s| s.planet.3).collect();
     axes.sort_by(f64::total_cmp);
+    let mut small_orbit_rng = Rng::from_key(subkey(&key, b"small orbits", &[]));
+    let mut giant_orbit_rng = Rng::from_key(subkey(&key, b"giant orbits", &[]));
     let mut final_: Vec<Draft> = giants_kept.clone();
-    for &((radius, period, mass, a), sigma_e, sigma_i) in &small_state {
-        let u = rng.random();
-        // Tides keep the closest planets circular.
-        let sigma = if period < TIDAL_CIRCULAR_DAYS { SMALL_ECCENTRICITY_SIGMA.min(sigma_e) } else { sigma_e };
+    for s in &small_state {
+        let (radius, period, mass, a) = s.planet;
+        let u = small_orbit_rng.random();
+        let sigma = s.sigma_e;
         let mut cap = SINGLE_ECCENTRICITY_CAP.min(1.0 - MIN_PERICENTRE_STELLAR_RADII * stellar_radius_au / a);
         for &b in axes.iter().filter(|&&b| b != a) {
             cap = cap.min(0.9 * (b - a).abs() / (a + b));
         }
         let e = (sigma * sqrt(-2.0 * log(1.0 - u))).min(cap).max(0.0);
-        let draft = Draft { giant: false, inclination_sigma: sigma_i.to_degrees(), hem: false, prim_tag: 0, mass, radius, a, period, e };
+        let draft = Draft { giant: false, inclination_sigma: s.sigma_i.to_degrees(), ecc_sigma: sigma, hem: false, prim_tag: 0, mass, radius, a, period, e };
         if !giants_kept.iter().any(|g| crosses(&draft, g)) {
             final_.push(draft);
         }
@@ -1982,13 +3143,18 @@ fn planets_and_scatters_impl(
         }
     }
     let current_mass = if evolved_kind(star.kind) { star.mass.max(1e-6) } else { host_mass };
-    let inclination = acos(1.0 - 2.0 * rng.random()) * 180.0 / PI;
+    let mut plane_rng = Rng::from_key(subkey(&key, b"plane", &[]));
+    let inclination = acos(1.0 - 2.0 * plane_rng.random()) * 180.0 / PI;
     final_.sort_by(|x, y| x.a.total_cmp(&y.a));
     let planets: Vec<Planet> = final_
         .iter()
         .enumerate()
         .map(|(index, p)| {
-            let offset = rng.gauss(0.0, p.inclination_sigma);
+            let offset = if p.giant {
+                giant_orbit_rng.gauss(0.0, p.inclination_sigma)
+            } else {
+                small_orbit_rng.gauss(0.0, p.inclination_sigma)
+            };
             Planet {
                 host_id: host_id.clone(),
                 index,
@@ -2003,6 +3169,13 @@ fn planets_and_scatters_impl(
             }
         })
         .collect();
+    if let Some(t) = strace.as_deref_mut() {
+        for (draft, planet) in final_.iter().zip(&planets) {
+            if !draft.giant {
+                t.final_small_sigmas.push((planet.period_days, planet.radius_earth, draft.ecc_sigma, draft.inclination_sigma, planet.eccentricity));
+            }
+        }
+    }
     if let Some(d) = diag.as_deref_mut() {
         for p in planets.iter().filter(|p| p.population == Population::Giant && p.minimum_mass_earth() >= 30.0) {
             if (2.0..8.0).contains(&p.semimajor_au) {
@@ -2045,6 +3218,16 @@ pub fn describe(planet: &Planet, snow_au: Option<f64>) -> String {
 mod tests {
     use super::*;
 
+    static TEST_CAL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    struct TrialGuard;
+    impl Drop for TrialGuard {
+        fn drop(&mut self) {
+            *TRIAL.write().unwrap() = None;
+            *SWEEP_OVERRIDE.write().unwrap() = None;
+        }
+    }
+
     #[test]
     fn giant_cdf_matches_quadrature_and_is_additive_at_32_au() {
         for host_mass in [0.075, 0.3, 1.0, 2.5, 10.0] {
@@ -2085,6 +3268,7 @@ mod tests {
 
     #[test]
     fn diag_matches_ordinary_generation() {
+        let _lock = TEST_CAL_LOCK.lock().unwrap();
         let grid = StellarGrid::get();
         let mut checked = 0usize;
         for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(42, 12.0, gx_galaxy::model::SUN)) {
@@ -2105,7 +3289,8 @@ mod tests {
     fn three_body_scatter_conserves_energy_and_angular_momentum() {
         let mk = |m_j: f64, a: f64, e: f64| Draft {
             giant: true,
-            inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG,
+            inclination_sigma: GIANT_INCLINATION_SIGMA_DEG,
+            ecc_sigma: 0.0,
             hem: false,
             prim_tag: 0,
             mass: m_j * EARTH_PER_JUPITER,
@@ -2150,7 +3335,8 @@ mod tests {
     fn inert_distant_fourth_giant_does_not_redistribute_three_body_survivors() {
         let mk = |m_j: f64, a: f64, e: f64| Draft {
             giant: true,
-            inclination_sigma: MUTUAL_INCLINATION_SIGMA_DEG,
+            inclination_sigma: GIANT_INCLINATION_SIGMA_DEG,
+            ecc_sigma: 0.0,
             hem: false,
             prim_tag: 0,
             mass: m_j * EARTH_PER_JUPITER,
@@ -2204,5 +3390,659 @@ mod tests {
             assert!(lo >= GIANT_MASS.0 && lo < WIDE_MASS_SPLIT_EARTH);
             assert!(hi >= WIDE_MASS_SPLIT_EARTH && hi <= GIANT_MASS.2);
         }
+    }
+
+    #[test]
+    fn cavity_marginal_recovery_both_sag13_branches() {
+        for r in [1.2, 2.5, 4.5] {
+            for p in [0.5, 1.0, 3.0, 9.5, 10.0, 25.0, 200.0] {
+                let exact = pre_cav_sag13(r, p) * pow((p / SHORT_PERIOD_DAYS).min(1.0), SHORT_PERIOD_SLOPE);
+                let got = sag13(r, p);
+                assert!((got - exact).abs() <= 1e-12 * exact.max(1e-30), "r={r}, p={p}: {got} vs {exact}");
+            }
+        }
+        let grid = small_grid();
+        let n = 4096usize;
+        let mut mean_col = vec![0.0; grid.periods.len()];
+        for k in 0..n {
+            let u = (k as f64 + 0.5) / n as f64;
+            let p_cav = (SHORT_PERIOD_DAYS * pow(u, 1.0 / SHORT_PERIOD_SLOPE)).max(SMALL_PERIOD_DAYS.0);
+            for j in 0..grid.periods.len() {
+                mean_col[j] += grid.pre_cav_totals[j] * column_overlap(grid, j, p_cav, SMALL_PERIOD_DAYS.1);
+            }
+        }
+        for v in &mut mean_col {
+            *v /= n as f64;
+        }
+        let tot_mc: f64 = mean_col.iter().sum();
+        let tot_grid: f64 = grid.column_totals.iter().sum();
+        assert!((tot_mc - tot_grid).abs() / tot_grid < 0.005, "total marginal mismatch: {tot_mc} vs {tot_grid}");
+        for j in 0..grid.periods.len() {
+            let rel = (mean_col[j] - grid.column_totals[j]).abs() / grid.column_totals[j];
+            assert!(rel < 0.015, "col {j} (P={:.2}d): marginal {mc:.6} vs grid {gt:.6} (rel {rel:.4})", grid.periods[j], mc = mean_col[j], gt = grid.column_totals[j]);
+        }
+    }
+
+    #[test]
+    fn target_weighted_shape_normalization() {
+        let targets = vec![0.1, 0.3, 0.6, 0.0];
+        let mut weights = vec![2.0, 4.0, 1.0, 7.0];
+        normalize_shape(&mut weights, &targets);
+        let sum_t: f64 = targets.iter().sum();
+        let mean: f64 = weights.iter().zip(&targets).map(|(w, t)| w * t).sum::<f64>() / sum_t;
+        assert!((mean - 1.0).abs() < 1e-12);
+        assert_eq!(weights[3], 1.0);
+        let snap = weights.clone();
+        normalize_shape(&mut weights, &targets);
+        for (a, b) in snap.iter().zip(&weights) {
+            assert!((a - b).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn hill_step_round_trip_and_period_column_guards() {
+        let grid = small_grid();
+        assert_eq!(period_column(grid, f64::NAN), 0);
+        assert_eq!(period_column(grid, -5.0), 0);
+        assert_eq!(period_column(grid, SMALL_PERIOD_DAYS.0), 0);
+        assert_eq!(period_column(grid, 1e6), GRID_PERIOD_BINS - 1);
+        for (j, &p) in grid.periods.iter().enumerate() {
+            assert_eq!(period_column(grid, p), j);
+        }
+        let host_mass = 0.5;
+        let star = host_mass * EARTH_PER_SUN;
+        let from_a = 0.15;
+        let m1 = 3.0;
+        let m2 = 4.0;
+        for &k in &[HILL_STABLE_SPACING, 8.5, 20.0] {
+            for outward in [true, false] {
+                let (a2, p2) = hill_step_period(from_a, m1 + m2, k, host_mass, SMALL_PERIOD_DAYS.0, 640.0, outward).expect("valid hill step");
+                let (inner, outer) = if outward { ((m1, from_a), (m2, a2)) } else { ((m2, a2), (m1, from_a)) };
+                let got_k = mutual_hill_spacing(inner, outer, star);
+                assert!((got_k - k).abs() < 1e-10, "outward={outward} k={k}: got {got_k}");
+                let p1 = DAYS_PER_YEAR * sqrt(from_a * from_a * from_a / host_mass);
+                let placed = [(1.5, p1, m1, from_a)];
+                assert!(compatible_hill((1.7, p2, m2, a2), &placed, star, HILL_STABLE_SPACING, 1.05));
+            }
+        }
+    }
+
+    #[test]
+    fn small_draw_respects_zone_and_period_bounds() {
+        let _lock = TEST_CAL_LOCK.lock().unwrap();
+        let mut rng = Rng::keyed(77, b"small bounds", &[]);
+        for host_mass in [0.3, 0.7, 1.0] {
+            let star = host_mass * EARTH_PER_SUN;
+            let limit = small_period_limit(host_mass);
+            let mut total = 0usize;
+            for _ in 0..400 {
+                let small = draw_small(&mut rng, host_mass);
+                total += small.len();
+                for (idx, p) in small.iter().enumerate() {
+                    assert!(p.0 >= SMALL_RADIUS.0 * 0.5 && p.0 <= SMALL_RADIUS.1 + 1e-9);
+                    assert!(p.1 >= SMALL_PERIOD_DAYS.0 - 1e-9 && p.1 <= limit + 1e-9, "m={host_mass} p={} limit={limit}", p.1);
+                    assert!(p.2 > 0.0 && p.2 < GIANT_MIN_EARTH);
+                    if idx > 0 {
+                        let prev = small[idx - 1];
+                        assert!(p.1 >= prev.1);
+                        let k = mutual_hill_spacing((prev.2, prev.3), (p.2, p.3), star);
+                        assert!(k + 1e-7 >= HILL_STABLE_SPACING, "m={host_mass} k={k}");
+                    }
+                }
+            }
+            assert!(total > 100);
+        }
+    }
+
+    #[test]
+    fn small_trace_is_rng_neutral_resets_and_matches_final_survivors() {
+        let _lock = TEST_CAL_LOCK.lock().unwrap();
+        let grid = StellarGrid::get();
+        let mut reused = SmallHostTrace {
+            suppressed: true,
+            expected: 99.0,
+            proposed: 99,
+            placed: 99,
+            final_small_sigmas: vec![(1.0, 1.0, 0.1, 1.0, 0.1)],
+            ..SmallHostTrace::default()
+        };
+        let mut checked_hosts = 0usize;
+        let mut checked_small = 0usize;
+        for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(42, 12.0, gx_galaxy::model::SUN)) {
+            for birth in &members {
+                let star = grid.evolve(birth);
+                let plain = planets_and_scatters(42, birth, &members, &star, Some(grid));
+                let traced = planets_and_scatters_small_trace(42, birth, &members, &star, Some(grid), &mut reused);
+                assert_eq!(plain.0, traced.0);
+                assert_eq!(plain.1, traced.1);
+                let small_planets: Vec<&Planet> = traced.0.iter().filter(|p| p.population == Population::Small).collect();
+                assert_eq!(reused.final_small_sigmas.len(), small_planets.len());
+                for (&(per, rad, se, si, e), p) in reused.final_small_sigmas.iter().zip(&small_planets) {
+                    assert_eq!(per, p.period_days);
+                    assert_eq!(rad, p.radius_earth);
+                    assert_eq!(e, p.eccentricity);
+                    assert!(se.is_finite() && se >= 0.0);
+                    assert!(si.is_finite() && si >= 0.0);
+                }
+                if no_planet_kind(star.kind) || birth.initial_mass < 0.075 {
+                    assert!(!reused.suppressed && reused.expected == 0.0 && reused.proposed == 0 && reused.final_small_sigmas.is_empty());
+                }
+                checked_hosts += 1;
+                checked_small += small_planets.len();
+            }
+        }
+        assert!(checked_hosts > 20 && checked_small > 20);
+    }
+
+    #[test]
+    fn giant_rng_independence_from_small_changes() {
+        let _lock = TEST_CAL_LOCK.lock().unwrap();
+        let _guard = TrialGuard;
+        let grid = StellarGrid::get();
+        let base = calibration();
+        let mut alt = base.clone();
+        alt.rate_low *= 2.3;
+        alt.rate_high *= 0.45;
+        for (i, w) in alt.low.iter_mut().enumerate() {
+            *w *= if i % 2 == 0 { 1.7 } else { 0.6 };
+        }
+        for (i, w) in alt.high.iter_mut().enumerate() {
+            *w *= if i % 2 == 0 { 0.5 } else { 1.9 };
+        }
+
+        let mut giants_checked = 0usize;
+        let mut small_changed = false;
+        for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(42, 18.0, gx_galaxy::model::SUN)) {
+            for birth in &members {
+                let star = grid.evolve(birth);
+                *TRIAL.write().unwrap() = Some(base.clone());
+                let (p_base, s_base) = planets_and_scatters(42, birth, &members, &star, Some(grid));
+                *TRIAL.write().unwrap() = Some(alt.clone());
+                let (p_alt, s_alt) = planets_and_scatters(42, birth, &members, &star, Some(grid));
+
+                let g_base: Vec<Planet> = p_base.iter().filter(|p| p.population == Population::Giant).cloned().collect();
+                let g_alt: Vec<Planet> = p_alt.iter().filter(|p| p.population == Population::Giant).cloned().collect();
+                assert_eq!(g_base.len(), g_alt.len());
+                for (a, b) in g_base.iter().zip(&g_alt) {
+                    assert_eq!(a.mass_earth, b.mass_earth);
+                    assert_eq!(a.radius_earth, b.radius_earth);
+                    assert_eq!(a.semimajor_au, b.semimajor_au);
+                    assert_eq!(a.period_days, b.period_days);
+                    assert_eq!(a.eccentricity, b.eccentricity);
+                    assert_eq!(a.inclination_deg, b.inclination_deg);
+                }
+                assert_eq!(s_base, s_alt);
+                giants_checked += g_base.len();
+                let sm_base: Vec<&Planet> = p_base.iter().filter(|p| p.population == Population::Small).collect();
+                let sm_alt: Vec<&Planet> = p_alt.iter().filter(|p| p.population == Population::Small).collect();
+                if sm_base.len() != sm_alt.len() {
+                    small_changed = true;
+                }
+            }
+        }
+        assert!(giants_checked >= 5, "expected at least 5 giants checked, got {giants_checked}");
+        assert!(small_changed, "expected small-planet perturbation to change small counts");
+    }
+
+    fn mk_small_state(_sched: &mut SmallScheduler, r: f64, m: f64, a: f64, host_mass: f64, se: f64, si: f64, stirred: bool) -> SmallState {
+        let p = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
+        let planet = (r, p, m, a);
+        SmallState { id: initial_small_id(planet), planet, sigma_e: se, sigma_i: si, forced_e: 0.0, stirred, last_update_yr: 0.0 }
+    }
+
+    #[test]
+    fn laplace_b32_1_matches_high_res_quadrature() {
+        for &alpha in &[0.0, 0.1, 0.5, 0.85, 0.92, 0.97] {
+            let got = laplace_b32_1(alpha);
+            if alpha == 0.0 {
+                assert_eq!(got, 0.0);
+                continue;
+            }
+            let n = 40_000usize;
+            let d = PI / n as f64;
+            let mut sum = 0.0;
+            for k in 0..n {
+                let psi = (k as f64 + 0.5) * d;
+                let c = cos(psi);
+                let denom = 1.0 - 2.0 * alpha * c + alpha * alpha;
+                sum += c / (denom * sqrt(denom));
+            }
+            let exact = 2.0 / PI * sum * d;
+            let rel = (got - exact).abs() / exact;
+            assert!(rel < 1e-4, "alpha={alpha}: got {got}, exact {exact}, rel={rel}");
+        }
+    }
+
+    #[test]
+    fn scheduler_independence_across_disconnected_clusters() {
+        let host_mass = 1.0;
+        let star = host_mass * EARTH_PER_SUN;
+        let cold_e = SMALL_ECCENTRICITY_SIGMA;
+        let cold_i = SMALL_INCLINATION_SIGMA_DEG.to_radians();
+
+        // Build two disconnected 3-planet clusters separated by K >> 25:
+        // Cluster A (inner, around 0.04 au): tight (K ~ 6) in run 1 vs wide (K ~ 18) in run 2.
+        // Cluster B (outer, around 0.85 au): identical K ~ 13 in both runs.
+        let build = |seed: u64, k_inner: f64| {
+            let mut sched = SmallScheduler::new(seed);
+            let m = 3.0;
+            let mut a = 0.04;
+            let mut st = vec![mk_small_state(&mut sched, 1.5, m, a, host_mass, cold_e, cold_i, false)];
+            for _ in 0..2 {
+                let (next_a, _) = hill_step_period(a, 2.0 * m, k_inner, host_mass, 0.1, 1e4, true).unwrap();
+                a = next_a;
+                st.push(mk_small_state(&mut sched, 1.5, m, a, host_mass, cold_e, cold_i, false));
+            }
+            let mut b_a = 0.85;
+            st.push(mk_small_state(&mut sched, 1.8, m, b_a, host_mass, cold_e, cold_i, false));
+            for _ in 0..2 {
+                let (next_a, _) = hill_step_period(b_a, 2.0 * m, 13.0, host_mass, 0.1, 1e4, true).unwrap();
+                b_a = next_a;
+                st.push(mk_small_state(&mut sched, 1.8, m, b_a, host_mass, cold_e, cold_i, false));
+            }
+            let gap_k = mutual_hill_spacing((st[2].planet.2, st[2].planet.3), (st[3].planet.2, st[3].planet.3), star);
+            assert!(gap_k > SMALL_CLUSTER_HILL_MAX * 2.0, "expected decoupled gap, got K={gap_k}");
+            (st, sched)
+        };
+
+        let mut verified = 0usize;
+        for seed in 0..32u64 {
+            let (mut s_tight, mut sch_tight) = build(seed, 6.0);
+            let (mut s_wide, mut sch_wide) = build(seed, 18.0);
+            let b_ids_orig: Vec<u64> = s_tight[3..6].iter().map(|s| s.id).collect();
+            let mut t_tight = SmallHostTrace::default();
+            let mut t_wide = SmallHostTrace::default();
+            sculpt_small_step(&mut s_tight, &mut sch_tight, &[], host_mass, 0.0, 5e9, Some(&mut t_tight));
+            sculpt_small_step(&mut s_wide, &mut sch_wide, &[], host_mass, 0.0, 5e9, Some(&mut t_wide));
+
+            let b_tight: Vec<&SmallState> = s_tight.iter().filter(|s| s.planet.3 > 0.5).collect();
+            let b_wide: Vec<&SmallState> = s_wide.iter().filter(|s| s.planet.3 > 0.5).collect();
+            assert_eq!(b_tight.len(), b_wide.len(), "seed {seed}: outer cluster count diverged");
+            for (x, y) in b_tight.iter().zip(&b_wide) {
+                assert_eq!(x.planet.3, y.planet.3);
+                assert_eq!(x.planet.2, y.planet.2);
+                assert!((x.sigma_e - y.sigma_e).abs() < 1e-12);
+                assert!((x.sigma_i - y.sigma_i).abs() < 1e-12);
+            }
+            if t_tight.sculpt_mergers > t_wide.sculpt_mergers && b_tight.len() == 3 {
+                assert_eq!(sch_tight.lookup_cluster(&b_ids_orig), sch_wide.lookup_cluster(&b_ids_orig));
+                verified += 1;
+            }
+        }
+        assert!(verified >= 5, "expected at least 5 seeds where inner merged while outer kept exact deadline, got {verified}");
+    }
+
+    #[test]
+    fn disconnected_clusters_just_above_25_hill_stay_decoupled() {
+        let host_mass = 1.0;
+        let star = host_mass * EARTH_PER_SUN;
+        let cold_e = SMALL_ECCENTRICITY_SIGMA;
+        let cold_i = SMALL_INCLINATION_SIGMA_DEG.to_radians();
+
+        // Astra P0 regression: an inner pair (3 M⊕ + 3 M⊕) collides near ~0.16 au, separated from
+        // an outer 3-planet cluster (~0.29 au) by a gap that remains just above
+        // SMALL_CLUSTER_HILL_MAX (~26 R_H even for the 6 M⊕ merged survivor). Previously,
+        // `eff_local` leaked ~0.06 dispersion across this gap and invalidated the outer cluster.
+        let m = 3.0;
+        let a0 = 0.155;
+        let (a1, _) = hill_step_period(a0, 2.0 * m, 3.0, host_mass, 0.1, 1e4, true).unwrap();
+        let a_surv = pow((m * sqrt(a0) + m * sqrt(a1)) / (2.0 * m), 2.0);
+        let (b0, _) = hill_step_period(a_surv, 2.0 * m + m, 26.0, host_mass, 0.1, 1e4, true).unwrap();
+        let (b1, _) = hill_step_period(b0, 2.0 * m, 18.0, host_mass, 0.1, 1e4, true).unwrap();
+        let (b2, _) = hill_step_period(b1, 2.0 * m, 18.0, host_mass, 0.1, 1e4, true).unwrap();
+
+        let post_gap_k = mutual_hill_spacing((2.0 * m, a_surv), (m, b0), star);
+        assert!(post_gap_k > SMALL_CLUSTER_HILL_MAX && post_gap_k < SMALL_CLUSTER_HILL_MAX + 1.5, "expected post-merger K_gap ~ 26, got {post_gap_k}");
+        assert!(b0 < 0.35, "outer cluster should be near ~0.30 au where old eff_local leaked, got {b0}");
+
+        for seed in 0..16u64 {
+            let mut sched = SmallScheduler::new(seed);
+            let mut st = vec![
+                mk_small_state(&mut sched, 1.5, m, a0, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched, 1.5, m, a1, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched, 1.5, m, b0, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched, 1.5, m, b1, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched, 1.5, m, b2, host_mass, cold_e, cold_i, false),
+            ];
+            let mut sched_ctrl = SmallScheduler::new(seed);
+            let mut st_ctrl = vec![
+                mk_small_state(&mut sched_ctrl, 1.5, m, b0, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched_ctrl, 1.5, m, b1, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched_ctrl, 1.5, m, b2, host_mass, cold_e, cold_i, false),
+            ];
+            let b_orig: Vec<(u64, f64, f64, f64)> = st[2..5].iter().map(|s| (s.id, s.planet.3, s.sigma_e, s.sigma_i)).collect();
+            let b_ids_orig: Vec<u64> = b_orig.iter().map(|x| x.0).collect();
+
+            let mut tr = SmallHostTrace::default();
+            let hot = sculpt_small_step(&mut st, &mut sched, &[], host_mass, 0.0, 1e7, Some(&mut tr));
+            sculpt_small_step(&mut st_ctrl, &mut sched_ctrl, &[], host_mass, 0.0, 1e7, None);
+            assert!(hot && tr.sculpt_mergers == 1, "seed {seed}: expected exactly 1 inner merger, got {}", tr.sculpt_mergers);
+            let outer: Vec<&SmallState> = st.iter().filter(|s| b_ids_orig.contains(&s.id)).collect();
+            assert_eq!(outer.len(), 3, "seed {seed}: outer cluster IDs were invalidated across K=26 gap");
+            for (s, &(_, orig_a, orig_se, orig_si)) in outer.iter().zip(&b_orig) {
+                assert!((s.planet.3 - orig_a).abs() < 1e-12);
+                assert!(s.sigma_e <= orig_se + 1e-12, "seed {seed}: outer sigma_e excited from {orig_se} to {}", s.sigma_e);
+                assert!((s.sigma_i - orig_si).abs() < 1e-12, "seed {seed}: outer sigma_i excited from {orig_si} to {}", s.sigma_i);
+                assert!(!s.stirred, "seed {seed}: outer planet marked stirred across K=26 gap");
+            }
+            let got_deadline = sched.lookup_cluster(&b_ids_orig);
+            let ctrl_deadline = sched_ctrl.lookup_cluster(&b_ids_orig);
+            assert!(got_deadline.is_some());
+            assert_eq!(got_deadline, ctrl_deadline, "seed {seed}: outer deadline differed from standalone control");
+        }
+    }
+
+    #[test]
+    fn two_independently_evolving_clusters_are_bitwise_independent() {
+        // Astra P1 regression: local-ancestry ID derivation ensures an unrelated inner cluster
+        // merging does not alter the replacement IDs or subsequent Pu & Wu draws of an
+        // independently evolving 4-planet outer cluster across multiple mergers.
+        let host_mass = 1.0;
+        let star = host_mass * EARTH_PER_SUN;
+        let cold_e = SMALL_ECCENTRICITY_SIGMA;
+        let cold_i = SMALL_INCLINATION_SIGMA_DEG.to_radians();
+        let m = 3.0;
+
+        let mut b_axes = vec![0.60];
+        for _ in 0..3 {
+            let (next_a, _) = hill_step_period(*b_axes.last().unwrap(), 2.0 * m, 8.2, host_mass, 0.1, 1e4, true).unwrap();
+            b_axes.push(next_a);
+        }
+        let mut a_axes = vec![0.04];
+        for _ in 0..2 {
+            let (next_a, _) = hill_step_period(*a_axes.last().unwrap(), 2.0 * m, 5.5, host_mass, 0.1, 1e4, true).unwrap();
+            a_axes.push(next_a);
+        }
+        let gap_k = mutual_hill_spacing((3.0 * m, *a_axes.last().unwrap()), (m, b_axes[0]), star);
+        assert!(gap_k > SMALL_CLUSTER_HILL_MAX * 2.0, "expected decoupled gap, got K={gap_k}");
+
+        let mut both_merged = 0usize;
+        for seed in 0..48u64 {
+            let mut sch_both = SmallScheduler::new(seed);
+            let mut st_both = Vec::new();
+            for &a in &a_axes {
+                st_both.push(mk_small_state(&mut sch_both, 1.5, m, a, host_mass, cold_e, cold_i, false));
+            }
+            for &a in &b_axes {
+                st_both.push(mk_small_state(&mut sch_both, 1.8, m, a, host_mass, cold_e, cold_i, false));
+            }
+
+            let mut sch_outer = SmallScheduler::new(seed);
+            let mut st_outer = Vec::new();
+            for &a in &b_axes {
+                st_outer.push(mk_small_state(&mut sch_outer, 1.8, m, a, host_mass, cold_e, cold_i, false));
+            }
+
+            let mut tr_both = SmallHostTrace::default();
+            let mut tr_outer = SmallHostTrace::default();
+            sculpt_small_step(&mut st_both, &mut sch_both, &[], host_mass, 0.0, 5e9, Some(&mut tr_both));
+            sculpt_small_step(&mut st_outer, &mut sch_outer, &[], host_mass, 0.0, 5e9, Some(&mut tr_outer));
+
+            let outer_from_both: Vec<&SmallState> = st_both.iter().filter(|s| s.planet.3 > 0.4).collect();
+            assert_eq!(outer_from_both.len(), st_outer.len(), "seed {seed}: outer survivor count diverged");
+            for (x, y) in outer_from_both.iter().zip(&st_outer) {
+                assert_eq!(x.id, y.id, "seed {seed}: outer replacement ID diverged");
+                assert_eq!(x.planet.3.to_bits(), y.planet.3.to_bits(), "seed {seed}: outer a diverged");
+                assert_eq!(x.planet.2.to_bits(), y.planet.2.to_bits(), "seed {seed}: outer mass diverged");
+                assert_eq!(x.sigma_e.to_bits(), y.sigma_e.to_bits(), "seed {seed}: outer sigma_e diverged");
+                assert_eq!(x.sigma_i.to_bits(), y.sigma_i.to_bits(), "seed {seed}: outer sigma_i diverged");
+            }
+            if tr_outer.sculpt_mergers >= 1 && tr_both.sculpt_mergers > tr_outer.sculpt_mergers {
+                both_merged += 1;
+            }
+        }
+        assert!(both_merged >= 10, "expected >= 10 seeds where BOTH inner and 4-planet outer clusters merged, got {both_merged}");
+    }
+
+    #[test]
+    fn post_scatter_merger_updates_sustained_giant_forcing() {
+        let host_mass = 1.0;
+        let cold_e = SMALL_ECCENTRICITY_SIGMA;
+        let cold_i = SMALL_INCLINATION_SIGMA_DEG.to_radians();
+        let mut sched = SmallScheduler::new(42);
+        let a0 = 0.08;
+        let (a1, _) = hill_step_period(a0, 6.0, 3.0, host_mass, 0.1, 1e4, true).unwrap();
+        let (a2, _) = hill_step_period(a1, 6.0, 14.0, host_mass, 0.1, 1e4, true).unwrap();
+        let mut st = vec![
+            mk_small_state(&mut sched, 1.5, 3.0, a0, host_mass, cold_e, cold_i, false),
+            mk_small_state(&mut sched, 1.5, 3.0, a1, host_mass, cold_e, cold_i, false),
+            mk_small_state(&mut sched, 1.8, 3.0, a2, host_mass, cold_e, cold_i, false),
+        ];
+        let giant = Draft {
+            giant: true,
+            inclination_sigma: 5.0,
+            ecc_sigma: 0.0,
+            hem: false,
+            prim_tag: 0,
+            mass: 300.0,
+            radius: 11.0,
+            a: 1.5,
+            period: DAYS_PER_YEAR * sqrt(1.5_f64.powi(3) / host_mass),
+            e: 0.35,
+        };
+        let giants = [giant];
+        apply_giant_secular_stirring(&mut st, &giants, host_mass);
+        let pre_forced_0 = st[0].forced_e;
+        let pre_forced_2 = st[2].forced_e;
+
+        let mut tr = SmallHostTrace::default();
+        let hot = sculpt_small_step(&mut st, &mut sched, &giants, host_mass, 0.0, 1e5, Some(&mut tr));
+        assert!(hot && tr.sculpt_mergers >= 1, "expected inner pair (K=3.0) to merge immediately");
+        let expected = compute_giant_secular_forcing(&st, &giants, host_mass);
+        for (s, &(fe, _)) in st.iter().zip(&expected) {
+            assert!((s.forced_e - fe).abs() < 1e-12, "stale forced_e {} vs recomputed {fe}", s.forced_e);
+        }
+        // Architecture changed (3 -> 2 planets, new semimajor axis & self-precession), so forcing updated:
+        assert!((st[0].forced_e - pre_forced_0).abs() > 1e-6 || (st.last().unwrap().forced_e - pre_forced_2).abs() > 1e-6);
+
+        // Calling refresh_giant_secular_floor repeatedly must be idempotent (no quadrature double-counting):
+        let se_before: Vec<f64> = st.iter().map(|s| s.sigma_e).collect();
+        refresh_giant_secular_floor(&mut st, &giants, host_mass);
+        refresh_giant_secular_floor(&mut st, &giants, host_mass);
+        for (s, &before) in st.iter().zip(&se_before) {
+            assert!((s.sigma_e - before).abs() < 1e-13, "refresh double-counted sigma_e: {before} -> {}", s.sigma_e);
+        }
+    }
+
+    #[test]
+    fn scheduler_interval_partition_invariance() {
+        let host_mass = 0.5;
+        let cold_e = SMALL_ECCENTRICITY_SIGMA;
+        let cold_i = SMALL_INCLINATION_SIGMA_DEG.to_radians();
+        let build = |seed: u64| {
+            let mut sched = SmallScheduler::new(seed);
+            let m = 3.0;
+            let mut a = 0.05;
+            let mut st = vec![mk_small_state(&mut sched, 1.6, m, a, host_mass, cold_e, cold_i, false)];
+            for _ in 0..4 {
+                let (next_a, _) = hill_step_period(a, 2.0 * m, 8.8, host_mass, 0.1, 1e4, true).unwrap();
+                a = next_a;
+                st.push(mk_small_state(&mut sched, 1.6, m, a, host_mass, cold_e, cold_i, false));
+            }
+            (st, sched)
+        };
+        let t_total = 5e9;
+        let t_mid = 1.2e8;
+        let mut merged_cases = 0usize;
+        for seed in 0..40u64 {
+            let (mut s_full, mut sch_full) = build(seed);
+            let (mut s_split, mut sch_split) = build(seed);
+            let mut tr_full = SmallHostTrace::default();
+            let mut tr_split = SmallHostTrace::default();
+
+            let hot_full = sculpt_small_step(&mut s_full, &mut sch_full, &[], host_mass, 0.0, t_total, Some(&mut tr_full));
+            let hot_1 = sculpt_small_step(&mut s_split, &mut sch_split, &[], host_mass, 0.0, t_mid, Some(&mut tr_split));
+            for s in &mut s_split {
+                damp_small_state_to(s, t_mid, host_mass);
+            }
+            let hot_2 = sculpt_small_step(&mut s_split, &mut sch_split, &[], host_mass, t_mid, t_total, Some(&mut tr_split));
+
+            for s in &mut s_full {
+                damp_small_state_to(s, t_total, host_mass);
+            }
+            for s in &mut s_split {
+                damp_small_state_to(s, t_total, host_mass);
+            }
+            assert_eq!(hot_full, hot_1 || hot_2, "seed {seed}: hot flag mismatch");
+            assert_eq!(s_full.len(), s_split.len(), "seed {seed}: survivor count mismatch");
+            assert_eq!(tr_full.sculpt_mergers, tr_split.sculpt_mergers);
+            assert_eq!(tr_full.pu_wu_events, tr_split.pu_wu_events);
+            assert_eq!(tr_full.stirred_direct_encounters, tr_split.stirred_direct_encounters);
+            for (a, b) in s_full.iter().zip(&s_split) {
+                assert!((a.planet.3 - b.planet.3).abs() < 1e-12);
+                assert!((a.planet.2 - b.planet.2).abs() < 1e-12);
+                assert!((a.sigma_e - b.sigma_e).abs() < 1e-10, "seed {seed}: sigma_e {} vs {}", a.sigma_e, b.sigma_e);
+                assert!((a.sigma_i - b.sigma_i).abs() < 1e-12);
+            }
+            if tr_full.sculpt_mergers > 0 {
+                merged_cases += 1;
+            }
+        }
+        assert!(merged_cases >= 10, "expected at least 10 merging seeds, got {merged_cases}");
+    }
+
+    #[test]
+    fn cold_pairs_do_not_immediately_collapse() {
+        let cold_e = SMALL_ECCENTRICITY_SIGMA;
+        let cold_i = SMALL_INCLINATION_SIGMA_DEG.to_radians();
+        for &(host_mass, m_p, k) in &[(1.0, 2.0, 6.0), (1.0, 3.0, 7.5), (0.35, 2.0, 5.5), (0.35, 3.0, 8.5)] {
+            let mut sched = SmallScheduler::new(123);
+            let a0 = 0.08;
+            let (a1, _) = hill_step_period(a0, 2.0 * m_p, k, host_mass, 0.1, 1e4, true).unwrap();
+            let mut st = vec![
+                mk_small_state(&mut sched, 1.4, m_p, a0, host_mass, cold_e, cold_i, false),
+                mk_small_state(&mut sched, 1.4, m_p, a1, host_mass, cold_e, cold_i, false),
+            ];
+            let mut trace = SmallHostTrace::default();
+            let hot = sculpt_small_step(&mut st, &mut sched, &[], host_mass, 0.0, 5e9, Some(&mut trace));
+            assert!(!hot, "cold pair (M*={host_mass}, m={m_p}, K={k}) should survive");
+            assert_eq!(st.len(), 2);
+            assert_eq!(trace.cold_direct_encounters, 0);
+            assert_eq!(trace.sculpt_mergers, 0);
+        }
+    }
+
+    #[test]
+    fn amd_marginal_exceedance_does_not_force_collapse() {
+        // Two stirred non-crossing planets with high inclination (high AMD > C_c) but modest
+        // eccentricity (radial excursion < delta_a): Stage C must record AMD exceedance
+        // diagnostically without forcing a deterministic 10^3-orbit collision.
+        let host_mass = 1.0;
+        let mut sched = SmallScheduler::new(99);
+        let a0 = 0.10;
+        let (a1, _) = hill_step_period(a0, 6.0, 12.0, host_mass, 0.1, 1e4, true).unwrap();
+        let mut st = vec![
+            mk_small_state(&mut sched, 1.8, 3.0, a0, host_mass, 0.05, 0.30, true),
+            mk_small_state(&mut sched, 1.8, 3.0, a1, host_mass, 0.05, 0.30, true),
+        ];
+        let amd = cluster_stirred_amd(&st, 0.0, host_mass);
+        let cc = pair_critical_amd(3.0, a0, 3.0, a1);
+        assert!(amd > cc, "test setup requires AMD ({amd}) > C_c ({cc})");
+        let e_rms = std::f64::consts::SQRT_2 * 0.05;
+        assert!(a0 * e_rms + a1 * e_rms < a1 - a0, "test setup must be non-crossing even at anti-aligned apsides");
+
+        let mut trace = SmallHostTrace::default();
+        let hot = sculpt_small_step(&mut st, &mut sched, &[], host_mass, 0.0, 5e9, Some(&mut trace));
+        assert!(!hot, "marginal AMD exceedance must not trigger deterministic collision");
+        assert_eq!(st.len(), 2);
+        assert_eq!(trace.sculpt_mergers, 0);
+        assert_eq!(trace.amd_exceedances, 1);
+    }
+
+    #[test]
+    fn intermediate_tidal_damping_semigroup_and_secular_floor() {
+        let host_mass = 1.0;
+        // Close-in rocky planet (P ~ 3 d, tau_e ~ few × 10^7 yr):
+        let a = 0.04;
+        let p = DAYS_PER_YEAR * sqrt(a * a * a / host_mass);
+        let base = SmallState {
+            id: 1,
+            planet: (1.2, p, 1.8, a),
+            sigma_e: 0.20,
+            sigma_i: 0.10,
+            forced_e: 0.04,
+            stirred: true,
+            last_update_yr: 0.0,
+        };
+        let tau = small_tidal_circ_yr(a, p, 1.8, 1.2, host_mass);
+        assert!(tau > 1e6 && tau < 1e9, "expected intermediate tidal timescale, got {tau}");
+
+        // 1. Semigroup exactness across arbitrary split times:
+        let mut one_step = base;
+        damp_small_state_to(&mut one_step, 5.0 * tau, host_mass);
+        let mut two_step = base;
+        damp_small_state_to(&mut two_step, 1.3 * tau, host_mass);
+        damp_small_state_to(&mut two_step, 5.0 * tau, host_mass);
+        assert!((one_step.sigma_e - two_step.sigma_e).abs() < 1e-13);
+
+        // 2. Long-time damping approaches sustained secular floor forced_e / sqrt(2):
+        let mut long_forced = base;
+        damp_small_state_to(&mut long_forced, 100.0 * tau, host_mass);
+        let expected_floor = base.forced_e / std::f64::consts::SQRT_2;
+        assert!((long_forced.sigma_e - expected_floor).abs() < 1e-12);
+
+        // 3. Without an outer giant (forced_e = 0), damps all the way below 0.025 (no universal floor):
+        let mut long_free = SmallState { forced_e: 0.0, ..base };
+        damp_small_state_to(&mut long_free, 100.0 * tau, host_mass);
+        assert!(long_free.sigma_e < 1e-6, "expected full circularization without giant, got {}", long_free.sigma_e);
+    }
+
+    #[test]
+    fn merger_radius_is_symmetric_and_physical() {
+        let rocky_heavy: Small = (rocky_radius(4.0), 15.0, 4.0, 0.12);
+        let rocky_light: Small = (rocky_radius(2.0), 22.0, 2.0, 0.15);
+        let sub_nep_light: Small = (2.6, 20.0, 3.5, 0.14);
+        let sub_nep_heavy: Small = (3.1, 35.0, 6.0, 0.21);
+
+        // 1. Exact (p, q) <-> (q, p) symmetry across all combinations and both period regimes:
+        for &(p, q) in &[(rocky_heavy, sub_nep_light), (sub_nep_light, sub_nep_heavy), (rocky_heavy, rocky_light)] {
+            for &per in &[15.0, 150.0] {
+                let r_pq = merger_radius(p, q, per);
+                let r_qp = merger_radius(q, p, per);
+                assert!((r_pq - r_qp).abs() < 1e-13, "merger_radius asymmetric at P={per}: {r_pq} vs {r_qp}");
+            }
+        }
+        // 2. Rocky + rocky stays on the rocky branch:
+        let r_rr = merger_radius(rocky_heavy, rocky_light, 20.0);
+        assert!((r_rr - rocky_radius(6.0)).abs() < 1e-12);
+        // 3. Heavier rocky + lighter sub-Neptune retains a real envelope rather than dropping it:
+        let r_rs = merger_radius(rocky_heavy, sub_nep_light, 150.0);
+        assert!(r_rs > rocky_radius(7.5) + 0.5, "sub-Neptune envelope should survive merger: got {r_rs}");
+        // 4. Equal-mass, equal-envelope merger loses ~16% of envelope thickness (0.75^0.59, never inflates):
+        let env0 = sub_nep_light.0 - rocky_radius(sub_nep_light.2);
+        let r_eq = merger_radius(sub_nep_light, sub_nep_light, 150.0);
+        let env_new = r_eq - rocky_radius(2.0 * sub_nep_light.2);
+        let expected_ratio = pow(0.75, 0.59);
+        assert!((env_new / env0 - expected_ratio).abs() < 1e-12, "equal-envelope ratio {} vs {expected_ratio}", env_new / env0);
+        // 5. Close-in tenuous envelope remnant below 2.0 R⊕ is photoevaporated to bare rocky core:
+        let thin_env: Small = (rocky_radius(1.5) + 0.25, 10.0, 1.5, 0.09);
+        let r_strip = merger_radius(thin_env, rocky_light, 15.0);
+        assert!((r_strip - rocky_radius(3.5)).abs() < 1e-12, "close-in tenuous remnant should strip to core, got {r_strip}");
+    }
+
+    #[test]
+    fn radial_size_ordering_lifts_outer_larger() {
+        let _lock = TEST_CAL_LOCK.lock().unwrap();
+        let (mut outer_gt, mut pairs) = (0usize, 0usize);
+        let mut radii = Vec::new();
+        for seed in 0..1500u64 {
+            let mut rng = Rng::keyed(seed, b"radial size test", &[]);
+            let ps = draw_small(&mut rng, 1.0);
+            for p in &ps {
+                radii.push(p.0);
+            }
+            for w in ps.windows(2) {
+                pairs += 1;
+                if w[1].0 > w[0].0 {
+                    outer_gt += 1;
+                }
+            }
+        }
+        assert!(pairs > 500);
+        let frac = outer_gt as f64 / pairs as f64;
+        assert!(frac > 0.58 && frac < 0.76, "expected primordial outer_larger in (0.58, 0.76), got {frac:.4}");
+        radii.sort_by(f64::total_cmp);
+        let med = radii[radii.len() / 2];
+        assert!(med > 1.0 && med < 2.6, "unexpected median small radius {med:.3}");
     }
 }

@@ -399,3 +399,331 @@ pub fn giant_audit(seed_start: u64, seed_count: u64) -> Value {
         }
     })
 }
+
+/// Phase-0 Cluster 1 diagnostic audit: M-dwarf small-planet attrition funnel and FGK Kepler
+/// transit multiplicity & eccentricity breakdown by dynamical history and intrinsic multiplicity.
+pub fn small_audit(seed_start: u64, seed_count: u64) -> Value {
+    use crate::histories::observe_kepler_host;
+    use gx_core::Rng;
+    use gx_system::planets::{Population, SmallHostTrace, planets_and_scatters_small_trace};
+    use libm::sqrt;
+
+    const P_EDGES: [f64; 10] = [0.5, 2.0, 5.0, 10.0, 20.0, 40.0, 80.0, 160.0, 320.0, 640.0];
+
+    let grid = StellarGrid::get();
+    let seed_end = seed_start.checked_add(seed_count).expect("seed range overflow");
+
+    // M-dwarf funnel accumulators
+    let (mut m_hosts, mut m_suppressed, mut m_nonzero_proposed, mut m_nonzero_placed, mut m_hot_hosts) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut m_expected, mut m_proposed, mut m_placed, mut m_after_prim, mut m_after_pre, mut m_after_post, mut m_mergers, mut m_ejections) =
+        (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut m_cold_direct, mut m_stirred_direct, mut m_pu_wu, mut m_amd_ex, mut m_max_cl) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut m_final_all, mut m_final_1_4_lt200, mut m_final_lt1, mut m_final_ge4) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let mut m_final_pbin = [0.0_f64; 9];
+    let mut m_final_1_4_pbin = [0.0_f64; 9];
+
+    // FGK Kepler survey accumulators
+    // Categories: 0=calm_no_giant, 1=self_hot_no_giant, 2=giant_calm, 3=giant_and_self_hot
+    let mut fgk_hosts = 0.0_f64;
+    let mut fgk_with_kepler_small = 0.0_f64;
+    let mut fgk_suppressed = 0.0_f64;
+    let (mut fgk_proposed, mut fgk_placed, mut fgk_mergers, mut fgk_ejections) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut fgk_cold_direct, mut fgk_stirred_direct, mut fgk_pu_wu, mut fgk_amd_ex) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let mut cat_hosts = [0.0_f64; 4];
+    let mut cat_single_sys = [0.0_f64; 4];
+    let mut cat_multi_sys = [0.0_f64; 4];
+    let mut cat_single_e2 = [0.0_f64; 4];
+    let mut cat_single_n = [0.0_f64; 4];
+    let mut cat_multi_e2 = [0.0_f64; 4];
+    let mut cat_multi_n = [0.0_f64; 4];
+    let mut cat_sigma_e_sum = [0.0_f64; 4];
+    let mut cat_sigma_i_sum = [0.0_f64; 4];
+    let mut cat_planet_n = [0.0_f64; 4];
+
+    // Intrinsic Kepler-window multiplicity buckets: 1, 2, 3, 4+
+    let mut mult_hosts = [0.0_f64; 4];
+    let mut mult_single_sys = [0.0_f64; 4];
+    let mut mult_multi_sys = [0.0_f64; 4];
+    let mut mult_single_e2 = [0.0_f64; 4];
+    let mut mult_single_n = [0.0_f64; 4];
+    let mut mult_multi_e2 = [0.0_f64; 4];
+    let mut mult_multi_n = [0.0_f64; 4];
+
+    // Check sensitivity to `centre` (all planets vs small-only)
+    let (mut det_all_1, mut det_all_m, mut det_smallc_1, mut det_smallc_m) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut all_s_e2, mut all_s_n, mut all_m_e2, mut all_m_n) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut sc_s_e2, mut sc_s_n, mut sc_m_e2, mut sc_m_n) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+
+    // Period breakdown of detected singles vs multis: <10d, 10-40d, 40-160d, 160-400d
+    let mut det_s_p = [0.0_f64; 4];
+    let mut det_m_p = [0.0_f64; 4];
+    let mut det_s_pe2 = [0.0_f64; 4];
+    let mut det_m_pe2 = [0.0_f64; 4];
+
+    for seed in seed_start..seed_end {
+        let mut rng = Rng::keyed(seed, b"transit survey", &[]);
+        for sys in systems(seed, 25.0) {
+            if sys.members[0].initial_mass < 0.075 {
+                continue;
+            }
+            let bodies = system_bodies(seed, &sys.members, &sys.stars, grid, None);
+            for (birth, star) in sys.members.iter().zip(&sys.stars) {
+                let mut trace = SmallHostTrace::default();
+                let (planets_4a, _scatters) = planets_and_scatters_small_trace(seed, birth, &sys.members, star, Some(grid), &mut trace);
+                let assembled_planets = &bodies.get(&[birth.component]).unwrap().planets;
+
+                if star.kind == Kind::M {
+                    m_hosts += 1.0;
+                    if trace.suppressed {
+                        m_suppressed += 1.0;
+                    } else {
+                        m_expected += trace.expected;
+                        m_proposed += trace.proposed as f64;
+                        m_placed += trace.placed as f64;
+                        if trace.proposed > 0 {
+                            m_nonzero_proposed += 1.0;
+                        }
+                        if trace.placed > 0 {
+                            m_nonzero_placed += 1.0;
+                        }
+                        m_after_prim += trace.after_prim_clear as f64;
+                        m_after_pre += trace.after_pre_sculpt as f64;
+                        m_after_post += trace.after_post_sculpt as f64;
+                        m_mergers += trace.sculpt_mergers as f64;
+                        m_ejections += trace.sculpt_ejections as f64;
+                        m_cold_direct += trace.cold_direct_encounters as f64;
+                        m_stirred_direct += trace.stirred_direct_encounters as f64;
+                        m_pu_wu += trace.pu_wu_events as f64;
+                        m_amd_ex += trace.amd_exceedances as f64;
+                        m_max_cl += trace.max_cluster_len as f64;
+                        if trace.hot_pre || trace.hot_post {
+                            m_hot_hosts += 1.0;
+                        }
+                    }
+                    for p in planets_4a.iter().filter(|p| p.population == Population::Small) {
+                        m_final_all += 1.0;
+                        let bin = P_EDGES.partition_point(|&e| e <= p.period_days).saturating_sub(1).min(8);
+                        m_final_pbin[bin] += 1.0;
+                        if p.radius_earth < 1.0 {
+                            m_final_lt1 += 1.0;
+                        } else if p.radius_earth < 4.0 && p.period_days < 200.0 {
+                            m_final_1_4_lt200 += 1.0;
+                            m_final_1_4_pbin[bin] += 1.0;
+                        } else if p.radius_earth >= 4.0 {
+                            m_final_ge4 += 1.0;
+                        }
+                    }
+                }
+
+                let fgk = matches!(star.kind, Kind::F | Kind::G | Kind::K);
+                let Some(r_star_sun) = star.radius().filter(|r| fgk && 0.5 < *r && *r < 2.0) else {
+                    continue;
+                };
+                fgk_hosts += 1.0;
+                if trace.suppressed {
+                    fgk_suppressed += 1.0;
+                } else {
+                    fgk_proposed += trace.proposed as f64;
+                    fgk_placed += trace.placed as f64;
+                    fgk_mergers += trace.sculpt_mergers as f64;
+                    fgk_ejections += trace.sculpt_ejections as f64;
+                    fgk_cold_direct += trace.cold_direct_encounters as f64;
+                    fgk_stirred_direct += trace.stirred_direct_encounters as f64;
+                    fgk_pu_wu += trace.pu_wu_events as f64;
+                    fgk_amd_ex += trace.amd_exceedances as f64;
+                }
+
+                let hot = trace.hot_pre || trace.hot_post;
+                let cat = match (trace.has_giant_kept, hot) {
+                    (false, false) => 0,
+                    (false, true) => 1,
+                    (true, false) => 2,
+                    (true, true) => 3,
+                };
+                let n_small_kepler = assembled_planets.iter().filter(|p| crate::histories::is_kepler_small(p)).count();
+                if n_small_kepler == 0 {
+                    continue;
+                }
+                fgk_with_kepler_small += 1.0;
+                cat_hosts[cat] += 1.0;
+                for &(per, rad, se, si, _) in &trace.final_small_sigmas {
+                    if (1.0..6.0).contains(&rad) && 5.0 < per && per < 400.0 {
+                        cat_sigma_e_sum[cat] += se;
+                        cat_sigma_i_sum[cat] += si;
+                        cat_planet_n[cat] += 1.0;
+                    }
+                }
+                let mb = (n_small_kepler - 1).min(3);
+                mult_hosts[mb] += 1.0;
+
+                observe_kepler_host(assembled_planets, r_star_sun, &mut rng, |det_all, det_sc| {
+                    match det_all.len() {
+                        0 => {}
+                        1 => {
+                            let (e, per) = det_all[0];
+                            det_all_1 += 1.0;
+                            all_s_e2 += e * e;
+                            all_s_n += 1.0;
+                            cat_single_sys[cat] += 1.0;
+                            cat_single_e2[cat] += e * e;
+                            cat_single_n[cat] += 1.0;
+                            mult_single_sys[mb] += 1.0;
+                            mult_single_e2[mb] += e * e;
+                            mult_single_n[mb] += 1.0;
+                            let pb = if per < 10.0 { 0 } else if per < 40.0 { 1 } else if per < 160.0 { 2 } else { 3 };
+                            det_s_p[pb] += 1.0;
+                            det_s_pe2[pb] += e * e;
+                        }
+                        _ => {
+                            det_all_m += 1.0;
+                            cat_multi_sys[cat] += 1.0;
+                            mult_multi_sys[mb] += 1.0;
+                            for &(e, per) in det_all {
+                                all_m_e2 += e * e;
+                                all_m_n += 1.0;
+                                cat_multi_e2[cat] += e * e;
+                                cat_multi_n[cat] += 1.0;
+                                mult_multi_e2[mb] += e * e;
+                                mult_multi_n[mb] += 1.0;
+                                let pb = if per < 10.0 { 0 } else if per < 40.0 { 1 } else if per < 160.0 { 2 } else { 3 };
+                                det_m_p[pb] += 1.0;
+                                det_m_pe2[pb] += e * e;
+                            }
+                        }
+                    }
+                    match det_sc.len() {
+                        0 => {}
+                        1 => {
+                            det_smallc_1 += 1.0;
+                            sc_s_e2 += det_sc[0] * det_sc[0];
+                            sc_s_n += 1.0;
+                        }
+                        _ => {
+                            det_smallc_m += 1.0;
+                            for &e in det_sc {
+                                sc_m_e2 += e * e;
+                                sc_m_n += 1.0;
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    let ray = |e2: f64, n: f64| if n > 0.0 { sqrt(e2 / (2.0 * n)) } else { 0.0 };
+    let cat_names = ["calm_no_giant", "self_hot_no_giant", "giant_calm", "giant_and_self_hot"];
+    let mut cat_map = serde_json::Map::new();
+    for c in 0..4 {
+        let tot = cat_single_sys[c] + cat_multi_sys[c];
+        cat_map.insert(
+            cat_names[c].to_string(),
+            json!({
+                "hosts": cat_hosts[c],
+                "host_share_of_kepler_small": cat_hosts[c] / fgk_with_kepler_small.max(1.0),
+                "mean_sigma_e": cat_sigma_e_sum[c] / cat_planet_n[c].max(1.0),
+                "mean_sigma_i_deg": cat_sigma_i_sum[c] / cat_planet_n[c].max(1.0),
+                "det_single_sys": cat_single_sys[c],
+                "det_multi_sys": cat_multi_sys[c],
+                "single_share": cat_single_sys[c] / tot.max(1.0),
+                "share_of_all_det_singles": cat_single_sys[c] / det_all_1.max(1.0),
+                "share_of_all_det_multi_planets": cat_multi_n[c] / all_m_n.max(1.0),
+                "single_rayleigh": ray(cat_single_e2[c], cat_single_n[c]),
+                "multi_rayleigh": ray(cat_multi_e2[c], cat_multi_n[c]),
+            }),
+        );
+    }
+    let mult_names = ["n_1", "n_2", "n_3", "n_4plus"];
+    let mut mult_map = serde_json::Map::new();
+    for m in 0..4 {
+        let tot = mult_single_sys[m] + mult_multi_sys[m];
+        mult_map.insert(
+            mult_names[m].to_string(),
+            json!({
+                "hosts": mult_hosts[m],
+                "host_share": mult_hosts[m] / fgk_with_kepler_small.max(1.0),
+                "single_share": mult_single_sys[m] / tot.max(1.0),
+                "share_of_all_det_singles": mult_single_sys[m] / det_all_1.max(1.0),
+                "share_of_all_det_multi_sys": mult_multi_sys[m] / det_all_m.max(1.0),
+                "single_rayleigh": ray(mult_single_e2[m], mult_single_n[m]),
+                "multi_rayleigh": ray(mult_multi_e2[m], mult_multi_n[m]),
+            }),
+        );
+    }
+
+    let p_labels = ["5_10d", "10_40d", "40_160d", "160_400d"];
+    let mut p_map = serde_json::Map::new();
+    for i in 0..4 {
+        p_map.insert(
+            p_labels[i].to_string(),
+            json!({
+                "single_share_of_det": det_s_p[i] / all_s_n.max(1.0),
+                "single_rayleigh": ray(det_s_pe2[i], det_s_p[i]),
+                "multi_share_of_det": det_m_p[i] / all_m_n.max(1.0),
+                "multi_rayleigh": ray(det_m_pe2[i], det_m_p[i]),
+            }),
+        );
+    }
+
+    let m_unsup = (m_hosts - m_suppressed).max(1.0);
+    let fgk_unsup = (fgk_hosts - fgk_suppressed).max(1.0);
+    json!({
+        "seeds": format!("{seed_start}..{seed_end}"),
+        "m_dwarf_funnel": {
+            "hosts": m_hosts,
+            "suppressed_frac": m_suppressed / m_hosts.max(1.0),
+            "unsup_with_proposed_small_frac": m_nonzero_proposed / m_unsup,
+            "unsup_with_placed_small_frac": m_nonzero_placed / m_unsup,
+            "hot_frac_of_unsup": m_hot_hosts / m_unsup,
+            "per_all_m_host": {
+                "expected_input_mean_unsup": m_expected / m_unsup,
+                "proposed": m_proposed / m_hosts,
+                "placed": m_placed / m_hosts,
+                "placement_drop_frac": 1.0 - m_placed / m_proposed.max(1.0),
+                "after_prim_giant_clear": m_after_prim / m_hosts,
+                "after_pre_sculpt": m_after_pre / m_hosts,
+                "after_post_sculpt": m_after_post / m_hosts,
+                "sculpt_mergers": m_mergers / m_hosts,
+                "sculpt_ejections": m_ejections / m_hosts,
+                "cold_direct_encounters": m_cold_direct / m_hosts,
+                "stirred_direct_encounters": m_stirred_direct / m_hosts,
+                "pu_wu_events": m_pu_wu / m_hosts,
+                "amd_exceedances": m_amd_ex / m_hosts,
+                "mean_max_cluster_len_unsup": m_max_cl / m_unsup,
+                "final_all_small": m_final_all / m_hosts,
+                "final_lt1_rearth": m_final_lt1 / m_hosts,
+                "final_1_4_lt200d": m_final_1_4_lt200 / m_hosts,
+                "final_ge4_rearth": m_final_ge4 / m_hosts,
+            },
+            "final_all_by_pbin_per_m": m_final_pbin.iter().map(|x| x / m_hosts).collect::<Vec<_>>(),
+            "final_1_4_by_pbin_per_m": m_final_1_4_pbin.iter().map(|x| x / m_hosts).collect::<Vec<_>>(),
+        },
+        "fgk_kepler": {
+            "hosts": fgk_hosts,
+            "suppressed_frac": fgk_suppressed / fgk_hosts.max(1.0),
+            "with_kepler_small_frac": fgk_with_kepler_small / fgk_hosts.max(1.0),
+            "proposed_per_unsup": fgk_proposed / fgk_unsup,
+            "placed_per_unsup": fgk_placed / fgk_unsup,
+            "placement_drop_frac": 1.0 - fgk_placed / fgk_proposed.max(1.0),
+            "mergers_per_unsup": fgk_mergers / fgk_unsup,
+            "ejections_per_unsup": fgk_ejections / fgk_unsup,
+            "cold_direct_per_unsup": fgk_cold_direct / fgk_unsup,
+            "stirred_direct_per_unsup": fgk_stirred_direct / fgk_unsup,
+            "pu_wu_per_unsup": fgk_pu_wu / fgk_unsup,
+            "amd_exceedances_per_unsup": fgk_amd_ex / fgk_unsup,
+            "overall_centre_all": {
+                "single_share": det_all_1 / (det_all_1 + det_all_m).max(1.0),
+                "single_rayleigh": ray(all_s_e2, all_s_n),
+                "multi_rayleigh": ray(all_m_e2, all_m_n),
+            },
+            "overall_centre_small_only": {
+                "single_share": det_smallc_1 / (det_smallc_1 + det_smallc_m).max(1.0),
+                "single_rayleigh": ray(sc_s_e2, sc_s_n),
+                "multi_rayleigh": ray(sc_m_e2, sc_m_n),
+            },
+            "by_dynamical_category": Value::Object(cat_map),
+            "by_intrinsic_multiplicity": Value::Object(mult_map),
+            "by_period_band": Value::Object(p_map),
+        }
+    })
+}

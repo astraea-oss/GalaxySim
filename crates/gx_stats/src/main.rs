@@ -1,6 +1,10 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
 //!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N]
+//!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
+//!     gx_stats packing-sweep          # M-dwarf 80-160 d packing headroom sweep on calibration seeds
+//!     gx_stats small-audit [--seed-start N] [--seeds N]
+//!     gx_stats giant-audit [--seed-start N] [--seeds N]
 //!     gx_stats calibrate-interest     # data/interest_reference.json from the reference sample
 //!     gx_stats interest               # trait rates against Python's table, tiers on held-out seeds
 //!     gx_stats region RADIUS_LY OUTPUT [--seed N]
@@ -31,6 +35,37 @@ use serde_json::{Value, json};
 use std::path::Path;
 use std::time::Instant;
 
+fn parse_audit_args(args: &[String], cmd: &str, default_start: u64, default_count: u64) -> (u64, u64) {
+    let mut seed_start = default_start;
+    let mut seed_count = default_count;
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--seed-start" if i + 1 < args.len() => {
+                seed_start = args[i + 1].parse().expect("seed-start");
+                i += 2;
+            }
+            "--seeds" if i + 1 < args.len() => {
+                seed_count = args[i + 1].parse().expect("seeds");
+                i += 2;
+            }
+            other => {
+                eprintln!("unknown {cmd} flag {other}");
+                std::process::exit(2);
+            }
+        }
+    }
+    if seed_count == 0 {
+        eprintln!("{cmd}: --seeds must be >= 1");
+        std::process::exit(2);
+    }
+    if seed_start.checked_add(seed_count).is_none() {
+        eprintln!("{cmd}: seed range overflow ({seed_start} + {seed_count})");
+        std::process::exit(2);
+    }
+    (seed_start, seed_count)
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let command = args.first().map(String::as_str).unwrap_or("scorecard");
@@ -42,7 +77,13 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(4);
     match command {
-        "scorecard" => scorecard(group, scale),
+        "scorecard" => {
+            if scale == 0 {
+                eprintln!("scorecard: --seeds must be >= 1");
+                std::process::exit(2);
+            }
+            scorecard(group, scale);
+        }
         "map" => {
             // gx_stats map COMMAND ARGS… [--write PATH]: the galaxy map's data (see gx_system::map::run).
             let mut rest: Vec<String> = args[1..].to_vec();
@@ -96,26 +137,34 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
         }
         "giant-audit" => {
-            let mut seed_start: u64 = 42;
-            let mut seed_count: u64 = 16;
-            let mut i = 1;
-            while i < args.len() {
-                match args[i].as_str() {
-                    "--seed-start" if i + 1 < args.len() => {
-                        seed_start = args[i + 1].parse().expect("seed-start");
-                        i += 2;
-                    }
-                    "--seeds" if i + 1 < args.len() => {
-                        seed_count = args[i + 1].parse().expect("seeds");
-                        i += 2;
-                    }
-                    other => panic!("unknown giant-audit flag {other}"),
-                }
-            }
+            let (seed_start, seed_count) = parse_audit_args(&args, "giant-audit", 42, 16);
             let started = Instant::now();
             let report = dust::giant_audit(seed_start, seed_count);
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             eprintln!("giant-audit in {:.1} s", started.elapsed().as_secs_f64());
+        }
+        "small-audit" => {
+            let (seed_start, seed_count) = parse_audit_args(&args, "small-audit", 42, 8);
+            let started = Instant::now();
+            let report = dust::small_audit(seed_start, seed_count);
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            eprintln!("small-audit in {:.1} s", started.elapsed().as_secs_f64());
+        }
+        "packing-sweep" => {
+            let started = Instant::now();
+            let grid = gx_galaxy::stellar::StellarGrid::get();
+            let seeds: Vec<u64> = (9000..9008).collect();
+            let mut hosts = Vec::new();
+            for &seed in &seeds {
+                for members in gx_galaxy::group_systems(gx_galaxy::neighbourhood(seed, 25.0, gx_galaxy::model::SUN)) {
+                    for birth in members.iter().filter(|b| b.initial_mass >= 0.075 && b.initial_mass < 0.6) {
+                        hosts.push((seed, birth.clone(), members.clone(), grid.evolve(birth)));
+                    }
+                }
+            }
+            let report = gx_system::planets::m_dwarf_packing_sweep(&hosts);
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            eprintln!("packing-sweep in {:.1} s ({} M-dwarf candidates)", started.elapsed().as_secs_f64(), hosts.len());
         }
         "dust" => {
             let report = dust::report();
@@ -149,7 +198,7 @@ fn main() {
                     }
                 }
             }
-            let mut result = gx_system::planets::calibrate(&hosts, &wide_hosts, 6);
+            let mut result = gx_system::planets::calibrate(&hosts, &wide_hosts, 12);
             result["seeds"] = serde_json::json!(seeds);
             result["wide_seeds"] = serde_json::json!("9000..9064");
             let path = root().join("data/planet_calibration.json");
@@ -184,7 +233,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | giants | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }
