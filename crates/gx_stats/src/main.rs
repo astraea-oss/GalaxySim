@@ -150,6 +150,13 @@ fn main() {
             println!("{}", serde_json::to_string_pretty(&report).unwrap());
             eprintln!("small-audit in {:.1} s", started.elapsed().as_secs_f64());
         }
+        "outer-audit" => {
+            let (seed_start, seed_count) = parse_audit_args(&args, "outer-audit", 42, 8);
+            let started = Instant::now();
+            let report = dust::outer_audit(seed_start, seed_count);
+            println!("{}", serde_json::to_string_pretty(&report).unwrap());
+            eprintln!("outer-audit in {:.1} s", started.elapsed().as_secs_f64());
+        }
         "packing-sweep" => {
             let started = Instant::now();
             let grid = gx_galaxy::stellar::StellarGrid::get();
@@ -233,7 +240,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }

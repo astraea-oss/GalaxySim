@@ -727,3 +727,336 @@ pub fn small_audit(seed_start: u64, seed_count: u64) -> Value {
         }
     })
 }
+
+/// Phase 4b / Cluster 2 outer-system diagnostic audit: provenance-resolved Poleski/Cassan/seam
+/// breakdowns by host mass, suppression/truncation/placement funnels, circumbinary geometric
+/// parking feasibility, and frozen-4a + guardrail cross-checks.
+pub fn outer_audit(seed_start: u64, seed_count: u64) -> Value {
+    use gx_core::Rng;
+    use gx_system::outer::{
+        OuterProvenance, OuterTrace, draw_projected_separation, einstein_scale_au, holman_wiegert_p_type, system_bodies_traced,
+    };
+    use gx_system::planets::{EARTH_PER_JUPITER, EARTH_PER_SUN, host_suppressed, stability_limits};
+    use libm::pow;
+    use std::collections::HashMap;
+
+    const Q_BREAK: f64 = 1.7e-4;
+    const PROJ_REPS: usize = 10;
+    let q_density = |low: f64, high: f64, mass: f64| -> f64 {
+        let integral = |a: f64, b: f64, k: f64| (pow(b, k) - pow(a, k)) / (k * libm::log(10.0));
+        let (lo, hi) = (low / (mass * EARTH_PER_SUN), high / (mass * EARTH_PER_SUN));
+        let mut total = 0.0;
+        for (a, b, k) in [(lo, hi.min(Q_BREAK), 0.6), (lo.max(Q_BREAK), hi, -0.93)] {
+            if b > a {
+                total += integral(a / Q_BREAK, b / Q_BREAK, k);
+            }
+        }
+        total
+    };
+    let fgk = |k: Kind| matches!(k, Kind::F | Kind::G | Kind::K);
+    let mass_bin = |m: f64| -> usize {
+        if m < 0.3 { 0 } else if m < 0.6 { 1 } else if m < 0.8 { 2 } else { 3 }
+    };
+    let prov_idx = |p: OuterProvenance| -> usize {
+        match p {
+            OuterProvenance::Frozen4a => 0,
+            OuterProvenance::Cold => 1,
+            OuterProvenance::MicrolensingGiant => 2,
+            OuterProvenance::WideGiant => 3,
+            OuterProvenance::WideIceGiant => 4,
+            _ => 5,
+        }
+    };
+    let prov_names = ["frozen_4a", "cold", "microlensing_giant", "wide_giant", "wide_ice_giant", "other"];
+    let bin_names = ["0.14_0.30", "0.30_0.60", "0.60_0.80", "0.80_1.00"];
+
+    let grid = StellarGrid::get();
+    let seed_end = seed_start.checked_add(seed_count).expect("seed range overflow");
+
+    let mut hosts = [0.0_f64; 4];
+    let mut suppressed = [0.0_f64; 4];
+    let mut trunc_lt_2re = [0.0_f64; 4];
+    let mut poleski_by_prov = [[0.0_f64; 6]; 4];
+    let mut leak_lt2 = [0.0_f64; 4];
+    let mut leak_gt6 = [0.0_f64; 4];
+    let mut cassan_by_prov = [[0.0_f64; 6]; 4];
+    let mut seam = [(0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64); 4];
+    let mut seam_above_prov = [[0.0_f64; 6]; 4];
+    let mut seam_below_prov = [[0.0_f64; 6]; 4];
+
+    let mut rec_totals: HashMap<String, u64> = HashMap::new();
+    let (mut shine_hit, mut shine_n, mut gpies_hit, mut gpies_n) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut fgk_rv_hosts, mut fgk_rv_2_8_4a, mut fgk_rv_2_8_outer, mut fgk_rv_8_32_4a, mut fgk_rv_8_32_outer) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut wd_hit, mut wd_n) = (0.0_f64, 0.0_f64);
+    let (mut cb_all_hosts, mut cb_total, mut cb_access, mut cb_6_10, mut cb_gt_10) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut cb_pre_all_6_10, mut cb_pre_mig_6_10, mut cb_access_pre_mig_6_10, mut cb_pre_all_gt_10) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    let (mut cb_q_park_att, mut cb_q_park_plac, mut cb_q_ejected) = (0u64, 0u64, 0u64);
+    let mut frozen_4a_checksum: u64 = 0;
+
+    for seed in seed_start..seed_end {
+        let mut proj_rng = Rng::keyed(seed, b"outer audit proj", &[]);
+        for sys in systems(seed, 25.0) {
+            if sys.members[0].initial_mass < 0.075 {
+                continue;
+            }
+            let mut trace = OuterTrace::default();
+            let bodies = system_bodies_traced(seed, &sys.members, &sys.stars, grid, &mut trace);
+            for (k, v) in &trace.record {
+                *rec_totals.entry(k.clone()).or_default() += *v;
+            }
+            let limits = stability_limits(&sys.members);
+            for (birth, star) in sys.members.iter().zip(&sys.stars) {
+                let comp = vec![birth.component];
+                let entry = bodies.get(&comp).unwrap();
+                let provs = trace.provenances.get(&comp).map(Vec::as_slice).unwrap_or(&[]);
+
+                for (p, &prov) in entry.planets.iter().zip(provs) {
+                    if prov == OuterProvenance::Frozen4a {
+                        frozen_4a_checksum = frozen_4a_checksum.wrapping_add(p.semimajor_au.to_bits() ^ p.mass_earth.to_bits().rotate_left(17));
+                    }
+                }
+
+                if (0.14..1.0).contains(&birth.initial_mass) && matches!(star.kind, Kind::M | Kind::K | Kind::G | Kind::F) {
+                    let b = mass_bin(birth.initial_mass);
+                    hosts[b] += 1.0;
+                    if host_suppressed(seed, birth, &sys.members) {
+                        suppressed[b] += 1.0;
+                    }
+                    let limit = limits[birth.component as usize].0;
+                    if limit < 2.0 * einstein_scale_au(birth.initial_mass) {
+                        trunc_lt_2re[b] += 1.0;
+                    }
+                    for (p, &prov) in entry.planets.iter().zip(provs) {
+                        let pi = prov_idx(prov);
+                        if (0.3 * EARTH_PER_JUPITER..10.0 * EARTH_PER_JUPITER).contains(&p.mass_earth) && (0.5..10.0).contains(&p.semimajor_au) {
+                            cassan_by_prov[b][pi] += 1.0;
+                        }
+                        let q = p.mass_earth / (birth.initial_mass * EARTH_PER_SUN);
+                        if 1e-4 < q && q < 0.033 {
+                            for _ in 0..PROJ_REPS {
+                                let sep = draw_projected_separation(&mut proj_rng, p.semimajor_au, birth.initial_mass);
+                                if sep < 2.0 {
+                                    leak_lt2[b] += 1.0 / PROJ_REPS as f64;
+                                } else if sep < 6.0 {
+                                    poleski_by_prov[b][pi] += 1.0 / PROJ_REPS as f64;
+                                } else {
+                                    leak_gt6[b] += 1.0 / PROJ_REPS as f64;
+                                }
+                            }
+                        }
+                        if (0.5..10.0).contains(&p.semimajor_au) {
+                            if (20.0..30.0).contains(&p.mass_earth) {
+                                seam[b].1 += 1.0;
+                                seam_below_prov[b][pi] += 1.0;
+                            } else if (30.0..45.0).contains(&p.mass_earth) {
+                                seam[b].0 += 1.0;
+                                seam_above_prov[b][pi] += 1.0;
+                            }
+                        }
+                    }
+                    seam[b].2 += q_density(30.0, 45.0, birth.initial_mass);
+                    seam[b].3 += q_density(20.0, 30.0, birth.initial_mass);
+                }
+
+                // Assembled-catalogue Fulton FGK RV giant check (0.8–1.5 M☉, M sin i >= 30 M⊕).
+                if (0.8..1.5).contains(&birth.initial_mass) && fgk(star.kind) {
+                    fgk_rv_hosts += 1.0;
+                    for (p, &prov) in entry.planets.iter().zip(provs) {
+                        if p.population == gx_system::planets::Population::Giant && p.minimum_mass_earth() >= 30.0 {
+                            if (2.0..8.0).contains(&p.semimajor_au) {
+                                if prov == OuterProvenance::Frozen4a { fgk_rv_2_8_4a += 1.0; } else { fgk_rv_2_8_outer += 1.0; }
+                            } else if (8.0..32.0).contains(&p.semimajor_au) {
+                                if prov == OuterProvenance::Frozen4a { fgk_rv_8_32_4a += 1.0; } else { fgk_rv_8_32_outer += 1.0; }
+                            }
+                        }
+                    }
+                }
+
+                let imaging = |lo: f64, hi: f64| entry.planets.iter().any(|p| (2.0 * EARTH_PER_JUPITER..13.0 * EARTH_PER_JUPITER).contains(&p.mass_earth) && (lo..hi).contains(&p.semimajor_au));
+                if fgk(star.kind) {
+                    shine_n += 1.0;
+                    shine_hit += f64::from(imaging(10.0, 100.0));
+                }
+                if birth.initial_mass < 1.5 && (fgk(star.kind) || star.kind == Kind::M) {
+                    gpies_n += 1.0;
+                    gpies_hit += f64::from(imaging(3.0, 100.0));
+                }
+                if star.kind == Kind::WhiteDwarf {
+                    wd_n += 1.0;
+                    wd_hit += f64::from(!entry.belts.is_empty() || !entry.planets.is_empty());
+                }
+            }
+
+            cb_all_hosts += trace.cb_audit.len() as f64;
+            let primary = sys.stars[0].kind;
+            if let Some(pair) = bodies.get(&[0, 1])
+                && let Some(orbit) = sys.members[1].orbit.as_ref()
+                && orbit.period_days < 100.0
+                && (fgk(primary) || primary == Kind::M)
+            {
+                cb_total += 1.0;
+                let (m0, m1) = (sys.members[0].initial_mass, sys.members[1].initial_mass);
+                let a_crit = holman_wiegert_p_type(orbit.semimajor_au, orbit.eccentricity, m0.min(m1) / (m0 + m1));
+                let p_park_min = orbit.period_days * pow(1.1 * a_crit / orbit.semimajor_au.max(1e-9), 1.5);
+                let accessible = p_park_min < 300.0;
+                if accessible {
+                    cb_access += 1.0;
+                }
+                if pair.planets.iter().any(|p| (6.0..10.0).contains(&p.radius_earth) && p.period_days < 300.0) {
+                    cb_6_10 += 1.0;
+                }
+                if pair.planets.iter().any(|p| p.radius_earth >= 10.0 && p.period_days < 300.0) {
+                    cb_gt_10 += 1.0;
+                }
+                if let Some(st) = trace.cb_audit.get(&vec![0, 1]) {
+                    if st.pre_all_6_10 > 0 {
+                        cb_pre_all_6_10 += 1.0;
+                    }
+                    if st.pre_mig_6_10 > 0 {
+                        cb_pre_mig_6_10 += 1.0;
+                        if accessible {
+                            cb_access_pre_mig_6_10 += 1.0;
+                        }
+                    }
+                    if st.pre_all_gt_10 > 0 {
+                        cb_pre_all_gt_10 += 1.0;
+                    }
+                    cb_q_park_att += st.park_attempted;
+                    cb_q_park_plac += st.park_placed;
+                    cb_q_ejected += st.cavity_ejected;
+                }
+            }
+        }
+    }
+
+    let total_hosts: f64 = hosts.iter().sum();
+    let format_prov = |arr: &[f64; 6], denom: f64| {
+        let mut m = serde_json::Map::new();
+        let d = denom.max(1.0);
+        for (i, &name) in prov_names.iter().enumerate() {
+            m.insert(name.to_string(), json!(arr[i] / d));
+        }
+        m.insert("total".to_string(), json!(arr.iter().sum::<f64>() / d));
+        Value::Object(m)
+    };
+    let mut by_mass = serde_json::Map::new();
+    let (mut tot_pol, mut tot_cas) = ([0.0_f64; 6], [0.0_f64; 6]);
+    let mut tot_seam = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+    for b in 0..4 {
+        for i in 0..6 {
+            tot_pol[i] += poleski_by_prov[b][i];
+            tot_cas[i] += cassan_by_prov[b][i];
+        }
+        tot_seam.0 += seam[b].0;
+        tot_seam.1 += seam[b].1;
+        tot_seam.2 += seam[b].2;
+        tot_seam.3 += seam[b].3;
+        let h = hosts[b].max(1.0);
+        let s_ratio = if seam[b].1 > 0.0 && seam[b].2 > 0.0 && seam[b].3 > 0.0 {
+            (seam[b].0 / seam[b].1) / (seam[b].2 / seam[b].3)
+        } else {
+            0.0
+        };
+        by_mass.insert(
+            bin_names[b].to_string(),
+            json!({
+                "hosts": hosts[b],
+                "suppressed_frac": suppressed[b] / h,
+                "truncated_lt_2re_frac": trunc_lt_2re[b] / h,
+                "poleski_2_6": format_prov(&poleski_by_prov[b], h),
+                "poleski_leak_lt_2": leak_lt2[b] / h,
+                "poleski_leak_gt_6": leak_gt6[b] / h,
+                "cassan_jupiters": format_prov(&cassan_by_prov[b], h),
+                "seam": {
+                    "above_30_45": seam[b].0,
+                    "above_by_prov": format_prov(&seam_above_prov[b], 1.0),
+                    "below_20_30": seam[b].1,
+                    "below_by_prov": format_prov(&seam_below_prov[b], 1.0),
+                    "exp_above": seam[b].2,
+                    "exp_below": seam[b].3,
+                    "ratio": s_ratio,
+                },
+            }),
+        );
+    }
+    let total_seam_ratio = if tot_seam.1 > 0.0 && tot_seam.2 > 0.0 && tot_seam.3 > 0.0 {
+        (tot_seam.0 / tot_seam.1) / (tot_seam.2 / tot_seam.3)
+    } else {
+        0.0
+    };
+    let funnel = |prefix: &str| {
+        let prop = *rec_totals.get(&format!("{prefix}_proposed")).unwrap_or(&0);
+        let plac = *rec_totals.get(&format!("{prefix}_placed")).unwrap_or(&0);
+        let drop = *rec_totals.get(&format!("{prefix}_dropped")).unwrap_or(&0);
+        let ejec = *rec_totals.get(&format!("{prefix}_ejected")).unwrap_or(&0);
+        json!({"proposed": prop, "placed": plac, "dropped": drop, "ejected": ejec, "drop_frac": drop as f64 / prop.max(1) as f64})
+    };
+
+    json!({
+        "seeds": format!("{seed_start}..{seed_end}"),
+        "microlensing_hosts_0_14_1_0": total_hosts,
+        "overall": {
+            "suppressed_frac": suppressed.iter().sum::<f64>() / total_hosts.max(1.0),
+            "truncated_lt_2re_frac": trunc_lt_2re.iter().sum::<f64>() / total_hosts.max(1.0),
+            "poleski_2_6": format_prov(&tot_pol, total_hosts),
+            "poleski_leak_lt_2": leak_lt2.iter().sum::<f64>() / total_hosts.max(1.0),
+            "poleski_leak_gt_6": leak_gt6.iter().sum::<f64>() / total_hosts.max(1.0),
+            "cassan_jupiters": format_prov(&tot_cas, total_hosts),
+            "seam_ratio": total_seam_ratio,
+        },
+        "by_host_mass": Value::Object(by_mass),
+        "placement_funnel": {
+            "wide_giant": funnel("wide_giant"),
+            "microlensing_giant": funnel("microlensing_giant"),
+            "cold": funnel("cold"),
+            "wide_ice_giant": funnel("wide_ice_giant"),
+        },
+        "circumbinary": {
+            "qualifying_binaries_lt_100d": cb_total,
+            "all_cb_hosts_generated": cb_all_hosts,
+            "accessible_p_park_lt_300d_frac": cb_access / cb_total.max(1.0),
+            "with_pre_all_6_10_frac": cb_pre_all_6_10 / cb_total.max(1.0),
+            "with_pre_mig_6_10_frac": cb_pre_mig_6_10 / cb_total.max(1.0),
+            "with_access_and_pre_mig_6_10_frac": cb_access_pre_mig_6_10 / cb_total.max(1.0),
+            "with_pre_all_gt_10_frac": cb_pre_all_gt_10 / cb_total.max(1.0),
+            "final_6_10_lt_300d_frac": cb_6_10 / cb_total.max(1.0),
+            "final_gt_10_lt_300d_frac": cb_gt_10 / cb_total.max(1.0),
+            "qualifying_funnel": {
+                "park_attempted": cb_q_park_att,
+                "park_placed": cb_q_park_plac,
+                "cavity_ejected": cb_q_ejected,
+            },
+            "all_cb_hosts_record": {
+                "cb_giant": funnel("cb_giant"),
+                "cb_cold_mig": funnel("cb_cold"),
+                "cb_cold_outer": funnel("cb_cold_outer"),
+                "cb_wide_ice_mig": funnel("cb_wide_ice"),
+                "cb_wide_ice_outer": funnel("cb_wide_ice_outer"),
+                "cb_small": funnel("cb_small"),
+                "cb_wide_giant": funnel("cb_wide_giant"),
+            }
+        },
+        "guardrails": {
+            "assembled_fgk_rv_hosts": fgk_rv_hosts,
+            "assembled_fgk_giants_2_8_per_100": {
+                "frozen_4a": 100.0 * fgk_rv_2_8_4a / fgk_rv_hosts.max(1.0),
+                "outer": 100.0 * fgk_rv_2_8_outer / fgk_rv_hosts.max(1.0),
+                "total": 100.0 * (fgk_rv_2_8_4a + fgk_rv_2_8_outer) / fgk_rv_hosts.max(1.0),
+            },
+            "assembled_fgk_giants_8_32_per_100": {
+                "frozen_4a": 100.0 * fgk_rv_8_32_4a / fgk_rv_hosts.max(1.0),
+                "outer": 100.0 * fgk_rv_8_32_outer / fgk_rv_hosts.max(1.0),
+                "total": 100.0 * (fgk_rv_8_32_4a + fgk_rv_8_32_outer) / fgk_rv_hosts.max(1.0),
+            },
+            "shine": shine_hit / shine_n.max(1.0),
+            "gpies": gpies_hit / gpies_n.max(1.0),
+            "white_dwarf_reservoir": wd_hit / wd_n.max(1.0),
+            "main_belts_kept": rec_totals.get("main_belts_kept").copied().unwrap_or(0),
+            "main_belts_removed": rec_totals.get("main_belts_removed").copied().unwrap_or(0),
+            "warm_belts_kept": rec_totals.get("warm_belts_kept").copied().unwrap_or(0),
+            "warm_belts_removed": rec_totals.get("warm_belts_removed").copied().unwrap_or(0),
+            "belts_depleted": rec_totals.get("belts_depleted").copied().unwrap_or(0),
+            "frozen_4a_checksum": format!("{frozen_4a_checksum:#018x}"),
+        }
+    })
+}
