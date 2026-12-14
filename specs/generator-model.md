@@ -751,10 +751,10 @@ blank Z uses the warped disc midplane. Select an object and choose **Use as
 start** to centre the grid on it, then select another object and choose
 **Set next stop**. Both actions switch the measurement reference to the journey
 start. Use the measurement menu to switch between that star and the grid centre.
-**Saved builds** reads the flagship
-save in this workspace and shows placed block counts and saved build modes.
-Legacy system 1 is Sol. Builds with other or missing system addresses have no
-assigned position in the procedural galaxy map.
+**Saved builds** (SM2 game data; to be removed or moved to the game, see SM2
+`PLAN.md` §5) reads the flagship save in this workspace and shows placed block
+counts and saved build modes. Legacy system 1 is Sol. Builds with other or
+missing system addresses have no assigned position in the procedural galaxy map.
 
 **Planetary systems (Phase 4e).** After a local catalogue loads, the map surveys
 the same sphere for planets: how many systems have planets, belts and a world in
@@ -786,19 +786,8 @@ python3 -m prototype.galaxy_lab.sectors --point 8178 0 20 --radius 2000
 python3 -m prototype.galaxy_lab.scutum_benchmark
 ```
 
-## Flight (Phase 6, Rust)
+## Flight (moved to SM2)
 
-The flight simulation lives in the Cargo workspace (`crates/`): `gx_core` (units, keys shared with
-Python, streams, cells), `gx_field` (Kepler orbits and gravity), `gx_sim` (ships, drives, ticks,
-recordings), `gx_cli` (the headless pilot) and `gx_gd` (the Godot extension used by
-`prototype/flight`). Run `just check` for every Rust and Godot check.
-
-```sh
-cargo run --release -p gx_cli -- help     # scenarios, ships, commands and an example departure
-cargo run --release -p gx_cli -- play     # JSON lines on stdin/stdout
-cargo build -p gx_gd && godot --path prototype/flight -- --scenario earth-departure --ship reference
-just flight inner-system capital              # the same, release build
-just map                                      # galaxy map; System view → "Fly here"
-just field-maps                               # reports/field-maps.html
-cargo run --release -p gx_stats -- map pack --seed 42 --system-id ID --pc X Y Z --write pack.json
-```
+Drives and flight are game mechanics and are documented in SM2 (`PLAN.md` §3, `docs/specs/drives.md`).
+Until the code moves, `gx_sim`, `gx_cli play`, `prototype/flight` and the map's "Fly here" button still
+live here; `just check`, `just flight` and `just field-maps` still run them.
