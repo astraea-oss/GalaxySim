@@ -65,7 +65,8 @@ label. First list (grouped; thresholds provisional where marked):
     (the regional-benchmark centres), a halo point and a young association;
   - **finds per 100 jumps:** simulated routes from each region centre, jumping each time to a random
     unvisited system 2–8 pc away (provisional jump range), counting notable, remarkable and
-    extraordinary systems and the commonest reasons;
+    extraordinary systems and the commonest reasons (a game pacing check, owned by SM2 `PLAN.md` §4
+    since 14 December 2026; the range is out of date);
   - the 20 most interesting systems in the solar-neighbourhood sample with their reasons.
 - Postcards show each system's interest and reasons.
 
@@ -162,7 +163,7 @@ systems restored to its checklist; Trojans wait for co-orbital modelling.
   correction is applied.
 - **Regions (seed 52, 20 pc spheres):** notable share 1.0% inner disc, 0.7% solar neighbourhood,
   1.6% outer disc (386 systems), 1.2% thick disc (87 systems) and 1.2% at the nearest association.
-- **Finds per 100 jumps (2–8 pc jumps, 10 routes each):** median 0–1 notable systems per 100 jumps;
+- **Finds per 100 jumps (2–8 pc jumps, 10 routes each; now SM2's pacing check, `PLAN.md` §4):** median 0–1 notable systems per 100 jumps;
   30–60% of routes find none; every thick-disc route (1.5 kpc above the plane, typical neighbour
   13 light years away) ran out of unvisited systems within 8 pc after about 42 jumps.
 - Commonest notable reasons: two or more potentially habitable worlds, B stars, hot Jupiters, the

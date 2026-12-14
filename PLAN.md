@@ -29,10 +29,11 @@ A deterministic galaxy generator that:
      ocean moons, pulsar planets) emerge from physics at realistic rarity, not from hand-placed
      randomness.
    - Each body's appearance follows from its properties: derived values drive the Godot shaders.
-4. **Supplies the gravity data the drive system needs.**
-   - Each point in space has two values: **g** (gravity strength) and **T** (tidal shear).
-   - The jump drive, grav engine, jump-blocked zones, planetary exclusion zones and fast lane all come from
-     these two values, with ship mass changing the thresholds (see §2).
+4. **Supplies the gravity data a game needs.**
+   - Body positions at any time, and at each point in space **g** (gravity strength), **T** (tidal
+     shear) and the gravity vector (`gx_field`).
+   - What a game does with them (drives, jump rules, the moat) is game design and lives in
+     SM2's `PLAN.md`.
 
 ### Design pillars
 - **Deterministic:** the same seed produces the same galaxy on every machine. Only player
@@ -44,41 +45,18 @@ A deterministic galaxy generator that:
   Godot. Godot only renders and handles input.
 
 ### Out of scope for this plan
-Gameplay systems (ship builder, economy, factions, combat), networking, and art production.
-This plan covers the galaxy, its systems, and a flight sandbox for playtesting the drives
-through the CLI and Godot.
+Gameplay systems (ships, drives and flight, ship builder, economy, factions, combat), networking,
+and art production. This plan covers the galaxy and its systems. Drives, flight and exploration pacing
+moved to SM2's `PLAN.md` on 14 December 2026; the flight code (`gx_sim`, `gx_cli play`,
+`prototype/flight`) is still here until it moves (SM2 PLAN.md §5).
 
 ---
 
-## 2. The drive model (reference)
+## 2. Drives (moved)
 
-Revised 11 December 2026 (user decisions; details and provisional constants in
-`specs/phase-6-drives.md`). Drive performance comes from the ship's blocks: jump-drive blocks,
-thrusters, reactor output and mass.
-
-```
-g = Σ G·Mᵢ / rᵢ²          strength (scalar)
-T = Σ 2G·Mᵢ / rᵢ³         tidal shear
-L = L₀·(m / m₀)^k         grav-engine field size
-
-Conventional: a = F / m, works everywhere, the only drive available in combat
-Grav engine:  cap = E_max · S(g) · C(T·L)       inertialess field velocity relative to the dominant body
-              S(g)   = clamp(log(g/g_min) / log(g_full/g_min), 0, 1)
-              C(T·L) = clamp(1 − T·L/τ, 0, 1)
-Jump drive:   blocked only where g ≥ g_block(m) (right next to a well; weak mass dependence)
-              energy  E(d) = e₀ · m^(2/3) · d          mass makes jumping harder
-              range   = (energy per block × jump blocks) / (e₀ · m^(2/3))
-              charge  = rate · min(power per block × jump blocks, reactor) / W(g)
-              W(g)    = max(1, g/g_quiet)^p           deeper wells charge slower
-              charging draws reactor power; other systems lose what it takes
-
-Planet exclusion (grav engine): r_ex = (2G·M_planet·L / τ)^(1/3)
-```
-
-The well unlocks part of the throttle and never multiplies speed. Above the cap, the ship
-slows at a rate set by its design. Big ships reach far but can drain their reactors while
-charging, which discourages jumping in combat. The earlier "moat" (a band where neither the
-jump nor the grav engine worked) is retired.
+The drive model moved to SM2's `PLAN.md` (detailed spec: SM2 `docs/specs/drives.md`) on
+14 December 2026, with the moat restored. Galaxy Sim supplies the inputs it reads: g, T, the
+gravity vector and body positions (`gx_field`).
 
 ---
 
@@ -97,9 +75,9 @@ Galaxy_Sim/
                 clusters, bright-star catalogue for each large sector, aggregate light
     gx_system   multiple-star tree → system type → history events → derivation →
                 classification → interest score
-    gx_field    g/T field queries, drive thresholds, jump-block and exclusion radii
-    gx_sim      flight state, pilot commands, cockpit instruments, fixed-tick dynamics and replays
-    gx_cli      persistent headless pilot session for interactive and scripted playtests
+    gx_field    orbits (`orbits v1`), body positions, g/T and vector gravity queries
+    gx_sim      (moving to SM2) flight state, drives, cockpit, fixed-tick dynamics and replays
+    gx_cli      (moving to SM2) headless pilot session and drive field maps
     gx_stats    headless runner: bulk generation, reports against targets, plots
     gx_gd       Godot extension (gdext 0.5.5): galaxy map, system view, sky, flight controls and overlays
   data/         isochrone tables (MIST/PARSEC), later Gaia and exoplanet catalogues
@@ -118,29 +96,8 @@ Galaxy_Sim/
 - Visual-only values may use whatever is fastest.
 
 ### Headless flight interface
-Both front ends submit pilot inputs to `gx_sim` and read its cockpit state. The simulation
-owns acceleration, braking, drive transitions, jump outcomes and collisions. A terminal
-flight runs without Godot, a display, or a real-time clock.
 
-- **Start a session.** Provide a documented entry point such as `cargo run -p gx_cli -- play`.
-  Its help lists scenarios, ship presets, commands, units and an example departure.
-  Load or reset a named scenario with its seed, ship configuration, initial position,
-  velocity, heading and simulation time. Report the resolved starting state.
-- **Fly and observe.** Use one JSON request per line on stdin and one flushed JSON reply
-  per request on stdout. List visible targets, select one, point toward or away from it,
-  set throttle, select a drive, request a jump and read the instruments. Replies give the
-  tick, outcome and any events. Rejected actions give a stable reason code and the message
-  shown to the pilot. Command errors leave the session available for the next input.
-- **Read the cockpit.** Expose position, target distance and relative velocity, active
-  drive, requested throttle, applied cap and jump readiness. Provide a separate debug query
-  for local g, T and ship-specific thresholds so a failed flight can be diagnosed afterward.
-- **Control time.** Advance one tick, a simulated duration, or until an event such as
-  jump readiness, closest approach or collision. Event waits require a tick limit and
-  return the stop reason and elapsed ticks. Pause between commands so the pilot can
-  inspect the outcome and choose the next action.
-- **Reproduce a flight.** Record the resolved scenario and ship settings, seed, generator
-  and simulation versions, drive constants and tick-stamped inputs. Load the recording
-  in either front end. In Godot, replay to a chosen tick and take the controls there.
+Moved to SM2's `PLAN.md` §3 (SM2 is the game; github.com/astraea-oss/SM2).
 
 ---
 
@@ -155,14 +112,7 @@ you've signed off.
 - **Output:** a seed produces a sector ID and RNG streams with stable hashes.
 
 ### Phase 0a: First playable flight
-- Implement the headless interface above and a minimal Godot flight scene backed by the
-  same simulation. Use two hand-authored fixtures: a star with a planet and a reachable
-  outbound jump target, and an equal-mass binary with a route through its midpoint.
-  Choose provisional ship and drive settings that make the departure climb, charge and jump playable.
-- **Gate:** starting near the planet, an autonomous pilot can use the cockpit readouts
-  to explain a blocked jump, climb clear of the well, recognise jump readiness and jump.
-  Replay that flight in Godot, match the CLI state at the jump tick and take over before
-  the jump. Run the binary route to inspect the cap and readiness between the stars.
+- Done as part of Phase 6 milestone 6.1; flight now belongs to SM2 (§2).
 
 ### Phase 1: Stellar population (in a small region)
 - The Python galaxy prototype was the first simulation milestone; since I5 (December 2026) the
@@ -300,18 +250,14 @@ you've signed off.
   `specs/phase-5-interest.md`. Binary evolution and quadruples follow as Phase 5b (`specs/phase-5b-binary-evolution.md`; 5b.0 interaction census done).
 - Interest scoring for each body and system (rarity, extremes, unusual combinations).
 - Tune uncertain event rates within the bounds the literature allows.
-- **Output:** interest-score histograms by region, and how many notable finds a player
-  meets per 100 jumps.
+- **Output:** interest-score histograms by region. How many notable finds a player meets per
+  jump is a game pacing check, now in SM2 (PLAN.md §4).
 
-### Phase 6: Gravity fields and drives
-- **Spec (revision 2, 11 December 2026):** `specs/phase-6-drives.md`, folding in Phases 0 and 0a
-  as milestones 6.0 (workspace), 6.1 (fixture flight), 6.2 (generated flight) and 6.3 (map and
-  acceptance).
+### Phase 6: Gravity fields (drives moved to SM2)
 - `gx_field`: g/T queries, analytic Kepler positions for stable systems, a deterministic
-  fixed-timestep simulation for flagged unstable systems, jump-block and exclusion radii.
-- Extend the Phase 0a CLI and Godot scene to fly the three drives through seeded,
-  generated systems. Repeat the fixture departure and binary playtests on generated routes.
-- **Output:** field heatmaps for each system and ship mass, and a test flight build.
+  fixed-timestep simulation for flagged unstable systems.
+- `orbits v1` export: what the map shows is what a game flies.
+- Drives, flight milestones 6.0–6.3 and their results moved to SM2's `PLAN.md` on 14 December 2026.
 
 ### Phase 7: Rendering
 - Physical star brightness, exposure adaptation, layered sky (nearby points / bright-star
@@ -381,8 +327,8 @@ prepare the reports, and you review the results at each gate.
 - **Postcards:** 50 randomly sampled systems summarised in a single report (stars, bodies,
   event log, interest score, thumbnail). Read through them like a player would: are they
   coherent, varied, and occasionally surprising?
-- Distribution of notable finds over simulated player routes, so we can confirm that
-  exploration pays off at a reasonable rate.
+- Whether exploration pays off along player routes is a game pacing check, now in SM2
+  (PLAN.md §4).
 
 ### 5.5 Performance (from Phase 1 onwards)
 Criterion benchmarks with starting budgets, to be revised once measured:
@@ -391,24 +337,15 @@ Criterion benchmarks with starting budgets, to be revised once measured:
 - A g/T field query: ≤ 1 µs
 - Galaxy map overview: interactive frame rate on mid-range hardware
 
-### 5.6 Autonomous flight playtests (from Phase 0a)
-- Run a scripted departure in CI. Check that a rejected jump leaves the ship in place,
-  advancing a batch of ticks matches individual steps with the same inputs, and replay
-  reproduces drive transitions and the final state hash.
-- On changes affecting flight, use the CLI interactively to try departures, approaches
-  and braking with different ship masses, headings and starting velocities. Fly first
-  using cockpit information. Inspect debug fields afterward to investigate surprising
-  results, including confusing feedback and excessive travel time.
-- For each issue, capture the expected and observed behaviour, first relevant tick,
-  cockpit readout, shortest reproducing input sequence found and a replay command with
-  its recording. Use Godot to assess camera movement, visual legibility and sense of speed.
+### 5.6 Autonomous flight playtests
+
+Moved to SM2's `PLAN.md` §3 (SM2 is the game; github.com/astraea-oss/SM2).
 
 ### Gate checklist (each phase)
 - [ ] Determinism tests pass, and baselines were only updated deliberately
 - [ ] Statistics report: no fails, and every warn explained
 - [ ] Visual review seeds checked
 - [ ] Performance within budget, or the budget revised with a reason
-- [ ] For flight changes, the CLI regression flight passes and exploratory findings have reproducible replays
 - [ ] You've signed off
 
 ---
@@ -419,5 +356,4 @@ Criterion benchmarks with starting budgets, to be revised once measured:
   regenerate identically? This decides how strict the fixed-point rules need to be.
 - Starting playable region: the whole galaxy at launch, or an expanding frontier?
 - Licence check for Gaia, MIST/PARSEC, and catalogue redistribution in a commercial game.
-- Final values for the drive constants (g₀, g_min, g_full, τ, L₀, k, a), to be tuned in
-  Phase 6.
+- Drive constants are a game question, now in SM2 (PLAN.md §6).

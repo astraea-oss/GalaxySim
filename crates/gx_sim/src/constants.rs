@@ -1,4 +1,4 @@
-//! Every provisional drive constant in one place (specs/phase-6-drives.md §2).
+//! Every provisional drive constant in one place (SM2 docs/specs/drives.md §2; moat rules in SM2 PLAN.md §2.3).
 
 use gx_core::units::{GM_EARTH, R_EARTH};
 
