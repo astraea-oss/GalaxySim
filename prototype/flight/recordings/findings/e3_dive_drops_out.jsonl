@@ -1,8 +1,0 @@
-{"cmd":"load","scenario":"inner-system","ship":"reference"}
-{"cmd":"select","target":"Earth-like planet"}
-{"cmd":"point_at"}
-{"cmd":"drive","mode":"grav"}
-{"cmd":"throttle","value":1}
-{"cmd":"advance","until":"grav_dropout","limit_ticks":36000}
-{"cmd":"cockpit"}
-{"cmd":"record","path":"e3_dive_drops_out.json"}

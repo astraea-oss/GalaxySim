@@ -56,11 +56,6 @@ func _open_and_wait(map: Control, object: Dictionary) -> bool:
 	return await _wait(func() -> bool: return map.system_view.record.get("id", "") == expected)
 
 
-func _flight_done(map: Control) -> bool:
-	var status: String = map.flight_status
-	return status.begins_with("Flight pack ready") or status.begins_with("Build the flight")
-
-
 func _frame_matches(view: SystemView) -> bool:
 	var counts := {"star": 0, "planet": 0, "belt": 0}
 	for body: Dictionary in view.bodies_in_frame():
@@ -197,12 +192,15 @@ func _run() -> void:
 				"the System tab shows the same interest and its reasons")
 		map._leave_system()
 
-	# Fly here: the open system is exported as a flight pack (no window in headless checks).
-	map.launch_flights = false
-	_check(await _open_and_wait(map, systems[0]), "a system opens before flying")
-	_press(view.fly_button)
-	var exported := await _wait(func() -> bool: return _flight_done(map), 60.0)
-	_check(exported, "Fly here exports a flight pack: %s" % map.flight_status)
+	# Flight pack export (what SM2 flies): the open system and its neighbours within 35 ly.
+	_check(await _open_and_wait(map, systems[0]), "a system opens before exporting its flight pack")
+	var record: Dictionary = view.record
+	var pc: Array = record["pc"]
+	var path := ProjectSettings.globalize_path("user://flight_pack.json")
+	var reply: Variant = JSON.parse_string(ClassDB.class_call_static("GalaxyTools", "run", PackedStringArray([
+			"pack", "--seed", map.seed, "--system-id", record["id"], "--pc", String.num(float(pc[0]), 6),
+			String.num(float(pc[1]), 6), String.num(float(pc[2]), 6), "--output", path])))
+	_check(reply is Dictionary and not reply.has("error"), "the flight pack exports: %s" % reply)
 	var pack: Variant = JSON.parse_string(FileAccess.get_file_as_string("user://flight_pack.json"))
 	_check(pack is Dictionary and pack["start"] == systems[0]["system_id"] and pack["systems"].size() > 1,
 			"the flight pack starts at the opened system and includes its neighbours")

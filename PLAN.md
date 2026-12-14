@@ -47,8 +47,8 @@ A deterministic galaxy generator that:
 ### Out of scope for this plan
 Gameplay systems (ships, drives and flight, ship builder, economy, factions, combat), networking,
 and art production. This plan covers the galaxy and its systems. Drives, flight and exploration pacing
-moved to SM2's `PLAN.md` on 14 December 2026; the flight code (`gx_sim`, `gx_cli play`,
-`prototype/flight`) is still here until it moves (SM2 PLAN.md §5).
+moved to SM2's `PLAN.md` on 14 December 2026, and the flight code (`gx_sim`, `gx_cli`) moved to SM2's
+`rust/crates` the same day (SM2 PLAN.md §5); `prototype/flight` and the map's "Fly here" are retired.
 
 ---
 
@@ -76,10 +76,8 @@ Galaxy_Sim/
     gx_system   multiple-star tree → system type → history events → derivation →
                 classification → interest score
     gx_field    orbits (`orbits v1`), body positions, g/T and vector gravity queries
-    gx_sim      (moving to SM2) flight state, drives, cockpit, fixed-tick dynamics and replays
-    gx_cli      (moving to SM2) headless pilot session and drive field maps
     gx_stats    headless runner: bulk generation, reports against targets, plots
-    gx_gd       Godot extension (gdext 0.5.5): galaxy map, system view, sky, flight controls and overlays
+    gx_gd       Godot extension (gdext 0.5.5): the generator behind the galaxy map
   data/         isochrone tables (MIST/PARSEC), later Gaia and exoplanet catalogues
   targets/      validation targets (RON), each with a source citation
   godot/        Godot project
