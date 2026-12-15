@@ -1,6 +1,6 @@
 [package]
 name = "gx_gd"
-description = "Godot extension: exposes the Galaxy Sim flight simulation to Godot."
+description = "Godot extension: exposes the Galaxy Sim generator to the galaxy map."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,7 +10,5 @@ crate-type = ["cdylib"]
 
 [dependencies]
 godot = "=0.5.5"
-gx_core.workspace = true
-gx_sim.workspace = true
 gx_system.workspace = true
 serde_json.workspace = true

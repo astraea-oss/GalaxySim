@@ -14,7 +14,7 @@ longer run; their code is in git history (before commit "I5.8"). Rust equivalent
 | `flight_export region` | `gx_stats region RADIUS_LY OUTPUT` |
 | `navigation` | `just navigation` |
 | `flight_export pack` | `gx_stats map pack --seed S --system-id ID --pc X Y Z` |
-| `field_maps` | `just field-maps` (`gx_cli field-maps`) |
+| `field_maps` | SM2's `just field-maps` (`gx_cli field-maps`, moved to SM2) |
 | the research scripts (`outer_disc_*`, `age_height_trial`, `calibrate_*`, `prepare_*`) | not ported; results in `reports/` |
 
 Data files: `data/README.md`.
@@ -789,5 +789,6 @@ python3 -m prototype.galaxy_lab.scutum_benchmark
 ## Flight (moved to SM2)
 
 Drives and flight are game mechanics and are documented in SM2 (`PLAN.md` §3, `docs/specs/drives.md`).
-Until the code moves, `gx_sim`, `gx_cli play`, `prototype/flight` and the map's "Fly here" button still
-live here; `just check`, `just flight` and `just field-maps` still run them.
+The code moved too (14 December 2026): `gx_sim` and `gx_cli` live in SM2's `rust/crates`, with the
+flight recordings as test fixtures; `prototype/flight`, `FlightSession` and the map's "Fly here" button
+are retired.
