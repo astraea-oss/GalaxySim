@@ -9,4 +9,4 @@ Every part of the interstellar medium (all gas phases, interstellar dust, turbul
 
 ## Consequences
 
-The medium is an upstream stage of young groups only: retuning it changes young groups, their stars, H II regions and systems by design, while field stars of the thin and thick discs, the stellar halo and the bulge keep their hashes. The medium is a present-day static snapshot: it needs ~10⁴ years of in-universe time to change visibly at its 0.1 pc floor.
+The medium is an upstream stage of young groups only: retuning it changes young groups, their stars, H II regions and systems by design, while field stars of the thin and thick discs, the stellar halo and the bulge do not depend on it. Golden hashes are a regression alarm, not a contract (ADR 0006): a field-star hash changing in a medium-only change is worth investigating, not forbidden. The medium is a present-day static snapshot: it needs ~10⁴ years of in-universe time to change visibly at its 0.1 pc floor.
