@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky prototype</title>
+<!-- PROTOTYPE, throwaway: wayfinder ticket "Throwaway sky render from Sol and from outside" (#16).
+     Three variants of the ray-marched sky, switchable via ?variant=A|B|C, arrow keys or the bottom bar. -->
+<style>
+  :root { --bg:#0d0e10; --fg:#e8e6e1; --muted:#9a968d; --line:#2a2b2e; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; padding:16px 16px 90px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  p.lede { color:var(--muted); margin:0 0 16px; max-width:70ch; }
+  figure { margin:0 0 20px; }
+  figcaption { color:var(--muted); font-size:13px; margin-top:4px; }
+  img { width:100%; height:auto; display:block; border:1px solid var(--line); }
+  .pair { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; }
+  table { border-collapse:collapse; font-size:13px; margin:8px 0 20px; width:100%; max-width:760px; }
+  th, td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); }
+  td.num { font-variant-numeric:tabular-nums; }
+  .bar { position:fixed; left:50%; bottom:16px; transform:translateX(-50%); display:flex; align-items:center; gap:8px;
+         background:#f4f1ea; color:#111; border-radius:999px; padding:6px 10px; box-shadow:0 4px 20px rgba(0,0,0,.5); font-weight:600; }
+  .bar button { border:0; background:#111; color:#f4f1ea; border-radius:999px; width:32px; height:32px; font-size:16px; cursor:pointer; }
+  .bar span { min-width:220px; text-align:center; font-size:14px; }
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<p class="lede" id="desc"></p>
+
+<figure>
+  <img id="sol" alt="All-sky view from Sol">
+  <figcaption>From Sol: all-sky equirectangular in Galactic coordinates, l = 0 (Galactic centre) in the middle, l increasing to the left, north up. 1024 × 512.</figcaption>
+</figure>
+<div class="pair">
+  <figure><img id="faceon" alt="Face-on view from 45 kpc above the centre"><figcaption>From outside: face-on, 45 kpc above the centre. 640 × 640.</figcaption></figure>
+  <figure><img id="oblique" alt="Oblique view from about 50 kpc"><figcaption>From outside: oblique, about 50 kpc away, 14° above the plane. 640 × 640.</figcaption></figure>
+</div>
+
+<h2 style="font-size:16px">Against the sky-observables targets (V, mag/arcsec², median)</h2>
+<table>
+  <thead><tr><th>Variant</th><th>Plane |b|&lt;2°</th><th>Galactic centre |l|&lt;5°, |b|&lt;2°</th><th>Poles |b|&gt;80°</th><th>Sol bake (s, 24 threads)</th><th>Samples per ray</th></tr></thead>
+  <tbody id="rows"></tbody>
+  <tfoot><tr><td>Target (Gaia DR3 + Hipparcos)</td><td class="num">22.0</td><td class="num">22.06</td><td class="num">24.1</td><td></td><td></td></tr></tfoot>
+</table>
+
+<div class="bar" role="toolbar" aria-label="Prototype variant switcher">
+  <button id="prev" aria-label="Previous variant">←</button>
+  <span id="label"></span>
+  <button id="next" aria-label="Next variant">→</button>
+</div>
+
+<script>
+const variants = {
+  A: { name: "Starlight only", desc: "Existing stellar densities (thin and thick discs, stellar halo, bulge and bar, with spiral structure and warp) times a per-object luminosity, no interstellar dust." },
+  B: { name: "Smooth dust disc", desc: "Adds an exponential interstellar dust disc: 0.8 mag A_V per kpc at the Sun's radius, 3.5 kpc scale length, 100 pc scale height, following the warp; A_B = 1.32 A_V." },
+  C: { name: "Arm dust lanes + Local Bubble", desc: "Dust disc modulated by the young ridges (lanes 300 pc inside each ridge), plus a 165 pc Local Bubble cavity with a denser wall." },
+};
+const stats = {
+  A: [20.33, 16.50, 23.06, 5.15, 419],
+  B: [21.57, 20.93, 23.11, 5.85, 419],
+  C: [22.01, 20.66, 23.09, 10.45, 419],
+};
+const keys = Object.keys(variants);
+function current() { const v = new URLSearchParams(location.search).get("variant"); return keys.includes(v) ? v : "C"; }
+function show(v) {
+  document.getElementById("title").textContent = `Variant ${v}: ${variants[v].name}`;
+  document.getElementById("desc").textContent = variants[v].desc;
+  for (const id of ["sol", "faceon", "oblique"]) document.getElementById(id).src = `${id}_${v}.png`;
+  document.getElementById("label").textContent = `${v} (${variants[v].name})`;
+}
+function go(step) {
+  const i = (keys.indexOf(current()) + step + keys.length) % keys.length;
+  const url = new URL(location.href); url.searchParams.set("variant", keys[i]);
+  history.replaceState(null, "", url); show(keys[i]);
+}
+document.getElementById("prev").onclick = () => go(-1);
+document.getElementById("next").onclick = () => go(1);
+addEventListener("keydown", e => {
+  if (e.target.closest("input, textarea, [contenteditable]")) return;
+  if (e.key === "ArrowLeft") go(-1);
+  if (e.key === "ArrowRight") go(1);
+});
+document.getElementById("rows").innerHTML = keys.map(k => {
+  const s = stats[k];
+  return `<tr><td>${k}: ${variants[k].name}</td><td class="num">${s[0]}</td><td class="num">${s[1]}</td><td class="num">${s[2]}</td><td class="num">${s[3]}</td><td class="num">${s[4]}</td></tr>`;
+}).join("");
+show(current());
+</script>
+</body>
+</html>

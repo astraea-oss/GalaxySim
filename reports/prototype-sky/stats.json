@@ -1,0 +1,5 @@
+{
+  "A": {"sol": {"plane_mu_v": 20.33, "gc_mu_v": 16.50, "pole_mu_v": 23.06, "samples": 219721350, "seconds": 5.16, "pixels": 524288}, "faceon": {"samples": 81337708, "seconds": 1.63, "pixels": 409600}, "oblique": {"samples": 86914196, "seconds": 2.08, "pixels": 409600}},
+  "B": {"sol": {"plane_mu_v": 21.57, "gc_mu_v": 20.93, "pole_mu_v": 23.11, "samples": 219613416, "seconds": 5.76, "pixels": 524288}, "faceon": {"samples": 81337708, "seconds": 1.74, "pixels": 409600}, "oblique": {"samples": 86914196, "seconds": 2.25, "pixels": 409600}},
+  "C": {"sol": {"plane_mu_v": 22.01, "gc_mu_v": 20.66, "pole_mu_v": 23.09, "samples": 219613908, "seconds": 10.44, "pixels": 524288}, "faceon": {"samples": 81337708, "seconds": 2.61, "pixels": 409600}, "oblique": {"samples": 86914196, "seconds": 2.95, "pixels": 409600}}
+}
