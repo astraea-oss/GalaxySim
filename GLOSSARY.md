@@ -158,6 +158,27 @@ _Avoid_: cloud (as a synonym)
 A **nebula** of gas ionised by the hot stars of a young group, glowing in emission lines.
 _Avoid_: nebula (when this specific kind is meant), emission nebula
 
+**Pillar**:
+A column of cloud gas shadowed by a dense clump, pointing away from the stars of an **H II region**.
+_Avoid_: elephant trunk, finger
+
+**Ionised rim**:
+The thin glowing skin on any cloud surface facing the stars of an **H II region**, where their light boils gas off.
+_Avoid_: bright rim, ionisation front (for the glowing layer)
+
+**Globule**:
+Any small, dense, dark cloud; an umbrella term, never a model component on its own.
+_Avoid_: clump (as a synonym)
+
+**Cometary globule**:
+A **globule** cut loose from its cloud by an **H II region**, its head toward the stars and its tail pointing away.
+
+**Bok globule**:
+An isolated **globule** far from hot stars, about 0.1 to 1 pc across and a few solar masses.
+
+**Globulette**:
+A tiny **globule** floating inside an **H II region**, far smaller than a Bok globule.
+
 **Supernova remnant**:
 The expanding shell of gas from a star's explosion, glowing until it fades into the **interstellar medium** after up to about a million years.
 _Avoid_: SNR (in prose)
