@@ -19,12 +19,20 @@ Dust in a debris disc around a star, left over from planet formation and seen as
 _Avoid_: dust (unqualified), circumstellar dust
 
 **Gas phase**:
-One of the five states the gas of the **interstellar medium** is divided into: **atomic gas**, **molecular gas**, **warm ionised gas**, **hot disc gas** and **hot halo gas**.
+One of the six states the gas of the **interstellar medium** is divided into: **cold atomic gas**, **warm atomic gas**, **molecular gas**, **warm ionised gas**, **hot disc gas** and **hot halo gas**.
 _Avoid_: ISM phase, component (for a phase)
 
 **Atomic gas**:
-The neutral hydrogen **gas phase**, a wide flat disc that flares outward.
+Neutral hydrogen gas in a wide flat disc that flares outward; the umbrella for **cold atomic gas** and **warm atomic gas**.
 _Avoid_: HI (in prose), neutral gas
+
+**Cold atomic gas**:
+The **gas phase** of clumpy neutral hydrogen at about a hundred kelvin, mixed with **warm atomic gas** in measured proportions.
+_Avoid_: CNM (in prose), cold neutral medium
+
+**Warm atomic gas**:
+The **gas phase** of diffuse neutral hydrogen at several thousand kelvin.
+_Avoid_: WNM (in prose), warm neutral medium
 
 **Molecular gas**:
 The **gas phase** of molecular hydrogen, which exists only inside **molecular clouds**.
