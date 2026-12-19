@@ -64,6 +64,16 @@ _Avoid_: real (as a label), observed
 Generated procedurally from the galaxy seed, such as a **seeded** molecular cloud; seeded objects fill in only where catalogues are incomplete.
 _Avoid_: procedural (as a label), fake, synthetic
 
+### Determinism
+
+**Canonical**:
+An output that is identical on every machine for the same seed and safe for gameplay to depend on, such as star positions or the **interstellar medium**.
+_Avoid_: authoritative, deterministic (as a label)
+
+**Visual-only**:
+An output that may differ slightly between machines and that nothing **canonical** depends on, such as the sky image.
+_Avoid_: cosmetic, non-canonical
+
 ### Stars
 
 **Stellar halo**:
