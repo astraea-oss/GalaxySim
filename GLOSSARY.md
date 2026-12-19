@@ -62,6 +62,18 @@ _Avoid_: hot gas (unqualified), coronal gas
 The **gas phase** at about a million kelvin filling the space around the galaxy far beyond the disc; distinct from the **stellar halo**.
 _Avoid_: halo (unqualified), corona, circumgalactic medium
 
+**Central molecular zone**:
+The dense, turbulent **molecular gas** within about 300 pc of the galaxy's centre, held in **molecular clouds**.
+_Avoid_: CMZ (in prose), nuclear disc
+
+**Bar lane**:
+One of the two narrow lanes of gas and **interstellar dust** along the bar's leading edges, running from the bar's ends toward the **central molecular zone**.
+_Avoid_: dust lane (unqualified, when the bar's is meant)
+
+**Molecular ring**:
+The ring of **molecular clouds** about 4 to 6 kpc from the centre, near the bar's ends.
+_Avoid_: 5 kpc ring
+
 **Gas warp**:
 The bend of the gas disc's mid-plane in the outer galaxy, shared by every disc **gas phase** and the **interstellar dust**, with small ripples (scalloping at the edge, corrugations inside); it differs from the **stellar warp**.
 _Avoid_: warp (unqualified, when the two differ)
