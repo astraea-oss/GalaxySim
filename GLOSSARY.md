@@ -130,6 +130,20 @@ _Avoid_: warp (unqualified, when the two differ)
 The galaxy's old, metal-poor star component, a near-spherical cloud of stars around the discs and bulge.
 _Avoid_: halo (unqualified)
 
+### Other galaxies
+
+**Local Group galaxy**:
+Any galaxy of the Local Group other than the Milky Way; all are **catalogued**, and the four brightest (the Magellanic Clouds, Andromeda and the Triangulum Galaxy) are also modelled in 3D.
+_Avoid_: satellite (for the whole set), external galaxy
+
+**Magellanic Stream**:
+The gas trailing and linking the Magellanic Clouds, including the Bridge between them and the Leading Arm ahead of them.
+_Avoid_: Magellanic gas (as a term)
+
+**Background galaxy**:
+A **seeded** galaxy beyond the Local Group that exists only in the sky.
+_Avoid_: distant galaxy, field galaxy
+
 ### Nebulae
 
 **Nebula**:
