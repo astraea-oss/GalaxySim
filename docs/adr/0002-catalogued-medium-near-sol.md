@@ -12,6 +12,10 @@ Near the Sun the medium uses catalogued data: molecular clouds with measured dis
 
 A handful of named clouds in the central molecular zone (Sgr B2, Sgr C, the Brick, the 20 and 50 km/s clouds) are also catalogued from published positions and masses, because they are as distinctive in infrared and radio from any viewpoint as the rifts are in visible light from Sol. Everything else in the central molecular zone is seeded. Only numbers are used, so ADR 0003 is unaffected.
 
+## Amendment: supernova remnants
+
+Supernova remnants with measured distances (Green 2024 plus published distance tables) are catalogued, because famous remnants (the Crab, Vela, the Cygnus Loop, Cassiopeia A) are as specific as the rifts. Within the catalogue's completeness they replace remnants derived from the sim's own dead stars; those stars keep their neutron stars or black holes but get no remnant. The catalogued remnants' known central stars arrive with Phase 8. Only numbers are used, so ADR 0003 is unaffected.
+
 ## Consequences
 
 Young groups and H II regions near catalogued clouds stay seeded, from the star-formation law applied to the real gas, until Phase 8 brings catalogued clusters and nebulae under the same completeness rule.

@@ -158,6 +158,18 @@ _Avoid_: cloud (as a synonym)
 A **nebula** of gas ionised by the hot stars of a young group, glowing in emission lines.
 _Avoid_: nebula (when this specific kind is meant), emission nebula
 
+**Supernova remnant**:
+The expanding shell of gas from a star's explosion, glowing until it fades into the **interstellar medium** after up to about a million years.
+_Avoid_: SNR (in prose)
+
+**Superbubble**:
+A hot cavity hundreds of pc across, carved around a young group by its successive supernovae and filled with **hot disc gas**.
+_Avoid_: bubble (unqualified), chimney (unless it breaks out of the disc)
+
+**Pulsar wind nebula**:
+A **nebula** of magnetised particles blown by a young, fast-spinning neutron star, usually inside its **supernova remnant**.
+_Avoid_: plerion
+
 **Reflection nebula**:
 A **nebula** of **interstellar dust** visible by the light it scatters from a nearby star.
 _Avoid_: blue nebula
