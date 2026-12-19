@@ -78,6 +78,14 @@ _Avoid_: 5 kpc ring
 The bend of the gas disc's mid-plane in the outer galaxy, shared by every disc **gas phase** and the **interstellar dust**, with small ripples (scalloping at the edge, corrugations inside); it differs from the **stellar warp**.
 _Avoid_: warp (unqualified, when the two differ)
 
+**Galactic magnetic field**:
+The magnetic field threading the galaxy's disc and halo, which steers **cosmic rays** and makes them glow in radio.
+_Avoid_: magnetic field (unqualified), B-field (in prose)
+
+**Cosmic rays**:
+High-energy protons and electrons filling the galaxy, glowing in radio and gamma rays where they meet the **Galactic magnetic field**, gas and starlight.
+_Avoid_: CRs (in prose), radiation (as a synonym)
+
 **Local Bubble**:
 The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
