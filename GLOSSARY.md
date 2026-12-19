@@ -46,6 +46,24 @@ _Avoid_: hot gas (unqualified), coronal gas
 The **gas phase** at about a million kelvin filling the space around the galaxy far beyond the disc; distinct from the **stellar halo**.
 _Avoid_: halo (unqualified), corona, circumgalactic medium
 
+**Local Bubble**:
+The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+_Avoid_: Local Cavity, local hot bubble (for the whole cavity)
+
+**Local Interstellar Cloud**:
+The small warm cloud of **atomic gas** the Sun currently sits in, one of a handful inside the **Local Bubble**.
+_Avoid_: LIC (in prose), local fluff
+
+### Real and procedural
+
+**Catalogued**:
+Taken from an observed catalogue of real objects, such as a **catalogued** molecular cloud.
+_Avoid_: real (as a label), observed
+
+**Seeded**:
+Generated procedurally from the galaxy seed, such as a **seeded** molecular cloud; seeded objects fill in only where catalogues are incomplete.
+_Avoid_: procedural (as a label), fake, synthetic
+
 ### Stars
 
 **Stellar halo**:
