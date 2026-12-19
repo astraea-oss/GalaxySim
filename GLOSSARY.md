@@ -1,0 +1,196 @@
+# Galaxy Sim
+
+A procedural, physically grounded Milky Way: the galaxy model, its stars and their systems, as a deterministic generator for a space sandbox.
+
+## Language
+
+### The medium between the stars
+
+**Interstellar medium**:
+The gas and **interstellar dust** between the stars, modelled as components of the galaxy alongside its stellar components.
+_Avoid_: ISM (in prose), matter, nebulosity
+
+**Interstellar dust**:
+Solid grains mixed with the gas of the **interstellar medium**, which dim and redden starlight.
+_Avoid_: dust (unqualified), galactic dust
+
+**Debris dust**:
+Dust in a debris disc around a star, left over from planet formation and seen as infrared excess.
+_Avoid_: dust (unqualified), circumstellar dust
+
+**Gas phase**:
+One of the six states the gas of the **interstellar medium** is divided into: **cold atomic gas**, **warm atomic gas**, **molecular gas**, **warm ionised gas**, **hot disc gas** and **hot halo gas**.
+_Avoid_: ISM phase, component (for a phase)
+
+**Atomic gas**:
+Neutral hydrogen gas in a wide flat disc that flares outward; the umbrella for **cold atomic gas** and **warm atomic gas**.
+_Avoid_: HI (in prose), neutral gas
+
+**Cold atomic gas**:
+The **gas phase** of clumpy neutral hydrogen at about a hundred kelvin, mixed with **warm atomic gas** in measured proportions.
+_Avoid_: CNM (in prose), cold neutral medium
+
+**Warm atomic gas**:
+The **gas phase** of diffuse neutral hydrogen at several thousand kelvin.
+_Avoid_: WNM (in prose), warm neutral medium
+
+**Molecular gas**:
+The **gas phase** of molecular hydrogen, which exists only inside **molecular clouds**.
+_Avoid_: H2 (in prose), CO gas
+
+**Molecular cloud**:
+A discrete, cold, dense cloud of **molecular gas** in which young groups and **H II regions** are born.
+_Avoid_: GMC, cloud (unqualified)
+
+**Filament**:
+A long, thin thread of dense gas inside a **molecular cloud**, about a tenth of a parsec wide, holding most of the cloud's densest gas.
+_Avoid_: streamer, strand
+
+**Prestellar core**:
+A small dense clump on a **filament** that will collapse to form stars; the birthplace of a young group's stars.
+_Avoid_: core (unqualified), clump, protostar
+
+**Warm ionised gas**:
+The diffuse, thick layer of ionised gas around the disc, apart from the ionised gas of **H II regions**.
+_Avoid_: WIM, diffuse ionised gas
+
+**Hot disc gas**:
+The **gas phase** at about a million kelvin that lies in a thick layer around the disc.
+_Avoid_: hot gas (unqualified), coronal gas
+
+**Hot halo gas**:
+The **gas phase** at about a million kelvin filling the space around the galaxy far beyond the disc; distinct from the **stellar halo**.
+_Avoid_: halo (unqualified), corona, circumgalactic medium
+
+**Central molecular zone**:
+The dense, turbulent **molecular gas** within about 300 pc of the galaxy's centre, held in **molecular clouds**.
+_Avoid_: CMZ (in prose), nuclear disc
+
+**Bar lane**:
+One of the two narrow lanes of gas and **interstellar dust** along the bar's leading edges, running from the bar's ends toward the **central molecular zone**.
+_Avoid_: dust lane (unqualified, when the bar's is meant)
+
+**Molecular ring**:
+The ring of **molecular clouds** about 4 to 6 kpc from the centre, near the bar's ends.
+_Avoid_: 5 kpc ring
+
+**Gas warp**:
+The bend of the gas disc's mid-plane in the outer galaxy, shared by every disc **gas phase** and the **interstellar dust**, with small ripples (scalloping at the edge, corrugations inside); it differs from the **stellar warp**.
+_Avoid_: warp (unqualified, when the two differ)
+
+**Local Bubble**:
+The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+_Avoid_: Local Cavity, local hot bubble (for the whole cavity)
+
+**Local Interstellar Cloud**:
+The small warm cloud of **atomic gas** the Sun currently sits in, one of a handful inside the **Local Bubble**.
+_Avoid_: LIC (in prose), local fluff
+
+### Real and procedural
+
+**Catalogued**:
+Taken from an observed catalogue of real objects, such as a **catalogued** molecular cloud.
+_Avoid_: real (as a label), observed
+
+**Seeded**:
+Generated procedurally from the galaxy seed, such as a **seeded** molecular cloud; seeded objects fill in only where catalogues are incomplete.
+_Avoid_: procedural (as a label), fake, synthetic
+
+### The sky
+
+**Sky bake**:
+A **visual-only** image of the whole sky as seen from one point, holding the diffuse light of unresolved stars, nebulae and **interstellar dust** in chosen bands.
+_Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
+
+**Scattered starlight**:
+Light from all stars and **nebulae** scattered by **interstellar dust** across the whole sky.
+_Avoid_: diffuse galactic light (in prose), DGL
+
+**Resolved star**:
+A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.
+_Avoid_: bright star (ambiguous with intrinsically luminous stars), point star
+
+**Validity distance**:
+How far an observer can move from where a **sky bake** was made before the sky would visibly change.
+_Avoid_: re-bake radius, refresh distance
+
+### Determinism
+
+**Canonical**:
+An output that is identical on every machine for the same seed and safe for gameplay to depend on, such as star positions or the **interstellar medium**.
+_Avoid_: authoritative, deterministic (as a label)
+
+**Visual-only**:
+An output that may differ slightly between machines and that nothing **canonical** depends on, such as the sky image.
+_Avoid_: cosmetic, non-canonical
+
+### Stars
+
+**Stellar warp**:
+The bend of the stellar thin disc's mid-plane in the outer galaxy; it differs from the **gas warp**.
+_Avoid_: warp (unqualified, when the two differ)
+
+**Stellar halo**:
+The galaxy's old, metal-poor star component, a near-spherical cloud of stars around the discs and bulge.
+_Avoid_: halo (unqualified)
+
+### Other galaxies
+
+**Local Group galaxy**:
+Any galaxy of the Local Group other than the Milky Way; all are **catalogued**, and the four brightest (the Magellanic Clouds, Andromeda and the Triangulum Galaxy) are also modelled in 3D.
+_Avoid_: satellite (for the whole set), external galaxy
+
+**Magellanic Stream**:
+The gas trailing and linking the Magellanic Clouds, including the Bridge between them and the Leading Arm ahead of them.
+_Avoid_: Magellanic gas (as a term)
+
+**Background galaxy**:
+A **seeded** galaxy beyond the Local Group that exists only in the sky.
+_Avoid_: distant galaxy, field galaxy
+
+### Nebulae
+
+**Nebula**:
+Any visible cloud of gas or **interstellar dust**; an umbrella term, never a model component on its own.
+_Avoid_: cloud (as a synonym)
+
+**H II region**:
+A **nebula** of gas ionised by the hot stars of a young group, glowing in emission lines.
+_Avoid_: nebula (when this specific kind is meant), emission nebula
+
+**Pillar**:
+A column of cloud gas shadowed by a dense clump, pointing away from the stars of an **H II region**.
+_Avoid_: elephant trunk, finger
+
+**Ionised rim**:
+The thin glowing skin on any cloud surface facing the stars of an **H II region**, where their light boils gas off.
+_Avoid_: bright rim, ionisation front (for the glowing layer)
+
+**Globule**:
+Any small, dense, dark cloud; an umbrella term, never a model component on its own.
+_Avoid_: clump (as a synonym)
+
+**Cometary globule**:
+A **globule** cut loose from its cloud by an **H II region**, its head toward the stars and its tail pointing away.
+
+**Bok globule**:
+An isolated **globule** far from hot stars, about 0.1 to 1 pc across and a few solar masses.
+
+**Globulette**:
+A tiny **globule** floating inside an **H II region**, far smaller than a Bok globule.
+
+**Supernova remnant**:
+The expanding shell of gas from a star's explosion, glowing until it fades into the **interstellar medium** after up to about a million years.
+_Avoid_: SNR (in prose)
+
+**Superbubble**:
+A hot cavity hundreds of pc across, carved around a young group by its successive supernovae and filled with **hot disc gas**.
+_Avoid_: bubble (unqualified), chimney (unless it breaks out of the disc)
+
+**Pulsar wind nebula**:
+A **nebula** of magnetised particles blown by a young, fast-spinning neutron star, usually inside its **supernova remnant**.
+_Avoid_: plerion
+
+**Reflection nebula**:
+A **nebula** of **interstellar dust** visible by the light it scatters from a nearby star.
+_Avoid_: blue nebula
