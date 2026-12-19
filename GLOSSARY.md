@@ -102,6 +102,10 @@ _Avoid_: procedural (as a label), fake, synthetic
 A **visual-only** image of the whole sky as seen from one point, holding the diffuse light of unresolved stars, nebulae and **interstellar dust** in chosen bands.
 _Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
 
+**Scattered starlight**:
+Light from all stars and **nebulae** scattered by **interstellar dust** across the whole sky.
+_Avoid_: diffuse galactic light (in prose), DGL
+
 **Resolved star**:
 A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.
 _Avoid_: bright star (ambiguous with intrinsically luminous stars), point star
@@ -153,3 +157,7 @@ _Avoid_: cloud (as a synonym)
 **H II region**:
 A **nebula** of gas ionised by the hot stars of a young group, glowing in emission lines.
 _Avoid_: nebula (when this specific kind is meant), emission nebula
+
+**Reflection nebula**:
+A **nebula** of **interstellar dust** visible by the light it scatters from a nearby star.
+_Avoid_: blue nebula
