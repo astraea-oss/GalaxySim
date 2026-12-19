@@ -34,6 +34,14 @@ _Avoid_: H2 (in prose), CO gas
 A discrete, cold, dense cloud of **molecular gas** in which young groups and **H II regions** are born.
 _Avoid_: GMC, cloud (unqualified)
 
+**Filament**:
+A long, thin thread of dense gas inside a **molecular cloud**, about a tenth of a parsec wide, holding most of the cloud's densest gas.
+_Avoid_: streamer, strand
+
+**Prestellar core**:
+A small dense clump on a **filament** that will collapse to form stars; the birthplace of a young group's stars.
+_Avoid_: core (unqualified), clump, protostar
+
 **Warm ionised gas**:
 The diffuse, thick layer of ionised gas around the disc, apart from the ionised gas of **H II regions**.
 _Avoid_: WIM, diffuse ionised gas
