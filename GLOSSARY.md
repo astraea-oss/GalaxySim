@@ -62,6 +62,10 @@ _Avoid_: hot gas (unqualified), coronal gas
 The **gas phase** at about a million kelvin filling the space around the galaxy far beyond the disc; distinct from the **stellar halo**.
 _Avoid_: halo (unqualified), corona, circumgalactic medium
 
+**Gas warp**:
+The bend of the gas disc's mid-plane in the outer galaxy, shared by every disc **gas phase** and the **interstellar dust**, with small ripples (scalloping at the edge, corrugations inside); it differs from the **stellar warp**.
+_Avoid_: warp (unqualified, when the two differ)
+
 **Local Bubble**:
 The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
@@ -105,6 +109,10 @@ An output that may differ slightly between machines and that nothing **canonical
 _Avoid_: cosmetic, non-canonical
 
 ### Stars
+
+**Stellar warp**:
+The bend of the stellar thin disc's mid-plane in the outer galaxy; it differs from the **gas warp**.
+_Avoid_: warp (unqualified, when the two differ)
 
 **Stellar halo**:
 The galaxy's old, metal-poor star component, a near-spherical cloud of stars around the discs and bulge.
