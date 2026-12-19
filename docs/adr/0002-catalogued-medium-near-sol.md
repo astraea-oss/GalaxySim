@@ -5,7 +5,7 @@ Near the Sun the medium uses catalogued data: molecular clouds with measured dis
 ## Considered Options
 
 - **Procedural everywhere**: rejected. Sol would get *a* rift, not *the* Aquila Rift.
-- **Merge a 3D dust map (Bayestar19, Edenhofer 2024)**: rejected. GB-sized voxel cubes are a second representation alongside the clouds of ADR 0001, are only right near Sol, and are too large to ship.
+- **Merge a 3D dust map (Bayestar19, Edenhofer 2024)**: rejected. GB-sized voxel cubes are a second representation alongside the clouds of ADR 0001, are only right near Sol, and are too large to ship. Small tables derived offline from such maps are allowed: the catalogued cloud tables are our own segmentation of Edenhofer 2024 (within 1.25 kpc) and Bayestar19 (1.25–3 kpc), and the Local Bubble shell comes from O'Neill et al. 2024, itself derived from Edenhofer 2024. Only the voxels are never merged or shipped.
 - **Defer to Phase 8**: rejected. The Local Bubble and nearby-rift targets should pass when the medium ships, and Phase 8 then merges stars into a medium that is already real.
 
 ## Consequences
