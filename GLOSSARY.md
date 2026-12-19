@@ -66,6 +66,10 @@ _Avoid_: halo (unqualified), corona, circumgalactic medium
 The dense, turbulent **molecular gas** within about 300 pc of the galaxy's centre, held in **molecular clouds**.
 _Avoid_: CMZ (in prose), nuclear disc
 
+**Bar length**:
+How far the Galactic bar's excess of stars reaches from the centre along its long axis, about 5 kpc; distinct from how far stars trapped in bar-shaped orbits reach, which may be shorter.
+_Avoid_: bar length (unqualified, when the orbit length is meant), corotation radius
+
 **Bar lane**:
 One of the two narrow lanes of gas and **interstellar dust** along the bar's leading edges, running from the bar's ends toward the **central molecular zone**.
 _Avoid_: dust lane (unqualified, when the bar's is meant)
