@@ -64,6 +64,20 @@ _Avoid_: real (as a label), observed
 Generated procedurally from the galaxy seed, such as a **seeded** molecular cloud; seeded objects fill in only where catalogues are incomplete.
 _Avoid_: procedural (as a label), fake, synthetic
 
+### The sky
+
+**Sky bake**:
+A **visual-only** image of the whole sky as seen from one point, holding the diffuse light of unresolved stars, nebulae and **interstellar dust** in chosen bands.
+_Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
+
+**Resolved star**:
+A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.
+_Avoid_: bright star (ambiguous with intrinsically luminous stars), point star
+
+**Validity distance**:
+How far an observer can move from where a **sky bake** was made before the sky would visibly change.
+_Avoid_: re-bake radius, refresh distance
+
 ### Determinism
 
 **Canonical**:
