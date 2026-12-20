@@ -77,6 +77,105 @@
       ],
       "citation": "Wegg et al. 2015 (a bar cannot extend past corotation); Hunt & Vasiliev 2025 §4.3 (fast to slow bars)",
       "note": "Consistency check: the documented corotation radius 6.3 ± 0.7 kpc (from Ω_b 37 ± 4 km/s/kpc) over the measured bar_half_length."
+    },
+    {
+      "key": "atomic_mass",
+      "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
+      "value": 8000000000.0,
+      "accepted": [
+        6800000000.0,
+        9200000000.0
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877)",
+      "note": "KK09 give ~8×10⁹ M☉; NS16 find 7.2×10⁹ M☉ inside 30 kpc (R₀ = 8 kpc) and call it consistent. Range ±15% spans the two (research/gas-phases.md). Hydrogen only; multiply by 1.36 for helium."
+    },
+    {
+      "key": "atomic_surface_density_solar",
+      "label": "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)",
+      "value": 10.0,
+      "accepted": [
+        6.7,
+        15.0
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3; Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1 (arXiv:1610.05918)",
+      "note": "Surface densities saturate at ~10 M☉ pc⁻² inside ~12.5 kpc (KK09); MD17 find ~10 near 10 kpc from NS16 data. Range: a factor 1.5 either way (research/gas-phases.md, sources disagree)."
+    },
+    {
+      "key": "atomic_outer_scale_length",
+      "label": "Atomic surface-density scale length, 14–30 kpc (kpc)",
+      "value": 3.75,
+      "accepted": [
+        3.25,
+        4.25
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3; Kalberla & Dedes 2008, A&A 487, 951 (arXiv:0804.4831)",
+      "note": "Σ ≈ 30 M☉ pc⁻² · e^{−(R−R₀)/3.75 kpc} outward of the plateau to ~35 kpc. Range ±0.5 kpc spans Levine, Blitz & Heiles 2006's 4.3 kpc beyond 14 kpc (research/gas-phases.md). The fit uses 14–30 kpc, clear of the plateau's edge."
+    },
+    {
+      "key": "atomic_midplane_density_solar",
+      "label": "Atomic mid-plane density at R₀ (H cm⁻³)",
+      "value": 0.9,
+      "accepted": [
+        0.6,
+        1.2
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3; Dickey & Lockman 1990 via Ferrière 2001, Rev. Mod. Phys. 73, 1031, eq. 2 (arXiv:astro-ph/0106359)",
+      "note": "KK09: n(R) ≈ 0.9 cm⁻³ · e^{−(R−R₀)/3.15 kpc} for 7–35 kpc; Dickey & Lockman's local average is 0.57. Range ±0.3 cm⁻³ (research/gas-phases.md)."
+    },
+    {
+      "key": "atomic_hwhm_solar",
+      "label": "Atomic layer half width at half maximum at R₀ (pc)",
+      "value": 150.0,
+      "accepted": [
+        120.0,
+        180.0
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.4",
+      "note": "HWHM h(R) = 0.15 kpc · e^{(R−R₀)/9.8 kpc} for 5 ≲ R ≲ 35 kpc, evaluated with the model's R₀ = 8.178 kpc (KK09 use 8.5). Range ±20% at each radius (research/gas-phases.md)."
+    },
+    {
+      "key": "atomic_hwhm_15kpc",
+      "label": "Atomic layer half width at half maximum at 15 kpc (pc)",
+      "value": 300.9,
+      "accepted": [
+        240.7,
+        361.1
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.4; Levine, Blitz & Heiles 2006, ApJ 643, 881 (arXiv:astro-ph/0601697)",
+      "note": "KK09's flare at 15 kpc with R₀ = 8.178 kpc; Levine+06 find the thickness growing ×8 from 10 to 30 kpc. Range ±20%."
+    },
+    {
+      "key": "atomic_hwhm_25kpc",
+      "label": "Atomic layer half width at half maximum at 25 kpc (pc)",
+      "value": 834.8,
+      "accepted": [
+        667.8,
+        1001.7
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.4; Levine, Blitz & Heiles 2006, ApJ 643, 881 (arXiv:astro-ph/0601697)",
+      "note": "KK09's flare at 25 kpc with R₀ = 8.178 kpc. Measured from the flat mid-plane until the gas warp (#41). Range ±20%."
+    },
+    {
+      "key": "atomic_cold_fraction",
+      "label": "Share of atomic mass in cold atomic gas",
+      "value": 0.28,
+      "accepted": [
+        0.18,
+        0.38
+      ],
+      "citation": "Murray et al. 2018, ApJS 238, 14 (21-SPONGE; arXiv:1806.06065)",
+      "note": "CNM (T_s < 250 K) 28%, unstable (250–1000 K) 20%, WNM 52% of H I mass. The model counts unstable gas as warm atomic gas. Range ±10 pp (research/turbulence-statistics.md, A6)."
+    },
+    {
+      "key": "atomic_extraplanar_fraction",
+      "label": "Share of atomic mass beyond three half widths from the mid-plane",
+      "value": 0.1,
+      "accepted": [
+        0.05,
+        0.15
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27; Kalberla & Dedes 2008, A&A 487, 951; Marasco & Fraternali 2011, A&A 525, A134 (arXiv:1010.3563)",
+      "note": "About 10% of H I is anomalous or extraplanar (KK09; Kalberla & Dedes 2008). Observers separate it kinematically; the model measures it geometrically, as gas more than 3 HWHM from the mid-plane, where a Gaussian layer has 0.2% of its peak density. Range ±5 pp (research/gas-phases.md)."
     }
   ]
 }

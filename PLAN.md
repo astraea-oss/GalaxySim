@@ -196,6 +196,30 @@ you've signed off.
   (2025) at the solar radius (122 pc at birth plus 37 pc per Gyr), which removes the 17%
   shortfall for 2–4 Gyr stars near the Sun with every local census check still in range.
 
+### Phase 2b: Interstellar medium and sky
+- Galaxy Sim gains its **interstellar medium** (glossary): six gas phases, interstellar dust,
+  molecular clouds with filaments and cores, H II bubbles, pillars and globules, supernova remnants
+  and superbubbles, the Galactic magnetic field and cosmic rays. It is one scale-consistent
+  continuous function (ADR 0004), canonical (ADR 0005), catalogued near Sol and seeded elsewhere
+  (ADR 0002), and sits behind a small query interface in `gx_galaxy`: density per phase averaged
+  over a chosen scale at a point, and column per phase, total hydrogen column, extinction and
+  reddening along a line. Star records stay intrinsic; callers apply extinction through the line
+  query. See issue #37 for the full specification.
+- A new visual-only **sky bake** (`gx_sky`, ADR 0007) turns the stars and the medium into the sky
+  SM2 draws, from any viewpoint, including inside a nebula and outside the galaxy.
+- **v33:** the medium, the sky bake and every check except the star-formation switch. Young groups
+  keep the fitted Elia formation rate. Phase 2's Gaia comparisons switch to the model's own
+  extinction.
+- **v34:** star formation derived from the gas (ADR 0006): young groups are born in the dense
+  structure of molecular clouds. Rows this moves are judged on their published ranges, and the young
+  lineage's golden entries are re-baselined.
+- New rows are judged on a committed published-targets table (`data/published_targets.json`: value,
+  accepted range, citation); existing rows keep comparing with Python's card.
+- **Gate (at v33 and again at v34):** the standard checklist; a green `medium` scorecard group plus
+  the `sky`, star-formation and arm-contrast checks; sky postcards from the review seeds and from
+  outside; and the bake-time and medium-query performance budgets. Golden hashes are a regression
+  alarm, the published ranges are the gate (ADR 0006).
+
 ### Phase 3: Multiple-star systems
 - **First milestone (Model 26):** seeded binary and triple systems. Systems are formed by
   regrouping the individually sampled objects, so the calibrated individual mass function and
@@ -257,8 +281,9 @@ you've signed off.
 - Drives, flight milestones 6.0–6.3 and their results moved to SM2's `PLAN.md` on 14 December 2026.
 
 ### Phase 7: Rendering
-- Physical star brightness, exposure adaptation, layered sky (nearby points / bright-star
-  catalogue / volumetric galaxy with dust).
+- Physical star brightness and exposure adaptation. Galaxy Sim supplies the sky bake (Phase 2b:
+  stars, the interstellar medium and other galaxies from the observer's position); SM2 draws it as
+  the skybox.
 - Derived properties drive body shaders (temperature, volcanism, ice, atmosphere, rings),
   plus visuals for contact binaries and accretion.
 - **Output:** screenshots of the same set of systems at each iteration.
