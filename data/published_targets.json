@@ -1,19 +1,25 @@
 {
-  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation.",
+  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. Licence: every value is a number quoted or digitised from the cited paper, with that citation kept; no source dataset is bundled (ADR 0003).",
   "rows": [
     {
       "key": "bar_half_length",
       "label": "Bar half-length from the face-on density (kpc)",
       "value": 5.0,
-      "accepted": [4.4, 5.4],
+      "accepted": [
+        4.4,
+        5.4
+      ],
       "citation": "Wegg, Gerhard & Portail 2015, MNRAS 450, 4050, §5.2 and Table 2 (arXiv:1504.01401)",
-      "note": "Photometric half-length, 5.0 ± 0.2 kpc. The range spans the thin-bar value 4.6 ± 0.3 kpc and the per-method spread 4.73–5.23 kpc. Do not compare with dynamical (orbit) lengths."
+      "note": "Photometric half-length, 5.0 ± 0.2 kpc. The range spans the thin-bar value 4.6 ± 0.3 kpc and the per-method spread 4.73–5.23 kpc. Do not compare with dynamical (orbit) lengths. The model value is the mean of L_m=2, L_prof and L_mod; Wegg's fourth measure, L_drop (fastest ellipticity drop), needs isophote fitting and is left out."
     },
     {
       "key": "bar_angle",
       "label": "Bar angle from the Sun–centre line (°)",
       "value": 27.0,
-      "accepted": [20.0, 33.0],
+      "accepted": [
+        20.0,
+        33.0
+      ],
       "citation": "Hunt & Vasiliev 2025, New Astron. Rev. 100, 101721, §4.3.1 (arXiv:2501.04075); Wegg et al. 2015 (arXiv:1504.01401)",
       "note": "Working range 25 ± 5°; the long bar alone is 28–33°, and the low end covers Gaia DR3 disc kinematics (19–24°)."
     },
@@ -21,31 +27,43 @@
       "key": "bar_profile_inner_3kpc",
       "label": "Surface density along ÷ across the bar at 3 kpc",
       "value": 3.545,
-      "accepted": [2.836, 4.254],
+      "accepted": [
+        2.836,
+        4.254
+      ],
       "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
-      "note": "Digitised fiducial solid curves (Python Model 11 benchmark), opposite sides averaged in log density: along 628.28, across 177.23 M☉/pc². Range ±20% (model choice)."
+      "note": "Digitised fiducial solid curves (Python Model 11 benchmark), opposite sides averaged in log density: along 628.28, across 177.23 M☉/pc². Range ±20% (model choice). The model averages opposite sides arithmetically, as the Python benchmark did; at or inside 5 kpc the arms are negligible, so the two sides agree."
     },
     {
       "key": "bar_profile_inner_4kpc",
       "label": "Surface density along ÷ across the bar at 4 kpc",
       "value": 2.263,
-      "accepted": [1.810, 2.715],
+      "accepted": [
+        1.81,
+        2.715
+      ],
       "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
-      "note": "Log-interpolated between the digitised 3.9 and 4.2 kpc points (Python Model 11 benchmark). Range ±20% (model choice)."
+      "note": "Log-interpolated between the digitised 3.9 and 4.2 kpc points (Python Model 11 benchmark). Range ±20% (model choice). The model averages opposite sides arithmetically, as the Python benchmark did; at or inside 5 kpc the arms are negligible, so the two sides agree."
     },
     {
       "key": "bar_profile_inner_5kpc",
       "label": "Surface density along ÷ across the bar at 5 kpc",
       "value": 1.319,
-      "accepted": [1.056, 1.583],
+      "accepted": [
+        1.056,
+        1.583
+      ],
       "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
-      "note": "Log-interpolated between the digitised 4.8 and 5.1 kpc points (Python Model 11 benchmark). Range ±20% (model choice)."
+      "note": "Log-interpolated between the digitised 4.8 and 5.1 kpc points (Python Model 11 benchmark). Range ±20% (model choice). The model averages opposite sides arithmetically, as the Python benchmark did; at or inside 5 kpc the arms are negligible, so the two sides agree."
     },
     {
       "key": "bar_mass",
       "label": "Long-bar stellar mass (M☉)",
-      "value": 5.4e9,
-      "accepted": [4.59e9, 6.21e9],
+      "value": 5400000000.0,
+      "accepted": [
+        4590000000.0,
+        6210000000.0
+      ],
       "citation": "Portail et al. 2017, MNRAS 465, 1621, Table 2 (arXiv:1608.07954)",
       "note": "Range ±15% (model choice)."
     },
@@ -53,9 +71,12 @@
       "key": "bar_corotation_ratio",
       "label": "Corotation radius ÷ bar half-length",
       "value": null,
-      "accepted": [1.0, 2.0],
+      "accepted": [
+        1.0,
+        2.0
+      ],
       "citation": "Wegg et al. 2015 (a bar cannot extend past corotation); Hunt & Vasiliev 2025 §4.3 (fast to slow bars)",
-      "note": "Consistency check of the documented constants: corotation 6.3 ± 0.7 kpc (from Ω_b 37 ± 4 km/s/kpc) over the 5 kpc star-count half-length."
+      "note": "Consistency check: the documented corotation radius 6.3 ± 0.7 kpc (from Ω_b 37 ± 4 km/s/kpc) over the measured bar_half_length."
     }
   ]
 }

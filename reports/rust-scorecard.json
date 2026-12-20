@@ -40,7 +40,7 @@
       "key": "bar_corotation_ratio",
       "label": "Corotation radius ÷ bar half-length",
       "published": null,
-      "rust": 1.26,
+      "rust": 1.237550281584741,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
