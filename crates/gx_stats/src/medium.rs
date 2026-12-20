@@ -2,8 +2,9 @@
 //! measure the Milky Way, against the committed published targets.
 
 use crate::score::{Estimate, Row};
-use gx_core::units::{M_SUN, PC};
-use gx_galaxy::medium::{HYDROGEN_MASS_KG, Medium, Phase};
+use gx_core::quadrature::GAUSS_LEGENDRE_4;
+use gx_core::units::{PC_CM, hydrogen_cm2_to_solar_mass_pc2};
+use gx_galaxy::medium::{Medium, Phase};
 use gx_galaxy::morphology::SOLAR_RADIUS_PC;
 use libm::{cos, sin};
 use std::f64::consts::TAU;
@@ -15,21 +16,11 @@ const COLUMN_HALF_HEIGHT_PC: f64 = 400_000.0;
 /// The atomic disc's mass is counted inside this radius (KK09, NS16: R < 30–35 kpc).
 const MASS_RADIUS_PC: f64 = 35_000.0;
 const RING_STEP_PC: f64 = 500.0;
-/// Gas this many half widths from the mid-plane counts as extraplanar: a Gaussian layer has 0.2% of
-/// its mid-plane density there, so what remains is the thick extraplanar layer.
-const EXTRAPLANAR_HALF_WIDTHS: f64 = 3.0;
+/// The extraplanar layer is measured as the exponential tail of the sampled vertical profile between
+/// these heights, in local half widths: there the disc's own exponentials (KK09 scale heights 150
+/// and 400 pc) are below 10⁻⁵ of the layer, so the tail is the layer alone.
+const TAIL_HALF_WIDTHS: (f64, f64) = (50.0, 70.0);
 const AZIMUTHS: usize = 4;
-const GAUSS_4: [(f64, f64); 4] = [
-    (-0.861_136_311_594_052_6, 0.347_854_845_137_453_9),
-    (-0.339_981_043_584_856_3, 0.652_145_154_862_546_1),
-    (0.339_981_043_584_856_3, 0.652_145_154_862_546_1),
-    (0.861_136_311_594_052_6, 0.347_854_845_137_453_9),
-];
-
-/// M☉ pc⁻² of hydrogen in a column of 1 hydrogen nucleus per cm².
-fn solar_masses_per_pc2(column_cm2: f64) -> f64 {
-    column_cm2 * HYDROGEN_MASS_KG * (PC * 100.0) * (PC * 100.0) / M_SUN
-}
 
 fn ring_points(radius: f64) -> impl Iterator<Item = (f64, f64)> {
     (0..AZIMUTHS).map(move |i| {
@@ -54,30 +45,61 @@ fn half_width_half_maximum(medium: &Medium, x: f64, y: f64) -> f64 {
     0.5 * (low + high)
 }
 
-/// Surface densities (M☉ pc⁻²) above (x, y): [all atomic gas, cold atomic gas, gas more than three
-/// half widths from the mid-plane].
-fn columns(medium: &Medium, x: f64, y: f64) -> [f64; 3] {
-    let z = COLUMN_HALF_HEIGHT_PC;
-    let full = medium.column([x, y, -z], [x, y, z]);
-    let edge = EXTRAPLANAR_HALF_WIDTHS * half_width_half_maximum(medium, x, y);
-    let above = medium.column([x, y, edge], [x, y, z]).hydrogen;
-    let below = medium.column([x, y, -z], [x, y, -edge]).hydrogen;
-    [full.hydrogen, full.phase[Phase::ColdAtomic], above + below].map(solar_masses_per_pc2)
+/// Surface densities (M☉ pc⁻², hydrogen) through the disc at one place.
+#[derive(Clone, Copy, Default)]
+struct Columns {
+    /// All atomic gas, from the line query.
+    atomic: f64,
+    /// Cold atomic gas, from the line query.
+    cold: f64,
+    /// The extraplanar layer: its exponential tail, fitted to point queries far from the mid-plane
+    /// and extrapolated to it, integrated over both sides.
+    extraplanar: f64,
 }
 
-/// ∫ 2πR f(R) dR from the centre to `outer` (pc²·f).
-fn disc_integral<const N: usize>(outer: f64, f: impl Fn(f64) -> [f64; N]) -> [f64; N] {
+impl Columns {
+    fn measure(medium: &Medium, x: f64, y: f64) -> Columns {
+        let z = COLUMN_HALF_HEIGHT_PC;
+        let full = medium.column([x, y, -z], [x, y, z]);
+        let hwhm = half_width_half_maximum(medium, x, y);
+        let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
+        let density = |z: f64| 0.5 * (medium.sample([x, y, z], 0.0).density.total() + medium.sample([x, y, -z], 0.0).density.total());
+        let (n1, n2) = (density(z1), density(z2));
+        let scale_height = (z2 - z1) / libm::log(n1 / n2);
+        let midplane = n1 * libm::exp(z1 / scale_height);
+        Columns {
+            atomic: hydrogen_cm2_to_solar_mass_pc2(full.hydrogen),
+            cold: hydrogen_cm2_to_solar_mass_pc2(full.phase[Phase::ColdAtomic]),
+            extraplanar: hydrogen_cm2_to_solar_mass_pc2(2.0 * midplane * scale_height * PC_CM),
+        }
+    }
+
+    fn add_scaled(&mut self, other: Columns, weight: f64) {
+        self.atomic += weight * other.atomic;
+        self.cold += weight * other.cold;
+        self.extraplanar += weight * other.extraplanar;
+    }
+}
+
+/// The mean columns around a ring.
+fn ring_columns(medium: &Medium, radius: f64) -> Columns {
+    let mut mean = Columns::default();
+    for (x, y) in ring_points(radius) {
+        mean.add_scaled(Columns::measure(medium, x, y), 1.0 / AZIMUTHS as f64);
+    }
+    mean
+}
+
+/// ∫ 2πR c(R) dR from the centre to `outer` (M☉).
+fn disc_integral(outer: f64, c: impl Fn(f64) -> Columns) -> Columns {
     let rings = libm::ceil(outer / RING_STEP_PC) as usize;
     let step = outer / rings as f64;
-    let mut sum = [0.0; N];
+    let mut sum = Columns::default();
     for k in 0..rings {
         let mid = step * (k as f64 + 0.5);
-        for (u, w) in GAUSS_4 {
+        for (u, w) in GAUSS_LEGENDRE_4 {
             let radius = mid + 0.5 * step * u;
-            let weight = 0.5 * step * w * TAU * radius;
-            for (s, v) in sum.iter_mut().zip(f(radius)) {
-                *s += weight * v;
-            }
+            sum.add_scaled(c(radius), 0.5 * step * w * TAU * radius);
         }
     }
     sum
@@ -88,7 +110,7 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     let points: Vec<(f64, f64)> = (0..=16)
         .map(|i| {
             let radius = from_pc + (to_pc - from_pc) * i as f64 / 16.0;
-            (radius / 1000.0, libm::log(ring_mean(radius, |x, y| columns(medium, x, y)[0])))
+            (radius / 1000.0, libm::log(ring_columns(medium, radius).atomic))
         })
         .collect();
     let n = points.len() as f64;
@@ -99,22 +121,13 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
 
 pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
-    let ring_columns = |radius: f64| {
-        let mut mean = [0.0; 3];
-        for (x, y) in ring_points(radius) {
-            for (m, v) in mean.iter_mut().zip(columns(&medium, x, y)) {
-                *m += v / AZIMUTHS as f64;
-            }
-        }
-        mean
-    };
-    let [mass, cold, extraplanar] = disc_integral(MASS_RADIUS_PC, ring_columns);
+    let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
     let r0 = SOLAR_RADIUS_PC;
     let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y));
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     vec![
-        exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", mass),
-        exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(r0)[0]),
+        exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
+        exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
         exact(
             "atomic_midplane_density_solar",
@@ -124,8 +137,8 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0)),
         exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
-        exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", cold / mass),
-        exact("atomic_extraplanar_fraction", "Share of atomic mass beyond three half widths from the mid-plane", extraplanar / mass),
+        exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
+        exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
     ]
 }
 
