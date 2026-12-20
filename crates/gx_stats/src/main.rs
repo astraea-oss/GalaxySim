@@ -281,7 +281,9 @@ fn scorecard(group: &str, scale: u64) {
         rows.extend(histories::rows(42..42 + 4 * scale));
         eprintln!("histories measured in {:.1} s", started.elapsed().as_secs_f64());
     }
-    let (out, all) = score::compare(&rows, &card);
+    let targets: Value = serde_json::from_str(&std::fs::read_to_string(root().join("data/published_targets.json")).expect("data/published_targets.json"))
+        .expect("published targets JSON");
+    let (out, all) = score::compare(&rows, &card, &targets);
     let path = root().join("reports/rust-scorecard.json");
     let previous: Value = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({}));
     let mut merged: serde_json::Map<String, Value> =
@@ -291,7 +293,7 @@ fn scorecard(group: &str, scale: u64) {
     }
     let report = json!({"model_version": gx_galaxy::model::MODEL_VERSION, "seed_scale": scale, "rows": merged});
     std::fs::write(&path, serde_json::to_string_pretty(&report).unwrap() + "\n").expect("write report");
-    println!("{} ({})", path.display(), if all { "all rows match Python" } else { "some rows differ" });
+    println!("{} ({})", path.display(), if all { "all rows pass" } else { "some rows differ or fall outside their published range" });
     if !all {
         std::process::exit(1);
     }

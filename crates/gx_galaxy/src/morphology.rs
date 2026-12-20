@@ -6,9 +6,25 @@ use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
 use std::sync::OnceLock;
 
+/// Angle of the bar's near end from the Sun–centre line (Hunt & Vasiliev 2025: 25 ± 5°).
 pub const BAR_ANGLE: f64 = 27.0 * (PI / 180.0);
+/// The stellar **bar length** (glossary): how far the bar's excess of stars reaches along its long
+/// axis, the photometric half-length of Wegg et al. (2015), 5.0 ± 0.2 kpc. Not the orbit length.
+/// It does not set the bar's density (`model::long_bar_profile`) or the arms (`STELLAR_ARM_ANCHOR_PC`).
 pub const BAR_HALF_LENGTH_PC: f64 = 5000.0;
+/// How far stars trapped in bar-shaped orbits reach, ~3.5 ± 0.5 kpc (Lucey et al. 2023, Zhang et al.
+/// 2024, Langford et al. 2026). Documented for later dynamics; nothing uses it yet.
+pub const BAR_ORBIT_HALF_LENGTH_PC: (f64, f64) = (3500.0, 500.0);
+/// Bar pattern speed Ω_b, 37 ± 4 km/s/kpc (Hunt & Vasiliev 2025 consensus range). Nothing uses it yet.
+pub const BAR_PATTERN_SPEED_KM_S_KPC: (f64, f64) = (37.0, 4.0);
+/// Bar corotation radius, 6.3 ± 0.7 kpc, derived from Ω_b with a flat 230–235 km/s rotation curve and
+/// consistent with Portail 2017, Sanders 2019 and Clarke & Gerhard 2022. Nothing uses it yet.
+pub const BAR_COROTATION_RADIUS_PC: (f64, f64) = (6300.0, 700.0);
 pub const SOLAR_RADIUS_PC: f64 = 8178.0;
+/// Where the broad stellar arms start and the azimuth their crests leave from. Equal to the bar's
+/// length and angle today, but separate so that retuning the bar cannot rotate the arms.
+const STELLAR_ARM_ANCHOR_PC: f64 = 5000.0;
+const STELLAR_ARM_ANCHOR_ANGLE: f64 = 27.0 * (PI / 180.0);
 const STELLAR_ARM_PITCH: f64 = 15.6 * (PI / 180.0);
 const STELLAR_ARM_AMPLITUDE: f64 = 0.20;
 const STELLAR_ARM_FULL_STRENGTH_PC: (f64, f64) = (8000.0, 12000.0);
@@ -404,9 +420,9 @@ pub fn arm_excess(x: f64, y: f64, width: f64) -> f64 {
     (arm_signal(x, y, width) - mean - dipole) / normalization
 }
 
-/// Azimuth of the crest continuing from the positive end of the bar.
+/// Azimuth of the crest leaving the arm anchor (today the positive end of the bar).
 fn stellar_arm_phase(radius: f64) -> f64 {
-    BAR_ANGLE - log(radius / BAR_HALF_LENGTH_PC) / tan(STELLAR_ARM_PITCH)
+    STELLAR_ARM_ANCHOR_ANGLE - log(radius / STELLAR_ARM_ANCHOR_PC) / tan(STELLAR_ARM_PITCH)
 }
 
 fn solar_spiral_taper(distance: f64) -> f64 {
@@ -451,7 +467,7 @@ fn masked_spiral_mean(radius: f64, solar_x: f64) -> f64 {
 
 /// Broad two-arm redistribution of thin-disc stars with unit ring mean.
 pub fn spiral_contrast(radius: f64, azimuth: f64, solar_x: f64) -> f64 {
-    if radius <= BAR_HALF_LENGTH_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
+    if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
         return 1.0;
     }
     let distance = hypot(radius * cos(azimuth) - solar_x, radius * sin(azimuth));
@@ -459,7 +475,7 @@ pub fn spiral_contrast(radius: f64, azimuth: f64, solar_x: f64) -> f64 {
         return 1.0;
     }
     let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
-    let mut amplitude = STELLAR_ARM_AMPLITUDE * smoothstep((radius - BAR_HALF_LENGTH_PC) / (low - BAR_HALF_LENGTH_PC));
+    let mut amplitude = STELLAR_ARM_AMPLITUDE * smoothstep((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC));
     amplitude *= smoothstep((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
     let phase = stellar_arm_phase(radius);
     let correction = masked_spiral_mean(round_half_even(radius), solar_x) * cos(2.0 * phase);

@@ -16,6 +16,104 @@
       "standard_error": 0.0027854768292149123,
       "tolerance": 0.027836874812383887
     },
+    "bar_angle": {
+      "accepted": [
+        20.0,
+        33.0
+      ],
+      "citation": "Hunt & Vasiliev 2025, New Astron. Rev. 100, 101721, §4.3.1 (arXiv:2501.04075); Wegg et al. 2015 (arXiv:1504.01401)",
+      "inside": true,
+      "key": "bar_angle",
+      "label": "Bar angle from the Sun–centre line (°)",
+      "published": 27.0,
+      "rust": 27.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "bar_corotation_ratio": {
+      "accepted": [
+        1.0,
+        2.0
+      ],
+      "citation": "Wegg et al. 2015 (a bar cannot extend past corotation); Hunt & Vasiliev 2025 §4.3 (fast to slow bars)",
+      "inside": true,
+      "key": "bar_corotation_ratio",
+      "label": "Corotation radius ÷ bar half-length",
+      "published": null,
+      "rust": 1.26,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "bar_half_length": {
+      "accepted": [
+        4.4,
+        5.4
+      ],
+      "citation": "Wegg, Gerhard & Portail 2015, MNRAS 450, 4050, §5.2 and Table 2 (arXiv:1504.01401)",
+      "inside": true,
+      "key": "bar_half_length",
+      "label": "Bar half-length from the face-on density (kpc)",
+      "published": 5.0,
+      "rust": 5.090702247614986,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "bar_mass": {
+      "accepted": [
+        4590000000.0,
+        6210000000.0
+      ],
+      "citation": "Portail et al. 2017, MNRAS 465, 1621, Table 2 (arXiv:1608.07954)",
+      "inside": true,
+      "key": "bar_mass",
+      "label": "Long-bar stellar mass (M☉)",
+      "published": 5400000000.0,
+      "rust": 5377135462.42738,
+      "rust_seeds": 1,
+      "standard_error": 53771354.6242738
+    },
+    "bar_profile_inner_3kpc": {
+      "accepted": [
+        2.836,
+        4.254
+      ],
+      "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
+      "inside": true,
+      "key": "bar_profile_inner_3kpc",
+      "label": "Surface density along ÷ across the bar at 3 kpc",
+      "published": 3.545,
+      "rust": 3.36891276618524,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "bar_profile_inner_4kpc": {
+      "accepted": [
+        1.81,
+        2.715
+      ],
+      "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
+      "inside": true,
+      "key": "bar_profile_inner_4kpc",
+      "label": "Surface density along ÷ across the bar at 4 kpc",
+      "published": 2.263,
+      "rust": 2.1004586615662655,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "bar_profile_inner_5kpc": {
+      "accepted": [
+        1.056,
+        1.583
+      ],
+      "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
+      "inside": true,
+      "key": "bar_profile_inner_5kpc",
+      "label": "Surface density along ÷ across the bar at 5 kpc",
+      "published": 1.319,
+      "rust": 1.3886768889185757,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "brown_dwarfs_20pc": {
       "accepted": [
         443.79,

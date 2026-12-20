@@ -1,7 +1,8 @@
-//! Outer-disc rows (Python `structure_benchmark.py` and `outer_disc_flare.integrated_checks`): the
-//! living-star decline from 13.5 to 14.5 kpc, stellar mass per area at 12 kpc, and the density along
-//! and across the bar at 12 kpc. Density integrals are exact; the mass per object is a population
-//! synthesis (32,768 stars per population).
+//! Structure rows (Python `structure_benchmark.py` and `outer_disc_flare.integrated_checks`): the
+//! living-star decline from 13.5 to 14.5 kpc, stellar mass per area at 12 kpc, the density along and
+//! across the bar at 12 kpc, and the bar's own length, angle, inner profile and mass, measured from the
+//! model's face-on stellar surface density. Density integrals are exact; the mass per object is a
+//! population synthesis (32,768 stars per population).
 
 use crate::score::{Estimate, Row};
 use gx_core::Rng;
@@ -12,9 +13,9 @@ use gx_galaxy::model::{
     BAR_HEIGHT_PC, BULGE_SCALES_PC, CELL_PC, DISCS, POPULATIONS, SUN, YOUNG_GROUP_AGE_GYR, bar_cos_sin, bulge_profile, densities, disk_flare_factors, halo_profile,
     initial_mass, long_bar_profile, sample_age, thin_disc_age_tilt, thin_disc_iron_offset,
 };
-use gx_galaxy::morphology::disc_structure;
+use gx_galaxy::morphology::{BAR_COROTATION_RADIUS_PC, BAR_HALF_LENGTH_PC, disc_structure};
 use gx_galaxy::stellar::{Kind, StellarGrid};
-use libm::{cos, floor, sin, sqrt};
+use libm::{atan2, cos, exp, floor, hypot, log, sin, sqrt};
 use std::f64::consts::{PI, TAU};
 
 /// Mean (legacy, total, living) mass per sampled object of a population at a radius.
@@ -140,9 +141,122 @@ pub fn rows() -> Vec<Row> {
     let axis = |x: f64, y: f64| (planar_column(-x, -y, c, true) + planar_column(x, y, c, true)) / 2.0;
     let along_across = axis(bc * 12000.0, bs * 12000.0) / axis(-bs * 12000.0, bc * 12000.0);
     // Mass weights come from 32,768-star syntheses; allow 1% for their sampling noise.
-    vec![
+    let mut rows = vec![
         Row::new("tail_decline", "Living-star density lost from 13.5 to 14.5 kpc", Estimate::Value(tail, 0.01 * tail), 1),
         Row::new("total_mass_12kpc", "Stellar mass per area at 12 kpc, including remnants", Estimate::Value(total_12, 0.01 * total_12), 1),
         Row::new("along_across_12kpc", "Density along ÷ across the bar at 12 kpc", Estimate::Value(along_across, 0.002 * along_across), 1),
+    ];
+    rows.extend(bar_rows(|radius| columns(radius, weights(radius, 0)), fixed[2][0]));
+    rows
+}
+
+const BAR_RING_STEP_PC: f64 = 100.0;
+const BAR_RINGS: usize = 70;
+const BAR_AZIMUTHS: usize = 360;
+
+/// One ring of the face-on surface density: along and across the bar (mean of opposite sides) and
+/// the m=0 and m=2 Fourier terms.
+struct Ring {
+    radius: f64,
+    along: f64,
+    across: f64,
+    a0: f64,
+    a2: (f64, f64),
+}
+
+impl Ring {
+    fn m2_relative(&self) -> f64 {
+        hypot(self.a2.0, self.a2.1) / self.a0
+    }
+}
+
+fn face_on_ring(radius: f64, c: [f64; 4]) -> Ring {
+    let (bc, bs) = bar_cos_sin();
+    let mirrored = |x: f64, y: f64| (planar_column(-x, -y, c, true) + planar_column(x, y, c, true)) / 2.0;
+    let (mut a0, mut cos2, mut sin2) = (0.0, 0.0, 0.0);
+    for i in 0..BAR_AZIMUTHS {
+        let angle = TAU * (i as f64 + 0.5) / BAR_AZIMUTHS as f64;
+        let density = planar_column(radius * cos(angle), radius * sin(angle), c, true);
+        a0 += density;
+        cos2 += density * cos(2.0 * angle);
+        sin2 += density * sin(2.0 * angle);
+    }
+    let n = BAR_AZIMUTHS as f64;
+    Ring {
+        radius,
+        along: mirrored(bc * radius, bs * radius),
+        across: mirrored(-bs * radius, bc * radius),
+        a0: a0 / n,
+        a2: (2.0 * cos2 / n, 2.0 * sin2 / n),
+    }
+}
+
+/// First radius beyond `start` where `f` falls below `level`, interpolated between rings.
+fn first_below(rings: &[Ring], start: f64, level: impl Fn(&Ring) -> f64, f: impl Fn(&Ring) -> f64) -> f64 {
+    for pair in rings.windows(2).filter(|p| p[0].radius >= start) {
+        let (d0, d1) = (f(&pair[0]) - level(&pair[0]), f(&pair[1]) - level(&pair[1]));
+        if d0 >= 0.0 && d1 < 0.0 {
+            return pair[0].radius + (pair[1].radius - pair[0].radius) * d0 / (d0 - d1);
+        }
+    }
+    f64::NAN
+}
+
+/// Bar half-length (pc) by Wegg et al. (2015) §5.2, after Athanassoula & Misiriotis (2002), on the
+/// face-on density: the mean of L_m=2 (m=2 amplitude below 20% of its maximum), L_prof (major and
+/// minor axis profiles within 30%) and L_mod (major − minor difference below 1/e of an exponential
+/// fitted to it at 2–4 kpc). L_drop (fastest ellipticity drop) needs isophote fitting and is left out.
+fn bar_half_length(rings: &[Ring]) -> f64 {
+    let peak = rings.iter().max_by(|a, b| a.m2_relative().total_cmp(&b.m2_relative())).unwrap();
+    let l_m2 = first_below(rings, peak.radius, |_| 0.2 * peak.m2_relative(), Ring::m2_relative);
+    let l_prof = first_below(rings, 1000.0, |r| 1.3 * r.across, |r| r.along);
+    let fit: Vec<(f64, f64)> =
+        rings.iter().filter(|r| (2000.0..=4000.0).contains(&r.radius)).map(|r| (r.radius, log(r.along - r.across))).collect();
+    let n = fit.len() as f64;
+    let (mx, my) = (fit.iter().map(|p| p.0).sum::<f64>() / n, fit.iter().map(|p| p.1).sum::<f64>() / n);
+    let slope = fit.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / fit.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>();
+    let exponential = |r: &Ring| exp(my + slope * (r.radius - mx) - 1.0);
+    let l_mod = first_below(rings, 4000.0, exponential, |r| r.along - r.across);
+    (l_m2 + l_prof + l_mod) / 3.0
+}
+
+/// Angle (degrees) between the Sun–centre line and the phase of the face-on m=2 mode, weighted by
+/// ring area over 1–4 kpc.
+fn bar_angle(rings: &[Ring]) -> f64 {
+    let (c, s) = rings
+        .iter()
+        .filter(|r| (1000.0..=4000.0).contains(&r.radius))
+        .fold((0.0, 0.0), |(c, s), r| (c + r.radius * r.a2.0, s + r.radius * r.a2.1));
+    (0.5 * atan2(s, c)).to_degrees().abs()
+}
+
+/// Long-bar stellar mass (M☉): its face-on density integrated over the plane, times the exponential
+/// height integral and the bulge population's mean mass per object.
+fn long_bar_mass(bulge_mean_mass: f64) -> f64 {
+    let (bc, bs) = bar_cos_sin();
+    let step = 20.0;
+    let mut sum = 0.0;
+    for i in 0..700 {
+        for j in 0..700 {
+            let (x, y) = ((i as f64 - 349.5) * step, (j as f64 - 349.5) * step);
+            sum += long_bar_profile(bc * x + bs * y, -bs * x + bc * y, 0.0, None);
+        }
+    }
+    sum * step * step * 2.0 * BAR_HEIGHT_PC * bulge_mean_mass
+}
+
+/// The bar's length, angle, inner along ÷ across profile and mass, and the corotation consistency check.
+fn bar_rows(columns_at: impl Fn(f64) -> [f64; 4], bulge_mean_mass: f64) -> Vec<Row> {
+    let rings: Vec<Ring> = (1..=BAR_RINGS).map(|i| i as f64 * BAR_RING_STEP_PC).map(|r| face_on_ring(r, columns_at(r))).collect();
+    let ratio_at = |radius: f64| rings.iter().find(|r| r.radius == radius).map(|r| r.along / r.across).unwrap();
+    let mass = long_bar_mass(bulge_mean_mass);
+    vec![
+        Row::new("bar_half_length", "Bar half-length from the face-on density (kpc)", Estimate::Value(bar_half_length(&rings) / 1000.0, 0.0), 1),
+        Row::new("bar_angle", "Bar angle from the Sun–centre line (°)", Estimate::Value(bar_angle(&rings), 0.0), 1),
+        Row::new("bar_profile_inner_3kpc", "Surface density along ÷ across the bar at 3 kpc", Estimate::Value(ratio_at(3000.0), 0.0), 1),
+        Row::new("bar_profile_inner_4kpc", "Surface density along ÷ across the bar at 4 kpc", Estimate::Value(ratio_at(4000.0), 0.0), 1),
+        Row::new("bar_profile_inner_5kpc", "Surface density along ÷ across the bar at 5 kpc", Estimate::Value(ratio_at(5000.0), 0.0), 1),
+        Row::new("bar_mass", "Long-bar stellar mass (M☉)", Estimate::Value(mass, 0.01 * mass), 1),
+        Row::new("bar_corotation_ratio", "Corotation radius ÷ bar half-length", Estimate::Value(BAR_COROTATION_RADIUS_PC.0 / BAR_HALF_LENGTH_PC, 0.0), 1),
     ]
 }
