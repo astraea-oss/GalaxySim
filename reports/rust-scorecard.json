@@ -322,7 +322,7 @@
       "inside": false,
       "key": "dust_hydrogen_per_reddening_reddened",
       "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
-      "pending": "#46 turbulent structure, #48 catalogued clouds, #49 Local Bubble",
+      "pending": "#46 turbulent structure, #48 catalogued nearby molecular clouds, #49 Local Bubble",
       "published": 5.8e+21,
       "rust": 8.829924565953772e+21,
       "rust_seeds": 1,
@@ -591,7 +591,7 @@
       "key": "molecular_arm_contrast",
       "label": "Molecular arm-to-inter-arm mass ratio, 5–12 kpc",
       "published": 1.5,
-      "rust": 1.4984962238210953,
+      "rust": 1.5022467438316596,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -606,7 +606,7 @@
       "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
       "pending": "#41 gas warp",
       "published": 150.0,
-      "rust": 0.6563413566449864,
+      "rust": 5.684022875931296,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -634,7 +634,7 @@
       "key": "molecular_fwhm_outer",
       "label": "Molecular layer full width at half maximum, 12–15 kpc (pc)",
       "published": 180.0,
-      "rust": 176.90207850321949,
+      "rust": 160.54099305836297,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -648,7 +648,7 @@
       "key": "molecular_fwhm_solar",
       "label": "Molecular layer full width at half maximum at R₀ (pc)",
       "published": 120.0,
-      "rust": 120.56377832815721,
+      "rust": 121.50298921266732,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -718,7 +718,7 @@
       "key": "molecular_ring_peak_surface_density",
       "label": "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)",
       "published": 4.6,
-      "rust": 4.807665509627164,
+      "rust": 4.688207428535324,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -732,7 +732,7 @@
       "key": "molecular_scale_length",
       "label": "Molecular surface-density scale length, 5–17 kpc (kpc)",
       "published": 2.0,
-      "rust": 2.0621541171885887,
+      "rust": 2.0458401544353637,
       "rust_seeds": 1,
       "standard_error": 0.0
     },

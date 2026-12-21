@@ -113,11 +113,11 @@
 
 mod clouds;
 
-pub use clouds::{Cloud, CloudId};
+pub use clouds::{MolecularCloud, MolecularCloudId};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
-use clouds::CloudIndex;
+use clouds::{CloudIndex, GasDust, PointMolecular};
 use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{atan2, exp, hypot, pow, sqrt};
@@ -198,7 +198,7 @@ pub struct Sample {
     /// Interstellar dust carried by each phase (grams per cm³).
     pub dust: PerPhase,
     /// Identity of the **molecular cloud** containing the query centre, if any.
-    pub cloud: Option<CloudId>,
+    pub molecular_cloud: Option<MolecularCloudId>,
 }
 
 /// What lies along a line.
@@ -383,8 +383,8 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
-    fn sample(&self, cloud: Option<CloudId>) -> Sample {
-        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G, cloud }
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>) -> Sample {
+        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G, molecular_cloud }
     }
 }
 
@@ -435,14 +435,14 @@ impl Medium {
         self.clouds.get_or_init(|| CloudIndex::build(self.seed))
     }
 
-    /// Look up one **molecular cloud** by its [`CloudId`].
-    pub fn cloud(&self, id: CloudId) -> Option<Cloud> {
-        self.cloud_index().cloud(id)
+    /// Look up one **molecular cloud** by its [`MolecularCloudId`].
+    pub fn molecular_cloud(&self, id: MolecularCloudId) -> Option<MolecularCloud> {
+        self.cloud_index().molecular_cloud(id)
     }
 
     /// Every **molecular cloud** in the galaxy, in canonical order.
-    pub fn clouds(&self) -> impl Iterator<Item = Cloud> + '_ {
-        self.cloud_index().clouds()
+    pub fn molecular_clouds(&self) -> impl Iterator<Item = MolecularCloud> + '_ {
+        self.cloud_index().molecular_clouds()
     }
 
     /// Mean density of each phase, and of its dust, over the axis-aligned cube of side `scale_pc` centred on
@@ -452,12 +452,13 @@ impl Medium {
     /// cube to the same tolerance of its own mean.
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
-        let (mol_point_gas, mol_point_dust, cloud) = self.cloud_index().point(centre_pc);
+        let PointMolecular { gas: mol_point_gas, dust: mol_point_dust, molecular_cloud } =
+            self.cloud_index().point(centre_pc);
         if half == 0.0 {
             let mut contents = point(centre_pc);
             contents.gas.0[Phase::Molecular as usize] = mol_point_gas;
             contents.dust.0[Phase::Molecular as usize] = mol_point_dust;
-            return contents.sample(cloud);
+            return contents.sample(molecular_cloud);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high);
@@ -472,10 +473,10 @@ impl Medium {
         let weight = 1.0 / (grid * grid) as f64;
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
-        let (mol_gas, mol_dust) = self.cloud_index().cube_mean(centre_pc, scale_pc);
+        let GasDust { gas: mol_gas, dust: mol_dust } = self.cloud_index().cube_mean(centre_pc, scale_pc);
         contents.gas.0[Phase::Molecular as usize] = mol_gas;
         contents.dust.0[Phase::Molecular as usize] = mol_dust;
-        contents.sample(cloud)
+        contents.sample(molecular_cloud)
     }
 
     /// Column of each phase, of hydrogen and of dust along the straight line between two points (the
@@ -507,7 +508,7 @@ impl Medium {
                     column.add_scaled(adaptive(&at, t0, t1, whole, length, 0), length * PC_CM);
                 }
             }
-            let (mol_gas, mol_dust) = self.cloud_index().column(from_pc, to_pc, length);
+            let GasDust { gas: mol_gas, dust: mol_dust } = self.cloud_index().column(from_pc, to_pc, length);
             column.gas.0[Phase::Molecular as usize] += mol_gas * PC_CM;
             column.dust.0[Phase::Molecular as usize] += mol_dust * PC_CM;
         }

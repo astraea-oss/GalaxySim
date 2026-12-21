@@ -201,7 +201,7 @@
     },
     {
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs atomic dust per H)",
       "value": 300.0,
       "accepted": [
         200.0,
@@ -263,7 +263,7 @@
         6.15e+21
       ],
       "citation": "Bohlin, Savage & Drake 1978, ApJ 224, 132, via Lenz, Hensley & Doré 2017 §5; Shull, Danforth & Anderson 2021, arXiv:2102.11301",
-      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49), catalogued nearby molecular clouds (#48), or turbulent cold clumps (#46). Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49), catalogued nearby molecular clouds (#48), or turbulent structure in cold atomic gas (#46). Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
     },
     {
       "key": "molecular_mass",
@@ -285,7 +285,7 @@
         2.3
       ],
       "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "note": "Radial exponential falloff of molecular gas surface density beyond the molecular ring: 83 exp(−R / 2.0 kpc) M☉ pc⁻² with ±0.3 kpc tolerance (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured as a least-squares exponential fit to azimuthally averaged molecular surface density in 1-kpc annuli across 5–17 kpc."
+      "note": "Radial exponential falloff of molecular gas surface density beyond the molecular ring: 83 exp(−R / 2.0 kpc) M☉ pc⁻² with ±0.3 kpc tolerance (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured as a least-squares exponential fit to azimuthally averaged molecular surface density from vertical line queries in 1-kpc annuli across 5–17 kpc."
     },
     {
       "key": "molecular_ring_peak_surface_density",
@@ -296,7 +296,7 @@
         5.0
       ],
       "citation": "Nakanishi & Sofue 2006, PASJ 58, 847, Table 1 (arXiv:astro-ph/0610769); Roman-Duval et al. 2010, ApJ 723, 492",
-      "note": "Peak azimuthally averaged molecular hydrogen surface density in the molecular ring at 4–6 kpc: 4.6 ± 2.0 M☉ pc⁻² at 4–5 kpc and 3.9 ± 2.0 at 5–6 kpc (Nakanishi & Sofue 2006 Table 1; Roman-Duval et al. 2010), accepted range 4–5 M☉ pc⁻² (issue #44). Measured as the peak over 1-kpc annuli in 4–6 kpc (matching Nakanishi & Sofue 2006 Table 1)."
+      "note": "Peak azimuthally averaged molecular hydrogen surface density in the molecular ring at 4–6 kpc: 4.6 ± 2.0 M☉ pc⁻² at 4–5 kpc and 3.9 ± 2.0 at 5–6 kpc (Nakanishi & Sofue 2006 Table 1; Roman-Duval et al. 2010), accepted range 4–5 M☉ pc⁻² (issue #44). Measured as the peak over 1-kpc annuli in 4–6 kpc from vertical line queries (matching Nakanishi & Sofue 2006 Table 1)."
     },
     {
       "key": "molecular_fwhm_solar",
@@ -307,7 +307,7 @@
         138.0
       ],
       "citation": "Bronfman et al. 1988, ApJ 324, 248, via Ferrière 2001, Rev. Mod. Phys. 73, 1031; Nakanishi & Sofue 2006, PASJ 58, 847",
-      "note": "Full width at half maximum of the molecular gas layer at the solar circle: 120 ± 18 pc (Bronfman et al. 1988 Gaussian scale height 71 pc, FWHM = 118 pc; research/gas-phases.md on branch research/gas-phases). Measured on the point-queried molecular gas vertical profile (including finite molecular cloud radii) averaged over the solar-circle annulus R₀ ± 1 kpc."
+      "note": "Full width at half maximum of the molecular gas layer at the solar circle: 120 ± 18 pc (Bronfman et al. 1988 Gaussian scale height 71 pc, FWHM = 118 pc; research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order warp mid-plane fitted across azimuthal sectors over R₀ ± 1 kpc."
     },
     {
       "key": "molecular_fwhm_outer",
@@ -318,7 +318,7 @@
         216.0
       ],
       "citation": "Nakanishi & Sofue 2006, PASJ 58, 847, Table 1 (arXiv:astro-ph/0610769); Clemens, Sanders & Scoville 1988, ApJ 327, 139",
-      "note": "Flared outer-disc molecular layer thickness beyond the solar circle: 160–186 ± 20 pc in Nakanishi & Sofue 2006 Table 1, flaring to ~180 pc with ±20% tolerance (research/gas-phases.md on branch research/gas-phases). Measured on the point-queried molecular gas vertical profile averaged across 12–15 kpc."
+      "note": "Flared outer-disc molecular layer thickness beyond the solar circle: 160–186 ± 20 pc in Nakanishi & Sofue 2006 Table 1, flaring to ~180 pc with ±20% tolerance (research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order warp mid-plane fitted across azimuthal sectors across 12–15 kpc."
     },
     {
       "key": "molecular_arm_contrast",
@@ -329,7 +329,7 @@
         2.0
       ],
       "citation": "Colombo et al. 2022, A&A 658, A54 (SEDIGISM; arXiv:2110.06071)",
-      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral as total molecular cloud mass on the arm half divided by the inter-arm half."
+      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral from vertical line queries integrated over the arm half divided by the inter-arm half."
     },
     {
       "key": "molecular_cloud_count",
@@ -406,7 +406,7 @@
         200.0
       ],
       "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937); Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "note": "Outer molecular gas vertical centroid rises from near the mid-plane at R₀ to ~150 pc above the plane at R = 14 kpc toward l = 90° (Roman-Duval et al. 2016; Miville-Deschênes, Murray & Lee 2017; research/gas-phases.md on branch research/gas-phases). Pending until the gas warp (#41) bends the shared gas mid-plane. Measured as the mass-weighted mean vertical coordinate of molecular clouds in 13–15 kpc within 20° of the l = 90° azimuth."
+      "note": "Outer molecular gas vertical centroid rises from near the mid-plane at R₀ to ~150 pc above the plane at R = 14 kpc toward l = 90° (Roman-Duval et al. 2016; Miville-Deschênes, Murray & Lee 2017; research/gas-phases.md on branch research/gas-phases). Pending until the gas warp (#41) bends the shared gas mid-plane. Measured through point queries as the molecular-density-weighted mean vertical coordinate in 13–15 kpc within 20° of the l = 90° azimuth."
     },
     {
       "key": "sky_plane_v",

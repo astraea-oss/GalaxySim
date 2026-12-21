@@ -13,25 +13,81 @@ use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, PC_CM};
 use libm::{asin, atan2, cos, exp, floor, hypot, pow, sqrt};
 use std::f64::consts::PI;
 
-/// Identity of a discrete **molecular cloud**.
+/// Opaque canonical identity of a discrete **molecular cloud**.
 ///
-/// Extensible for **catalogued** molecular clouds added in later tickets (ADR 0002).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-#[non_exhaustive]
-pub enum CloudId {
-    /// A **seeded** molecular cloud generated from the galaxy seed in planar tile `tile`.
-    Seeded { tile: [i32; 2], index: u32 },
+/// Packs a source-kind tag and canonical coordinates into 64 bits so **seeded** and future
+/// **catalogued** molecular clouds (ADR 0002) share one ordered handle without exposing internal
+/// storage or seeding details.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MolecularCloudId(u64);
+
+impl MolecularCloudId {
+    const KIND_SEEDED: u64 = 1;
+    const TILE_BITS: u32 = 14;
+    const TILE_MASK: u64 = (1 << Self::TILE_BITS) - 1;
+    const TILE_BIAS: i32 = 1 << (Self::TILE_BITS - 1);
+
+    fn seeded(tx: i32, ty: i32, index: u32) -> MolecularCloudId {
+        let ux = (tx + Self::TILE_BIAS) as u64;
+        let uy = (ty + Self::TILE_BIAS) as u64;
+        debug_assert!(ux <= Self::TILE_MASK && uy <= Self::TILE_MASK, "tile ({tx}, {ty}) out of id range");
+        MolecularCloudId((Self::KIND_SEEDED << 60) | (ux << 46) | (uy << 32) | (index as u64))
+    }
+
+    fn seeded_parts(self) -> Option<(i32, i32, u32)> {
+        if (self.0 >> 60) != Self::KIND_SEEDED {
+            return None;
+        }
+        let tx = ((self.0 >> 46) & Self::TILE_MASK) as i32 - Self::TILE_BIAS;
+        let ty = ((self.0 >> 32) & Self::TILE_MASK) as i32 - Self::TILE_BIAS;
+        let index = self.0 as u32;
+        Some((tx, ty, index))
+    }
+
+    /// Canonical 64-bit representation for logging and serialisation.
+    pub fn as_u64(self) -> u64 {
+        self.0
+    }
+}
+
+impl std::fmt::Display for MolecularCloudId {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:016x}", self.0)
+    }
 }
 
 /// Public summary of one **molecular cloud**.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
-pub struct Cloud {
-    pub id: CloudId,
+pub struct MolecularCloud {
+    pub id: MolecularCloudId,
     pub center_pc: [f64; 3],
     pub radius_pc: f64,
     /// Molecular hydrogen mass (M☉, hydrogen only).
     pub mass_solar: f64,
+}
+
+/// Molecular hydrogen and dust-equivalent (depleted H at R₀) returned by internal cloud queries.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct GasDust {
+    pub gas: f64,
+    pub dust: f64,
+}
+
+/// Molecular hydrogen, dust-equivalent, and containing cloud identity at a point.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct PointMolecular {
+    pub gas: f64,
+    pub dust: f64,
+    pub molecular_cloud: Option<MolecularCloudId>,
+}
+
+/// Axis-aligned 3D integration bounds in galactocentric parsecs.
+#[derive(Clone, Copy)]
+struct Bounds3 {
+    x: [f64; 2],
+    y: [f64; 2],
+    z: [f64; 2],
 }
 
 /// Planar tile size (pc) for independent seeded molecular cloud generation.
@@ -98,20 +154,8 @@ const HYDROGEN_CM3_PC3_PER_SOLAR_MASS: f64 = HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / P
 ///
 /// Flat (`0.0`) until #41 implements the Levine, Blitz & Heiles 2006 **gas warp** and mid-plane
 /// ripples. Gas must never share the Chen 2019 **stellar warp** in [`morphology`].
-pub(super) fn gas_midplane_z(_x: f64, _y: f64) -> f64 {
+fn gas_midplane_z(_x: f64, _y: f64) -> f64 {
     0.0
-}
-
-/// Smooth C^∞ ramp from 0 at `t ≤ 0` to 1 at `t ≥ 1`.
-fn smooth_ramp(t: f64) -> f64 {
-    if t <= 0.0 {
-        return 0.0;
-    }
-    if t >= 1.0 {
-        return 1.0;
-    }
-    let (rise, fall) = (exp(-1.0 / t), exp(-1.0 / (1.0 - t)));
-    rise / (rise + fall)
 }
 
 /// Axisymmetric molecular hydrogen surface density (M☉ pc⁻², hydrogen only) used solely as the
@@ -133,8 +177,8 @@ fn molecular_arm_contrast(radius: f64, azimuth: f64) -> f64 {
         return 1.0;
     }
     let mut strength = MOLECULAR_ARM_AMPLITUDE
-        * smooth_ramp((radius - MOLECULAR_ARM_START_PC) / (MOLECULAR_ARM_FULL_LOW_PC - MOLECULAR_ARM_START_PC));
-    strength *= smooth_ramp((MOLECULAR_ARM_END_PC - radius) / (MOLECULAR_ARM_END_PC - MOLECULAR_ARM_FULL_HIGH_PC));
+        * morphology::smooth_transition((radius - MOLECULAR_ARM_START_PC) / (MOLECULAR_ARM_FULL_LOW_PC - MOLECULAR_ARM_START_PC));
+    strength *= morphology::smooth_transition((MOLECULAR_ARM_END_PC - radius) / (MOLECULAR_ARM_END_PC - MOLECULAR_ARM_FULL_HIGH_PC));
     let phase = morphology::stellar_arm_phase(radius);
     1.0 + strength * cos(2.0 * (azimuth - phase))
 }
@@ -197,23 +241,23 @@ fn cloud_center_sigma_z(radius: f64) -> f64 {
 /// Density profile: `ρ(r) = central_n_h · (1 − r²/R²)²` for `r < R`, `0` for `r ≥ R`, where
 /// `∫ ρ dV = (32/105) π R³ central_n_h = total_h_vol`.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct CloudRecord {
-    pub id: CloudId,
-    pub center_pc: [f64; 3],
-    pub radius_pc: f64,
-    pub inv_r2: f64,
-    pub mass_solar: f64,
+struct CloudRecord {
+    id: MolecularCloudId,
+    center_pc: [f64; 3],
+    radius_pc: f64,
+    inv_r2: f64,
+    mass_solar: f64,
     /// Central hydrogen nuclei density (cm⁻³).
-    pub central_n_h: f64,
+    central_n_h: f64,
     /// Volume integral `∫ n_H dV` (cm⁻³ pc³).
-    pub total_h_vol: f64,
-    /// Dust per H relative to fully depleted gas at R₀ (already includes radial metallicity scale).
-    pub dust_per_h: f64,
+    total_h_vol: f64,
+    /// Interstellar dust per H relative to fully depleted gas at R₀ (already includes radial metallicity scale).
+    dust_per_h: f64,
 }
 
 impl CloudRecord {
-    pub fn summary(&self) -> Cloud {
-        Cloud {
+    fn summary(&self) -> MolecularCloud {
+        MolecularCloud {
             id: self.id,
             center_pc: self.center_pc,
             radius_pc: self.radius_pc,
@@ -223,7 +267,7 @@ impl CloudRecord {
 
     /// Local molecular hydrogen density (cm⁻³) at `p`, or `0.0` outside the cloud.
     #[inline]
-    pub fn density_at(&self, p: [f64; 3]) -> f64 {
+    fn density_at(&self, p: [f64; 3]) -> f64 {
         let dx = p[0] - self.center_pc[0];
         let dy = p[1] - self.center_pc[1];
         let dz = p[2] - self.center_pc[2];
@@ -238,7 +282,7 @@ impl CloudRecord {
     /// Exact closed-form chord integral `∫ n_H ds` (cm⁻³ pc) along the line segment
     /// `from + s * dir` for `s ∈ [0, length]` (`dir` unit length).
     #[inline]
-    pub fn chord_integral(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> f64 {
+    fn chord_integral(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> f64 {
         let ocx = self.center_pc[0] - from[0];
         let ocy = self.center_pc[1] - from[1];
         let ocz = self.center_pc[2] - from[2];
@@ -265,18 +309,18 @@ impl CloudRecord {
         self.central_n_h * (chord_antideriv(q_hi, a, self.inv_r2) - chord_antideriv(q_lo, a, self.inv_r2))
     }
 
-    /// Volume integral `∫ n_H dV` (cm⁻³ pc³) over the axis-aligned box `[x0, x1] × [y0, y1] × [z0, z1]`.
+    /// Volume integral `∫ n_H dV` (cm⁻³ pc³) over the axis-aligned box `bounds`.
     ///
     /// Exact `O(1)` total mass when the cloud is fully contained; analytic `z`-antiderivative plus
     /// exact-breakpoint adaptive 8-point Gauss–Legendre in `x` and `y` when partially overlapping.
-    pub fn box_integral(&self, x0: f64, x1: f64, y0: f64, y1: f64, z0: f64, z1: f64) -> f64 {
+    fn box_integral(&self, bounds: Bounds3) -> f64 {
         let r = self.radius_pc;
-        let ax = (x0 - self.center_pc[0]).max(-r);
-        let bx = (x1 - self.center_pc[0]).min(r);
-        let ay = (y0 - self.center_pc[1]).max(-r);
-        let by = (y1 - self.center_pc[1]).min(r);
-        let az = (z0 - self.center_pc[2]).max(-r);
-        let bz = (z1 - self.center_pc[2]).min(r);
+        let ax = (bounds.x[0] - self.center_pc[0]).max(-r);
+        let bx = (bounds.x[1] - self.center_pc[0]).min(r);
+        let ay = (bounds.y[0] - self.center_pc[1]).max(-r);
+        let by = (bounds.y[1] - self.center_pc[1]).min(r);
+        let az = (bounds.z[0] - self.center_pc[2]).max(-r);
+        let bz = (bounds.z[1] - self.center_pc[2]).min(r);
         if ax >= bx || ay >= by || az >= bz {
             return 0.0;
         }
@@ -366,12 +410,12 @@ impl CloudRecord {
                 let hi = if bz < s_max {
                     int_const_z(yb, bz, a0, inv_r2) - int_const_z(ya, bz, a0, inv_r2)
                 } else {
-                    sphere_scale * (int_cos6(yb, c) - int_cos6(ya, c))
+                    sphere_scale * (integral_pow_five_halves(yb, c) - integral_pow_five_halves(ya, c))
                 };
                 let lo = if az > -s_max {
                     int_const_z(yb, az, a0, inv_r2) - int_const_z(ya, az, a0, inv_r2)
                 } else {
-                    -sphere_scale * (int_cos6(yb, c) - int_cos6(ya, c))
+                    -sphere_scale * (integral_pow_five_halves(yb, c) - integral_pow_five_halves(ya, c))
                 };
                 total_y += hi - lo;
             }
@@ -390,9 +434,9 @@ impl CloudRecord {
     }
 }
 
-/// Exact antiderivative `∫ (c² − y²)^(5/2) dy`.
+/// Exact antiderivative `∫ (c² − y²)^(5/2) dy` via the substitution `y = c sin θ`.
 #[inline]
-fn int_cos6(y: f64, c: f64) -> f64 {
+fn integral_pow_five_halves(y: f64, c: f64) -> f64 {
     let s = (y / c).clamp(-1.0, 1.0);
     let t2 = (1.0 - s * s).max(0.0);
     let t = sqrt(t2);
@@ -442,7 +486,7 @@ fn adaptive_gl8(f: &impl Fn(f64) -> f64, a: f64, b: f64, whole: f64, tol: f64, a
 
 /// Antiderivative `∫ (a − q²/R²)² dq = q (a² − (2/3) a q²/R² + (1/5) q⁴/R⁴)`.
 #[inline]
-pub(super) fn chord_antideriv(q: f64, a: f64, inv_r2: f64) -> f64 {
+fn chord_antideriv(q: f64, a: f64, inv_r2: f64) -> f64 {
     let u2 = q * q * inv_r2;
     q * (a * a - (2.0 / 3.0) * a * u2 + 0.2 * u2 * u2)
 }
@@ -451,9 +495,16 @@ pub(super) fn chord_antideriv(q: f64, a: f64, inv_r2: f64) -> f64 {
 struct TileRange {
     start: u32,
     len: u32,
-    max_radius: f32,
-    min_z: f32,
-    max_z: f32,
+    max_radius: f64,
+    min_z: f64,
+    max_z: f64,
+}
+
+impl TileRange {
+    #[inline]
+    fn slice<'a>(&self, clouds: &'a [CloudRecord]) -> &'a [CloudRecord] {
+        &clouds[self.start as usize..(self.start + self.len) as usize]
+    }
 }
 
 /// Dense spatial index over all seeded molecular clouds for one galaxy seed.
@@ -550,7 +601,7 @@ impl CloudIndex {
                     tile_max_z = tile_max_z.max(z + radius_pc);
 
                     clouds.push(CloudRecord {
-                        id: CloudId::Seeded { tile: [tx, ty], index: index as u32 },
+                        id: MolecularCloudId::seeded(tx, ty, index as u32),
                         center_pc: [x, y, z],
                         radius_pc,
                         inv_r2: 1.0 / (radius_pc * radius_pc),
@@ -569,9 +620,9 @@ impl CloudIndex {
                     tiles[tile_slot(tx, ty)] = TileRange {
                         start,
                         len,
-                        max_radius: tile_max_radius as f32,
-                        min_z: tile_min_z as f32,
-                        max_z: tile_max_z as f32,
+                        max_radius: tile_max_radius,
+                        min_z: tile_min_z,
+                        max_z: tile_max_z,
                     };
                 }
             }
@@ -586,63 +637,56 @@ impl CloudIndex {
         }
     }
 
-    /// Look up one cloud by its [`CloudId`].
-    pub fn cloud(&self, id: CloudId) -> Option<Cloud> {
-        match id {
-            CloudId::Seeded { tile: [tx, ty], index } => {
-                if !in_grid(tx, ty) {
-                    return None;
-                }
-                let range = self.tiles[tile_slot(tx, ty)];
-                let slice = &self.clouds[range.start as usize..(range.start + range.len) as usize];
-                slice
-                    .binary_search_by_key(&index, |c| match c.id {
-                        CloudId::Seeded { index, .. } => index,
-                    })
-                    .ok()
-                    .map(|pos| slice[pos].summary())
-            }
+    /// Look up one **molecular cloud** by its [`MolecularCloudId`].
+    pub fn molecular_cloud(&self, id: MolecularCloudId) -> Option<MolecularCloud> {
+        let (tx, ty, _) = id.seeded_parts()?;
+        if !in_grid(tx, ty) {
+            return None;
         }
+        let slice = self.tiles[tile_slot(tx, ty)].slice(&self.clouds);
+        slice
+            .binary_search_by_key(&id, |c| c.id)
+            .ok()
+            .map(|pos| slice[pos].summary())
     }
 
-    /// Every seeded molecular cloud in canonical `(tile_x, tile_y, index)` order.
-    pub fn clouds(&self) -> impl Iterator<Item = Cloud> + '_ {
+    /// Every seeded **molecular cloud** in canonical order.
+    pub fn molecular_clouds(&self) -> impl Iterator<Item = MolecularCloud> + '_ {
         self.clouds.iter().map(CloudRecord::summary)
     }
 
     /// Molecular hydrogen density (cm⁻³), dust equivalent (depleted H cm⁻³ at R₀), and containing
-    /// cloud identity at a point. When clouds overlap, reports the cloud with the highest local
-    /// density at `p`, breaking ties by smallest [`CloudId`].
-    pub fn point(&self, p: [f64; 3]) -> (f64, f64, Option<CloudId>) {
+    /// molecular cloud identity at a point. When molecular clouds overlap, reports the cloud with
+    /// the highest local density at `p`, breaking ties by smallest [`MolecularCloudId`].
+    pub fn point(&self, p: [f64; 3]) -> PointMolecular {
         if self.clouds.is_empty() || p[2] < self.global_min_z || p[2] > self.global_max_z {
-            return (0.0, 0.0, None);
+            return PointMolecular::default();
         }
         let margin = self.global_max_radius;
         let (tx_lo, tx_hi) = tile_range(p[0] - margin, p[0] + margin);
         let (ty_lo, ty_hi) = tile_range(p[1] - margin, p[1] + margin);
         if tx_lo > tx_hi || ty_lo > ty_hi {
-            return (0.0, 0.0, None);
+            return PointMolecular::default();
         }
 
         let (mut gas, mut dust) = (0.0, 0.0);
-        let mut best: Option<(f64, CloudId)> = None;
+        let mut best: Option<(f64, MolecularCloudId)> = None;
 
         for tx in tx_lo..=tx_hi {
             let x0 = tx as f64 * CLOUD_TILE_PC;
             let dx_tile = point_interval_distance(p[0], x0, x0 + CLOUD_TILE_PC);
             for ty in ty_lo..=ty_hi {
                 let tile = self.tiles[tile_slot(tx, ty)];
-                if tile.len == 0 || p[2] < tile.min_z as f64 || p[2] > tile.max_z as f64 {
+                if tile.len == 0 || p[2] < tile.min_z || p[2] > tile.max_z {
                     continue;
                 }
                 let y0 = ty as f64 * CLOUD_TILE_PC;
                 let dy_tile = point_interval_distance(p[1], y0, y0 + CLOUD_TILE_PC);
-                let r_tile = tile.max_radius as f64;
+                let r_tile = tile.max_radius;
                 if dx_tile * dx_tile + dy_tile * dy_tile > r_tile * r_tile {
                     continue;
                 }
-                let slice = &self.clouds[tile.start as usize..(tile.start + tile.len) as usize];
-                for c in slice {
+                for c in tile.slice(&self.clouds) {
                     let n_h = c.density_at(p);
                     if n_h > 0.0 {
                         gas += n_h;
@@ -658,19 +702,23 @@ impl CloudIndex {
                 }
             }
         }
-        (gas, dust, best.map(|(_, id)| id))
+        PointMolecular {
+            gas,
+            dust,
+            molecular_cloud: best.map(|(_, id)| id),
+        }
     }
 
     /// Molecular hydrogen and dust-equivalent line integral (cm⁻³ pc) along `from → to`, summed in
-    /// canonical `(tile_x, tile_y, index)` order.
-    pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> (f64, f64) {
+    /// canonical order.
+    pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> GasDust {
         if self.clouds.is_empty() || length <= 0.0 {
-            return (0.0, 0.0);
+            return GasDust::default();
         }
         let z_min = from[2].min(to[2]);
         let z_max = from[2].max(to[2]);
         if z_min > self.global_max_z || z_max < self.global_min_z {
-            return (0.0, 0.0);
+            return GasDust::default();
         }
 
         let (x0, y0, z0) = (from[0], from[1], from[2]);
@@ -680,7 +728,7 @@ impl CloudIndex {
 
         let (tx_lo, tx_hi) = tile_range(x0.min(to[0]) - margin, x0.max(to[0]) + margin);
         if tx_lo > tx_hi {
-            return (0.0, 0.0);
+            return GasDust::default();
         }
 
         let (mut gas, mut dust) = (0.0, 0.0);
@@ -702,7 +750,7 @@ impl CloudIndex {
                 if tile.len == 0 {
                     continue;
                 }
-                let r_tile = tile.max_radius as f64;
+                let r_tile = tile.max_radius;
                 let Some((t0, t1)) = slab_interval(x0, dx, col_x0 - r_tile, col_x1 + r_tile, t_col_lo, t_col_hi) else {
                     continue;
                 };
@@ -713,11 +761,10 @@ impl CloudIndex {
                 };
                 let za = z0 + t0 * dz;
                 let zb = z0 + t1 * dz;
-                if za.min(zb) > tile.max_z as f64 || za.max(zb) < tile.min_z as f64 {
+                if za.min(zb) > tile.max_z || za.max(zb) < tile.min_z {
                     continue;
                 }
-                let slice = &self.clouds[tile.start as usize..(tile.start + tile.len) as usize];
-                for c in slice {
+                for c in tile.slice(&self.clouds) {
                     let h = c.chord_integral(from, dir, length);
                     if h > 0.0 {
                         gas += h;
@@ -726,29 +773,30 @@ impl CloudIndex {
                 }
             }
         }
-        (gas, dust)
+        GasDust { gas, dust }
     }
 
     /// Mean molecular hydrogen density (cm⁻³) and dust equivalent (depleted H cm⁻³ at R₀) over the
-    /// axis-aligned cube of side `scale_pc` centred on `centre_pc`, summed in canonical
-    /// `(tile_x, tile_y, index)` order.
-    pub fn cube_mean(&self, centre_pc: [f64; 3], scale_pc: f64) -> (f64, f64) {
+    /// axis-aligned cube of side `scale_pc` centred on `centre_pc`, summed in canonical order.
+    pub fn cube_mean(&self, centre_pc: [f64; 3], scale_pc: f64) -> GasDust {
         if self.clouds.is_empty() || scale_pc <= 0.0 {
-            return (0.0, 0.0);
+            return GasDust::default();
         }
         let half = 0.5 * scale_pc;
-        let (x0, x1) = (centre_pc[0] - half, centre_pc[0] + half);
-        let (y0, y1) = (centre_pc[1] - half, centre_pc[1] + half);
-        let (z0, z1) = (centre_pc[2] - half, centre_pc[2] + half);
-        if z1 <= self.global_min_z || z0 >= self.global_max_z {
-            return (0.0, 0.0);
+        let bounds = Bounds3 {
+            x: [centre_pc[0] - half, centre_pc[0] + half],
+            y: [centre_pc[1] - half, centre_pc[1] + half],
+            z: [centre_pc[2] - half, centre_pc[2] + half],
+        };
+        if bounds.z[1] <= self.global_min_z || bounds.z[0] >= self.global_max_z {
+            return GasDust::default();
         }
 
         let margin = self.global_max_radius;
-        let (tx_lo, tx_hi) = tile_range(x0 - margin, x1 + margin);
-        let (ty_lo, ty_hi) = tile_range(y0 - margin, y1 + margin);
+        let (tx_lo, tx_hi) = tile_range(bounds.x[0] - margin, bounds.x[1] + margin);
+        let (ty_lo, ty_hi) = tile_range(bounds.y[0] - margin, bounds.y[1] + margin);
         if tx_lo > tx_hi || ty_lo > ty_hi {
-            return (0.0, 0.0);
+            return GasDust::default();
         }
 
         let (mut gas_vol, mut dust_vol) = (0.0, 0.0);
@@ -757,31 +805,30 @@ impl CloudIndex {
             let col_x1 = col_x0 + CLOUD_TILE_PC;
             for ty in ty_lo..=ty_hi {
                 let tile = self.tiles[tile_slot(tx, ty)];
-                if tile.len == 0 || z1 <= tile.min_z as f64 || z0 >= tile.max_z as f64 {
+                if tile.len == 0 || bounds.z[1] <= tile.min_z || bounds.z[0] >= tile.max_z {
                     continue;
                 }
-                let r_tile = tile.max_radius as f64;
-                if x1 <= col_x0 - r_tile || x0 >= col_x1 + r_tile {
+                let r_tile = tile.max_radius;
+                if bounds.x[1] <= col_x0 - r_tile || bounds.x[0] >= col_x1 + r_tile {
                     continue;
                 }
                 let row_y0 = ty as f64 * CLOUD_TILE_PC;
                 let row_y1 = row_y0 + CLOUD_TILE_PC;
-                if y1 <= row_y0 - r_tile || y0 >= row_y1 + r_tile {
+                if bounds.y[1] <= row_y0 - r_tile || bounds.y[0] >= row_y1 + r_tile {
                     continue;
                 }
-                let slice = &self.clouds[tile.start as usize..(tile.start + tile.len) as usize];
-                for c in slice {
+                for c in tile.slice(&self.clouds) {
                     let r = c.radius_pc;
-                    if x1 <= c.center_pc[0] - r
-                        || x0 >= c.center_pc[0] + r
-                        || y1 <= c.center_pc[1] - r
-                        || y0 >= c.center_pc[1] + r
-                        || z1 <= c.center_pc[2] - r
-                        || z0 >= c.center_pc[2] + r
+                    if bounds.x[1] <= c.center_pc[0] - r
+                        || bounds.x[0] >= c.center_pc[0] + r
+                        || bounds.y[1] <= c.center_pc[1] - r
+                        || bounds.y[0] >= c.center_pc[1] + r
+                        || bounds.z[1] <= c.center_pc[2] - r
+                        || bounds.z[0] >= c.center_pc[2] + r
                     {
                         continue;
                     }
-                    let vol = c.box_integral(x0, x1, y0, y1, z0, z1);
+                    let vol = c.box_integral(bounds);
                     if vol > 0.0 {
                         gas_vol += vol;
                         dust_vol += vol * c.dust_per_h;
@@ -790,7 +837,10 @@ impl CloudIndex {
             }
         }
         let inv_vol = 1.0 / (scale_pc * scale_pc * scale_pc);
-        (gas_vol * inv_vol, dust_vol * inv_vol)
+        GasDust {
+            gas: gas_vol * inv_vol,
+            dust: dust_vol * inv_vol,
+        }
     }
 }
 
