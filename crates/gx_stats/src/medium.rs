@@ -107,6 +107,13 @@ fn disc_integral(outer: f64, c: impl Fn(f64) -> Columns) -> Columns {
     sum
 }
 
+/// Least-squares slope of y against x.
+fn least_squares_slope(points: &[(f64, f64)]) -> f64 {
+    let n = points.len() as f64;
+    let (mx, my) = (points.iter().map(|p| p.0).sum::<f64>() / n, points.iter().map(|p| p.1).sum::<f64>() / n);
+    points.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / points.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>()
+}
+
 /// Least-squares exponential scale length (kpc) of the surface density between two radii.
 fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     let points: Vec<(f64, f64)> = (0..=16)
@@ -115,30 +122,30 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
             (radius / 1000.0, libm::log(ring_columns(medium, radius).atomic))
         })
         .collect();
-    let n = points.len() as f64;
-    let (mx, my) = (points.iter().map(|p| p.0).sum::<f64>() / n, points.iter().map(|p| p.1).sum::<f64>() / n);
-    let slope = points.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / points.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>();
-    -1.0 / slope
+    -1.0 / least_squares_slope(&points)
 }
 
-/// Gas-to-dust mass ratio (gas including helium, ×1.36) of cold atomic gas, the fully depleted phase,
-/// in the mid-plane around a ring.
-fn cold_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
-    let gas = ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).density[Phase::ColdAtomic]) * 1.36 * HYDROGEN_MASS * 1000.0;
-    gas / ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).dust[Phase::ColdAtomic])
+/// Gas-to-dust mass ratio (gas including helium, ×1.36) at a point: every phase's gas over every
+/// phase's dust, the phases mixed by mass as the point query returns them.
+fn gas_to_dust(medium: &Medium, at: [f64; 3]) -> f64 {
+    let s = medium.sample(at, 0.0);
+    s.density.total() * 1.36 * HYDROGEN_MASS * 1000.0 / s.dust.total()
 }
 
-/// Least-squares d log₁₀ γ / dR (dex/kpc) of the cold gas-to-dust ratio between two radii.
+/// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
+/// radius the ratio of the ring's mean gas to its mean dust.
 fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
+    let ring_ratio = |radius: f64| {
+        let gas = ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).density.total());
+        gas * 1.36 * HYDROGEN_MASS * 1000.0 / ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).dust.total())
+    };
     let points: Vec<(f64, f64)> = (0..=20)
         .map(|i| {
             let radius = from_pc + (to_pc - from_pc) * i as f64 / 20.0;
-            (radius / 1000.0, log10(cold_gas_to_dust(medium, radius)))
+            (radius / 1000.0, log10(ring_ratio(radius)))
         })
         .collect();
-    let n = points.len() as f64;
-    let (mx, my) = (points.iter().map(|p| p.0).sum::<f64>() / n, points.iter().map(|p| p.1).sum::<f64>() / n);
-    points.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / points.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>()
+    least_squares_slope(&points)
 }
 
 /// A point `distance_pc` from the Sun toward Galactic longitude and latitude (degrees).
@@ -189,10 +196,7 @@ fn low_column_hydrogen_per_reddening(medium: &Medium) -> f64 {
     if pairs.len() < 3 {
         return f64::NAN;
     }
-    let n = pairs.len() as f64;
-    let (mx, my) = (pairs.iter().map(|p| p.0).sum::<f64>() / n, pairs.iter().map(|p| p.1).sum::<f64>() / n);
-    let slope = pairs.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / pairs.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>();
-    1.0 / slope
+    1.0 / least_squares_slope(&pairs)
 }
 
 /// Bohlin, Savage & Drake 1978 and Shull, Danforth & Anderson 2021's measurement: the mean N_H/E(B−V)
@@ -216,6 +220,12 @@ fn reddened_hydrogen_per_reddening(medium: &Medium) -> f64 {
 /// of the arms' contrast between 8.6 and 11.4 kpc (where the arms are at full strength) against the
 /// peak of dust per hydrogen, each relative to its mean over the four azimuths 90° apart (which
 /// removes the radial gradient and keeps the two-armed pattern), averaged.
+///
+/// A proxy: the gas is still axisymmetric, so the ridge is the stellar arms' geometry (which the gas
+/// arms will share, #37), not a ridge sampled from the gas, and the lane is dust per H, not dust. It
+/// checks where the lane sits against that geometry but cannot see a missing or displaced gas ridge.
+/// Once gas has its own arms, compare the ridge of sampled gas density with the ridge of sampled
+/// dust density instead.
 fn dust_lane_offset(medium: &Medium) -> f64 {
     let quadrants = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, radius: f64| {
         let value = |k: usize| f(radius, azimuth + 0.5 * PI * k as f64);
@@ -270,9 +280,9 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
         exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
-        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio of fully depleted (cold atomic) gas at R₀", cold_gas_to_dust(&medium, r0)),
+        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN)),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
-        exact("dust_lane_offset", "Dust lane inside the gas arm ridge (pc)", dust_lane_offset(&medium)),
+        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)", dust_lane_offset(&medium)),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
             .pending("#44 molecular clouds, #45 central molecular zone"),

@@ -265,7 +265,7 @@
       "key": "dust_gas_to_dust_gradient",
       "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
       "published": 0.087,
-      "rust": 0.08698841496674255,
+      "rust": 0.08698841496674256,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -277,9 +277,9 @@
       "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721); Jenkins 2009, ApJ 700, 1299, Table 4",
       "inside": true,
       "key": "dust_gas_to_dust_solar",
-      "label": "Gas-to-dust mass ratio of fully depleted (cold atomic) gas at R₀",
+      "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
       "published": 136.0,
-      "rust": 136.00000036541718,
+      "rust": 137.02126738818308,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -336,7 +336,7 @@
       "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
       "inside": true,
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the gas arm ridge (pc)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)",
       "published": 300.0,
       "rust": 300.0,
       "rust_seeds": 1,
@@ -361,7 +361,7 @@
         0.006,
         0.018
       ],
-      "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service",
+      "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service. SFD map licence: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/EWCNL5)",
       "inside": false,
       "key": "dust_polar_reddening",
       "label": "E(B−V) toward the Galactic poles (mag)",

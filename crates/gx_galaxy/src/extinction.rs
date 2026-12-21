@@ -25,19 +25,18 @@ pub const R_V: f64 = 3.1;
 /// G23's normalisation: their a(x) + b(x)(1/R_V − 1/3.1) is 0.9854 at V.
 const NORMALISATION: f64 = 0.9854;
 
-/// A Drude profile in x = 1/λ.
+/// A Drude profile in x = 1/λ (or in λ: the form is symmetric under the swap).
 fn drude(x: f64, amplitude: f64, centre: f64, width: f64) -> f64 {
     let w = width / centre;
     let d = x / centre - centre / x;
     amplitude * w * w / (d * d + w * w)
 }
 
-/// A modified (asymmetric) Drude profile in λ, for the silicate features.
+/// A modified (asymmetric) Drude profile in λ, for the silicate features: a Drude profile whose
+/// width falls through the feature.
 fn modified_drude(lambda: f64, amplitude: f64, centre: f64, width: f64, asymmetry: f64) -> f64 {
     let gamma = 2.0 * width / (1.0 + exp(asymmetry * (lambda - centre)));
-    let w = gamma / centre;
-    let d = lambda / centre - centre / lambda;
-    amplitude * w * w / (d * d + w * w)
+    drude(lambda, amplitude, centre, gamma)
 }
 
 // Infrared, λ > 1.1 µm: a broken power law (scale, α₁, α₂, break, blend width) and two silicates.

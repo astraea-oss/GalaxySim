@@ -78,3 +78,13 @@ fn g23_band_coefficients_agree_with_sf11_to_within_the_difference_of_the_two_law
         assert!((value / expected - 1.0).abs() < 0.08, "{band:?}: G23 {value:.4}, SF11 {expected:.4}");
     }
 }
+
+#[test]
+fn landolt_b_minus_v_at_effective_wavelengths_is_slightly_more_than_the_reported_reddening() {
+    // The Galactic-centre column of the medium golden fixture: A_B 20.1091 and A_V 15.2437 at the
+    // bands' effective wavelengths against E(B−V) 4.8379 on G23's scale, a ratio of 1.0057.
+    let column = gx_galaxy::medium::Medium::new(42).column(gx_galaxy::model::SUN, [0.0, 0.0, 0.0]);
+    let band = column.extinction(Band::LandoltB) - column.extinction(Band::LandoltV);
+    let ratio = band / column.reddening;
+    assert!((ratio - 1.0057).abs() < 1e-4, "A_B − A_V = {ratio} E(B−V)");
+}

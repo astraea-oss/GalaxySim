@@ -1,5 +1,5 @@
 {
-  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. Licence: every value is a number quoted or digitised from the cited paper, with that citation kept; no source dataset is bundled (ADR 0003).",
+  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. Licence: every value is a number quoted or digitised from the cited paper, with that citation kept, except where a row's citation names a dataset and its licence: those values are small summaries reduced offline from that dataset, which allows redistribution. No source dataset is bundled (ADR 0003).",
   "rows": [
     {
       "key": "bar_half_length",
@@ -179,14 +179,14 @@
     },
     {
       "key": "dust_gas_to_dust_solar",
-      "label": "Gas-to-dust mass ratio of fully depleted (cold atomic) gas at R₀",
+      "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
       "value": 136.0,
       "accepted": [
         100.0,
         150.0
       ],
       "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721); Jenkins 2009, ApJ 700, 1299, Table 4",
-      "note": "Giannetti+17 §1: the local gas-to-dust mass ratio (gas including helium) is 136, with 100–150 commonly assumed; the range is that span. Their eq. 2 gives 147 at their R₀ = 8.34 kpc. The model gives this ratio to fully depleted gas (Jenkins 2009 F* = 1, the ζ Oph cold cloud), whose Table 4 depletions put 0.0095 u of C, O, Mg, Si, Fe and Ni in grains per H atom, i.e. γ ≈ 143; cold atomic gas is fully depleted and warm atomic gas carries 0.42 of its dust per H (F* = 0). Measured from point queries in the mid-plane around the solar circle, cold atomic gas only."
+      "note": "Giannetti+17 §1: the local hydrogen-to-dust mass ratio is ~100, i.e. a gas-to-dust ratio (gas including helium) of 136, with 100–150 commonly assumed; the range is that span. It is a ratio for the local ISM as a whole, gas over dust summed over every phase, not for one phase (Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc). The model's phases differ in dust per H through depletion (Jenkins 2009 Table 4: warm atomic gas, F* = 0, carries 0.42 of the dust per H of fully depleted cold atomic gas, F* = 1); Jenkins' table sets that contrast, and this value sets the absolute scale (cold atomic gas then has γ ≈ 86, warm atomic gas ≈ 205). Measured by the point query at the Sun: all phases' gas, ×1.36, over all phases' dust."
     },
     {
       "key": "dust_gas_to_dust_gradient",
@@ -197,18 +197,18 @@
         0.132
       ],
       "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721)",
-      "note": "Giannetti+17 eq. 2: log γ = 0.087 (+0.045 −0.025) R_GC[kpc] + 1.44, i.e. γ ∝ Z^−1.4; the range is their uncertainty. Their fit is poorly constrained inside ~4 kpc (research/interstellar-dust.md on branch research/interstellar-dust), where the model stops the rise. Measured as a least-squares fit to the cold gas-to-dust ratio from mid-plane point queries around rings at 5–15 kpc."
+      "note": "Giannetti+17 eq. 2: log γ = 0.087 (+0.045 −0.025) R_GC[kpc] + 1.44, i.e. γ ∝ Z^−1.4; the range is their uncertainty. Their fit is poorly constrained inside ~4 kpc (research/interstellar-dust.md on branch research/interstellar-dust), where the model stops the rise. Measured as a least-squares fit to the gas-to-dust ratio of all phases, mean gas over mean dust from mid-plane point queries around rings at 5–15 kpc."
     },
     {
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the gas arm ridge (pc)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)",
       "value": 300.0,
       "accepted": [
         200.0,
         400.0
       ],
       "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
-      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the broad two-armed log spiral the gas shares with the stars (#37). Measured at eight azimuths as the radial distance from each crest of the arms' contrast at 8.6–11.4 kpc to the peak of dust per hydrogen (point queries), each taken relative to its mean over four azimuths 90° apart."
+      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the broad two-armed log spiral the gas shares with the stars (#37). Measured at eight azimuths as the radial distance from each crest of the arms' contrast at 8.6–11.4 kpc to the peak of dust per hydrogen (point queries), each taken relative to its mean over four azimuths 90° apart. This is a proxy while the gas is axisymmetric: the ridge is the stellar arms' geometry, which the gas arms will share, and the lane is dust per hydrogen, so the row checks the lane against that geometry but cannot detect an absent or displaced gas ridge. Once gas has its own arms it becomes a comparison of the ridges of sampled gas and sampled dust density."
     },
     {
       "key": "dust_midplane_extinction_solar",
@@ -240,7 +240,7 @@
         0.006,
         0.018
       ],
-      "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service",
+      "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service. SFD map licence: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/EWCNL5)",
       "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. Pending until the Local Bubble (#49) removes the local column (Heiles 1976's bubble term, −3.72×10²⁰ cm⁻² across it, via McKee, Parravano & Hollenbach 2015 eq. 13). Measured by the line query from the Sun to 100 kpc toward each pole."
     },
     {

@@ -61,23 +61,29 @@
 //!   until structure arrives.
 //! - Every component flares by the same factor, so the shape is the same at every radius.
 //!
-//! Interstellar dust follows each gas phase through that phase's own dust-to-gas ratio:
-//! - **Fully depleted gas** carries the reference ratio: a gas-to-dust mass ratio γ (gas including
-//!   helium, ×1.36) of 136 at R₀, whose log rises 0.087 dex/kpc outward (Giannetti et al. 2017, A&A
-//!   606, L12, §1 and eq. 2; γ ∝ Z^−1.4). Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc; the
-//!   model keeps 136 at its own R₀ and their slope. Their fit is poorly constrained inside ~4 kpc
-//!   (research/interstellar-dust.md on branch research/interstellar-dust), so the ratio stops rising
-//!   inward there, through a smooth minimum. γ = 136 is the ratio of the most depleted diffuse gas:
-//!   Jenkins 2009 (ApJ 700, 1299, Table 4) depletions at F* = 1 (the ζ Oph cold cloud) put 0.0095 u
-//!   of C, O, Mg, Si, Fe and Ni in grains per H atom, i.e. γ ≈ 143.
-//! - **Cold atomic gas** is fully depleted (F* = 1).
-//! - **Warm atomic gas** carries 0.42 of that: Jenkins' F* = 0, the weakest depletions observed, puts
-//!   0.0040 u in grains per H atom with the same Table 4. Dust per hydrogen therefore rises with the
-//!   gas's density, as depletions do (Jenkins 2009 §10.2: F* = 0.772 + 0.461 log⟨n_H⟩ along sight
-//!   lines), through the phases: a sight line's F* is its mix of cold and warm gas.
+//! Interstellar dust follows each gas phase through that phase's own dust per hydrogen:
+//! - **Depletion** sets how the phases differ. Jenkins 2009 (ApJ 700, 1299, Table 4) puts 0.0095 u
+//!   of C, O, Mg, Si, Fe and Ni in grains per H atom in the most depleted diffuse gas (F* = 1, the
+//!   ζ Oph cold cloud) and 0.0040 u in the least (F* = 0). **Cold atomic gas** is fully depleted
+//!   (F* = 1); **warm atomic gas** carries 0.42 of its dust per H (F* = 0). Dust per hydrogen
+//!   therefore rises with the gas's density, as depletions do (Jenkins 2009 §10.2: F* = 0.772 +
+//!   0.461 log⟨n_H⟩ along sight lines), through the phases: a sight line's F* is its mix of cold and
+//!   warm gas.
+//! - **The gas-to-dust ratio** sets the absolute scale: the local ISM as a whole has a gas-to-dust
+//!   mass ratio γ (gas including helium, ×1.36) of 136, a hydrogen-to-dust ratio of ~100 (Giannetti
+//!   et al. 2017, A&A 606, L12, §1), every phase's gas over every phase's dust. The mid-plane mix at
+//!   R₀ (37% cold, 63% warm by hydrogen) carries it, so fully depleted gas has γ ≈ 86 and warm atomic
+//!   gas ≈ 205. Jenkins' absolute grain masses would give γ ≈ 143 and ≈ 340 instead, ≈ 225 for the
+//!   mix: dust masses summed from depletions fall short of the dust the local ISM is measured to
+//!   hold (carbon's depletion in particular is measured on few sight lines), so the table sets only
+//!   the contrast between the phases and the measured local ratio sets the scale.
+//! - γ's log rises 0.087 dex/kpc outward (Giannetti et al. 2017, eq. 2; γ ∝ Z^−1.4) in every phase.
+//!   Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc; the model keeps 136 at its own R₀ and their
+//!   slope. Their fit is poorly constrained inside ~4 kpc (research/interstellar-dust.md on branch
+//!   research/interstellar-dust), so the ratio stops rising inward there, through a smooth minimum.
 //! - Warm ionised gas will carry about a third of warm atomic gas's dust per H (West, Gaensler &
 //!   Miville-Deschênes 2023, arXiv:2311.09434: τ₃₅₃/N_H 0.3 ± 0.3 against 1.0 ± 0.1 ×10⁻²⁶ cm²), and
-//!   hot gas none (grains sputter at ~10⁶ K), when those phases join.
+//!   hot disc and hot halo gas none (grains sputter at ~10⁶ K), when those phases join.
 //! - **Dust lanes** sit 300 pc inside the gas arm ridge (Vallée 2016, ApJ 821, 53: hot dust 340 ± 56
 //!   pc inside the CO mid-arm; Vallée 2018, arXiv:1808.01379: ~315 pc; inside for every arm, Vallée
 //!   2017, arXiv:1711.05228). Gas uses the broad two-armed log spiral of the stars (#37), and the gas
@@ -97,7 +103,9 @@
 //! gas as a whole: the solar circle's atomic layer, 28% cold and 72% warm by mass, has N_HI/E(B−V) =
 //! 8.8×10²¹ cm⁻² mag⁻¹ (Lenz, Hensley & Doré 2017, ApJ 846, 38, measured on diffuse, almost wholly
 //! atomic gas), so fully depleted gas has 5.1×10²¹ at R₀, near the 5.8×10²¹ that Bohlin, Savage &
-//! Drake 1978 (ApJ 224, 132) measure on reddened sight lines, which include molecular gas.
+//! Drake 1978 (ApJ 224, 132) measure on reddened sight lines, which include molecular gas. The
+//! reddening scale is set on hydrogen, not on dust mass, so the gas-to-dust scale above does not
+//! move it.
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
@@ -190,12 +198,20 @@ pub struct Column {
     pub hydrogen: f64,
     /// Interstellar dust carried by each phase (grams per cm²).
     pub dust: PerPhase,
-    /// Reddening E(B−V) (mag): the true colour excess, on the scale of A_V / R_V.
+    /// Reddening E(B−V) (mag) on the extinction law's own scale: A_V / R_V, where Gordon et al. 2023
+    /// define R_V = A(V)/E(B−V) at the law's monochromatic B and V (0.44 and 0.55 µm). Compare this
+    /// with reddening maps and N_H/E(B−V) measurements (on their true scale, e.g. SFD × 0.86), and
+    /// multiply by a band's A/E(B−V) for its extinction, as [`Column::extinction`] does.
+    ///
+    /// It is not quite the reddening a Landolt B − V colour shows: [`Column::extinction`] takes each
+    /// band at its effective wavelength (0.4329 and 0.5422 µm for a 7000 K source), and A_B − A_V
+    /// there is 1.0057 × E(B−V). To redden a synthetic B − V colour, use
+    /// `extinction(Band::LandoltB) - extinction(Band::LandoltV)`, as for any other pair of bands.
     pub reddening: f64,
 }
 
 impl Column {
-    /// Extinction (mag) in a band.
+    /// Extinction (mag) in a band: E(B−V) × the band's A/E(B−V) under G23 at its effective wavelength.
     pub fn extinction(&self, band: Band) -> f64 {
         self.reddening * band.extinction_per_reddening()
     }
@@ -226,8 +242,9 @@ const COLD_SCALE_HEIGHT_PC: f64 = 150.0;
 const WARM_SCALE_HEIGHT_PC: f64 = 200.0;
 const EXTRAPLANAR_SCALE_HEIGHT_PC: f64 = 1600.0;
 
-/// Gas-to-dust mass ratio of fully depleted gas at R₀, gas including helium (Giannetti et al. 2017).
-const GAS_TO_DUST_SOLAR: f64 = 136.0;
+/// Gas-to-dust mass ratio of the local ISM as a whole, gas including helium, every phase's gas over
+/// every phase's dust (Giannetti et al. 2017, §1: hydrogen-to-dust ~100).
+const GAS_TO_DUST_LOCAL: f64 = 136.0;
 /// Gas mass per hydrogen mass (helium and heavier elements), the medium's ×1.36.
 const GAS_PER_HYDROGEN: f64 = 1.36;
 /// d log₁₀ γ / dR (per pc): 0.087 dex/kpc (Giannetti et al. 2017, eq. 2).
@@ -242,8 +259,15 @@ const ATOMIC_HYDROGEN_PER_REDDENING: f64 = 8.8e21;
 /// The same for fully depleted gas at R₀: the atomic layer's dust per H is its mass-weighted mean.
 const DEPLETED_HYDROGEN_PER_REDDENING: f64 =
     ATOMIC_HYDROGEN_PER_REDDENING * (COLD_SHARE * DUST_PER_HYDROGEN[0] + (1.0 - COLD_SHARE) * DUST_PER_HYDROGEN[1]);
-/// Dust mass (g) per hydrogen nucleus of fully depleted gas at R₀.
-const DEPLETED_DUST_PER_HYDROGEN_G: f64 = GAS_PER_HYDROGEN * HYDROGEN_MASS * 1000.0 / GAS_TO_DUST_SOLAR;
+/// Share of hydrogen in cold atomic gas in the mid-plane at R₀: each component's mid-plane density is
+/// its share of the column over twice its scale height.
+const LOCAL_COLD_SHARE: f64 = (COLD_SHARE / COLD_SCALE_HEIGHT_PC)
+    / (COLD_SHARE / COLD_SCALE_HEIGHT_PC + WARM_DISC_SHARE / WARM_SCALE_HEIGHT_PC + EXTRAPLANAR_SHARE / EXTRAPLANAR_SCALE_HEIGHT_PC);
+/// Dust per H of the local mid-plane mix relative to fully depleted gas (0.64).
+const LOCAL_DUST_PER_HYDROGEN: f64 = LOCAL_COLD_SHARE * DUST_PER_HYDROGEN[0] + (1.0 - LOCAL_COLD_SHARE) * DUST_PER_HYDROGEN[1];
+/// Dust mass (g) per hydrogen nucleus of fully depleted gas at R₀: the local mix carries γ = 136, so
+/// fully depleted gas has γ = 136 × 0.64 ≈ 86.
+const DEPLETED_DUST_PER_HYDROGEN_G: f64 = GAS_PER_HYDROGEN * HYDROGEN_MASS * 1000.0 / (GAS_TO_DUST_LOCAL * LOCAL_DUST_PER_HYDROGEN);
 /// Arm-to-inter-arm ratio 1.5 of the dust lanes: 1 ± 0.2.
 const DUST_LANE_AMPLITUDE: f64 = 0.2;
 /// The dust lanes' crests lie this far (pc) radially inside the gas arm ridge.
@@ -309,40 +333,35 @@ fn dust_scale(x: f64, y: f64) -> f64 {
     soft_min(dex(radius), dex(GAS_TO_DUST_INNER_LIMIT_PC)) * lane
 }
 
-/// Gas, then dust in units of fully depleted gas at R₀, for each phase: what the quadratures carry.
+/// What the quadratures carry: each phase's gas, and the dust it carries in units of fully depleted
+/// gas at R₀ (H nuclei of that gas per cm³, or per cm² for a column).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct Contents([f64; 2 * PHASES]);
+struct Contents {
+    gas: PerPhase,
+    dust: PerPhase,
+}
 
 impl Contents {
     /// The mean contents over heights [low, high] above (x, y).
     fn vertical_mean(x: f64, y: f64, low: f64, high: f64) -> Contents {
         let gas = vertical_mean(hypot(x, y), low, high);
         let scale = dust_scale(x, y);
-        let mut lanes = [0.0; 2 * PHASES];
-        for (k, &n) in gas.0.iter().enumerate() {
-            lanes[k] = n;
-            lanes[PHASES + k] = n * DUST_PER_HYDROGEN[k] * scale;
-        }
-        Contents(lanes)
+        let dust = PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale));
+        Contents { gas, dust }
     }
 
-    fn gas(&self) -> PerPhase {
-        PerPhase(std::array::from_fn(|k| self.0[k]))
-    }
-
-    /// Dust in units of fully depleted gas at R₀ (H nuclei of that gas per cm³, or per cm² for a column).
-    fn dust(&self) -> PerPhase {
-        PerPhase(std::array::from_fn(|k| self.0[PHASES + k]))
+    /// Every phase's gas, then every phase's dust.
+    fn values(&self) -> impl Iterator<Item = f64> {
+        self.gas.0.into_iter().chain(self.dust.0)
     }
 
     fn add_scaled(&mut self, other: Contents, weight: f64) {
-        for (a, b) in self.0.iter_mut().zip(other.0) {
-            *a += weight * b;
-        }
+        self.gas.add_scaled(other.gas, weight);
+        self.dust.add_scaled(other.dust, weight);
     }
 
     fn sample(&self) -> Sample {
-        Sample { density: self.gas(), dust: self.dust() * DEPLETED_DUST_PER_HYDROGEN_G }
+        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G }
     }
 }
 
@@ -356,11 +375,8 @@ impl Add for Contents {
 
 impl Mul<f64> for Contents {
     type Output = Contents;
-    fn mul(mut self, weight: f64) -> Contents {
-        for a in &mut self.0 {
-            *a *= weight;
-        }
-        self
+    fn mul(self, weight: f64) -> Contents {
+        Contents { gas: self.gas * weight, dust: self.dust * weight }
     }
 }
 
@@ -444,7 +460,7 @@ impl Medium {
                 }
             }
         }
-        let (gas, dust) = (column.gas(), column.dust());
+        let Contents { gas, dust } = column;
         Column {
             phase: gas,
             hydrogen: gas.total(),
@@ -482,7 +498,7 @@ impl Square {
     /// result depends only on the square, the density and `scale`, so a cube's estimate is the
     /// mean of its half-size cubes' estimates to within twice the tolerance.
     fn refine(&self, f: &impl Fn(f64, f64) -> Contents, scale: Contents, depth: u32) -> Contents {
-        let settled = self.coarse.0.iter().zip(self.fine.0).zip(scale.0).all(|((c, q), s)| (q - c).abs() <= SAMPLE_TOLERANCE * s.max(q.abs()) || q == *c);
+        let settled = self.coarse.values().zip(self.fine.values()).zip(scale.values()).all(|((c, q), s)| (q - c).abs() <= SAMPLE_TOLERANCE * s.max(q.abs()) || q == c);
         if settled || depth >= SAMPLE_MAX_DEPTH {
             return self.fine;
         }
@@ -522,7 +538,7 @@ fn adaptive(f: &impl Fn(f64) -> Contents, a: f64, b: f64, whole: Contents, lengt
     let mut halves = left;
     halves.add_scaled(right, 1.0);
     let floor = LINE_FLOOR * (b - a) * length;
-    let settled = whole.0.iter().zip(halves.0).all(|(c, q)| ((q - c) * length).abs() <= (LINE_TOLERANCE * (q * length).abs()).max(floor));
+    let settled = whole.values().zip(halves.values()).all(|(c, q)| ((q - c) * length).abs() <= (LINE_TOLERANCE * (q * length).abs()).max(floor));
     if depth >= LINE_MAX_DEPTH || settled {
         return halves;
     }
@@ -558,13 +574,5 @@ mod tests {
     fn warm_atomic_gas_carries_the_dust_of_the_weakest_depletions() {
         let ratio = grain_mass_per_hydrogen(0.0) / grain_mass_per_hydrogen(1.0);
         assert!((DUST_PER_HYDROGEN[1] - ratio).abs() < 0.005, "Jenkins F* = 0 against F* = 1: {ratio}");
-    }
-
-    #[test]
-    fn fully_depleted_gas_holds_about_the_dust_of_a_gas_to_dust_ratio_of_136() {
-        // Dust per H atom of fully depleted gas (u) against the grains Jenkins' F* = 1 implies.
-        let dust = GAS_PER_HYDROGEN * HYDROGEN_MASS / 1.660_539_066_6e-27 / GAS_TO_DUST_SOLAR;
-        let grains = grain_mass_per_hydrogen(1.0);
-        assert!((dust / grains - 1.0).abs() < 0.1, "γ = 136 gives {dust} u per H; F* = 1 grains {grains}");
     }
 }

@@ -215,9 +215,10 @@ you've signed off.
   lineage's golden entries are re-baselined.
 - The medium follows measurements where they conflict with #37's numbers. The local atomic plateau
   is 6.9 M☉ pc⁻² hydrogen only (McKee, Parravano & Hollenbach 2015), not ~10, which reads a value
-  with helium as hydrogen only. Dust follows each gas phase through that phase's **depletion**:
-  cold atomic gas is fully depleted (gas-to-dust 136 at the Sun, rising 0.087 dex/kpc), warm atomic
-  gas carries 0.42 of that (Jenkins 2009). Extinction comes from Gordon 2023 in every band (SF11 is
+  with helium as hydrogen only. Interstellar dust follows each gas phase through that phase's **depletion**:
+  cold atomic gas is fully depleted and warm atomic gas carries 0.42 of its dust per hydrogen
+  (Jenkins 2009), scaled so the gas at the Sun, phases mixed by mass, has gas-to-dust 136 (rising
+  0.087 dex/kpc outward). Extinction comes from Gordon 2023 in every band (SF11 is
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for #44 and

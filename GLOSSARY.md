@@ -15,7 +15,7 @@ Solid grains mixed with the gas of the **interstellar medium**, which dim and re
 _Avoid_: dust (unqualified), galactic dust
 
 **Gas-to-dust ratio**:
-The mass of gas, helium included, per unit mass of **interstellar dust** in a **gas phase**; it rises outward as metallicity falls, and is highest in ionised and hot gas.
+The mass of gas, helium included, per unit mass of **interstellar dust**, in one **gas phase** or summed over every phase in a place (the local value, 136, is the latter); it rises outward as metallicity falls, and is highest in ionised gas and in hot disc and hot halo gas.
 _Avoid_: dust-to-gas (except for its inverse), dust abundance
 
 **Depletion**:
@@ -27,7 +27,7 @@ The dimming of light by **interstellar dust** in a band, in magnitudes, followin
 _Avoid_: absorption (it includes scattering), attenuation
 
 **Reddening**:
-The difference between the **extinction** in B and in V, E(B−V), on the true scale where A_V = R_V · E(B−V).
+E(B−V), the difference between the **extinction** in B and in V on the extinction law's own scale, where A_V = R_V · E(B−V). Band extinctions taken at the effective wavelengths of the Landolt B and V filters differ by under 1% from it.
 _Avoid_: colour excess (in prose), E(B−V)_SFD (a map's scale, 1/0.884 of it)
 
 **Dust lane**:
