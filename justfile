@@ -1,4 +1,4 @@
-# Galaxy Sim local gate (no CI remote yet; Linux/Windows parity pending a second platform).
+# Galaxy Sim local gate. CI (.github/workflows/ci.yml) runs `just test` on Linux and Windows.
 
 # Rust unit and golden tests.
 test:
