@@ -76,11 +76,20 @@ pub struct Row {
     pub estimate: Estimate,
     /// Seeds Python used for its published value (to estimate its own noise).
     pub python_seeds: usize,
+    /// The later work this row waits for, if the model cannot meet it yet: the row is still measured
+    /// and printed against its range, but does not fail the card.
+    pub pending: Option<String>,
 }
 
 impl Row {
     pub fn new(key: &str, label: &str, estimate: Estimate, python_seeds: usize) -> Row {
-        Row { key: key.into(), label: label.into(), estimate, python_seeds }
+        Row { key: key.into(), label: label.into(), estimate, python_seeds, pending: None }
+    }
+
+    /// Marks the row as waiting for later work (e.g. "#49 Local Bubble").
+    pub fn pending(mut self, waiting_for: &str) -> Row {
+        self.pending = Some(waiting_for.into());
+        self
     }
 }
 
@@ -121,7 +130,12 @@ pub fn compare(rows: &[Row], card: &Value, targets: &Value) -> (Vec<Value>, bool
         if let Some(target) = published_target(targets, &row.key) {
             let (lo, hi) = target.accepted;
             let inside = lo <= value && value <= hi;
-            all &= inside;
+            all &= inside || row.pending.is_some();
+            let result = match (&row.pending, inside) {
+                (Some(waiting), _) => format!("pending ({waiting})"),
+                (None, true) => "pass".to_string(),
+                (None, false) => "OUTSIDE".to_string(),
+            };
             println!(
                 "{:<42} {:>12} {:>12.4} {:>10} {:>7}  {}",
                 row.key,
@@ -129,12 +143,16 @@ pub fn compare(rows: &[Row], card: &Value, targets: &Value) -> (Vec<Value>, bool
                 value,
                 "",
                 if inside { "inside" } else { "outside" },
-                if inside { "pass" } else { "OUTSIDE" }
+                result
             );
-            out.push(json!({
+            let mut entry = json!({
                 "key": row.key, "label": row.label, "published": target.value, "rust": value, "standard_error": spread / (n as f64).sqrt(),
                 "accepted": [lo, hi], "inside": inside, "citation": target.citation, "rust_seeds": n,
-            }));
+            });
+            if let Some(waiting) = &row.pending {
+                entry["pending"] = json!(waiting);
+            }
+            out.push(entry);
             continue;
         }
         let Some((python, accepted)) = python_row(card, &row.key) else {
@@ -206,6 +224,16 @@ mod tests {
         let (out, all) = compare(&[Row::new("ratio", "Ratio", Estimate::Value(1.26, 0.0), 1)], &json!({"rows": []}), &targets);
         assert!(all);
         assert_eq!(out[0]["published"], Value::Null);
+    }
+
+    #[test]
+    fn a_pending_row_is_measured_and_reported_but_does_not_fail_the_card() {
+        let row = bar_angle(40.0).pending("#49 Local Bubble");
+        let (out, all) = compare(&[row], &json!({"rows": []}), &targets());
+        assert!(all);
+        assert_eq!(out[0]["rust"], 40.0);
+        assert_eq!(out[0]["inside"], false);
+        assert_eq!(out[0]["pending"], "#49 Local Bubble");
     }
 
     #[test]

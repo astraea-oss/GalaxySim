@@ -1,12 +1,15 @@
 //! The **interstellar medium**: one scale-consistent continuous function of position (ADR 0004),
 //! canonical (ADR 0005), asked through two queries:
 //!
-//! - [`Medium::sample`]: the mean density of each **gas phase** over a cube of a chosen size;
-//! - [`Medium::column`]: the column of each phase, and of hydrogen, along a straight line.
+//! - [`Medium::sample`]: the mean density of each **gas phase**, and of the **interstellar dust** it
+//!   carries, over a cube of a chosen size;
+//! - [`Medium::column`]: the column of each phase, of hydrogen and of dust along a straight line, and
+//!   from the dust the reddening E(B−V) and the extinction in any [`Band`].
 //!
 //! Callers never see how the medium is built. Today it holds **cold atomic gas** and **warm atomic
-//! gas** as smooth axisymmetric components with a flat mid-plane; later phases, interstellar dust,
-//! structure and discrete objects join behind the same two queries.
+//! gas** as smooth axisymmetric components with a flat mid-plane, and the dust they carry, with dust
+//! lanes on the inner edges of the arms; later phases, structure and discrete objects join behind the
+//! same two queries.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -15,13 +18,22 @@
 //! Atomic gas (Kalberla & Kerp 2009, ARA&A 47, 27, "KK09"; the sources are gathered in
 //! `research/gas-phases.md` on branch `research/gas-phases`). Formulas KK09 quote with R₀ = 8.5 kpc
 //! are evaluated at the model's R₀ = 8.178 kpc.
-//! - Surface density 10 − 9·e^{−(R/1.65 kpc)²} M☉ pc⁻²: about 1 at the centre, rising to a plateau
-//!   of 10 by 3.5 kpc (the flat-topped profile of Ferrière 2001, Rev. Mod. Phys. 73, 1031, Fig. 1;
-//!   ~1 at the centre to ~10 near 10 kpc in Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57,
-//!   §4.2.1; saturation at ~10 for R ≲ 12.5 kpc in KK09 §3.1.3), then 30·e^{−(R−R₀)/3.75 kpc}
-//!   where that is smaller (KK09 §3.1.3; Kalberla & Dedes 2008, A&A 487, 951), i.e. beyond
-//!   12.3 kpc, joined by a smooth minimum. The rise is a Gaussian rather than a ramp and the join is
-//!   smooth so that cube means nest (ADR 0004). About 8.4×10⁹ M☉ inside 35 kpc.
+//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻²: about 1 at the centre, rising to a
+//!   plateau by 3.5 kpc (the flat-topped profile of Ferrière 2001, Rev. Mod. Phys. 73, 1031, Fig. 1;
+//!   ~1 at the centre rising outward in Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1;
+//!   saturation for R ≲ 12.5 kpc in KK09 §3.1.3), then 30·e^{−(R−R₀)/3.75 kpc} where that is smaller
+//!   (KK09 §3.1.3; Kalberla & Dedes 2008, A&A 487, 951), i.e. beyond 13.7 kpc, joined by a smooth
+//!   minimum. The rise is a Gaussian rather than a ramp and the join is smooth so that cube means
+//!   nest (ADR 0004). About 6.9×10⁹ M☉ inside 35 kpc.
+//! - The plateau is the measured local value, 6.9 ± 1.1 M☉ pc⁻² hydrogen only (McKee, Parravano &
+//!   Hollenbach 2015, ApJ 814, 13, "MPH15", Table 1: 9.7 ± 1.5 with helium and heavier elements,
+//!   ×1.4, and the cold gas's 21 cm opacity corrected), not the ~10 of KK09 §3.1.3 that #37 quotes.
+//!   MPH15 report (from Kalberla, private communication) that the Kalberla & Dedes surface densities
+//!   behind that 10 include helium; read as hydrogen only, 10 gave a polar 21 cm column from the Sun
+//!   of 5.8×10²⁰ cm⁻², against 3.7×10²⁰ outside the Local Bubble from Heiles 1976's fit (via MPH15
+//!   eq. 13: 7.45×10²⁰ through the whole disc), and polar reddening 5–6× SFD's. The outer
+//!   exponential is kept as KK09 give it: the helium remark is second-hand and names only the
+//!   inner value, so nothing justifies rescaling it.
 //! - The layer flares by e^{(R−R₀)/9.8 kpc}, KK09 §3.1.4's flare of the half width at half maximum,
 //!   softened on the axis and held flat beyond 35 kpc where the fit ends.
 //! - By mass, 28% of atomic gas is cold, 20% thermally unstable and 52% warm (Murray et al. 2018,
@@ -30,13 +42,16 @@
 //!   al. 2009 (ApJ 693, 1250) find the ratio of 21 cm absorption to emission roughly constant out to
 //!   25 kpc, and KK09 §5.2 conclude the cold-to-warm mixture is constant throughout the Galaxy. It
 //!   varies with height only, because the cold layer is thinner.
-//! - Vertically, at R₀, cold atomic gas (28%) is a two-sided exponential of scale height 150 pc and
-//!   the warm disc (62%) one of 400 pc: KK09 §3.2.2's scale heights (exponential per KK09 §5.1,
-//!   from Kalberla 2003). KK09 §3.2.2 also give mid-plane densities of 0.3 and 0.1 cm⁻³ for the two,
-//!   which imply about half the mass cold and only ~4 M☉ pc⁻² in all; that contradicts both
-//!   Murray+18's measured 28% and KK09's own §3.1.3 surface density (Σ = 10, fixed by #37), so the
-//!   model keeps the scale heights and drops those densities. The layer's half width at half maximum
-//!   then comes out at 160 pc at R₀, against KK09 §3.1.4's 150 pc.
+//! - Vertically, at R₀, cold atomic gas (28%) is a two-sided exponential of scale height 150 pc
+//!   (KK09 §3.2.2, exponential per KK09 §5.1, from Kalberla 2003) and the warm disc (62%) one of
+//!   200 pc. The warm height is derived, not quoted: it is the height at which Σ = 6.9 M☉ pc⁻² keeps
+//!   the mid-plane density at 0.70 cm⁻³ (between Dickey & Lockman 1990's 0.57, via Ferrière 2001
+//!   eq. 2, and KK09's 0.9; MPH15's optically thin 0.68), i.e. an effective thickness Σ/(2n₀) of
+//!   199 pc, near Dickey & Lockman's 177 pc and MPH15's ~205 pc. KK09 §3.2.2's own 400 pc warm
+//!   height came with mid-plane densities (0.3 and 0.1 cm⁻³) that imply about half the mass cold and
+//!   only ~4 M☉ pc⁻², contradicting Murray+18's measured 28%; with 400 pc and Σ = 6.9 the mid-plane
+//!   density would fall to 0.49 and the polar column barely change. The layer's half width at half
+//!   maximum comes out at 126 pc at R₀, against KK09 §3.1.4's 150 pc and Dickey & Lockman's 127 pc.
 //! - The other 10% of atomic gas (the anomalous or extraplanar share, KK09 §3.1; Kalberla & Dedes
 //!   2008) is a warm extraplanar layer, exponential with scale height 1.6 kpc at R₀ (Marasco &
 //!   Fraternali 2011, A&A 525, A134; arXiv:1010.3563), who measure this layer directly from its
@@ -45,11 +60,50 @@
 //!   used. KK09 §3.1 note that much of this layer is cold and clumpy; the model counts it as warm
 //!   until structure arrives.
 //! - Every component flares by the same factor, so the shape is the same at every radius.
+//!
+//! Interstellar dust follows each gas phase through that phase's own dust-to-gas ratio:
+//! - **Fully depleted gas** carries the reference ratio: a gas-to-dust mass ratio γ (gas including
+//!   helium, ×1.36) of 136 at R₀, whose log rises 0.087 dex/kpc outward (Giannetti et al. 2017, A&A
+//!   606, L12, §1 and eq. 2; γ ∝ Z^−1.4). Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc; the
+//!   model keeps 136 at its own R₀ and their slope. Their fit is poorly constrained inside ~4 kpc
+//!   (research/interstellar-dust.md on branch research/interstellar-dust), so the ratio stops rising
+//!   inward there, through a smooth minimum. γ = 136 is the ratio of the most depleted diffuse gas:
+//!   Jenkins 2009 (ApJ 700, 1299, Table 4) depletions at F* = 1 (the ζ Oph cold cloud) put 0.0095 u
+//!   of C, O, Mg, Si, Fe and Ni in grains per H atom, i.e. γ ≈ 143.
+//! - **Cold atomic gas** is fully depleted (F* = 1).
+//! - **Warm atomic gas** carries 0.42 of that: Jenkins' F* = 0, the weakest depletions observed, puts
+//!   0.0040 u in grains per H atom with the same Table 4. Dust per hydrogen therefore rises with the
+//!   gas's density, as depletions do (Jenkins 2009 §10.2: F* = 0.772 + 0.461 log⟨n_H⟩ along sight
+//!   lines), through the phases: a sight line's F* is its mix of cold and warm gas.
+//! - Warm ionised gas will carry about a third of warm atomic gas's dust per H (West, Gaensler &
+//!   Miville-Deschênes 2023, arXiv:2311.09434: τ₃₅₃/N_H 0.3 ± 0.3 against 1.0 ± 0.1 ×10⁻²⁶ cm²), and
+//!   hot gas none (grains sputter at ~10⁶ K), when those phases join.
+//! - **Dust lanes** sit 300 pc inside the gas arm ridge (Vallée 2016, ApJ 821, 53: hot dust 340 ± 56
+//!   pc inside the CO mid-arm; Vallée 2018, arXiv:1808.01379: ~315 pc; inside for every arm, Vallée
+//!   2017, arXiv:1711.05228). Gas uses the broad two-armed log spiral of the stars (#37), and the gas
+//!   is still axisymmetric, so the lane is carried by the dust alone: dust per hydrogen is modulated
+//!   by [`morphology::arm_lane_contrast`], the broad arms' modulation taken 300 pc radially inward
+//!   at each azimuth, with an arm-to-inter-arm ratio of 1.5 (the gas arm contrast of #37; amplitude
+//!   0.2) and unit ring mean, so ring-averaged dust-to-gas ratios are untouched. It fades out within
+//!   1.5 kpc of Sol, about the reach of the catalogued clouds that will replace the seeded medium
+//!   there (ADR 0002: Edenhofer 2024 within 1.25 kpc), so the Sun keeps the mean dust of its ring,
+//!   on which the extinction scale below is set; the broad two-armed pattern has no Local Arm and
+//!   would otherwise put Sol in an inter-arm trough at 0.8. The fade moves the ring mean near the
+//!   solar circle by under 0.1%. When gas gets its own arm contrast, the lane stays defined against
+//!   the same ridge.
+//!
+//! Extinction (crate::extinction): reddening E(B−V) is proportional to the dust column, A_V = R_V ·
+//! E(B−V) with R_V = 3.1, and every band follows Gordon et al. 2023. The scale is set by the atomic
+//! gas as a whole: the solar circle's atomic layer, 28% cold and 72% warm by mass, has N_HI/E(B−V) =
+//! 8.8×10²¹ cm⁻² mag⁻¹ (Lenz, Hensley & Doré 2017, ApJ 846, 38, measured on diffuse, almost wholly
+//! atomic gas), so fully depleted gas has 5.1×10²¹ at R₀, near the 5.8×10²¹ that Bohlin, Savage &
+//! Drake 1978 (ApJ 224, 132) measure on reddened sight lines, which include molecular gas.
 
-use crate::morphology::SOLAR_RADIUS_PC;
+use crate::extinction::Band;
+use crate::morphology::{self, SOLAR_RADIUS_PC};
 use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
-use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, PC_CM};
-use libm::{exp, hypot, sqrt};
+use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
+use libm::{atan2, exp, hypot, pow, sqrt};
 use std::ops::{Add, Index, Mul};
 
 /// A **gas phase** the medium holds. Molecular, warm ionised, hot disc and hot halo gas join later.
@@ -122,6 +176,8 @@ impl Index<Phase> for PerPhase {
 pub struct Sample {
     /// Hydrogen nuclei per cm³ in each phase.
     pub density: PerPhase,
+    /// Interstellar dust carried by each phase (grams per cm³).
+    pub dust: PerPhase,
 }
 
 /// What lies along a line.
@@ -132,6 +188,17 @@ pub struct Column {
     pub phase: PerPhase,
     /// Hydrogen nuclei per cm² in all phases (N_H).
     pub hydrogen: f64,
+    /// Interstellar dust carried by each phase (grams per cm²).
+    pub dust: PerPhase,
+    /// Reddening E(B−V) (mag): the true colour excess, on the scale of A_V / R_V.
+    pub reddening: f64,
+}
+
+impl Column {
+    /// Extinction (mag) in a band.
+    pub fn extinction(&self, band: Band) -> f64 {
+        self.reddening * band.extinction_per_reddening()
+    }
 }
 
 /// The interstellar medium of one galaxy seed.
@@ -143,9 +210,9 @@ pub struct Medium {
 }
 
 const ATOMIC_CENTRE_SURFACE_DENSITY: f64 = 1.0;
-/// The inner rise reaches 99% of the plateau by 3.5 kpc: 10 − 9·e^{−(R/1.65 kpc)²}.
+/// The inner rise reaches 99% of the plateau by 3.5 kpc: 6.9 − 5.9·e^{−(R/1.65 kpc)²}.
 const ATOMIC_INNER_RISE_PC: f64 = 1650.0;
-const ATOMIC_PLATEAU_SURFACE_DENSITY: f64 = 10.0;
+const ATOMIC_PLATEAU_SURFACE_DENSITY: f64 = 6.9;
 const ATOMIC_OUTER_SURFACE_DENSITY_AT_R0: f64 = 30.0;
 const ATOMIC_OUTER_SCALE_LENGTH_PC: f64 = 3750.0;
 const ATOMIC_FLARE_SCALE_LENGTH_PC: f64 = 9800.0;
@@ -156,8 +223,33 @@ const COLD_SHARE: f64 = 0.28;
 const EXTRAPLANAR_SHARE: f64 = 0.10;
 const WARM_DISC_SHARE: f64 = 1.0 - COLD_SHARE - EXTRAPLANAR_SHARE;
 const COLD_SCALE_HEIGHT_PC: f64 = 150.0;
-const WARM_SCALE_HEIGHT_PC: f64 = 400.0;
+const WARM_SCALE_HEIGHT_PC: f64 = 200.0;
 const EXTRAPLANAR_SCALE_HEIGHT_PC: f64 = 1600.0;
+
+/// Gas-to-dust mass ratio of fully depleted gas at R₀, gas including helium (Giannetti et al. 2017).
+const GAS_TO_DUST_SOLAR: f64 = 136.0;
+/// Gas mass per hydrogen mass (helium and heavier elements), the medium's ×1.36.
+const GAS_PER_HYDROGEN: f64 = 1.36;
+/// d log₁₀ γ / dR (per pc): 0.087 dex/kpc (Giannetti et al. 2017, eq. 2).
+const GAS_TO_DUST_GRADIENT_PER_PC: f64 = 0.087e-3;
+/// Inside this radius the gas-to-dust ratio stops falling inward.
+const GAS_TO_DUST_INNER_LIMIT_PC: f64 = 4000.0;
+/// Dust per H of each phase relative to fully depleted gas: cold atomic F* = 1, warm atomic F* = 0
+/// (Jenkins 2009, Table 4: 0.0040 against 0.0095 u per H; checked in the tests below).
+const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42];
+/// N_HI/E(B−V) (cm⁻² mag⁻¹) of the solar circle's atomic layer as a whole (Lenz et al. 2017).
+const ATOMIC_HYDROGEN_PER_REDDENING: f64 = 8.8e21;
+/// The same for fully depleted gas at R₀: the atomic layer's dust per H is its mass-weighted mean.
+const DEPLETED_HYDROGEN_PER_REDDENING: f64 =
+    ATOMIC_HYDROGEN_PER_REDDENING * (COLD_SHARE * DUST_PER_HYDROGEN[0] + (1.0 - COLD_SHARE) * DUST_PER_HYDROGEN[1]);
+/// Dust mass (g) per hydrogen nucleus of fully depleted gas at R₀.
+const DEPLETED_DUST_PER_HYDROGEN_G: f64 = GAS_PER_HYDROGEN * HYDROGEN_MASS * 1000.0 / GAS_TO_DUST_SOLAR;
+/// Arm-to-inter-arm ratio 1.5 of the dust lanes: 1 ± 0.2.
+const DUST_LANE_AMPLITUDE: f64 = 0.2;
+/// The dust lanes' crests lie this far (pc) radially inside the gas arm ridge.
+const DUST_LANE_OFFSET_PC: f64 = 300.0;
+/// The dust lanes fade out within this distance (pc) of Sol.
+const DUST_LANE_SOLAR_FADE_PC: f64 = 1500.0;
 
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
 fn atomic_surface_density(radius: f64) -> f64 {
@@ -209,8 +301,71 @@ fn vertical_mean(radius: f64, low: f64, high: f64) -> PerPhase {
     PerPhase([column * cold, column * warm])
 }
 
-fn point(p: [f64; 3]) -> PerPhase {
-    vertical_mean(hypot(p[0], p[1]), p[2], p[2])
+/// Dust per H of fully depleted gas at (x, y), relative to its value at R₀, with the dust lanes.
+fn dust_scale(x: f64, y: f64) -> f64 {
+    let radius = hypot(x, y);
+    let dex = |r: f64| pow(10.0, -GAS_TO_DUST_GRADIENT_PER_PC * (r - SOLAR_RADIUS_PC));
+    let lane = morphology::arm_lane_contrast(radius, atan2(y, x), SOLAR_RADIUS_PC, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC, DUST_LANE_SOLAR_FADE_PC);
+    soft_min(dex(radius), dex(GAS_TO_DUST_INNER_LIMIT_PC)) * lane
+}
+
+/// Gas, then dust in units of fully depleted gas at R₀, for each phase: what the quadratures carry.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Contents([f64; 2 * PHASES]);
+
+impl Contents {
+    /// The mean contents over heights [low, high] above (x, y).
+    fn vertical_mean(x: f64, y: f64, low: f64, high: f64) -> Contents {
+        let gas = vertical_mean(hypot(x, y), low, high);
+        let scale = dust_scale(x, y);
+        let mut lanes = [0.0; 2 * PHASES];
+        for (k, &n) in gas.0.iter().enumerate() {
+            lanes[k] = n;
+            lanes[PHASES + k] = n * DUST_PER_HYDROGEN[k] * scale;
+        }
+        Contents(lanes)
+    }
+
+    fn gas(&self) -> PerPhase {
+        PerPhase(std::array::from_fn(|k| self.0[k]))
+    }
+
+    /// Dust in units of fully depleted gas at R₀ (H nuclei of that gas per cm³, or per cm² for a column).
+    fn dust(&self) -> PerPhase {
+        PerPhase(std::array::from_fn(|k| self.0[PHASES + k]))
+    }
+
+    fn add_scaled(&mut self, other: Contents, weight: f64) {
+        for (a, b) in self.0.iter_mut().zip(other.0) {
+            *a += weight * b;
+        }
+    }
+
+    fn sample(&self) -> Sample {
+        Sample { density: self.gas(), dust: self.dust() * DEPLETED_DUST_PER_HYDROGEN_G }
+    }
+}
+
+impl Add for Contents {
+    type Output = Contents;
+    fn add(mut self, other: Contents) -> Contents {
+        self.add_scaled(other, 1.0);
+        self
+    }
+}
+
+impl Mul<f64> for Contents {
+    type Output = Contents;
+    fn mul(mut self, weight: f64) -> Contents {
+        for a in &mut self.0 {
+            *a *= weight;
+        }
+        self
+    }
+}
+
+fn point(p: [f64; 3]) -> Contents {
+    Contents::vertical_mean(p[0], p[1], p[2], p[2])
 }
 
 /// Horizontal quadrature: a cube's square is first cut into a power-of-two grid of squares no wider
@@ -234,7 +389,7 @@ impl Medium {
         Medium { seed: galaxy_seed }
     }
 
-    /// Mean density of each phase over the axis-aligned cube of side `scale_pc` centred on
+    /// Mean density of each phase, and of its dust, over the axis-aligned cube of side `scale_pc` centred on
     /// `centre_pc` (a point when the scale is 0). The mean over a cube equals the mean of the means
     /// over its eight half-size cubes at every scale: exactly in height, where the profiles are
     /// integrated analytically, and to well within 10⁻⁹ across, where adaptive quadrature holds every
@@ -242,10 +397,10 @@ impl Medium {
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
         if half == 0.0 {
-            return Sample { density: point(centre_pc) };
+            return point(centre_pc).sample();
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
-        let f = |x: f64, y: f64| vertical_mean(hypot(x, y), low, high);
+        let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high);
         let mut grid = 1;
         while scale_pc / grid as f64 > SAMPLE_GRID_PC {
             grid *= 2;
@@ -255,17 +410,16 @@ impl Medium {
             .map(|k| Square::new(&f, centre_pc[0] - half + side * (k / grid) as f64, centre_pc[1] - half + side * (k % grid) as f64, side))
             .collect();
         let weight = 1.0 / (grid * grid) as f64;
-        let rough = squares.iter().fold(PerPhase::default(), |sum, square| sum + square.fine * weight);
-        let density = squares.into_iter().fold(PerPhase::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
-        Sample { density }
+        let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
+        squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight).sample()
     }
 
-    /// Column of each phase, and of hydrogen, along the straight line between two points: the
-    /// integral of the point densities along it.
+    /// Column of each phase, of hydrogen and of dust along the straight line between two points (the
+    /// integral of the point densities along it), with the reddening and extinction of that dust.
     pub fn column(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> Column {
         let d = [to_pc[0] - from_pc[0], to_pc[1] - from_pc[1], to_pc[2] - from_pc[2]];
         let length = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-        let mut column = PerPhase::default();
+        let mut column = Contents::default();
         if length > 0.0 {
             let at = |t: f64| point([from_pc[0] + t * d[0], from_pc[1] + t * d[1], from_pc[2] + t * d[2]]);
             // Break where the line crosses the mid-plane and where it passes closest to the axis.
@@ -290,7 +444,13 @@ impl Medium {
                 }
             }
         }
-        Column { phase: column, hydrogen: column.total() }
+        let (gas, dust) = (column.gas(), column.dust());
+        Column {
+            phase: gas,
+            hydrogen: gas.total(),
+            dust: dust * DEPLETED_DUST_PER_HYDROGEN_G,
+            reddening: dust.total() / DEPLETED_HYDROGEN_PER_REDDENING,
+        }
     }
 }
 
@@ -300,43 +460,43 @@ struct Square {
     x: f64,
     y: f64,
     side: f64,
-    coarse: PerPhase,
-    quarters: [PerPhase; 4],
+    coarse: Contents,
+    quarters: [Contents; 4],
     /// The mean of the quarters.
-    fine: PerPhase,
+    fine: Contents,
 }
 
 impl Square {
-    fn new(f: &impl Fn(f64, f64) -> PerPhase, x: f64, y: f64, side: f64) -> Square {
+    fn new(f: &impl Fn(f64, f64) -> Contents, x: f64, y: f64, side: f64) -> Square {
         Square::with_coarse(f, x, y, side, gauss_square(f, x, y, side))
     }
 
-    fn with_coarse(f: &impl Fn(f64, f64) -> PerPhase, x: f64, y: f64, side: f64, coarse: PerPhase) -> Square {
+    fn with_coarse(f: &impl Fn(f64, f64) -> Contents, x: f64, y: f64, side: f64, coarse: Contents) -> Square {
         let h = 0.5 * side;
         let quarters = [(0.0, 0.0), (h, 0.0), (0.0, h), (h, h)].map(|(dx, dy)| gauss_square(f, x + dx, y + dy, h));
-        let fine = quarters.iter().fold(PerPhase::default(), |sum, &q| sum + q * 0.25);
+        let fine = quarters.iter().fold(Contents::default(), |sum, &q| sum + q * 0.25);
         Square { x, y, side, coarse, quarters, fine }
     }
 
-    /// The mean density over the square, to `SAMPLE_TOLERANCE` of `scale` in every phase. The
+    /// The mean contents over the square, to `SAMPLE_TOLERANCE` of `scale` in every phase's gas and dust. The
     /// result depends only on the square, the density and `scale`, so a cube's estimate is the
     /// mean of its half-size cubes' estimates to within twice the tolerance.
-    fn refine(&self, f: &impl Fn(f64, f64) -> PerPhase, scale: PerPhase, depth: u32) -> PerPhase {
-        let settled = self.coarse.iter().zip(self.fine.iter()).zip(scale.iter()).all(|(((_, c), (_, q)), (_, s))| (q - c).abs() <= SAMPLE_TOLERANCE * s.max(q.abs()) || q == c);
+    fn refine(&self, f: &impl Fn(f64, f64) -> Contents, scale: Contents, depth: u32) -> Contents {
+        let settled = self.coarse.0.iter().zip(self.fine.0).zip(scale.0).all(|((c, q), s)| (q - c).abs() <= SAMPLE_TOLERANCE * s.max(q.abs()) || q == *c);
         if settled || depth >= SAMPLE_MAX_DEPTH {
             return self.fine;
         }
         let h = 0.5 * self.side;
-        [(0.0, 0.0), (h, 0.0), (0.0, h), (h, h)].iter().zip(self.quarters).fold(PerPhase::default(), |sum, (&(dx, dy), coarse)| {
+        [(0.0, 0.0), (h, 0.0), (0.0, h), (h, h)].iter().zip(self.quarters).fold(Contents::default(), |sum, (&(dx, dy), coarse)| {
             sum + Square::with_coarse(f, self.x + dx, self.y + dy, h, coarse).refine(f, scale, depth + 1) * 0.25
         })
     }
 }
 
 /// 8×8-point Gauss–Legendre mean of f over the square with corner (x, y).
-fn gauss_square(f: &impl Fn(f64, f64) -> PerPhase, x: f64, y: f64, side: f64) -> PerPhase {
+fn gauss_square(f: &impl Fn(f64, f64) -> Contents, x: f64, y: f64, side: f64) -> Contents {
     let h = 0.5 * side;
-    let mut sum = PerPhase::default();
+    let mut sum = Contents::default();
     for (u, wu) in GAUSS_LEGENDRE_8 {
         for (v, wv) in GAUSS_LEGENDRE_8 {
             sum.add_scaled(f(x + h * (1.0 + u), y + h * (1.0 + v)), 0.25 * wu * wv);
@@ -345,26 +505,66 @@ fn gauss_square(f: &impl Fn(f64, f64) -> PerPhase, x: f64, y: f64, side: f64) ->
     sum
 }
 
-fn gauss_panel(f: &impl Fn(f64) -> PerPhase, a: f64, b: f64) -> PerPhase {
+fn gauss_panel(f: &impl Fn(f64) -> Contents, a: f64, b: f64) -> Contents {
     let (mid, half) = (0.5 * (a + b), 0.5 * (b - a));
-    let mut sum = PerPhase::default();
+    let mut sum = Contents::default();
     for (x, w) in GAUSS_LEGENDRE_5 {
         sum.add_scaled(f(mid + half * x), w * half);
     }
     sum
 }
 
-/// ∫ f dt over [a, b] given the one-panel estimate, splitting until the halves agree.
-fn adaptive(f: &impl Fn(f64) -> PerPhase, a: f64, b: f64, whole: PerPhase, length: f64, depth: u32) -> PerPhase {
+/// ∫ f dt over [a, b] given the one-panel estimate, splitting until the halves agree in every
+/// phase's gas and dust.
+fn adaptive(f: &impl Fn(f64) -> Contents, a: f64, b: f64, whole: Contents, length: f64, depth: u32) -> Contents {
     let mid = 0.5 * (a + b);
     let (left, right) = (gauss_panel(f, a, mid), gauss_panel(f, mid, b));
     let mut halves = left;
     halves.add_scaled(right, 1.0);
-    let (coarse, fine) = (whole.total() * length, halves.total() * length);
-    if depth >= LINE_MAX_DEPTH || (fine - coarse).abs() <= (LINE_TOLERANCE * fine.abs()).max(LINE_FLOOR * (b - a) * length) {
+    let floor = LINE_FLOOR * (b - a) * length;
+    let settled = whole.0.iter().zip(halves.0).all(|(c, q)| ((q - c) * length).abs() <= (LINE_TOLERANCE * (q * length).abs()).max(floor));
+    if depth >= LINE_MAX_DEPTH || settled {
         return halves;
     }
     let mut sum = adaptive(f, a, mid, left, length, depth + 1);
     sum.add_scaled(adaptive(f, mid, b, right, length, depth + 1), 1.0);
     sum
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Grain mass per H atom (u) at depletion strength F*, from Jenkins 2009 Table 4: for each element,
+    /// protosolar abundance log(X/H) + 12, A_X, B_X, z_X and atomic mass; the gas keeps
+    /// 10^(B_X + A_X (F* − z_X)) of the element and grains hold the rest.
+    fn grain_mass_per_hydrogen(depletion: f64) -> f64 {
+        const TABLE_4: [(f64, f64, f64, f64, f64); 7] = [
+            (8.46, -0.101, -0.193, 0.803, 12.011), // C
+            (7.90, -0.000, -0.109, 0.550, 14.007), // N
+            (8.76, -0.225, -0.145, 0.598, 15.999), // O
+            (7.62, -0.997, -0.800, 0.531, 24.305), // Mg
+            (7.61, -1.136, -0.570, 0.305, 28.086), // Si
+            (7.54, -1.285, -1.513, 0.437, 55.845), // Fe
+            (6.29, -1.490, -1.829, 0.599, 58.693), // Ni
+        ];
+        TABLE_4
+            .iter()
+            .map(|&(abundance, a, b, z, mass)| pow(10.0, abundance - 12.0) * mass * (1.0 - pow(10.0, b + a * (depletion - z))))
+            .sum()
+    }
+
+    #[test]
+    fn warm_atomic_gas_carries_the_dust_of_the_weakest_depletions() {
+        let ratio = grain_mass_per_hydrogen(0.0) / grain_mass_per_hydrogen(1.0);
+        assert!((DUST_PER_HYDROGEN[1] - ratio).abs() < 0.005, "Jenkins F* = 0 against F* = 1: {ratio}");
+    }
+
+    #[test]
+    fn fully_depleted_gas_holds_about_the_dust_of_a_gas_to_dust_ratio_of_136() {
+        // Dust per H atom of fully depleted gas (u) against the grains Jenkins' F* = 1 implies.
+        let dust = GAS_PER_HYDROGEN * HYDROGEN_MASS / 1.660_539_066_6e-27 / GAS_TO_DUST_SOLAR;
+        let grains = grain_mass_per_hydrogen(1.0);
+        assert!((dust / grains - 1.0).abs() < 0.1, "γ = 136 gives {dust} u per H; F* = 1 grains {grains}");
+    }
 }

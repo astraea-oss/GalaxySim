@@ -14,6 +14,26 @@ _Avoid_: ISM (in prose), matter, nebulosity
 Solid grains mixed with the gas of the **interstellar medium**, which dim and redden starlight.
 _Avoid_: dust (unqualified), galactic dust
 
+**Gas-to-dust ratio**:
+The mass of gas, helium included, per unit mass of **interstellar dust** in a **gas phase**; it rises outward as metallicity falls, and is highest in ionised and hot gas.
+_Avoid_: dust-to-gas (except for its inverse), dust abundance
+
+**Depletion**:
+The share of a heavy element missing from the gas because it is locked in **interstellar dust**; stronger in denser, colder gas, so dense gas carries more dust per hydrogen atom.
+_Avoid_: grain growth (for the observed quantity)
+
+**Extinction**:
+The dimming of light by **interstellar dust** in a band, in magnitudes, following one extinction law across all wavelengths.
+_Avoid_: absorption (it includes scattering), attenuation
+
+**Reddening**:
+The difference between the **extinction** in B and in V, E(B−V), on the true scale where A_V = R_V · E(B−V).
+_Avoid_: colour excess (in prose), E(B−V)_SFD (a map's scale, 1/0.884 of it)
+
+**Dust lane**:
+A dark band of **interstellar dust** along the inner edge of a spiral arm, about 300 pc inside the arm's gas ridge.
+_Avoid_: dust lane (for a **bar lane**), rift (for the nearby clouds seen from Sol)
+
 **Debris dust**:
 Dust in a debris disc around a star, left over from planet formation and seen as infrared excess.
 _Avoid_: dust (unqualified), circumstellar dust

@@ -3,11 +3,13 @@
 
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
-use gx_core::units::{PC_CM, hydrogen_cm2_to_solar_mass_pc2};
+use gx_core::units::{HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
+use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{Medium, Phase};
-use gx_galaxy::morphology::SOLAR_RADIUS_PC;
-use libm::{cos, sin};
-use std::f64::consts::TAU;
+use gx_galaxy::model::SUN;
+use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast};
+use libm::{asin, cos, log10, sin, sqrt};
+use std::f64::consts::{PI, TAU};
 
 /// The galaxy seed the medium is measured at (the smooth components do not depend on it).
 const SEED: u64 = 42;
@@ -119,6 +121,135 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     -1.0 / slope
 }
 
+/// Gas-to-dust mass ratio (gas including helium, ×1.36) of cold atomic gas, the fully depleted phase,
+/// in the mid-plane around a ring.
+fn cold_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
+    let gas = ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).density[Phase::ColdAtomic]) * 1.36 * HYDROGEN_MASS * 1000.0;
+    gas / ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).dust[Phase::ColdAtomic])
+}
+
+/// Least-squares d log₁₀ γ / dR (dex/kpc) of the cold gas-to-dust ratio between two radii.
+fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
+    let points: Vec<(f64, f64)> = (0..=20)
+        .map(|i| {
+            let radius = from_pc + (to_pc - from_pc) * i as f64 / 20.0;
+            (radius / 1000.0, log10(cold_gas_to_dust(medium, radius)))
+        })
+        .collect();
+    let n = points.len() as f64;
+    let (mx, my) = (points.iter().map(|p| p.0).sum::<f64>() / n, points.iter().map(|p| p.1).sum::<f64>() / n);
+    points.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / points.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>()
+}
+
+/// A point `distance_pc` from the Sun toward Galactic longitude and latitude (degrees).
+fn from_sun(longitude: f64, latitude: f64, distance_pc: f64) -> [f64; 3] {
+    let (l, b) = (longitude.to_radians(), latitude.to_radians());
+    [SUN[0] - distance_pc * cos(l) * cos(b), distance_pc * sin(l) * cos(b), SUN[2] + distance_pc * sin(b)]
+}
+
+/// Mid-plane V extinction per kpc near the Sun: the median over eight longitudes of the extinction
+/// gained between 0.5 and 2 kpc at b = 0, beyond the Local Bubble (#49) and the catalogued medium.
+fn midplane_extinction(medium: &Medium) -> f64 {
+    let mut rates: Vec<f64> = (0..8)
+        .map(|k| {
+            let l = 45.0 * k as f64;
+            let av = |d: f64| medium.column(SUN, from_sun(l, 0.0, d)).extinction(Band::LandoltV);
+            (av(2000.0) - av(500.0)) / 1.5
+        })
+        .collect();
+    rates.sort_by(f64::total_cmp);
+    0.5 * (rates[3] + rates[4])
+}
+
+/// Mean E(B−V) from the Sun to 100 kpc toward the north and south Galactic poles.
+fn polar_reddening(medium: &Medium) -> f64 {
+    let pole = |sign: f64| medium.column(SUN, [SUN[0], SUN[1], SUN[2] + sign * 100_000.0]).reddening;
+    0.5 * (pole(1.0) + pole(-1.0))
+}
+
+/// Lenz, Hensley & Doré 2017's measurement: over sight lines from the Sun with N_HI < 4×10²⁰ cm⁻²,
+/// the least-squares fit E(B−V) = α N_HI + β, reported as 1/α. The sky is sampled by a Fibonacci
+/// lattice of 3072 directions (≈ HEALPix N_side 16); only |b| > 30° can fall below the threshold.
+fn low_column_hydrogen_per_reddening(medium: &Medium) -> f64 {
+    const DIRECTIONS: usize = 3072;
+    let golden = PI * (3.0 - sqrt(5.0));
+    let mut pairs = Vec::new();
+    for k in 0..DIRECTIONS {
+        let sin_b = 1.0 - (2.0 * k as f64 + 1.0) / DIRECTIONS as f64;
+        if sin_b.abs() < 0.5 {
+            continue;
+        }
+        let (l, b) = ((golden * k as f64).to_degrees(), asin(sin_b).to_degrees());
+        let column = medium.column(SUN, from_sun(l, b, 100_000.0));
+        let atomic = column.phase[Phase::ColdAtomic] + column.phase[Phase::WarmAtomic];
+        if atomic < 4e20 {
+            pairs.push((atomic, column.reddening));
+        }
+    }
+    if pairs.len() < 3 {
+        return f64::NAN;
+    }
+    let n = pairs.len() as f64;
+    let (mx, my) = (pairs.iter().map(|p| p.0).sum::<f64>() / n, pairs.iter().map(|p| p.1).sum::<f64>() / n);
+    let slope = pairs.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum::<f64>() / pairs.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum::<f64>();
+    1.0 / slope
+}
+
+/// Bohlin, Savage & Drake 1978 and Shull, Danforth & Anderson 2021's measurement: the mean N_H/E(B−V)
+/// toward stars at |b| < 10° and 0.5–3 kpc with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻².
+fn reddened_hydrogen_per_reddening(medium: &Medium) -> f64 {
+    let mut ratios = Vec::new();
+    for il in 0..24 {
+        for b in [-7.5, -2.5, 2.5, 7.5] {
+            for id in 1..=6 {
+                let column = medium.column(SUN, from_sun(15.0 * il as f64, b, 500.0 * id as f64));
+                if column.reddening > 0.1 && (1e21..=5e21).contains(&column.hydrogen) {
+                    ratios.push(column.hydrogen / column.reddening);
+                }
+            }
+        }
+    }
+    ratios.iter().sum::<f64>() / ratios.len() as f64
+}
+
+/// How far (pc) the dust lanes lie radially inside the gas arm ridge: at eight azimuths, each crest
+/// of the arms' contrast between 8.6 and 11.4 kpc (where the arms are at full strength) against the
+/// peak of dust per hydrogen, each relative to its mean over the four azimuths 90° apart (which
+/// removes the radial gradient and keeps the two-armed pattern), averaged.
+fn dust_lane_offset(medium: &Medium) -> f64 {
+    let quadrants = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, radius: f64| {
+        let value = |k: usize| f(radius, azimuth + 0.5 * PI * k as f64);
+        value(0) / ((0..4).map(value).sum::<f64>() / 4.0)
+    };
+    let arms = |radius: f64, azimuth: f64| spiral_contrast(radius, azimuth, SOLAR_RADIUS_PC);
+    let dust_per_hydrogen = |radius: f64, azimuth: f64| {
+        let s = medium.sample([radius * cos(azimuth), radius * sin(azimuth), 0.0], 0.0);
+        s.dust.total() / s.density.total()
+    };
+    let peak = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, from: f64, to: f64| {
+        let (mut best, mut at) = (f64::MIN, from);
+        let mut radius = from;
+        while radius <= to {
+            let value = quadrants(azimuth, f, radius);
+            if value > best {
+                (best, at) = (value, radius);
+            }
+            radius += 1.0;
+        }
+        at
+    };
+    let mut offsets = Vec::new();
+    for k in 0..8 {
+        let azimuth = PI / 8.0 + PI / 4.0 * k as f64;
+        let crest = peak(azimuth, &arms, 8000.0, 12000.0);
+        if !(8600.0..=11400.0).contains(&crest) {
+            continue;
+        }
+        offsets.push(crest - peak(azimuth, &dust_per_hydrogen, crest - 800.0, crest + 200.0));
+    }
+    offsets.iter().sum::<f64>() / offsets.len() as f64
+}
+
 pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
     let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
@@ -139,6 +270,17 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
         exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
+        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio of fully depleted (cold atomic) gas at R₀", cold_gas_to_dust(&medium, r0)),
+        exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
+        exact("dust_lane_offset", "Dust lane inside the gas arm ridge (pc)", dust_lane_offset(&medium)),
+        exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
+        exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
+            .pending("#44 molecular clouds, #45 central molecular zone"),
+        exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium)).pending("#49 Local Bubble"),
+        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
+            .pending("#49 Local Bubble"),
+        exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
+            .pending("#44 molecular clouds"),
     ]
 }
 
@@ -166,6 +308,14 @@ mod tests {
             "atomic_hwhm_25kpc",
             "atomic_cold_fraction",
             "atomic_extraplanar_fraction",
+            "dust_gas_to_dust_solar",
+            "dust_gas_to_dust_gradient",
+            "dust_lane_offset",
+            "dust_midplane_extinction_solar",
+            "dust_gc_extinction_ks",
+            "dust_polar_reddening",
+            "dust_hydrogen_per_reddening_low_column",
+            "dust_hydrogen_per_reddening_reddened",
         ] {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }
