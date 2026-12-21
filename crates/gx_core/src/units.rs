@@ -16,6 +16,13 @@ pub const LY: f64 = C * YEAR;
 /// Nominal solar mass parameter GM☉, m³ s⁻² (IAU 2015 B3), and the derived mass.
 pub const GM_SUN: f64 = 1.327_124_4e20;
 pub const M_SUN: f64 = GM_SUN / G;
+/// Parsec in centimetres, for interstellar densities (cm⁻³) and columns (cm⁻²).
+pub const PC_CM: f64 = PC * 100.0;
+/// Mean mass of a hydrogen atom, kg: the standard atomic weight 1.00794 u (CIAAW 2007) times the
+/// atomic mass constant 1.660 539 × 10⁻²⁷ kg (CODATA 2018).
+pub const HYDROGEN_MASS: f64 = 1.673_557_5e-27;
+/// Hydrogen atoms per cm² in a column of 1 M☉ pc⁻² of hydrogen (about 1.25 × 10²⁰).
+pub const HYDROGEN_CM2_PER_SOLAR_MASS_PC2: f64 = M_SUN / HYDROGEN_MASS / (PC_CM * PC_CM);
 /// Nominal Earth GM and radius (IAU 2015 B3).
 pub const GM_EARTH: f64 = 3.986_004e14;
 pub const M_EARTH: f64 = GM_EARTH / G;
@@ -34,6 +41,11 @@ pub fn pc_to_ly(pc: f64) -> f64 {
 
 pub fn ly_to_pc(ly: f64) -> f64 {
     ly * LY / PC
+}
+
+/// Hydrogen surface density (M☉ pc⁻²) of a column of `n` hydrogen atoms per cm².
+pub fn hydrogen_cm2_to_solar_mass_pc2(n: f64) -> f64 {
+    n / HYDROGEN_CM2_PER_SOLAR_MASS_PC2
 }
 
 pub fn m_to_au(m: f64) -> f64 {
@@ -55,5 +67,8 @@ mod tests {
         assert!((m_to_au(au_to_m(5.2)) - 5.2).abs() < 1e-15);
         // GM☉ / (1 au)² is the Sun's pull at Earth: 5.93 mm s⁻².
         assert!((GM_SUN / (AU * AU) - 5.930e-3).abs() < 1e-6);
+        // 1 M☉ pc⁻² of hydrogen is 1.25 × 10²⁰ atoms cm⁻².
+        assert!((HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / 1.249e20 - 1.0).abs() < 1e-3);
+        assert!((hydrogen_cm2_to_solar_mass_pc2(HYDROGEN_CM2_PER_SOLAR_MASS_PC2) - 1.0).abs() < 1e-15);
     }
 }

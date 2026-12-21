@@ -4,6 +4,7 @@
 
 pub mod binary;
 pub mod clusters;
+pub mod medium;
 pub mod model;
 pub mod morphology;
 pub mod multiplicity;

@@ -1,4 +1,4 @@
-//! Galaxy Sim core: SI units and conversions, stable hashing compatible with the Python
+//! Galaxy Sim core: SI units and conversions, quadrature rules, stable hashing compatible with the Python
 //! generator, keyed counter streams, and galaxy coordinates (cells and sectors).
 //!
 //! Determinism rules (PLAN.md §3): seeds are hashed, never drawn from a shared generator, and
@@ -6,6 +6,7 @@
 
 pub mod hash;
 pub mod hierarchy;
+pub mod quadrature;
 pub mod rng;
 pub mod space;
 pub mod units;
