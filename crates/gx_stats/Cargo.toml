@@ -15,3 +15,5 @@ gx_galaxy.workspace = true
 gx_system.workspace = true
 libm.workspace = true
 serde_json.workspace = true
+gx_sky.workspace = true
+png = "0.17"

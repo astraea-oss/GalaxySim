@@ -1,6 +1,7 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
-//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|all] [--seeds N]
+//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N]
+//!     gx_stats sky-postcards | sky-budget
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
 //!     gx_stats packing-sweep          # M-dwarf 80-160 d packing headroom sweep on calibration seeds
 //!     gx_stats small-audit [--seed-start N] [--seeds N]
@@ -25,6 +26,7 @@ mod dust;
 mod histories;
 mod hosts;
 mod medium;
+mod sky;
 mod interest;
 mod outer;
 mod planets;
@@ -78,6 +80,8 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(4);
     match command {
+        "sky-budget" => sky::budget(),
+        "sky-postcards" => sky::postcards(),
         "scorecard" => {
             if scale == 0 {
                 eprintln!("scorecard: --seeds must be >= 1");
@@ -241,7 +245,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|all] [--seeds N] | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
             std::process::exit(2);
         }
     }
@@ -285,6 +289,9 @@ fn scorecard(group: &str, scale: u64) {
     if matches!(group, "medium" | "all") {
         rows.extend(medium::rows());
         eprintln!("medium measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "sky" | "all") {
+        rows.extend(sky::rows());
     }
     let targets: Value = serde_json::from_str(&std::fs::read_to_string(root().join("data/published_targets.json")).expect("data/published_targets.json"))
         .expect("published targets JSON");

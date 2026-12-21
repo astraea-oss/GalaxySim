@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/gx_core", "crates/gx_galaxy", "crates/gx_stats", "crates/gx_system", "crates/gx_field", "crates/gx_gd"]
+members = ["crates/gx_core", "crates/gx_galaxy", "crates/gx_stats", "crates/gx_system", "crates/gx_field", "crates/gx_gd", "crates/gx_sky"]
 
 [workspace.package]
 version = "0.1.0"
@@ -16,6 +16,7 @@ gx_core = { path = "crates/gx_core" }
 gx_field = { path = "crates/gx_field" }
 gx_galaxy = { path = "crates/gx_galaxy" }
 gx_system = { path = "crates/gx_system" }
+gx_sky = { path = "crates/gx_sky" }
 
 [profile.release]
 debug = 1
