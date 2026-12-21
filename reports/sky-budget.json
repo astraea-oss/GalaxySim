@@ -1,0 +1,17 @@
+{
+  "budget_seconds": 60,
+  "faces": 6,
+  "limit_v": 6,
+  "observer_pc": [
+    8178.0,
+    0.0,
+    20.0
+  ],
+  "resolution": 1024,
+  "resolved": 5242,
+  "seconds": 30.384589704,
+  "seed": 42,
+  "threads": 8,
+  "validity_pc": 0.001442834036919208,
+  "within_budget": true
+}

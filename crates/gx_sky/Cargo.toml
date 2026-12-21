@@ -1,0 +1,10 @@
+[package]
+name = "gx_sky"
+description = "Visual-only V-band sky bake"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gx_core.workspace = true
+gx_galaxy.workspace = true

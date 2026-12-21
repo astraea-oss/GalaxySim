@@ -956,6 +956,48 @@
       "standard_error": 0.0,
       "tolerance": 0.0
     },
+    "sky_brightest_l": {
+      "accepted": [
+        300.0,
+        300.0
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms.",
+      "inside": false,
+      "key": "sky_brightest_l",
+      "label": "Brightest 60° sector centre (degrees)",
+      "published": 300.0,
+      "rust": 0.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_plane_v": {
+      "accepted": [
+        21.7,
+        22.3
+      ],
+      "citation": "GalaxySim #7 S1 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_plane_v",
+      "label": "Plane V (mag/arcsec²)",
+      "published": 22.0,
+      "rust": 21.945362553921033,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_poles_v": {
+      "accepted": [
+        23.8,
+        24.4
+      ],
+      "citation": "GalaxySim #7 S2 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_poles_v",
+      "label": "Polar V (mag/arcsec²)",
+      "published": 24.1,
+      "rust": 23.92132893808673,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "stars_25pc": {
       "accepted": [
         4707.0,

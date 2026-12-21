@@ -1,5 +1,5 @@
 {
-  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. Licence: every value is a number quoted or digitised from the cited paper, with that citation kept, except where a row's citation names a dataset and its licence: those values are small summaries reduced offline from that dataset, which allows redistribution. No source dataset is bundled (ADR 0003).",
+  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. The sky rows cite project benchmarks from issues #37 and #43 (see data/README.md for the offline comparison and licence terms). For other rows, every value is a number quoted or digitised from the cited paper, with that citation kept, except where a row's citation names a dataset and its licence: those values are small summaries reduced offline from that dataset, which allows redistribution. No source dataset is bundled (ADR 0003).",
   "rows": [
     {
       "key": "bar_half_length",
@@ -264,6 +264,36 @@
       ],
       "citation": "Bohlin, Savage & Drake 1978, ApJ 224, 132, via Lenz, Hensley & Doré 2017 §5; Shull, Danforth & Anderson 2021, arXiv:2102.11301",
       "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). Pending until molecular clouds (#44): the count includes H₂, and the dust per H of the densest, molecular gas; atomic gas alone, calibrated to Lenz+17, gives ~7.8×10²¹. Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+    },
+    {
+      "key": "sky_plane_v",
+      "label": "Median integrated V, |b| < 5° (mag/arcsec²)",
+      "value": 22,
+      "accepted": [
+        21.7,
+        22.3
+      ],
+      "citation": "GalaxySim #7 S1 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_poles_v",
+      "label": "Median integrated V, |b| > 80° (mag/arcsec²)",
+      "value": 24.1,
+      "accepted": [
+        23.8,
+        24.4
+      ],
+      "citation": "GalaxySim #7 S2 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_brightest_l",
+      "label": "Centre of brightest 60° plane sector (deg)",
+      "value": 300,
+      "accepted": [
+        300,
+        300
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
     }
   ]
 }

@@ -1,6 +1,6 @@
 # Generator data
 
-Everything here is embedded in the Rust crates at build time, so the game needs no data files.
+Generator data is embedded at build time. The scorecard also reads reference files offline.
 
 | File | Used by | What it is |
 |---|---|---|
@@ -14,3 +14,26 @@ Everything here is embedded in the Rust crates at build time, so the game needs 
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
+
+## Sky scorecard references (ADR 0003)
+
+The three V-band targets are the rounded project benchmarks in
+[#37](https://github.com/astraea-oss/GalaxySim/issues/37) and
+[#43](https://github.com/astraea-oss/GalaxySim/issues/43). The
+[#7 study](https://github.com/astraea-oss/GalaxySim/blob/research/sky-observables/research/sky-observables.md)
+compared integrated starlight offline, transforming Gaia photometry to V
+and adding unmatched Hipparcos stars. The scorecard reads the benchmarks
+at runtime. No catalogue, map, pixel sums or source-derived lookup table
+from that study ships with the renderer.
+
+* **Gaia DR3** (Gaia Collaboration 2016, A&A 595 A1 and 2023, A&A 674 A1).
+  Credit goes to ESA and Gaia DPAC. The ESA Gaia mission data were processed
+  by the Data Processing and Analysis Consortium, funded by national
+  institutions, particularly those participating in the Gaia Multilateral
+  Agreement. See [release credits](https://www.cosmos.esa.int/web/gaia-users/credits)
+  and the [CC BY-NC 3.0 IGO data licence](https://www.cosmos.esa.int/web/gaia-users/license).
+* **Hipparcos** (ESA, new reduction by van Leeuwen 2007, A&A 474, 653).
+  Credit goes to ESA. The [ESA archive terms](https://www.cosmos.esa.int/web/esdc/terms-and-conditions)
+  cover both missions and require prior authorisation for commercial use
+  of archive data or products. No separate commercial redistribution grant
+  is assumed for the new reduction. Keep these sources offline.
