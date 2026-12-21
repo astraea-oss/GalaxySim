@@ -62,18 +62,19 @@ impl Request {
 
 impl Bake {
     /// Return total V radiance, including each resolved star once.
-    pub fn into_integrated_v(mut self) -> Vec<f32> {
+    pub fn into_integrated_v(self) -> Vec<f32> {
+        let mut total: Vec<f64> = self.diffuse_v_w_m2_sr.into_iter().map(f64::from).collect();
         for source in self.resolved {
-            source.add_to_cube(&mut self.diffuse_v_w_m2_sr, self.resolution);
+            source.add_to_cube(&mut total, self.resolution);
         }
-        self.diffuse_v_w_m2_sr
+        total.into_iter().map(|v| v as f32).collect()
     }
 }
 
 impl ResolvedStar {
-    fn add_to_cube(&self, cube: &mut [f32], n: usize) {
+    fn add_to_cube(&self, cube: &mut [f64], n: usize) {
         let i = index(self.direction, n);
-        cube[i] += (self.flux_v_w_m2 / solid_angle(i, n)) as f32;
+        cube[i] += self.flux_v_w_m2 / solid_angle(i, n);
     }
 }
 
@@ -425,8 +426,7 @@ pub fn bake(r: &Request) -> Bake {
         if star.apparent_v < r.magnitude_limit {
             resolved.push(star);
         } else {
-            let i = index(star.direction, n);
-            diffuse[i] += star.flux_v_w_m2 / solid_angle(i, n);
+            star.add_to_cube(&mut diffuse, n);
         }
     }
     // About half a face-centre texel of parallax at the closest source.

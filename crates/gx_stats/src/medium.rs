@@ -335,7 +335,7 @@ fn fourier_amplitude(samples: &[(f64, f64)], m: usize) -> f64 {
     2.0 * hypot(c, s) / n
 }
 
-/// Linear slope (pc/kpc) of the H I warp's m = 1 amplitude between 11 and 20 kpc.
+/// Linear slope (pc/kpc) of the atomic gas warp's m = 1 amplitude between 11 and 20 kpc.
 fn warp_m1_slope(medium: &Medium) -> f64 {
     let points: Vec<(f64, f64)> = [11.0, 12.5, 14.0, 15.5, 17.0, 18.5, 20.0]
         .into_iter()
