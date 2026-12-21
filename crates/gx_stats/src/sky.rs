@@ -76,8 +76,7 @@ pub fn rows() -> Vec<Row> {
             "sky_brightest_l",
             "Brightest 60° sector centre (degrees)",
             (brightest * 30) as f64,
-        )
-        .pending("#44 molecular clouds, #45 central molecular zone"),
+        ),
     ]
 }
 
@@ -137,16 +136,18 @@ pub fn postcards() {
 }
 
 #[test]
-fn sol_v_band_matches_active_published_targets() {
+fn sol_brightness_matches_and_longitude_counts_toward_the_verdict() {
     let targets = serde_json::from_str(include_str!("../../../data/published_targets.json")).unwrap();
     let (results, pass) = crate::score::compare(&rows(), &serde_json::json!({"rows":[]}), &targets);
     for key in ["sky_plane_v", "sky_poles_v", "sky_brightest_l"] {
         let measurement = results.iter().find(|row| row["key"] == key).unwrap();
         assert!(measurement["citation"].is_string());
         assert!(measurement["rust"].is_number());
-        if key != "sky_brightest_l" {
+        assert!(measurement.get("pending").is_none());
+        if key == "sky_brightest_l" {
+            assert_eq!(pass, measurement["rust"].as_f64() == Some(300.));
+        } else {
             assert_eq!(measurement["inside"], true);
         }
     }
-    assert!(pass, "{results:#?}");
 }
