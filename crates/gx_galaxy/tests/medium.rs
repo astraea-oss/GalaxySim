@@ -38,6 +38,7 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         ([20000.0, -3000.0, -4000.0], [17000.0, 6000.0, 3500.0]), // obliquely through the flared outer disc
         ([-12000.0, 14000.0, 30.0], [25000.0, 1000.0, -60.0]),     // grazing the plane across the outer disc
         ([4000.0, -9000.0, 10.0], [9000.0, 2000.0, -10.0]),        // across the arms and their dust lanes
+        ([0.0, 25000.0, -2000.0], [0.0, 25000.0, 10000.0]),        // vertically through the warped outer north disc
     ];
     for (from, to) in lines {
         let column = medium.column(from, to);
@@ -88,26 +89,33 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
     }
 }
 
-const POINTS: [[f64; 3]; 6] = [
+const POINTS: [[f64; 3]; 8] = [
     SUN,
     [0.0, 0.0, 0.0],
     [4000.0, -1500.0, 60.0],
     [-11000.0, 7000.0, -350.0],
     [18000.0, 9000.0, 1200.0],
     [-30000.0, -5000.0, 4000.0],
+    [0.0, 25000.0, 3600.0],   // outer warped north disc
+    [0.0, -25000.0, -1000.0], // outer warped south disc
 ];
 const SCALES: [f64; 4] = [0.0, 0.1, 50.0, 2000.0];
-const LINES: [([f64; 3], [f64; 3]); 5] = [
+const LINES: [([f64; 3], [f64; 3]); 6] = [
     (SUN, [0.0, 0.0, 0.0]),
     (SUN, [SUN[0], 0.0, 100_000.0]),
     (SUN, [-25000.0, 3000.0, -800.0]),
     ([60000.0, 0.0, 30000.0], [-60000.0, 0.0, -30000.0]),
     ([4000.0, -9000.0, 10.0], [9000.0, 2000.0, -10.0]),
+    ([0.0, 25000.0, -4000.0], [0.0, 25000.0, 12000.0]),
 ];
 
-/// Point, scale and line queries at fixed positions, for one galaxy seed.
+/// Point, scale, mid-plane and line queries at fixed positions, for one galaxy seed.
 fn golden_values(medium: &Medium) -> serde_json::Value {
     use serde_json::json;
+    let midplane: Vec<_> = POINTS
+        .iter()
+        .map(|&p| json!({"xy": [p[0], p[1]], "midplane_pc": medium.midplane_pc(p[0], p[1])}))
+        .collect();
     let samples: Vec<_> = POINTS
         .iter()
         .flat_map(|&p| SCALES.map(|scale| {
@@ -126,7 +134,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             })
         })
         .collect();
-    json!({"seed": GOLDEN_SEED, "samples": samples, "columns": columns})
+    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns})
 }
 
 const GOLDEN_SEED: u64 = 42;
@@ -169,12 +177,20 @@ fn queries_match_the_golden_fixture() {
 }
 
 #[test]
-fn the_smooth_medium_does_not_depend_on_the_seed_yet() {
-    let (a, b) = (Medium::new(GOLDEN_SEED), Medium::new(7_000_001));
-    for p in POINTS {
-        assert_eq!(a.sample(p, 50.0), b.sample(p, 50.0), "sample at {p:?}");
+fn the_medium_depends_on_the_seed_and_is_deterministic() {
+    let (a, a_again, b) = (Medium::new(GOLDEN_SEED), Medium::new(GOLDEN_SEED), Medium::new(7_000_001));
+    // Determinism and call-order independence for the same seed.
+    for p in POINTS.iter().rev() {
+        assert_eq!(a.midplane_pc(p[0], p[1]), a_again.midplane_pc(p[0], p[1]), "midplane at {p:?}");
+        assert_eq!(a.sample(*p, 50.0), a_again.sample(*p, 50.0), "sample at {p:?}");
     }
-    for (from, to) in LINES {
-        assert_eq!(a.column(from, to), b.column(from, to), "column {from:?}→{to:?}");
+    for (from, to) in LINES.iter().rev() {
+        assert_eq!(a.column(*from, *to), a_again.column(*from, *to), "column {from:?}→{to:?}");
     }
+    // Different seeds produce different mid-plane ripples (corrugations and scalloping) and queries.
+    for p in [[4000.0, -1500.0, 60.0], [0.0, 25000.0, 3600.0]] {
+        assert_ne!(a.midplane_pc(p[0], p[1]), b.midplane_pc(p[0], p[1]), "midplane seed dependence at {p:?}");
+        assert_ne!(a.sample(p, 50.0), b.sample(p, 50.0), "sample seed dependence at {p:?}");
+    }
+    assert_ne!(a.column(SUN, [0.0, 0.0, 0.0]), b.column(SUN, [0.0, 0.0, 0.0]));
 }

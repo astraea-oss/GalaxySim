@@ -7,9 +7,9 @@
 //!   from the dust the reddening E(B−V) and the extinction in any [`Band`].
 //!
 //! Callers never see how the medium is built. Today it holds **cold atomic gas** and **warm atomic
-//! gas** as smooth axisymmetric components with a flat mid-plane, and the dust they carry, with dust
-//! lanes on the inner edges of the arms; later phases, structure and discrete objects join behind the
-//! same two queries.
+//! gas** as smooth components centred on the warped and rippled **gas warp** mid-plane, and the
+//! dust they carry, with dust lanes on the inner edges of the arms; later phases, structure and
+//! discrete objects join behind the same two queries.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -110,8 +110,10 @@
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
+use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
-use libm::{atan2, exp, hypot, pow, sqrt};
+use libm::{atan2, cos, erfc, exp, hypot, pow, sin, sqrt};
+use std::f64::consts::{FRAC_1_SQRT_2, FRAC_2_SQRT_PI, TAU};
 use std::ops::{Add, Index, Mul};
 
 /// A **gas phase** the medium holds. Molecular, warm ionised, hot disc and hot halo gas join later.
@@ -220,9 +222,96 @@ impl Column {
 /// The interstellar medium of one galaxy seed.
 #[derive(Clone, Copy, Debug)]
 pub struct Medium {
-    /// Seeds the structure that later tickets add; the smooth components do not depend on it.
     #[allow(dead_code)]
     seed: u64,
+    ripples: MidplaneRipples,
+}
+
+const CORRUGATION_WAVES: usize = 4;
+/// Outer scalloping (Levine, Blitz & Heiles 2006 §3.1.2, §3.2): modes m = 10 and 15 in the outer
+/// disc (smooth analytic onset around 18 kpc, held flat past 30 kpc), with amplitudes well below
+/// the 1–2.5 kpc warp modes.
+const SCALLOP_MID_KPC: f64 = 18.0;
+const SCALLOP_WIDTH_KPC: f64 = 1.5;
+const SCALLOP_M10_RANGE_PC: (f64, f64) = (135.0, 165.0);
+const SCALLOP_M15_RANGE_PC: (f64, f64) = (90.0, 110.0);
+/// Inner/disc corrugations (Nakanishi & Sofue 2016 §3.1; Spicker & Feitzinger 1986; Malhotra 1994):
+/// vertical undulations of tens of pc across the disc, tapering analytically to 0 at the Galactic
+/// centre (as R²/(R² + R_c²)) and outside the inner disc.
+const CORRUGATION_AMPLITUDE_PC: f64 = 32.0;
+const CORRUGATION_WAVELENGTH_RANGE_PC: (f64, f64) = (4000.0, 7000.0);
+const CORRUGATION_INNER_CORE_KPC2: f64 = 4.0;
+const CORRUGATION_OUTER_MID_KPC: f64 = 14.0;
+const CORRUGATION_OUTER_WIDTH_KPC: f64 = 1.5;
+
+#[derive(Clone, Copy, Debug)]
+struct CorrugationWave {
+    kx: f64,
+    ky: f64,
+    phase: f64,
+    amplitude_pc: f64,
+}
+
+/// Seeded outer scalloping and inner disc corrugations of the gas mid-plane.
+#[derive(Clone, Copy, Debug)]
+struct MidplaneRipples {
+    scallop_m10_pc: f64,
+    scallop_m10_phase: f64,
+    scallop_m15_pc: f64,
+    scallop_m15_phase: f64,
+    corrugations: [CorrugationWave; CORRUGATION_WAVES],
+}
+
+impl MidplaneRipples {
+    fn new(galaxy_seed: u64) -> Self {
+        let mut rng = Rng::keyed(galaxy_seed, b"gas_midplane_ripples", &[]);
+        let scallop_m10_pc = rng.uniform(SCALLOP_M10_RANGE_PC.0, SCALLOP_M10_RANGE_PC.1);
+        let scallop_m10_phase = rng.uniform(0.0, TAU);
+        let scallop_m15_pc = rng.uniform(SCALLOP_M15_RANGE_PC.0, SCALLOP_M15_RANGE_PC.1);
+        let scallop_m15_phase = rng.uniform(0.0, TAU);
+        let corrugations = std::array::from_fn(|_| {
+            let theta = rng.uniform(0.0, TAU);
+            let wavelength = rng.uniform(CORRUGATION_WAVELENGTH_RANGE_PC.0, CORRUGATION_WAVELENGTH_RANGE_PC.1);
+            let k = TAU / wavelength;
+            let phase = rng.uniform(0.0, TAU);
+            CorrugationWave { kx: k * cos(theta), ky: k * sin(theta), phase, amplitude_pc: CORRUGATION_AMPLITUDE_PC }
+        });
+        Self { scallop_m10_pc, scallop_m10_phase, scallop_m15_pc, scallop_m15_phase, corrugations }
+    }
+
+    fn height_pc(&self, x: f64, y: f64) -> f64 {
+        let r_sq_kpc2 = (x * x + y * y) * 1e-6;
+        if r_sq_kpc2 == 0.0 {
+            return 0.0;
+        }
+        let r_kpc = sqrt(r_sq_kpc2);
+        let r = gas_warp_radius_kpc(r_kpc);
+        let mut z = 0.0;
+
+        // Outer scalloping (m = 10, 15), analytic logistic onset, held flat beyond 30 kpc.
+        let scallop_env = logistic((r - SCALLOP_MID_KPC) / SCALLOP_WIDTH_KPC);
+        if scallop_env > 1e-15 {
+            let phi = atan2(y, -x);
+            z += scallop_env
+                * (self.scallop_m10_pc * sin(10.0 * phi - self.scallop_m10_phase)
+                    + self.scallop_m15_pc * sin(15.0 * phi - self.scallop_m15_phase));
+        }
+
+        // Inner/disc corrugations (tens of pc), real-analytic in Cartesian (x, y).
+        let inner = r_sq_kpc2 / (r_sq_kpc2 + CORRUGATION_INNER_CORE_KPC2);
+        let outer = logistic((CORRUGATION_OUTER_MID_KPC - r_kpc) / CORRUGATION_OUTER_WIDTH_KPC);
+        let corrug_env = inner * outer;
+        if corrug_env > 1e-15 {
+            let wave_sum: f64 = self
+                .corrugations
+                .iter()
+                .map(|w| w.amplitude_pc * cos(w.kx * x + w.ky * y + w.phase))
+                .sum();
+            z += corrug_env * wave_sum;
+        }
+
+        z
+    }
 }
 
 const ATOMIC_CENTRE_SURFACE_DENSITY: f64 = 1.0;
@@ -275,6 +364,78 @@ const DUST_LANE_OFFSET_PC: f64 = 300.0;
 /// The dust lanes fade out within this distance (pc) of Sol.
 const DUST_LANE_SOLAR_FADE_PC: f64 = 1500.0;
 
+/// Levine, Blitz & Heiles 2006 (ApJ 643, 881, Table 1) gas warp:
+/// W(R, φ) = W₀(R) + W₁(R) sin(φ − φ₁) + W₂(R) sin(2φ − φ₂), with
+/// W_m(R) = k₀ + k₁ (R − R_k) + k₂ (R − R_k)² (R in kpc, W_m in pc), held flat beyond 30 kpc.
+/// Phases φ₁ = φ₂ = 0 align the line of zeros with the Sun–Galactic centre line (Levine+06 §3.1.1;
+/// Binney & Merrifield 1998).
+const GAS_WARP_CAP_KPC: f64 = 30.0;
+const GAS_WARP_CAP_SOFT_KPC: f64 = 0.5;
+const GAS_WARP_PHI1: f64 = 0.0;
+const GAS_WARP_PHI2: f64 = 0.0;
+
+/// One radial mode of the Levine, Blitz & Heiles 2006 Table 1 gas warp.
+struct WarpMode {
+    rk_kpc: f64,
+    k0_pc: f64,
+    k1_pc_per_kpc: f64,
+    k2_pc_per_kpc2: f64,
+    /// Midpoint and width (kpc) of the analytic logistic turn-on, so Gauss–Legendre quadrature
+    /// converges exponentially across the onset (ADR 0004).
+    mid_kpc: f64,
+    width_kpc: f64,
+}
+
+impl WarpMode {
+    fn amplitude(&self, r_kpc: f64) -> f64 {
+        let gate = logistic((r_kpc - self.mid_kpc) / self.width_kpc);
+        let dr = r_kpc - self.rk_kpc;
+        gate * (self.k0_pc + self.k1_pc_per_kpc * dr + self.k2_pc_per_kpc2 * dr * dr)
+    }
+}
+
+const GAS_WARP_M0: WarpMode = WarpMode { rk_kpc: 15.0, k0_pc: -66.0, k1_pc_per_kpc: 150.0, k2_pc_per_kpc2: -0.47, mid_kpc: 15.6, width_kpc: 0.4 };
+const GAS_WARP_M1: WarpMode = WarpMode { rk_kpc: 10.0, k0_pc: 9.0, k1_pc_per_kpc: 197.0, k2_pc_per_kpc2: -3.1, mid_kpc: 10.2, width_kpc: 0.4 };
+const GAS_WARP_M2: WarpMode = WarpMode { rk_kpc: 15.0, k0_pc: -70.0, k1_pc_per_kpc: 171.0, k2_pc_per_kpc2: -5.3, mid_kpc: 15.6, width_kpc: 0.4 };
+
+/// Analytic logistic sigmoid 1 / (1 + e^{−x}), overflow-free.
+fn logistic(x: f64) -> f64 {
+    if x >= 0.0 {
+        1.0 / (1.0 + exp(-x))
+    } else {
+        let e = exp(x);
+        e / (1.0 + e)
+    }
+}
+
+/// Real-analytic smooth cap of galactocentric radius (kpc) to 30 kpc: within 0.25% of `r_kpc`
+/// below 28 kpc and asymptotically flat at 30 kpc beyond.
+fn gas_warp_radius_kpc(r_kpc: f64) -> f64 {
+    let diff = GAS_WARP_CAP_KPC - r_kpc;
+    GAS_WARP_CAP_KPC - 0.5 * (diff + hypot(diff, GAS_WARP_CAP_SOFT_KPC))
+}
+
+/// Height (pc) of the smooth **gas warp** (Levine, Blitz & Heiles 2006, Table 1) at galactocentric
+/// `(x, y)` in parsecs, separate from the **stellar warp** in [`morphology`].
+///
+/// Includes the `m = 0, 1, 2` modes with phases and quadratic terms, used to 30 kpc and held flat
+/// beyond. Does not include the seeded mid-plane ripples; use [`Medium::midplane_pc`] for the full
+/// warped and rippled gas mid-plane shared by every disc **gas phase**, **interstellar dust** and
+/// the magnetic-field disc.
+pub fn gas_warp_pc(x: f64, y: f64) -> f64 {
+    let r_kpc = hypot(x, y) * 1e-3;
+    if r_kpc == 0.0 {
+        return 0.0;
+    }
+    let r = gas_warp_radius_kpc(r_kpc);
+    // Levine+06 azimuth φ converges with Galactic longitude ℓ at large R:
+    // φ = 90° is +y (North warp, +z), φ = 270° is −y (South warp, −z), φ = 180° is +x (Sun).
+    let phi = atan2(y, -x);
+    GAS_WARP_M0.amplitude(r)
+        + GAS_WARP_M1.amplitude(r) * sin(phi - GAS_WARP_PHI1)
+        + GAS_WARP_M2.amplitude(r) * sin(2.0 * phi - GAS_WARP_PHI2)
+}
+
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
 fn atomic_surface_density(radius: f64) -> f64 {
     let x = radius / ATOMIC_INNER_RISE_PC;
@@ -299,18 +460,63 @@ fn atomic_flare(radius: f64) -> f64 {
     exp((soft(radius) - soft(SOLAR_RADIUS_PC)) / ATOMIC_FLARE_SCALE_LENGTH_PC)
 }
 
-/// Mean over [low, high] of a unit-mass two-sided exponential of scale height h.
+/// Gaussian smoothing width (in units of scale height h) of the vertical two-sided exponential
+/// profile (Normal–Laplace distribution): removes the unphysical V-cusp at the warped mid-plane so
+/// vertical means are C^∞ functions of (x, y) and 2D adaptive quadrature converges quickly (ADR 0004),
+/// while keeping the exact exponential tail e^{−|z|/h} and mid-plane/HWHM values within published ranges.
+const VERTICAL_SMOOTH_SIGMA: f64 = 0.20;
+
+/// Scaled complementary error function e^{a²} erfc(a) for a ≥ 0, without overflow.
+fn erfcx(a: f64) -> f64 {
+    if a <= 25.0 {
+        exp(a * a) * erfc(a)
+    } else {
+        let inv = 1.0 / (a * a);
+        (0.5 * FRAC_2_SQRT_PI / a) * (1.0 + inv * (-0.5 + inv * (0.75 + inv * (-1.875))))
+    }
+}
+
+/// e^{σ²/2 − u} erfc(σ/√2 − u/(σ√2)), overflow-free for all u.
+fn nl_term(u: f64, sigma: f64) -> f64 {
+    let a = sigma * FRAC_1_SQRT_2 - u * FRAC_1_SQRT_2 / sigma;
+    if a <= 0.0 {
+        exp(0.5 * sigma * sigma - u) * erfc(a)
+    } else {
+        let g = -0.5 * (u / sigma) * (u / sigma);
+        if g < -745.0 { 0.0 } else { exp(g) * erfcx(a) }
+    }
+}
+
+/// Complementary CDF P(Z > u) for u ≥ 0 of a unit-scale Normal–Laplace variable (Laplace(0, 1) * N(0, σ²)).
+fn nl_tail(u: f64, sigma: f64) -> f64 {
+    if u >= 9.0 * sigma {
+        return 0.5 * exp(0.5 * sigma * sigma - u);
+    }
+    0.5 * erfc(u * FRAC_1_SQRT_2 / sigma) + 0.25 * (nl_term(u, sigma) - nl_term(-u, sigma))
+}
+
+/// PDF at u of a unit-scale Normal–Laplace variable.
+fn nl_pdf(u: f64, sigma: f64) -> f64 {
+    let abs_u = u.abs();
+    if abs_u >= 9.0 * sigma {
+        return 0.5 * exp(0.5 * sigma * sigma - abs_u);
+    }
+    0.25 * (nl_term(abs_u, sigma) + nl_term(-abs_u, sigma))
+}
+
+/// Mean over [low, high] of a unit-mass Gaussian-smoothed two-sided exponential of scale height h.
 fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
     let width = high - low;
     if width <= 1e-6 * h {
-        return exp(-(0.5 * (low + high)).abs() / h) / (2.0 * h);
+        return nl_pdf(0.5 * (low + high) / h, VERTICAL_SMOOTH_SIGMA) / h;
     }
-    let mass = if low >= 0.0 {
-        0.5 * (exp(-low / h) - exp(-high / h))
-    } else if high <= 0.0 {
-        0.5 * (exp(high / h) - exp(low / h))
+    let (u_low, u_high) = (low / h, high / h);
+    let mass = if u_low >= 0.0 {
+        nl_tail(u_low, VERTICAL_SMOOTH_SIGMA) - nl_tail(u_high, VERTICAL_SMOOTH_SIGMA)
+    } else if u_high <= 0.0 {
+        nl_tail(-u_high, VERTICAL_SMOOTH_SIGMA) - nl_tail(-u_low, VERTICAL_SMOOTH_SIGMA)
     } else {
-        1.0 - 0.5 * exp(-high / h) - 0.5 * exp(low / h)
+        1.0 - nl_tail(u_high, VERTICAL_SMOOTH_SIGMA) - nl_tail(-u_low, VERTICAL_SMOOTH_SIGMA)
     };
     mass / width
 }
@@ -342,9 +548,10 @@ struct Contents {
 }
 
 impl Contents {
-    /// The mean contents over heights [low, high] above (x, y).
-    fn vertical_mean(x: f64, y: f64, low: f64, high: f64) -> Contents {
-        let gas = vertical_mean(hypot(x, y), low, high);
+    /// The mean contents over heights [low, high] above (x, y), with the vertical profile centred
+    /// on the warped and rippled gas mid-plane `midplane_pc`.
+    fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> Contents {
+        let gas = vertical_mean(hypot(x, y), low - midplane_pc, high - midplane_pc);
         let scale = dust_scale(x, y);
         let dust = PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale));
         Contents { gas, dust }
@@ -380,10 +587,6 @@ impl Mul<f64> for Contents {
     }
 }
 
-fn point(p: [f64; 3]) -> Contents {
-    Contents::vertical_mean(p[0], p[1], p[2], p[2])
-}
-
 /// Horizontal quadrature: a cube's square is first cut into a power-of-two grid of squares no wider
 /// than this (pc), the same squares its eight half-size cubes cut theirs into, so no square is wide
 /// enough for its quadrature points to miss the disc.
@@ -400,9 +603,27 @@ const LINE_TOLERANCE: f64 = 1e-11;
 const LINE_FLOOR: f64 = 1e-12;
 const LINE_MAX_DEPTH: u32 = 40;
 
+/// Step size (pc) for bracketing crossings of the warped and rippled mid-plane along a sight line.
+const LINE_CROSSING_STEP_PC: f64 = 1000.0;
+
 impl Medium {
     pub fn new(galaxy_seed: u64) -> Medium {
-        Medium { seed: galaxy_seed }
+        Medium { seed: galaxy_seed, ripples: MidplaneRipples::new(galaxy_seed) }
+    }
+
+    /// Height (pc) of the warped and rippled gas mid-plane at galactocentric `(x, y)` in parsecs:
+    /// the Levine, Blitz & Heiles 2006 **gas warp** ([`gas_warp_pc`]) plus seeded outer scalloping
+    /// (`m = 10, 15`) and inner disc corrugations.
+    ///
+    /// Shared by every disc **gas phase** (their flares are measured from this surface),
+    /// **interstellar dust**, and available to the magnetic-field disc. **Hot halo gas** does not
+    /// warp, and the **stellar warp** in [`morphology`] is separate.
+    pub fn midplane_pc(&self, x: f64, y: f64) -> f64 {
+        gas_warp_pc(x, y) + self.ripples.height_pc(x, y)
+    }
+
+    fn point(&self, p: [f64; 3]) -> Contents {
+        Contents::vertical_mean(p[0], p[1], p[2], p[2], self.midplane_pc(p[0], p[1]))
     }
 
     /// Mean density of each phase, and of its dust, over the axis-aligned cube of side `scale_pc` centred on
@@ -413,10 +634,10 @@ impl Medium {
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
         if half == 0.0 {
-            return point(centre_pc).sample();
+            return self.point(centre_pc).sample();
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
-        let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high);
+        let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
         let mut grid = 1;
         while scale_pc / grid as f64 > SAMPLE_GRID_PC {
             grid *= 2;
@@ -437,11 +658,38 @@ impl Medium {
         let length = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
         let mut column = Contents::default();
         if length > 0.0 {
-            let at = |t: f64| point([from_pc[0] + t * d[0], from_pc[1] + t * d[1], from_pc[2] + t * d[2]]);
-            // Break where the line crosses the mid-plane and where it passes closest to the axis.
+            let at = |t: f64| self.point([from_pc[0] + t * d[0], from_pc[1] + t * d[1], from_pc[2] + t * d[2]]);
+            let signed_height = |t: f64| {
+                let x = from_pc[0] + t * d[0];
+                let y = from_pc[1] + t * d[1];
+                (from_pc[2] + t * d[2]) - self.midplane_pc(x, y)
+            };
+            // Break where the line crosses the warped/rippled mid-plane and where it passes closest to the axis.
             let mut breaks = vec![0.0, 1.0];
-            if d[2] != 0.0 {
-                breaks.push(-from_pc[2] / d[2]);
+            let steps = libm::ceil(length / LINE_CROSSING_STEP_PC).max(1.0) as usize;
+            let mut prev_t = 0.0;
+            let mut prev_h = signed_height(0.0);
+            for k in 1..=steps {
+                let t = k as f64 / steps as f64;
+                let h = signed_height(t);
+                if h == 0.0 {
+                    breaks.push(t);
+                } else if (prev_h < 0.0 && h > 0.0) || (prev_h > 0.0 && h < 0.0) {
+                    let (mut lo, mut hi, mut h_lo) = (prev_t, t, prev_h);
+                    for _ in 0..50 {
+                        let mid = 0.5 * (lo + hi);
+                        let h_mid = signed_height(mid);
+                        if (h_lo < 0.0 && h_mid < 0.0) || (h_lo > 0.0 && h_mid > 0.0) {
+                            lo = mid;
+                            h_lo = h_mid;
+                        } else {
+                            hi = mid;
+                        }
+                    }
+                    breaks.push(0.5 * (lo + hi));
+                }
+                prev_t = t;
+                prev_h = h;
             }
             let planar = d[0] * d[0] + d[1] * d[1];
             if planar > 0.0 {
@@ -574,5 +822,103 @@ mod tests {
     fn warm_atomic_gas_carries_the_dust_of_the_weakest_depletions() {
         let ratio = grain_mass_per_hydrogen(0.0) / grain_mass_per_hydrogen(1.0);
         assert!((DUST_PER_HYDROGEN[1] - ratio).abs() < 0.005, "Jenkins F* = 0 against F* = 1: {ratio}");
+    }
+
+    #[test]
+    fn gas_warp_is_negligible_inside_solar_circle() {
+        assert_eq!(gas_warp_pc(0.0, 0.0), 0.0);
+        for (x, y) in [(SOLAR_RADIUS_PC, 0.0), (0.0, SOLAR_RADIUS_PC), (-7000.0, 0.0)] {
+            assert!(gas_warp_pc(x, y).abs() < 5.0, "warp at ({x}, {y}): {}", gas_warp_pc(x, y));
+        }
+    }
+
+    #[test]
+    fn gas_warp_matches_levine_2006_table_1_at_tabulated_radii() {
+        // Levine, Blitz & Heiles 2006 (ApJ 643, 881, Table 1):
+        // W(R, phi) = W0(R) + W1(R) sin(phi) + W2(R) sin(2 phi), phi = atan2(y, -x).
+        // Tabulated W_m(R) = k0 + k1 (R - Rk) + k2 (R - Rk)^2 in pc (R in kpc):
+        // R = 12 kpc: W0 = 0,       W1 = 390.6,   W2 = 0
+        // R = 18 kpc: W0 = 379.77,  W1 = 1386.6,  W2 = 395.3
+        // R = 20 kpc: W0 = 672.25,  W1 = 1669.0,  W2 = 652.5
+        // R = 22 kpc: W0 = 960.97,  W1 = 1926.6,  W2 = 867.3
+        // R = 25 kpc: W0 = 1387.0,  W1 = 2266.5,  W2 = 1110.0
+        // R = 28 kpc: W0 = 1804.57, W1 = 2550.6,  W2 = 1257.3
+        let table = [
+            (12_000.0, 0.0, 390.6, 0.0),
+            (18_000.0, 379.77, 1386.6, 395.3),
+            (20_000.0, 672.25, 1669.0, 652.5),
+            (22_000.0, 960.97, 1926.6, 867.3),
+            (25_000.0, 1387.0, 2266.5, 1110.0),
+            (28_000.0, 1804.57, 2550.6, 1257.3),
+        ];
+        for (r, w0, w1, w2) in table {
+            let tol = 10.0; // smooth analytic onset & 30 kpc cap stay within < 10 pc (< 1.5%)
+            // phi = 0 (-x, toward GC from Sun): W = W0
+            let at_0 = gas_warp_pc(-r, 0.0);
+            assert!((at_0 - w0).abs() < tol, "R={r} phi=0: got {at_0}, expected {w0}");
+            // phi = 90° (+y, North): W = W0 + W1
+            let at_90 = gas_warp_pc(0.0, r);
+            assert!((at_90 - (w0 + w1)).abs() < tol, "R={r} phi=90: got {at_90}, expected {}", w0 + w1);
+            // phi = 270° (-y, South): W = W0 - W1
+            let at_270 = gas_warp_pc(0.0, -r);
+            assert!((at_270 - (w0 - w1)).abs() < tol, "R={r} phi=270: got {at_270}, expected {}", w0 - w1);
+            // phi = 45° (-r/sqrt2, +r/sqrt2): W = W0 + W1/sqrt2 + W2
+            let d = r * FRAC_1_SQRT_2;
+            let at_45 = gas_warp_pc(-d, d);
+            let expected_45 = w0 + w1 * FRAC_1_SQRT_2 + w2;
+            assert!((at_45 - expected_45).abs() < tol, "R={r} phi=45: got {at_45}, expected {expected_45}");
+        }
+    }
+
+    #[test]
+    fn gas_warp_is_held_flat_beyond_thirty_kpc() {
+        // Exact Levine+06 Table 1 values at R = 30 kpc: W0 = 2078.25, W1 = 2709.0, W2 = 1302.5.
+        let (w0, w1, w2) = (2078.25, 2709.0, 1302.5);
+        for angle_deg in [0.0_f64, 45.0, 90.0, 180.0, 270.0, 315.0] {
+            let a = angle_deg.to_radians();
+            let phi = atan2(sin(a), -cos(a));
+            let cap_value = w0 + w1 * sin(phi) + w2 * sin(2.0 * phi);
+            let at_35 = gas_warp_pc(35_000.0 * cos(a), 35_000.0 * sin(a));
+            let at_50 = gas_warp_pc(50_000.0 * cos(a), 50_000.0 * sin(a));
+            assert!((at_35 - cap_value).abs() < 5.0, "angle {angle_deg}: 35kpc={at_35}, cap={cap_value}");
+            assert!((at_50 - cap_value).abs() < 2.0, "angle {angle_deg}: 50kpc={at_50}, cap={cap_value}");
+            assert!((at_50 - at_35).abs() < 5.0, "angle {angle_deg}: 35kpc={at_35}, 50kpc={at_50}");
+        }
+    }
+
+    #[test]
+    fn midplane_ripples_are_seeded_deterministic_and_order_independent() {
+        let a = Medium::new(42);
+        let b = Medium::new(42);
+        let other = Medium::new(7_000_001);
+        let pts = [(0.0, 0.0), (5000.0, 3000.0), (-7000.0, -4000.0), (0.0, 25_000.0), (0.0, -25_000.0)];
+
+        assert_eq!(a.midplane_pc(0.0, 0.0), 0.0, "Galactic centre stays at z = 0");
+
+        let forward: Vec<f64> = pts.iter().map(|&(x, y)| a.midplane_pc(x, y)).collect();
+        let reverse: Vec<f64> = pts.iter().rev().map(|&(x, y)| b.midplane_pc(x, y)).collect();
+        for (f, r) in forward.iter().zip(reverse.iter().rev()) {
+            assert_eq!(f, r, "call-order independence");
+        }
+        // Inner corrugations and outer scalloping both depend on the galaxy seed.
+        assert_ne!(a.midplane_pc(5000.0, 3000.0), other.midplane_pc(5000.0, 3000.0));
+        assert_ne!(a.midplane_pc(0.0, 25_000.0), other.midplane_pc(0.0, 25_000.0));
+    }
+
+    #[test]
+    fn atomic_phases_and_dust_peak_symmetrically_on_the_warped_midplane() {
+        let medium = Medium::new(42);
+        for (x, y) in [(5000.0, 3000.0), (0.0, 25_000.0), (0.0, -25_000.0)] {
+            let z0 = medium.midplane_pc(x, y);
+            let peak = medium.sample([x, y, z0], 0.0);
+            let above = medium.sample([x, y, z0 + 200.0], 0.0);
+            let below = medium.sample([x, y, z0 - 200.0], 0.0);
+            for phase in Phase::ALL {
+                assert!(peak.density[phase] > above.density[phase], "{phase:?} at ({x}, {y})");
+                assert!((above.density[phase] - below.density[phase]).abs() <= 1e-12 * peak.density[phase]);
+                assert!(peak.dust[phase] > above.dust[phase], "{phase:?} dust at ({x}, {y})");
+                assert!((above.dust[phase] - below.dust[phase]).abs() <= 1e-12 * peak.dust[phase]);
+            }
+        }
     }
 }

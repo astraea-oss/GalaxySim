@@ -410,9 +410,9 @@ pub fn bake(r: &Request) -> Bake {
     let m = Medium::new(r.seed);
     let shells = shells(o);
     let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges);
-    let mut diffuse = vec![0f32; 6 * n * n];
+    let mut diffuse = vec![0f64; 6 * n * n];
     parallel(&mut diffuse, |i, pixel| {
-        *pixel = march(r, &extinction_grid, &shells, i)
+        *pixel = march(r, &extinction_grid, &shells, i) as f64
     });
     let mut resolved = Vec::new();
     // The diffuse march starts at the field radius inside the Galaxy.
@@ -425,13 +425,14 @@ pub fn bake(r: &Request) -> Bake {
         if star.apparent_v < r.magnitude_limit {
             resolved.push(star);
         } else {
-            star.add_to_cube(&mut diffuse, n);
+            let i = index(star.direction, n);
+            diffuse[i] += star.flux_v_w_m2 / solid_angle(i, n);
         }
     }
     // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
-        diffuse_v_w_m2_sr: diffuse,
+        diffuse_v_w_m2_sr: diffuse.into_iter().map(|v| v as f32).collect(),
         resolved,
         validity_pc: nearest / n as f64,
     }
