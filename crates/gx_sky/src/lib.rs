@@ -14,9 +14,13 @@ use std::sync::LazyLock;
 
 type Vec3 = [f64; 3];
 pub const WORKERS: usize = 8;
-const LOCAL: f64 = 64.;
+const FIELD_RADIUS_PC: f64 = 64.;
 const GROUP_RADIUS: f64 = 1000.;
-const YOUNG: usize = 4;
+const DISC_RADIUS_PC: f64 = 35000.;
+const HALF_HEIGHT_PC: f64 = 15000.;
+const OPAQUE_AV: f64 = 18.;
+// Sample a little farther to interpolate columns straddling the opacity cut.
+const COLUMN_LIMIT_AV: f64 = OPAQUE_AV + 2.;
 // Always realize the naked-eye tail so shallower cuts just redistribute flux.
 const NAKED_EYE: f64 = 6.;
 /// Masana et al. 2021 Table 2, W m^-2 sr^-1 for V = 0 mag/arcsec².
@@ -46,12 +50,43 @@ pub struct Bake {
     /// Row major, faces +X,-X,+Y,-Y,+Z,-Z. See direction and index.
     pub diffuse_v_w_m2_sr: Vec<f32>,
     pub resolved: Vec<ResolvedStar>,
-    /// Suggested displacement before refreshing the bake (pc).
+    /// Validity distance in pc, estimated from parallax.
     pub validity_pc: f64,
 }
 
+impl Request {
+    fn source_limit(&self) -> f64 {
+        self.magnitude_limit.max(NAKED_EYE)
+    }
+}
+
+impl Bake {
+    /// Return total V radiance, including each resolved star once.
+    pub fn into_integrated_v(mut self) -> Vec<f32> {
+        for source in self.resolved {
+            source.add_to_cube(&mut self.diffuse_v_w_m2_sr, self.resolution);
+        }
+        self.diffuse_v_w_m2_sr
+    }
+}
+
+impl ResolvedStar {
+    fn add_to_cube(&self, cube: &mut [f32], n: usize) {
+        let i = index(self.direction, n);
+        cube[i] += (self.flux_v_w_m2 / solid_angle(i, n)) as f32;
+    }
+}
+
+fn distance_modulus(pc: f64) -> f64 {
+    5. * pc.log10() - 5.
+}
+
+fn length(vector: Vec3) -> f64 {
+    vector.iter().map(|x| x * x).sum::<f64>().sqrt()
+}
+
 fn unit(d: Vec3) -> Vec3 {
-    let length = d.iter().map(|x| x * x).sum::<f64>().sqrt();
+    let length = length(d);
     d.map(|x| x / length)
 }
 
@@ -99,7 +134,29 @@ fn flux(m: f64) -> f64 {
     ZERO_FLUX * 10f64.powf(-0.4 * m)
 }
 
-struct Population {
+#[derive(Clone, Copy, PartialEq)]
+enum Component {
+    Thin,
+    Thick,
+    Halo,
+    Bulge,
+    YoungThin,
+}
+
+impl Component {
+    // gx_galaxy uses the same indices for population profiles and densities.
+    fn population(self) -> usize {
+        match self {
+            Self::Thin | Self::YoungThin => 0,
+            Self::Thick => 1,
+            Self::Halo => 2,
+            Self::Bulge => 3,
+        }
+    }
+}
+
+struct LuminosityFunction {
+    component: Component,
     // Sorted faint to bright. Prefix sums give the unresolved flux at 10 pc.
     magnitudes: Vec<f64>,
     prefix: Vec<f64>,
@@ -107,9 +164,10 @@ struct Population {
 const SAMPLES: usize = 131072;
 // Stratify the IMF as in gx_galaxy's sector light estimate. The thin disc
 // uses a separate young component where we can enumerate actual groups.
-static LIGHT: LazyLock<[Population; 5]> = LazyLock::new(|| {
-    std::array::from_fn(|slot| {
-        let p = slot % 4;
+static LUMINOSITY_FUNCTIONS: LazyLock<[LuminosityFunction; 5]> = LazyLock::new(|| {
+    use Component::*;
+    [Thin, Thick, Halo, Bulge, YoungThin].map(|component| {
+        let p = component.population();
         let mut rng = Rng::keyed(721, b"sky luminosity", &[p as i64]);
         let profile = POPULATIONS[p];
         let mut magnitudes = Vec::new();
@@ -130,7 +188,7 @@ static LIGHT: LazyLock<[Population; 5]> = LazyLock::new(|| {
                 orbit: None,
                 evolution: Default::default(),
             };
-            if (slot == YOUNG) == (age_gyr < model::YOUNG_GROUP_AGE_GYR)
+            if (component == YoungThin) == (age_gyr < model::YOUNG_GROUP_AGE_GYR)
                 && let Some(m) = absolute_v(&birth)
             {
                 magnitudes.push(m);
@@ -141,15 +199,19 @@ static LIGHT: LazyLock<[Population; 5]> = LazyLock::new(|| {
         for &m in &magnitudes {
             prefix.push(prefix.last().unwrap() + flux(m) / SAMPLES as f64);
         }
-        Population { magnitudes, prefix }
+        LuminosityFunction {
+            component,
+            magnitudes,
+            prefix,
+        }
     })
 });
 
-fn at(o: Vec3, d: Vec3, s: f64) -> Vec3 {
+fn ray_position(o: Vec3, d: Vec3, s: f64) -> Vec3 {
     std::array::from_fn(|k| o[k] + s * d[k])
 }
 
-fn star(direction: Vec3, apparent_v: f64, source: Option<(SystemId, u8)>) -> ResolvedStar {
+fn resolved_star(direction: Vec3, apparent_v: f64, source: Option<(SystemId, u8)>) -> ResolvedStar {
     ResolvedStar {
         source,
         direction,
@@ -164,7 +226,7 @@ fn extinction(m: &Medium, a: Vec3, b: Vec3) -> f64 {
 
 // Share line integrals across nearby rays. Sample the face edges too so both
 // sides of a cube seam interpolate the same column.
-const GRID: usize = 32;
+const EXTINCTION_GRID_SIZE: usize = 32;
 fn parallel<T: Send>(items: &mut [T], f: impl Fn(usize, &mut T) + Sync) {
     if items.is_empty() {
         return;
@@ -187,8 +249,8 @@ struct Shells {
 }
 fn shells(observer: Vec3) -> Shells {
     let exterior_step = (observer[2].abs() > 5000.).then_some(100.);
-    let distance = observer.iter().map(|x| x * x).sum::<f64>().sqrt();
-    let mut s = (distance - 40000.).max(LOCAL);
+    let distance = length(observer);
+    let mut s = (distance - 40000.).max(FIELD_RADIUS_PC);
     let mut edges = vec![s];
     while s < distance + 40000. {
         // Keep short steps near the Galactic plane for exterior views.
@@ -207,32 +269,32 @@ fn shells(observer: Vec3) -> Shells {
     }
 }
 
-struct DustRay {
+struct ExtinctionRay {
     direction: Vec3,
     av: Vec<f64>,
 }
 
-struct Dust {
-    columns: Vec<DustRay>,
+struct ExtinctionGrid {
+    columns: Vec<ExtinctionRay>,
 }
-impl Dust {
+impl ExtinctionGrid {
     fn new(m: &Medium, o: Vec3, edges: &[f64]) -> Self {
-        let mut columns: Vec<_> = (0..6 * (GRID + 1).pow(2))
-            .map(|_| DustRay {
+        let mut columns: Vec<_> = (0..6 * (EXTINCTION_GRID_SIZE + 1).pow(2))
+            .map(|_| ExtinctionRay {
                 direction: [0.; 3],
                 av: Vec::new(),
             })
             .collect();
         parallel(&mut columns, |i, col| {
-            let w = GRID + 1;
-            let coord = |j: usize| 2. * j as f64 / GRID as f64 - 1.;
+            let w = EXTINCTION_GRID_SIZE + 1;
+            let coord = |j: usize| 2. * j as f64 / EXTINCTION_GRID_SIZE as f64 - 1.;
             let d = ray(i / w / w, coord(i % w), coord(i / w % w));
             col.direction = d;
             let mut last = o;
             let mut av = 0.;
             for &s in edges {
-                let end = at(o, d, s);
-                if av < 20. {
+                let end = ray_position(o, d, s);
+                if av < COLUMN_LIMIT_AV {
                     av += extinction(m, last, end);
                 }
                 col.av.push(av);
@@ -241,10 +303,10 @@ impl Dust {
         });
         Self { columns }
     }
-    fn corners(&self, i: usize, n: usize) -> [(&DustRay, f64); 4] {
-        let coord = |j| (uv(j, n) + 1.) * 0.5 * GRID as f64;
+    fn corners(&self, i: usize, n: usize) -> [(&ExtinctionRay, f64); 4] {
+        let coord = |j| (uv(j, n) + 1.) * 0.5 * EXTINCTION_GRID_SIZE as f64;
         let (x, y) = (coord(i % n), coord(i / n % n));
-        let w = GRID + 1;
+        let w = EXTINCTION_GRID_SIZE + 1;
         let a = (i / n / n * w + y as usize) * w + x as usize;
         let (u, v) = (x.fract(), y.fract());
         [
@@ -256,63 +318,76 @@ impl Dust {
     }
 }
 
-fn midpoint_extinction(
-    corners: &[(&DustRay, f64); 4],
-    shells: &Shells,
+struct RayColumns<'a> {
+    corners: [(&'a ExtinctionRay, f64); 4],
+    shells: &'a Shells,
     dir_z: f64,
-
-    h: usize,
-    s: f64,
-) -> f64 {
-    // For external views interpolate at the same height above the disc.
-    // At equal distance even adjacent rays may lie on opposite sides of it.
-    corners
-        .iter()
-        .map(|(c, w)| {
-            let values = &c.av;
-            let value = if let Some(step) = shells.exterior_step
-                && dir_z * c.direction[2] > 0.01
-            {
-                let x = ((s * dir_z / c.direction[2] - shells.edges[0]) / step)
-                    .clamp(0., (values.len() - 1) as f64);
-                let a = x as usize;
-                values[a] + x.fract() * (values[(a + 1).min(values.len() - 1)] - values[a])
-            } else {
-                (values[h] + values[h + 1]) * 0.5
-            };
-            w * value
-        })
-        .sum()
+}
+impl RayColumns<'_> {
+    fn midpoint_extinction(&self, shell: usize, distance_pc: f64) -> f64 {
+        let Self {
+            corners,
+            shells,
+            dir_z,
+        } = *self;
+        // For external views interpolate at the same height above the disc.
+        // At equal distance even adjacent rays may lie on opposite sides of it.
+        corners
+            .iter()
+            .map(|(c, w)| {
+                let values = &c.av;
+                let value = if let Some(step) = shells.exterior_step
+                    && dir_z * c.direction[2] > 0.01
+                {
+                    let x = ((distance_pc * dir_z / c.direction[2] - shells.edges[0]) / step)
+                        .clamp(0., (values.len() - 1) as f64);
+                    let a = x as usize;
+                    values[a] + x.fract() * (values[(a + 1).min(values.len() - 1)] - values[a])
+                } else {
+                    (values[shell] + values[shell + 1]) * 0.5
+                };
+                w * value
+            })
+            .sum()
+    }
 }
 
-fn march(r: &Request, dust: &Dust, shells: &Shells, i: usize) -> f32 {
+fn march(r: &Request, extinction_grid: &ExtinctionGrid, shells: &Shells, i: usize) -> f32 {
     let n = r.resolution;
     let o = r.observer_pc;
     let d = direction(i, n);
 
-    let corners = dust.corners(i, n);
+    let columns = RayColumns {
+        corners: extinction_grid.corners(i, n),
+        shells,
+        dir_z: d[2],
+    };
     let mut light = 0.;
     for (h, pair) in shells.edges.windows(2).enumerate() {
         let s = (pair[0] + pair[1]) * 0.5;
         let ds = pair[1] - pair[0];
-        let pos = at(o, d, s);
-        if pos[2].abs() > 15000. || pos[0] * pos[0] + pos[1] * pos[1] > 35000f64.powi(2) {
+        let pos = ray_position(o, d, s);
+        if pos[2].abs() > HALF_HEIGHT_PC
+            || pos[0] * pos[0] + pos[1] * pos[1] > DISC_RADIUS_PC.powi(2)
+        {
             continue;
         }
-        let av = midpoint_extinction(&corners, shells, d[2], h, s);
-        if av > 18. {
+        let av = columns.midpoint_extinction(h, s);
+        if av > OPAQUE_AV {
             break;
         }
-        let modulus = 5. * s.log10() - 5.;
+        let modulus = distance_modulus(s);
         let transmission = 10f64.powf(-0.4 * av);
-        for (slot, density) in densities(pos).into_iter().enumerate() {
-            if slot == YOUNG && s <= GROUP_RADIUS {
+        let densities = model::densities(pos, true);
+        for lf in LUMINOSITY_FUNCTIONS.iter() {
+            let density = densities[lf.component.population()];
+            if lf.component == Component::YoungThin && s <= GROUP_RADIUS {
                 continue;
             }
-            let lf = &LIGHT[slot];
+
             let cut = lf
                 .magnitudes
-                .partition_point(|&v| v + modulus >= r.magnitude_limit.max(NAKED_EYE));
+                .partition_point(|&v| v + modulus >= r.source_limit());
             // Inverse square cancels shell area. Fluxes are defined at 10 pc.
             light += density * ds * 100. * transmission * lf.prefix[cut];
         }
@@ -323,7 +398,7 @@ fn march(r: &Request, dust: &Dust, shells: &Shells, i: usize) -> f32 {
 
 /// Bake Johnson V starlight. For now the band set must be exactly
 /// `[Band::LandoltV]`. Stars strictly brighter than the cut are resolved.
-/// The number of points grows rapidly for limits fainter than naked-eye V.
+/// The number of resolved stars grows rapidly for limits fainter than naked-eye V.
 pub fn bake(r: &Request) -> Bake {
     assert!(
         matches!(r.bands.as_slice(), [Band::LandoltV]),
@@ -334,20 +409,23 @@ pub fn bake(r: &Request) -> Bake {
     let o = r.observer_pc;
     let m = Medium::new(r.seed);
     let shells = shells(o);
-    let dust = Dust::new(&m, o, &shells.edges);
+    let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges);
     let mut diffuse = vec![0f32; 6 * n * n];
     parallel(&mut diffuse, |i, pixel| {
-        *pixel = march(r, &dust, &shells, i)
+        *pixel = march(r, &extinction_grid, &shells, i)
     });
     let mut resolved = Vec::new();
-    let mut nearest = LOCAL;
+    // The diffuse march starts at the field radius inside the Galaxy.
+    // Outside, no shell can contribute before reaching the bounding cylinder.
+    let radial_gap = (o[0].hypot(o[1]) - DISC_RADIUS_PC).max(0.);
+    let vertical_gap = (o[2].abs() - HALF_HEIGHT_PC).max(0.);
+    let mut nearest = radial_gap.hypot(vertical_gap).max(FIELD_RADIUS_PC);
     for (distance, star) in sources(r, &m) {
         nearest = nearest.min(distance);
         if star.apparent_v < r.magnitude_limit {
             resolved.push(star);
         } else {
-            let i = index(star.direction, n);
-            diffuse[i] += (star.flux_v_w_m2 / solid_angle(i, n)) as f32;
+            star.add_to_cube(&mut diffuse, n);
         }
     }
     // About half a face-centre texel of parallax at the closest source.
@@ -357,13 +435,6 @@ pub fn bake(r: &Request) -> Bake {
         resolved,
         validity_pc: nearest / n as f64,
     }
-}
-
-// Split thin-disc luminosity by age. Only the youngest slot is replaced
-// by discrete groups, leaving the field realization intact across 1 kpc.
-fn densities(pos: Vec3) -> [f64; 5] {
-    let [thin, thick, halo, bulge] = model::densities(pos, true);
-    [thin, thick, halo, bulge, thin]
 }
 
 fn cells(o: Vec3, width: f64, radius: f64) -> Vec<[i64; 3]> {
@@ -380,12 +451,12 @@ fn cells(o: Vec3, width: f64, radius: f64) -> Vec<[i64; 3]> {
     cells
 }
 
-type Point = (f64, ResolvedStar);
+type StarAtDistance = (f64, ResolvedStar);
 
-fn sources(r: &Request, m: &Medium) -> Vec<Point> {
+fn sources(r: &Request, m: &Medium) -> Vec<StarAtDistance> {
     let o = r.observer_pc;
     let mut output = vec![];
-    let add_births = |births: Vec<Birth>, group_av: Option<f64>, out: &mut Vec<Point>| {
+    let add_births = |births: Vec<Birth>, group_av: Option<f64>, out: &mut Vec<StarAtDistance>| {
         for b in births {
             let s = b.distance_to(o);
             if s == 0. || s > GROUP_RADIUS || Some(b.system_id()) == r.own_system {
@@ -393,26 +464,32 @@ fn sources(r: &Request, m: &Medium) -> Vec<Point> {
             }
             if let Some(v) = absolute_v(&b) {
                 let d = unit(std::array::from_fn(|k| b.position_pc[k] - o[k]));
-                let apparent = v + 5. * s.log10() - 5.;
+                let apparent = v + distance_modulus(s);
                 // Only share a column for group members too faint to resolve
                 // even through vacuum. Candidates always get their own ray.
                 let av = group_av
-                    .filter(|_| apparent >= r.magnitude_limit.max(NAKED_EYE) && s > LOCAL)
+                    .filter(|_| apparent >= r.source_limit() && s > FIELD_RADIUS_PC)
                     .unwrap_or_else(|| extinction(m, o, b.position_pc));
                 out.push((
                     s,
-                    star(d, apparent + av, Some((b.system_id(), b.component))),
+                    resolved_star(d, apparent + av, Some((b.system_id(), b.component))),
                 ));
             }
         }
     };
-    let local = cells(o, model::CELL_PC, LOCAL);
+    let local = cells(o, model::CELL_PC, FIELD_RADIUS_PC);
     let groups = groups_in_sphere(r.seed, o, GROUP_RADIUS);
-    let mut batches: Vec<Vec<Point>> = Vec::new();
+    let mut batches: Vec<Vec<StarAtDistance>> = Vec::new();
     batches.resize_with(local.len(), Vec::new);
     parallel(&mut batches, |i, out| {
         let mut births = vec![];
-        cell_births(r.seed, local[i], Some((o, LOCAL)), true, &mut births);
+        cell_births(
+            r.seed,
+            local[i],
+            Some((o, FIELD_RADIUS_PC)),
+            true,
+            &mut births,
+        );
         add_births(births, None, out);
     });
     output.extend(batches.drain(..).flatten());
@@ -427,25 +504,25 @@ fn sources(r: &Request, m: &Medium) -> Vec<Point> {
     });
     output.extend(batches.drain(..).flatten());
 
-    // Materialize the intrinsically bright tail before attenuation. Extinguished
-    // points below the requested cut go back into the cube exactly once.
-    let limit = r.magnitude_limit.max(NAKED_EYE);
+    // Materialize the intrinsically bright tail before extinction.
+    // Stars below the requested cut go back into the cube exactly once.
+    let limit = r.source_limit();
 
-    let brightest = LIGHT
+    let brightest = LUMINOSITY_FUNCTIONS
         .iter()
         .map(|lf| *lf.magnitudes.last().unwrap())
         .fold(f64::INFINITY, f64::min);
     let reach = 10. * 10f64.powf((limit - brightest) / 5.);
     // Bound storage by a slab per X index even for deep requests.
     let range = |axis: f64, extent: f64| {
-        ((axis - reach).max(-extent) / WIDTH).floor() as i64
-            ..((axis + reach).min(extent) / WIDTH).ceil() as i64
+        ((axis - reach).max(-extent) / SAMPLE_CELL_PC).floor() as i64
+            ..((axis + reach).min(extent) / SAMPLE_CELL_PC).ceil() as i64
     };
-    let xs = range(o[0], 35000.);
+    let xs = range(o[0], DISC_RADIUS_PC);
     batches.resize_with(xs.clone().count(), Vec::new);
     parallel(&mut batches, |i, out| {
-        for y in range(o[1], 35000.) {
-            for z in range(o[2], 15000.) {
+        for y in range(o[1], DISC_RADIUS_PC) {
+            for z in range(o[2], HALF_HEIGHT_PC) {
                 let cell = [xs.start + i as i64, y, z];
                 sample_cell(r, m, cell, limit, out);
             }
@@ -455,34 +532,33 @@ fn sources(r: &Request, m: &Medium) -> Vec<Point> {
     output
 }
 
-const WIDTH: f64 = 100.;
-fn sample_cell(r: &Request, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Vec<Point>) {
+const SAMPLE_CELL_PC: f64 = 100.;
+fn sample_cell(r: &Request, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Vec<StarAtDistance>) {
     let o = r.observer_pc;
-    let center = cell.map(|v| (v as f64 + 0.5) * WIDTH);
-    let closest =
-        std::array::from_fn::<_, 3, _>(|k| ((center[k] - o[k]).abs() - WIDTH / 2.).max(0.))
-            .iter()
-            .map(|x| x * x)
-            .sum::<f64>()
-            .sqrt()
-            .max(LOCAL);
-    if center[0].hypot(center[1]) > 35000. {
+    let center = cell.map(|v| (v as f64 + 0.5) * SAMPLE_CELL_PC);
+    let closest = length(std::array::from_fn(|k| {
+        ((center[k] - o[k]).abs() - SAMPLE_CELL_PC / 2.).max(0.)
+    }))
+    .max(FIELD_RADIUS_PC);
+    if center[0].hypot(center[1]) > DISC_RADIUS_PC {
         return;
     }
-    let max_v = limit - 5. * closest.log10() + 5.;
-    for (slot, density) in densities(center).into_iter().enumerate() {
+    let max_v = limit - distance_modulus(closest);
+    let densities = model::densities(center, true);
+    for lf in LUMINOSITY_FUNCTIONS.iter() {
+        let density = densities[lf.component.population()];
         if density <= 0. {
             continue;
         }
-        let lf = &LIGHT[slot];
+
         if lf.magnitudes.last().unwrap() >= &max_v {
             continue;
         }
         let [x, y, z] = cell;
-        let mut rng = Rng::keyed(r.seed, b"sky field", &[x, y, z, slot as i64]);
+        let mut rng = Rng::keyed(r.seed, b"sky field", &[x, y, z, lf.component as i64]);
         // Poisson arrivals in order of luminosity rank. Extending
         // the faint end never changes the preceding draws.
-        let rate = density * WIDTH.powi(3) / SAMPLES as f64;
+        let rate = density * SAMPLE_CELL_PC.powi(3) / SAMPLES as f64;
         let mut rank = 0.;
         loop {
             rank += rng.expovariate(rate);
@@ -493,15 +569,18 @@ fn sample_cell(r: &Request, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Ve
             if v >= max_v {
                 break;
             }
-            let pos = center.map(|c| c + WIDTH * (rng.random() - 0.5));
+            let pos = center.map(|c| c + SAMPLE_CELL_PC * (rng.random() - 0.5));
             let delta = std::array::from_fn(|k| pos[k] - o[k]);
-            let s = delta.iter().map(|x| x * x).sum::<f64>().sqrt();
-            if s <= LOCAL || (slot == YOUNG && s <= GROUP_RADIUS) {
+            let s = length(delta);
+            if s <= FIELD_RADIUS_PC || (lf.component == Component::YoungThin && s <= GROUP_RADIUS) {
                 continue;
             }
-            let apparent = v + 5. * s.log10() - 5.;
+            let apparent = v + distance_modulus(s);
             if apparent < limit {
-                out.push((s, star(unit(delta), apparent + extinction(m, o, pos), None)));
+                out.push((
+                    s,
+                    resolved_star(unit(delta), apparent + extinction(m, o, pos), None),
+                ));
             }
         }
     }

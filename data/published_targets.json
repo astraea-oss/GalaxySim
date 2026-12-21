@@ -1,11 +1,5 @@
 {
-  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. The sky rows cite project benchmarks from issues #37 and #43 (see sky_reference and data/README.md). For other rows, every value is a number quoted or digitised from the cited paper, with that citation kept, except where a row's citation names a dataset and its licence: those values are small summaries reduced offline from that dataset, which allows redistribution. No source dataset is bundled (ADR 0003).",
-  "sky_reference": {
-    "source": "GalaxySim #37 and #43, with S1/S2/S6 definitions from #7. Only the project targets and tolerances are recorded. No catalogue rows, fluxes or map pixels are included.",
-    "gaia": "ESA, Gaia DPAC. Gaia DR3 (Gaia Collaboration 2023), CC BY-NC 3.0 IGO, https://www.cosmos.esa.int/web/gaia-users/license",
-    "hipparcos": "ESA. Hipparcos new reduction (van Leeuwen 2007), ESA archive terms, https://www.cosmos.esa.int/web/esdc/terms-and-conditions",
-    "use": "Offline comparison only. Commercial use of ESA archive data requires prior authorisation."
-  },
+  "about": "Published targets for scorecard rows that are judged on a published value and accepted range rather than on Python's Model 27 card. Each row has a value (null for a consistency check), an accepted range and a citation. The sky rows cite project benchmarks from issues #37 and #43 (see data/README.md for the offline comparison and licence terms). For other rows, every value is a number quoted or digitised from the cited paper, with that citation kept, except where a row's citation names a dataset and its licence: those values are small summaries reduced offline from that dataset, which allows redistribution. No source dataset is bundled (ADR 0003).",
   "rows": [
     {
       "key": "bar_half_length",
@@ -279,7 +273,7 @@
         21.7,
         22.3
       ],
-      "citation": "GalaxySim #37, #43 and #7 (research/sky-observables.md §§2–5, S1/S2/S6). Offline comparison with Gaia DR3 (ESA, Gaia DPAC, Gaia Collaboration 2023) and Hipparcos (ESA, van Leeuwen 2007). See data/README.md for ESA archive terms."
+      "citation": "GalaxySim #7 S1 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
     },
     {
       "key": "sky_poles_v",
@@ -289,7 +283,7 @@
         23.8,
         24.4
       ],
-      "citation": "GalaxySim #37, #43 and #7 (research/sky-observables.md §§2–5, S1/S2/S6). Offline comparison with Gaia DR3 (ESA, Gaia DPAC, Gaia Collaboration 2023) and Hipparcos (ESA, van Leeuwen 2007). See data/README.md for ESA archive terms."
+      "citation": "GalaxySim #7 S2 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
     },
     {
       "key": "sky_brightest_l",
@@ -299,7 +293,7 @@
         300,
         300
       ],
-      "citation": "GalaxySim #37, #43 and #7 (research/sky-observables.md §§2–5, S1/S2/S6). Offline comparison with Gaia DR3 (ESA, Gaia DPAC, Gaia Collaboration 2023) and Hipparcos (ESA, van Leeuwen 2007). See data/README.md for ESA archive terms."
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
     }
   ]
 }

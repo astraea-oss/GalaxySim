@@ -81,3 +81,59 @@ fn changing_the_cut_transfers_flux_once() {
         assert!((got - want).abs() < 1e-5 * want, "{got} vs {want}");
     }
 }
+
+#[test]
+fn exterior_validity_tracks_distance_to_the_emitting_volume() {
+    let mut r = Request {
+        seed: 42,
+        observer_pc: [0., 0., 30000.],
+        own_system: None,
+        bands: vec![Band::LandoltV],
+        resolution: 8,
+        magnitude_limit: 6.,
+    };
+    let face = bake(&r);
+    assert!(face.resolved.is_empty());
+    // Faint local halo stars also contribute to the diffuse cube.
+    assert!(face.validity_pc > 0. && face.validity_pc < 64. / 8.);
+    r.observer_pc = [24000., 0., 18000.];
+    let oblique = bake(&r);
+    assert!(oblique.resolved.is_empty());
+    assert!(oblique.validity_pc > 0. && oblique.validity_pc <= 3000. / 8.);
+    r.observer_pc = [0., 0., 500_000.];
+    let distant = bake(&r);
+    assert!((distant.validity_pc - 485_000. / 8.).abs() < 1e-6);
+}
+
+#[test]
+fn displaced_observer_excludes_the_whole_host_system() {
+    let mut r = Request {
+        seed: 42,
+        observer_pc: SUN,
+        own_system: None,
+        bands: vec![Band::LandoltV],
+        resolution: 8,
+        magnitude_limit: 6.,
+    };
+    let all = bake(&r);
+    // Choose a multiple system so skipping just one component fails the test.
+    let mut seen = std::collections::HashSet::new();
+    let host = all
+        .resolved
+        .iter()
+        .filter_map(|star| star.source)
+        .map(|(system, _)| system)
+        .find(|system| !seen.insert(*system))
+        .expect("a nearby system with multiple visible components");
+    r.own_system = Some(host);
+    let excluded = bake(&r);
+    let outside_host = |s: &&gx_sky::ResolvedStar| s.source.is_none_or(|(id, _)| id != host);
+    assert!(excluded.resolved.len() < all.resolved.len());
+    assert!(
+        excluded.resolved.iter().map(|s| s.source).eq(all
+            .resolved
+            .iter()
+            .filter(outside_host)
+            .map(|s| s.source))
+    );
+}
