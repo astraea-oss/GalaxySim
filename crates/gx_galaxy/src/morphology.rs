@@ -482,6 +482,38 @@ pub fn spiral_contrast(radius: f64, azimuth: f64, solar_x: f64) -> f64 {
     1.0 + amplitude * solar_spiral_taper(distance) * (cos(2.0 * (azimuth - phase)) - correction)
 }
 
+/// A transition from 0 at t ≤ 0 to 1 at t ≥ 1 with every derivative continuous, so that adaptive
+/// quadrature over it converges quickly (a smoothstep's kinked second derivative does not).
+fn smooth_transition(t: f64) -> f64 {
+    if t <= 0.0 {
+        return 0.0;
+    }
+    if t >= 1.0 {
+        return 1.0;
+    }
+    let (rise, fall) = (exp(-1.0 / t), exp(-1.0 / (1.0 - t)));
+    rise / (rise + fall)
+}
+
+/// A two-arm modulation whose crests lie `inward_pc` inside the broad arms' crests (at the same
+/// azimuth), with relative amplitude `amplitude`: the same log spiral and radial window as
+/// [`spiral_contrast`], shifted inward, fading to 1 at the Sun over `solar_fade_pc`. Its mean around
+/// every ring is 1, except within `solar_fade_pc` of the solar circle, where the fade moves it by at
+/// most 0.5% of `amplitude` for a 1.5 kpc fade. It is a smooth function of position (its windows
+/// have every derivative continuous), so averages of it over any region nest (ADR 0004) and
+/// adaptive quadrature over it converges quickly.
+pub fn arm_lane_contrast(radius: f64, azimuth: f64, solar_x: f64, amplitude: f64, inward_pc: f64, solar_fade_pc: f64) -> f64 {
+    if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
+        return 1.0;
+    }
+    let distance = hypot(radius * cos(azimuth) - solar_x, radius * sin(azimuth));
+    let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
+    let mut strength = amplitude * smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC));
+    strength *= smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
+    let phase = stellar_arm_phase(radius + inward_pc);
+    1.0 + strength * smooth_transition(distance / solar_fade_pc) * cos(2.0 * (azimuth - phase))
+}
+
 /// (spiral contrast, warp height in pc) for one vertical column of sampling cells.
 pub fn disc_structure(cell_x: i64, cell_y: i64, cell_pc: f64, solar_x: f64) -> (f64, f64) {
     let (x, y) = ((cell_x as f64 + 0.5) * cell_pc, (cell_y as f64 + 0.5) * cell_pc);

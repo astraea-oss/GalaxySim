@@ -1,6 +1,7 @@
 //! The interstellar medium through its query interface: golden values, scale consistency (ADR 0004)
-//! and line-query consistency.
+//! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
+use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{Medium, PerPhase, Phase};
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
@@ -10,16 +11,20 @@ fn relative(a: f64, b: f64) -> f64 {
 }
 
 /// Composite Simpson's rule over point queries, independent of the line query's own quadrature.
-fn simpson_column(medium: &Medium, from: [f64; 3], to: [f64; 3], steps: usize) -> PerPhase {
+/// Returns the column of each phase's gas and of the dust it carries.
+fn simpson_column(medium: &Medium, from: [f64; 3], to: [f64; 3], steps: usize) -> (PerPhase, PerPhase) {
     let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-    let mut sum = PerPhase::default();
+    let (mut gas, mut dust) = (PerPhase::default(), PerPhase::default());
     for k in 0..=steps {
         let t = k as f64 / steps as f64;
         let weight = if k == 0 || k == steps { 1.0 } else if k % 2 == 1 { 4.0 } else { 2.0 };
-        sum = sum + medium.sample([from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], 0.0).density * weight;
+        let sample = medium.sample([from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], 0.0);
+        gas = gas + sample.density * weight;
+        dust = dust + sample.dust * weight;
     }
-    sum * (length / (3.0 * steps as f64) * PC_CM)
+    let scale = length / (3.0 * steps as f64) * PC_CM;
+    (gas * scale, dust * scale)
 }
 
 const SUN: [f64; 3] = gx_galaxy::model::SUN;
@@ -32,15 +37,20 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         (SUN, [SUN[0], 0.0, 5000.0]),              // north Galactic pole, 5 kpc up
         ([20000.0, -3000.0, -4000.0], [17000.0, 6000.0, 3500.0]), // obliquely through the flared outer disc
         ([-12000.0, 14000.0, 30.0], [25000.0, 1000.0, -60.0]),     // grazing the plane across the outer disc
+        ([4000.0, -9000.0, 10.0], [9000.0, 2000.0, -10.0]),        // across the arms and their dust lanes
     ];
     for (from, to) in lines {
         let column = medium.column(from, to);
-        let reference = simpson_column(&medium, from, to, 400_000);
-        for (phase, expected) in reference.iter() {
+        let (gas, dust) = simpson_column(&medium, from, to, 400_000);
+        for (phase, expected) in gas.iter() {
             let error = relative(column.phase[phase], expected);
             assert!(error < 1e-7, "{phase:?} {from:?}→{to:?}: line {:e} vs points {expected:e}", column.phase[phase]);
         }
-        assert!(relative(column.hydrogen, reference.total()) < 1e-7, "hydrogen {from:?}→{to:?}");
+        for (phase, expected) in dust.iter() {
+            let error = relative(column.dust[phase], expected);
+            assert!(error < 1e-7, "{phase:?} dust {from:?}→{to:?}: line {:e} vs points {expected:e}", column.dust[phase]);
+        }
+        assert!(relative(column.hydrogen, gas.total()) < 1e-7, "hydrogen {from:?}→{to:?}");
     }
 }
 
@@ -54,21 +64,25 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
         [8700.0, -8700.0, 150.0],       // the plateau's outer edge (12.3 kpc), off the plane
         [-21000.0, 4000.0, 900.0],      // the flared outer disc
         [5000.0, 1000.0, 2500.0],       // the extraplanar layer
+        [4442.0, -5410.0, 30.0],        // on a dust lane, 7 kpc out
     ];
     // Up to 409.6 kpc: well past the disc, the extraplanar layer's flared reach and the old 25.6 kpc cap.
     let scales = [0.02, 1.0, 37.0, 160.0, 800.0, 3200.0, 25600.0, 102_400.0, 409_600.0];
     for centre in centres {
         for scale in scales {
-            let coarse = medium.sample(centre, scale).density;
-            let mut fine = PerPhase::default();
+            let coarse = medium.sample(centre, scale);
+            let (mut gas, mut dust) = (PerPhase::default(), PerPhase::default());
             for corner in 0..8 {
                 let offset = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { 0.25 * scale } else { -0.25 * scale });
-                let sub = medium.sample([centre[0] + offset[0], centre[1] + offset[1], centre[2] + offset[2]], 0.5 * scale).density;
-                fine = fine + sub * 0.125;
+                let sub = medium.sample([centre[0] + offset[0], centre[1] + offset[1], centre[2] + offset[2]], 0.5 * scale);
+                gas = gas + sub.density * 0.125;
+                dust = dust + sub.dust * 0.125;
             }
-            for (phase, expected) in fine.iter() {
-                let error = relative(coarse[phase], expected);
-                assert!(error < 1e-9, "{phase:?} at {centre:?}, scale {scale} pc: coarse {:e} vs fine {expected:e} ({error:e})", coarse[phase]);
+            for (what, coarse, fine) in [("gas", coarse.density, gas), ("dust", coarse.dust, dust)] {
+                for (phase, expected) in fine.iter() {
+                    let error = relative(coarse[phase], expected);
+                    assert!(error < 1e-9, "{phase:?} {what} at {centre:?}, scale {scale} pc: coarse {:e} vs fine {expected:e} ({error:e})", coarse[phase]);
+                }
             }
         }
     }
@@ -83,11 +97,12 @@ const POINTS: [[f64; 3]; 6] = [
     [-30000.0, -5000.0, 4000.0],
 ];
 const SCALES: [f64; 4] = [0.0, 0.1, 50.0, 2000.0];
-const LINES: [([f64; 3], [f64; 3]); 4] = [
+const LINES: [([f64; 3], [f64; 3]); 5] = [
     (SUN, [0.0, 0.0, 0.0]),
     (SUN, [SUN[0], 0.0, 100_000.0]),
     (SUN, [-25000.0, 3000.0, -800.0]),
     ([60000.0, 0.0, 30000.0], [-60000.0, 0.0, -30000.0]),
+    ([4000.0, -9000.0, 10.0], [9000.0, 2000.0, -10.0]),
 ];
 
 /// Point, scale and line queries at fixed positions, for one galaxy seed.
@@ -96,15 +111,19 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
     let samples: Vec<_> = POINTS
         .iter()
         .flat_map(|&p| SCALES.map(|scale| {
-            let d = medium.sample(p, scale).density;
-            json!({"position": p, "scale": scale, "density": Phase::ALL.map(|phase| d[phase])})
+            let s = medium.sample(p, scale);
+            json!({"position": p, "scale": scale, "density": Phase::ALL.map(|phase| s.density[phase]), "dust": Phase::ALL.map(|phase| s.dust[phase])})
         }))
         .collect();
     let columns: Vec<_> = LINES
         .iter()
         .map(|&(from, to)| {
             let c = medium.column(from, to);
-            json!({"from": from, "to": to, "column": Phase::ALL.map(|phase| c.phase[phase]), "hydrogen": c.hydrogen})
+            json!({
+                "from": from, "to": to, "column": Phase::ALL.map(|phase| c.phase[phase]), "hydrogen": c.hydrogen,
+                "dust": Phase::ALL.map(|phase| c.dust[phase]), "reddening": c.reddening,
+                "extinction": Band::ALL.map(|band| c.extinction(band)),
+            })
         })
         .collect();
     json!({"seed": GOLDEN_SEED, "samples": samples, "columns": columns})

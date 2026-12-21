@@ -26,7 +26,7 @@
       "key": "atomic_cold_fraction",
       "label": "Share of atomic mass in cold atomic gas",
       "published": 0.28,
-      "rust": 0.28000000000017833,
+      "rust": 0.280000000000226,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -40,7 +40,7 @@
       "key": "atomic_extraplanar_fraction",
       "label": "Share of atomic mass in the extraplanar layer",
       "published": 0.1,
-      "rust": 0.10000232182084715,
+      "rust": 0.10000000001528553,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -54,7 +54,7 @@
       "key": "atomic_hwhm_15kpc",
       "label": "Atomic layer half width at half maximum at 15 kpc (pc)",
       "published": 300.9,
-      "rust": 319.5836121699024,
+      "rust": 252.05102759653033,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -68,7 +68,7 @@
       "key": "atomic_hwhm_25kpc",
       "label": "Atomic layer half width at half maximum at 25 kpc (pc)",
       "published": 834.8,
-      "rust": 885.2917776556629,
+      "rust": 698.2169729098632,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -82,7 +82,7 @@
       "key": "atomic_hwhm_solar",
       "label": "Atomic layer half width at half maximum at R₀ (pc)",
       "published": 150.0,
-      "rust": 159.76667861715725,
+      "rust": 126.00569612352474,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -96,7 +96,7 @@
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
       "published": 8000000000.0,
-      "rust": 8422475219.519871,
+      "rust": 6816694488.804009,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -110,7 +110,7 @@
       "key": "atomic_midplane_density_solar",
       "label": "Atomic mid-plane density at R₀ (H cm⁻³)",
       "published": 0.9,
-      "rust": 0.7034915323496768,
+      "rust": 0.7016632968811285,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -124,21 +124,21 @@
       "key": "atomic_outer_scale_length",
       "label": "Atomic surface-density scale length, 14–30 kpc (kpc)",
       "published": 3.75,
-      "rust": 3.7500015796764368,
+      "rust": 3.752418860245276,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
     "atomic_surface_density_solar": {
       "accepted": [
-        6.7,
-        15.0
+        5.5,
+        8.5
       ],
-      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3; Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1 (arXiv:1610.05918)",
+      "citation": "McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §3 and Table 1 (arXiv:1509.05334); Heiles 1976, ApJ 204, 379, via MPH15 eq. 13; Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3",
       "inside": true,
       "key": "atomic_surface_density_solar",
       "label": "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)",
-      "published": 10.0,
-      "rust": 9.999999999663423,
+      "published": 6.9,
+      "rust": 6.899999999873253,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -254,6 +254,122 @@
       "rust_seeds": 96,
       "standard_error": 5.795578005273046,
       "tolerance": 17.386734015819137
+    },
+    "dust_gas_to_dust_gradient": {
+      "accepted": [
+        0.062,
+        0.132
+      ],
+      "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721)",
+      "inside": true,
+      "key": "dust_gas_to_dust_gradient",
+      "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
+      "published": 0.087,
+      "rust": 0.08698841496674256,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_gas_to_dust_solar": {
+      "accepted": [
+        100.0,
+        150.0
+      ],
+      "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721); Jenkins 2009, ApJ 700, 1299, Table 4",
+      "inside": true,
+      "key": "dust_gas_to_dust_solar",
+      "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
+      "published": 136.0,
+      "rust": 137.02126738818308,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_gc_extinction_ks": {
+      "accepted": [
+        2.32,
+        2.52
+      ],
+      "citation": "Fritz et al. 2011, ApJ 737, 73 (arXiv:1105.2822)",
+      "inside": false,
+      "key": "dust_gc_extinction_ks",
+      "label": "Ks extinction toward the Galactic centre (mag)",
+      "pending": "#44 molecular clouds, #45 central molecular zone",
+      "published": 2.42,
+      "rust": 1.5980003669416099,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_hydrogen_per_reddening_low_column": {
+      "accepted": [
+        7.92e+21,
+        9.68e+21
+      ],
+      "citation": "Lenz, Hensley & Doré 2017, ApJ 846, 38 (arXiv:1706.00011)",
+      "inside": true,
+      "key": "dust_hydrogen_per_reddening_low_column",
+      "label": "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)",
+      "pending": "#49 Local Bubble",
+      "published": 8.8e+21,
+      "rust": 9.42087522198911e+21,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_hydrogen_per_reddening_reddened": {
+      "accepted": [
+        5.45e+21,
+        6.15e+21
+      ],
+      "citation": "Bohlin, Savage & Drake 1978, ApJ 224, 132, via Lenz, Hensley & Doré 2017 §5; Shull, Danforth & Anderson 2021, arXiv:2102.11301",
+      "inside": false,
+      "key": "dust_hydrogen_per_reddening_reddened",
+      "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
+      "pending": "#44 molecular clouds",
+      "published": 5.8e+21,
+      "rust": 8.933797840892515e+21,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_lane_offset": {
+      "accepted": [
+        200.0,
+        400.0
+      ],
+      "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
+      "inside": true,
+      "key": "dust_lane_offset",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)",
+      "published": 300.0,
+      "rust": 300.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_midplane_extinction_solar": {
+      "accepted": [
+        0.47,
+        2.35
+      ],
+      "citation": "Indebetouw et al. 2005, ApJ 619, 931, §4 (arXiv:astro-ph/0406403); Gordon et al. 2023, ApJ 950, 86",
+      "inside": true,
+      "key": "dust_midplane_extinction_solar",
+      "label": "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)",
+      "published": 1.41,
+      "rust": 0.618734307881937,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "dust_polar_reddening": {
+      "accepted": [
+        0.006,
+        0.018
+      ],
+      "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service. SFD map licence: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/EWCNL5)",
+      "inside": false,
+      "key": "dust_polar_reddening",
+      "label": "E(B−V) toward the Galactic poles (mag)",
+      "pending": "#49 Local Bubble",
+      "published": 0.012,
+      "rust": 0.048921594466912785,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "gameplay_belt_and_outer": {
       "accepted": [
