@@ -79,7 +79,6 @@ Galaxy_Sim/
     gx_stats    headless runner: bulk generation, reports against targets, plots
     gx_gd       Godot extension (gdext 0.5.5): the generator behind the galaxy map
   data/         isochrone tables (MIST/PARSEC), later Gaia and exoplanet catalogues
-  targets/      validation targets (RON), each with a source citation
   godot/        Godot project
   reports/      generated statistics reports and plots (gitignored except baselines)
   PLAN.md
@@ -287,7 +286,8 @@ prepare the reports, and you review the results at each gate.
 
 ### 5.2 Statistics (`gx_stats`, every phase)
 - Generate a large sample (10⁵–10⁷ objects depending on the phase) and compare it against
-  `targets/*.ron`. Each target has a value, a tolerance and a citation.
+  published targets. Rows judged on the literature live in `data/published_targets.json` with a
+  value, an accepted range and a citation; the rest compare with Python's published card.
 - The report shows pass, warn or fail for each metric, plus plots (colour–brightness diagram,
   mass function, period and mass-ratio histograms, planet radius against period, density
   maps).
