@@ -3,12 +3,12 @@
 
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
-use gx_core::units::{HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
+use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Medium, Phase};
+use gx_galaxy::medium::{Cloud, Medium, PerPhase, Phase};
 use gx_galaxy::model::SUN;
-use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast};
-use libm::{asin, cos, log10, sin, sqrt};
+use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast, stellar_arm_phase};
+use libm::{asin, atan2, cos, exp, hypot, log, log10, sin, sqrt};
 use std::f64::consts::{PI, TAU};
 
 /// The galaxy seed the medium is measured at (the smooth components do not depend on it).
@@ -35,9 +35,13 @@ fn ring_mean(radius: f64, f: impl Fn(f64, f64) -> f64) -> f64 {
     ring_points(radius).map(|(x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
 }
 
-/// Height (pc) above (x, y) where the total density falls to half its mid-plane value.
+fn atomic_sum(values: PerPhase) -> f64 {
+    values[Phase::ColdAtomic] + values[Phase::WarmAtomic]
+}
+
+/// Height (pc) above (x, y) where the atomic gas density falls to half its mid-plane value.
 fn half_width_half_maximum(medium: &Medium, x: f64, y: f64) -> f64 {
-    let density = |z: f64| medium.sample([x, y, z], 0.0).density.total();
+    let density = |z: f64| atomic_sum(medium.sample([x, y, z], 0.0).density);
     let half = 0.5 * density(0.0);
     let (mut low, mut high) = (0.0, COLUMN_HALF_HEIGHT_PC);
     for _ in 0..100 {
@@ -65,12 +69,12 @@ impl Columns {
         let full = medium.column([x, y, -z], [x, y, z]);
         let hwhm = half_width_half_maximum(medium, x, y);
         let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
-        let density = |z: f64| 0.5 * (medium.sample([x, y, z], 0.0).density.total() + medium.sample([x, y, -z], 0.0).density.total());
+        let density = |z: f64| 0.5 * (atomic_sum(medium.sample([x, y, z], 0.0).density) + atomic_sum(medium.sample([x, y, -z], 0.0).density));
         let (n1, n2) = (density(z1), density(z2));
         let scale_height = (z2 - z1) / libm::log(n1 / n2);
         let midplane = n1 * libm::exp(z1 / scale_height);
         Columns {
-            atomic: hydrogen_cm2_to_solar_mass_pc2(full.hydrogen),
+            atomic: hydrogen_cm2_to_solar_mass_pc2(atomic_sum(full.phase)),
             cold: hydrogen_cm2_to_solar_mass_pc2(full.phase[Phase::ColdAtomic]),
             extraplanar: hydrogen_cm2_to_solar_mass_pc2(2.0 * midplane * scale_height * PC_CM),
         }
@@ -133,11 +137,19 @@ fn gas_to_dust(medium: &Medium, at: [f64; 3]) -> f64 {
 }
 
 /// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
-/// radius the ratio of the ring's mean gas to its mean dust.
+/// radius the ratio of the ring's mean gas to its mean dust over 64 azimuths (dense enough that
+/// discrete molecular clouds do not bias a ring).
 fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
+    const RING_AZIMUTHS: usize = 64;
     let ring_ratio = |radius: f64| {
-        let gas = ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).density.total());
-        gas * 1.36 * HYDROGEN_MASS * 1000.0 / ring_mean(radius, |x, y| medium.sample([x, y, 0.0], 0.0).dust.total())
+        let (mut gas, mut dust) = (0.0, 0.0);
+        for i in 0..RING_AZIMUTHS {
+            let angle = TAU * (i as f64 + 0.5) / RING_AZIMUTHS as f64;
+            let s = medium.sample([radius * cos(angle), radius * sin(angle), 0.0], 0.0);
+            gas += s.density.total();
+            dust += s.dust.total();
+        }
+        gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
     };
     let points: Vec<(f64, f64)> = (0..=20)
         .map(|i| {
@@ -234,7 +246,7 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
     let arms = |radius: f64, azimuth: f64| spiral_contrast(radius, azimuth, SOLAR_RADIUS_PC);
     let dust_per_hydrogen = |radius: f64, azimuth: f64| {
         let s = medium.sample([radius * cos(azimuth), radius * sin(azimuth), 0.0], 0.0);
-        s.dust.total() / s.density.total()
+        atomic_sum(s.dust) / atomic_sum(s.density)
     };
     let peak = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, from: f64, to: f64| {
         let (mut best, mut at) = (f64::MIN, from);
@@ -260,8 +272,212 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
     offsets.iter().sum::<f64>() / offsets.len() as f64
 }
 
+/// Mass floor (M☉, hydrogen only) defining the giant molecular cloud count row (holds >95% of
+/// molecular gas mass, matching Miville-Deschênes, Murray & Lee 2017's 8,107-cloud census).
+const MOLECULAR_COUNT_FLOOR_SOLAR: f64 = 8_000.0;
+
+/// Total molecular hydrogen mass (M☉, hydrogen only) measured through `Medium::sample` over a cube
+/// enclosing the entire molecular disc.
+fn molecular_total_mass(medium: &Medium) -> f64 {
+    const BOX_PC: f64 = 60_000.0;
+    let mean_n_h = medium.sample([0.0, 0.0, 0.0], BOX_PC).density[Phase::Molecular];
+    mean_n_h * (BOX_PC * BOX_PC * BOX_PC) / (HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM)
+}
+
+/// Azimuthally averaged molecular surface density (M☉ pc⁻², hydrogen only) in `[r_lo, r_hi]` (pc).
+fn molecular_annulus_surface_density(clouds: &[Cloud], r_lo: f64, r_hi: f64) -> f64 {
+    let mass: f64 = clouds
+        .iter()
+        .filter(|c| {
+            let r = hypot(c.center_pc[0], c.center_pc[1]);
+            r >= r_lo && r < r_hi
+        })
+        .map(|c| c.mass_solar)
+        .sum();
+    mass / (PI * (r_hi * r_hi - r_lo * r_lo))
+}
+
+/// Peak azimuthally averaged molecular surface density in 1-kpc annuli across the molecular ring
+/// (4–5 and 5–6 kpc, matching Nakanishi & Sofue 2006 Table 1).
+fn molecular_ring_peak(clouds: &[Cloud]) -> f64 {
+    let inner = molecular_annulus_surface_density(clouds, 4000.0, 5000.0);
+    let outer = molecular_annulus_surface_density(clouds, 5000.0, 6000.0);
+    inner.max(outer)
+}
+
+/// Exponential scale length (kpc) of the molecular surface density across 1-kpc annuli in
+/// `[from_kpc, to_kpc]`.
+fn molecular_scale_length(clouds: &[Cloud], from_kpc: usize, to_kpc: usize) -> f64 {
+    let points: Vec<(f64, f64)> = (from_kpc..to_kpc)
+        .filter_map(|k| {
+            let sigma = molecular_annulus_surface_density(clouds, k as f64 * 1000.0, (k + 1) as f64 * 1000.0);
+            (sigma > 0.0).then(|| (k as f64 + 0.5, log(sigma)))
+        })
+        .collect();
+    -1.0 / least_squares_slope(&points)
+}
+
+/// Full width at half maximum (pc) of the actual molecular gas vertical density profile (including
+/// finite cloud radii) integrated over the annulus `[r_lo, r_hi]` (pc), measured through
+/// `Medium::sample` on a 4×4 Gauss–Legendre grid across each cloud's footprint. Each sample is
+/// counted only when `sample.cloud == Some(cloud.id)` so overlapping clouds are never double-counted.
+fn molecular_fwhm(medium: &Medium, clouds: &[Cloud], r_lo: f64, r_hi: f64) -> f64 {
+    const Z_STEP_PC: f64 = 4.0;
+    const Z_STEPS: usize = 75; // 0..300 pc
+
+    let mut profile = [0.0_f64; Z_STEPS + 1];
+    for c in clouds {
+        let r_gal = hypot(c.center_pc[0], c.center_pc[1]);
+        if r_gal < r_lo || r_gal >= r_hi {
+            continue;
+        }
+        let rad = c.radius_pc;
+        let zc = c.center_pc[2];
+        let z_min_idx = (((zc.abs() - rad).max(0.0) / Z_STEP_PC).floor() as usize).min(Z_STEPS);
+        let z_max_idx = (((zc.abs() + rad) / Z_STEP_PC).ceil() as usize).min(Z_STEPS);
+        let area_scale = rad * rad;
+        for iz in z_min_idx..=z_max_idx {
+            let z = iz as f64 * Z_STEP_PC;
+            let mut slice = 0.0;
+            for (ux, wx) in GAUSS_LEGENDRE_4 {
+                let x = c.center_pc[0] + rad * ux;
+                for (uy, wy) in GAUSS_LEGENDRE_4 {
+                    let y = c.center_pc[1] + rad * uy;
+                    let w = wx * wy * area_scale;
+                    if iz == 0 {
+                        let s = medium.sample([x, y, 0.0], 0.0);
+                        if s.cloud == Some(c.id) {
+                            slice += w * s.density[Phase::Molecular];
+                        }
+                    } else {
+                        for sgn in [-1.0, 1.0] {
+                            let s = medium.sample([x, y, sgn * z], 0.0);
+                            if s.cloud == Some(c.id) {
+                                slice += 0.5 * w * s.density[Phase::Molecular];
+                            }
+                        }
+                    }
+                }
+            }
+            profile[iz] += slice;
+        }
+    }
+    let peak = profile[0];
+    if peak <= 0.0 {
+        return f64::NAN;
+    }
+    let half = 0.5 * peak;
+    for iz in 0..Z_STEPS {
+        if profile[iz] >= half && profile[iz + 1] <= half {
+            let frac = (profile[iz] - half) / (profile[iz] - profile[iz + 1]).max(1e-300);
+            return 2.0 * (iz as f64 + frac) * Z_STEP_PC;
+        }
+    }
+    f64::NAN
+}
+
+/// Arm-to-inter-arm molecular mass ratio over 5–12 kpc (where the broad two-armed log spiral is at
+/// full strength): total cloud mass on the arm half (`cos(2 Δφ) > 0`) over inter-arm half (`≤ 0`).
+fn molecular_arm_contrast(clouds: &[Cloud]) -> f64 {
+    let (mut arm, mut inter) = (0.0, 0.0);
+    for c in clouds {
+        let r = hypot(c.center_pc[0], c.center_pc[1]);
+        if !(5000.0..=12_000.0).contains(&r) {
+            continue;
+        }
+        let phi = atan2(c.center_pc[1], c.center_pc[0]);
+        if cos(2.0 * (phi - stellar_arm_phase(r))) > 0.0 {
+            arm += c.mass_solar;
+        } else {
+            inter += c.mass_solar;
+        }
+    }
+    arm / inter
+}
+
+/// Least-squares power-law slope `γ` of `dN/dM ∝ M^γ` in equal logarithmic mass bins over `[m_lo, m_hi]`.
+fn mass_function_slope(masses: &[f64], m_lo: f64, m_hi: f64, bins: usize) -> f64 {
+    let (ln_lo, ln_hi) = (log(m_lo), log(m_hi));
+    let step = (ln_hi - ln_lo) / bins as f64;
+    let mut counts = vec![0usize; bins];
+    for &m in masses {
+        if m >= m_lo && m < m_hi {
+            let idx = (((log(m) - ln_lo) / step) as usize).min(bins - 1);
+            counts[idx] += 1;
+        }
+    }
+    let points: Vec<(f64, f64)> = counts
+        .iter()
+        .enumerate()
+        .filter_map(|(i, &n)| {
+            if n == 0 {
+                return None;
+            }
+            let a = exp(ln_lo + i as f64 * step);
+            let b = exp(ln_lo + (i + 1) as f64 * step);
+            let mid = ln_lo + (i as f64 + 0.5) * step;
+            Some((mid, log(n as f64 / (b - a))))
+        })
+        .collect();
+    least_squares_slope(&points)
+}
+
+/// Log-log least-squares fit of `M = A R^β` across all clouds; returns `(β, A)`.
+fn size_mass_fit(clouds: &[Cloud]) -> (f64, f64) {
+    let points: Vec<(f64, f64)> = clouds.iter().map(|c| (log(c.radius_pc), log(c.mass_solar))).collect();
+    let n = points.len() as f64;
+    let (mx, my) = (
+        points.iter().map(|p| p.0).sum::<f64>() / n,
+        points.iter().map(|p| p.1).sum::<f64>() / n,
+    );
+    let beta = least_squares_slope(&points);
+    let norm = exp(my - beta * mx);
+    (beta, norm)
+}
+
+/// Mass-weighted vertical centroid (pc) of molecular clouds at `14 kpc` toward `l = 90°`
+/// (`R ∈ [13, 15] kpc`, within `±20°` of `atan2(sqrt(14² − R₀²), R₀)`).
+fn molecular_centroid_14kpc(clouds: &[Cloud]) -> f64 {
+    let target_phi = atan2(sqrt(14_000.0 * 14_000.0 - SOLAR_RADIUS_PC * SOLAR_RADIUS_PC), SOLAR_RADIUS_PC);
+    let half_wedge = 20.0_f64.to_radians();
+    let (mut mz, mut m) = (0.0, 0.0);
+    for c in clouds {
+        let r = hypot(c.center_pc[0], c.center_pc[1]);
+        if !(13_000.0..=15_000.0).contains(&r) {
+            continue;
+        }
+        let mut dphi = atan2(c.center_pc[1], c.center_pc[0]) - target_phi;
+        while dphi > PI {
+            dphi -= TAU;
+        }
+        while dphi < -PI {
+            dphi += TAU;
+        }
+        if dphi.abs() <= half_wedge {
+            mz += c.mass_solar * c.center_pc[2];
+            m += c.mass_solar;
+        }
+    }
+    if m > 0.0 { mz / m } else { 0.0 }
+}
+
 pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
+    let clouds: Vec<Cloud> = medium.clouds().collect();
+    let inner_masses: Vec<f64> = clouds
+        .iter()
+        .filter(|c| hypot(c.center_pc[0], c.center_pc[1]) < SOLAR_RADIUS_PC)
+        .map(|c| c.mass_solar)
+        .collect();
+    let outer_masses: Vec<f64> = clouds
+        .iter()
+        .filter(|c| hypot(c.center_pc[0], c.center_pc[1]) >= SOLAR_RADIUS_PC)
+        .map(|c| c.mass_solar)
+        .collect();
+    let gmc_count = clouds.iter().filter(|c| c.mass_solar >= MOLECULAR_COUNT_FLOOR_SOLAR).count() as f64;
+    let inner_max = inner_masses.iter().copied().fold(0.0_f64, f64::max);
+    let (size_mass_beta, size_mass_norm) = size_mass_fit(&clouds);
+
     let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
     let r0 = SOLAR_RADIUS_PC;
     let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y));
@@ -273,7 +489,7 @@ pub fn rows() -> Vec<Row> {
         exact(
             "atomic_midplane_density_solar",
             "Atomic mid-plane density at R₀ (H cm⁻³)",
-            ring_mean(r0, |x, y| medium.sample([x, y, 0.0], 0.0).density.total()),
+            ring_mean(r0, |x, y| atomic_sum(medium.sample([x, y, 0.0], 0.0).density)),
         ),
         exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0)),
         exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
@@ -282,15 +498,29 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
         exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN)),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
-        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)", dust_lane_offset(&medium)),
+        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs atomic dust per H)", dust_lane_offset(&medium)),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
-            .pending("#44 molecular clouds, #45 central molecular zone"),
+            .pending("#45 central molecular zone"),
         exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium)).pending("#49 Local Bubble"),
         exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
             .pending("#49 Local Bubble"),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#44 molecular clouds"),
+            .pending("#46 turbulent structure, #48 catalogued clouds, #49 Local Bubble"),
+        exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
+        exact("molecular_scale_length", "Molecular surface-density scale length, 5–17 kpc (kpc)", molecular_scale_length(&clouds, 5, 17)),
+        exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_ring_peak(&clouds)),
+        exact("molecular_fwhm_solar", "Molecular layer full width at half maximum at R₀ (pc)", molecular_fwhm(&medium, &clouds, r0 - 1000.0, r0 + 1000.0)),
+        exact("molecular_fwhm_outer", "Molecular layer full width at half maximum, 12–15 kpc (pc)", molecular_fwhm(&medium, &clouds, 12_000.0, 15_000.0)),
+        exact("molecular_arm_contrast", "Molecular arm-to-inter-arm mass ratio, 5–12 kpc", molecular_arm_contrast(&clouds)),
+        exact("molecular_cloud_count", "Molecular cloud count above 8,000 M☉ (holding >95% of molecular mass)", gmc_count),
+        exact("molecular_mass_slope_inner", "Inner-disc molecular cloud mass-function slope (R < R₀, 10⁵–5×10⁶ M☉)", mass_function_slope(&inner_masses, 1.0e5, 5.0e6, 8)),
+        exact("molecular_mass_max_inner", "Inner-disc molecular cloud upper truncation mass (M☉)", inner_max),
+        exact("molecular_mass_slope_outer", "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 2×10⁴–6×10⁵ M☉)", mass_function_slope(&outer_masses, 2.0e4, 6.0e5, 8)),
+        exact("molecular_size_mass_exponent", "Molecular cloud size–mass exponent β in M = A R^β", size_mass_beta),
+        exact("molecular_size_mass_norm", "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)", size_mass_norm),
+        exact("molecular_centroid_14kpc", "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)", molecular_centroid_14kpc(&clouds))
+            .pending("#41 gas warp"),
     ]
 }
 
@@ -326,6 +556,19 @@ mod tests {
             "dust_polar_reddening",
             "dust_hydrogen_per_reddening_low_column",
             "dust_hydrogen_per_reddening_reddened",
+            "molecular_mass",
+            "molecular_scale_length",
+            "molecular_ring_peak_surface_density",
+            "molecular_fwhm_solar",
+            "molecular_fwhm_outer",
+            "molecular_arm_contrast",
+            "molecular_cloud_count",
+            "molecular_mass_slope_inner",
+            "molecular_mass_max_inner",
+            "molecular_mass_slope_outer",
+            "molecular_size_mass_exponent",
+            "molecular_size_mass_norm",
+            "molecular_centroid_14kpc",
         ] {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }

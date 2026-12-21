@@ -421,7 +421,7 @@ pub fn arm_excess(x: f64, y: f64, width: f64) -> f64 {
 }
 
 /// Azimuth of the crest leaving the arm anchor (today the positive end of the bar).
-fn stellar_arm_phase(radius: f64) -> f64 {
+pub fn stellar_arm_phase(radius: f64) -> f64 {
     STELLAR_ARM_ANCHOR_ANGLE - log(radius / STELLAR_ARM_ANCHOR_PC) / tan(STELLAR_ARM_PITCH)
 }
 

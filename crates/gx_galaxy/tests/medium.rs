@@ -2,7 +2,7 @@
 //! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Medium, PerPhase, Phase};
+use gx_galaxy::medium::{Cloud, CloudId, Medium, PerPhase, Phase};
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
 
@@ -11,20 +11,51 @@ fn relative(a: f64, b: f64) -> f64 {
 }
 
 /// Composite Simpson's rule over point queries, independent of the line query's own quadrature.
-/// Returns the column of each phase's gas and of the dust it carries.
+/// Panels that touch a molecular cloud are subdivided further so compact clouds on long sight lines
+/// are resolved accurately by point queries alone.
 fn simpson_column(medium: &Medium, from: [f64; 3], to: [f64; 3], steps: usize) -> (PerPhase, PerPhase) {
     let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let length = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+    let sample_at = |t: f64| {
+        let s = medium.sample([from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], 0.0);
+        (s.density, s.dust)
+    };
     let (mut gas, mut dust) = (PerPhase::default(), PerPhase::default());
-    for k in 0..=steps {
-        let t = k as f64 / steps as f64;
-        let weight = if k == 0 || k == steps { 1.0 } else if k % 2 == 1 { 4.0 } else { 2.0 };
-        let sample = medium.sample([from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], 0.0);
-        gas = gas + sample.density * weight;
-        dust = dust + sample.dust * weight;
+    let mut prev = sample_at(0.0);
+    let panels = steps / 2;
+    let dt = 1.0 / panels as f64;
+    for k in 0..panels {
+        let t0 = k as f64 * dt;
+        let tm = (k as f64 + 0.5) * dt;
+        let t1 = (k + 1) as f64 * dt;
+        let mid = sample_at(tm);
+        let next = sample_at(t1);
+        let m0 = prev.0[Phase::Molecular] > 0.0;
+        let mm = mid.0[Phase::Molecular] > 0.0;
+        let m1 = next.0[Phase::Molecular] > 0.0;
+        let crosses_boundary = (m0 || mm || m1) && !(m0 && mm && m1);
+        if crosses_boundary {
+            // Subdivide cloud-boundary panels into 16 Simpson sub-panels (32 steps).
+            const SUB: usize = 16;
+            let h = dt / (2 * SUB) as f64;
+            let (mut sg, mut sd) = (prev.0 + next.0, prev.1 + next.1);
+            for j in 1..(2 * SUB) {
+                let w = if j % 2 == 1 { 4.0 } else { 2.0 };
+                let (g, du) = sample_at(t0 + j as f64 * h);
+                sg = sg + g * w;
+                sd = sd + du * w;
+            }
+            let scale = h * length / 3.0 * PC_CM;
+            gas = gas + sg * scale;
+            dust = dust + sd * scale;
+        } else {
+            let scale = (0.5 * dt) * length / 3.0 * PC_CM;
+            gas = gas + (prev.0 + mid.0 * 4.0 + next.0) * scale;
+            dust = dust + (prev.1 + mid.1 * 4.0 + next.1) * scale;
+        }
+        prev = next;
     }
-    let scale = length / (3.0 * steps as f64) * PC_CM;
-    (gas * scale, dust * scale)
+    (gas, dust)
 }
 
 const SUN: [f64; 3] = gx_galaxy::model::SUN;
@@ -32,12 +63,22 @@ const SUN: [f64; 3] = gx_galaxy::model::SUN;
 #[test]
 fn a_line_column_is_the_integral_of_point_densities_along_it() {
     let medium = Medium::new(42);
+    // Pick a substantial molecular cloud to test full, partial (starting inside), and grazing chords.
+    let cloud = medium
+        .clouds()
+        .find(|c| c.mass_solar > 5.0e5 && c.radius_pc > 30.0)
+        .expect("must have a large molecular cloud");
+    let c = cloud.center_pc;
+    let r = cloud.radius_pc;
     let lines = [
         (SUN, [0.0, 0.0, 0.0]),                    // towards the Galactic centre, in the plane
         (SUN, [SUN[0], 0.0, 5000.0]),              // north Galactic pole, 5 kpc up
         ([20000.0, -3000.0, -4000.0], [17000.0, 6000.0, 3500.0]), // obliquely through the flared outer disc
         ([-12000.0, 14000.0, 30.0], [25000.0, 1000.0, -60.0]),     // grazing the plane across the outer disc
         ([4000.0, -9000.0, 10.0], [9000.0, 2000.0, -10.0]),        // across the arms and their dust lanes
+        ([c[0] - 1.5 * r, c[1] - 0.3 * r, c[2] - 0.2 * r], [c[0] + 1.5 * r, c[1] + 0.4 * r, c[2] + 0.1 * r]), // full chord through a cloud
+        ([c[0] + 0.15 * r, c[1] - 0.1 * r, c[2]], [c[0] + 1.4 * r, c[1] + 0.2 * r, c[2] + 0.3 * r]),           // partial chord starting inside a cloud
+        ([c[0] - 1.2 * r, c[1] + 0.85 * r, c[2]], [c[0] + 1.2 * r, c[1] + 0.85 * r, c[2]]),                    // grazing chord near a cloud edge
     ];
     for (from, to) in lines {
         let column = medium.column(from, to);
@@ -52,11 +93,21 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         }
         assert!(relative(column.hydrogen, gas.total()) < 1e-7, "hydrogen {from:?}→{to:?}");
     }
+    // Confirm the cloud-crossing line actually picked up molecular gas and dust.
+    let through = medium.column([c[0] - 1.5 * r, c[1], c[2]], [c[0] + 1.5 * r, c[1], c[2]]);
+    assert!(through.phase[Phase::Molecular] > 0.0);
+    assert!(through.dust[Phase::Molecular] > 0.0);
 }
 
 #[test]
 fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
     let medium = Medium::new(42);
+    let cloud = medium
+        .clouds()
+        .find(|c| c.mass_solar > 5.0e5 && c.radius_pc > 30.0)
+        .expect("must have a large molecular cloud");
+    let c = cloud.center_pc;
+    let r = cloud.radius_pc;
     let centres = [
         SUN,
         [0.0, 0.0, 0.0],                // the axis
@@ -68,24 +119,38 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
     ];
     // Up to 409.6 kpc: well past the disc, the extraplanar layer's flared reach and the old 25.6 kpc cap.
     let scales = [0.02, 1.0, 37.0, 160.0, 800.0, 3200.0, 25600.0, 102_400.0, 409_600.0];
-    for centre in centres {
-        for scale in scales {
-            let coarse = medium.sample(centre, scale);
-            let (mut gas, mut dust) = (PerPhase::default(), PerPhase::default());
-            for corner in 0..8 {
-                let offset = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { 0.25 * scale } else { -0.25 * scale });
-                let sub = medium.sample([centre[0] + offset[0], centre[1] + offset[1], centre[2] + offset[2]], 0.5 * scale);
-                gas = gas + sub.density * 0.125;
-                dust = dust + sub.dust * 0.125;
-            }
-            for (what, coarse, fine) in [("gas", coarse.density, gas), ("dust", coarse.dust, dust)] {
-                for (phase, expected) in fine.iter() {
-                    let error = relative(coarse[phase], expected);
-                    assert!(error < 1e-9, "{phase:?} {what} at {centre:?}, scale {scale} pc: coarse {:e} vs fine {expected:e} ({error:e})", coarse[phase]);
-                }
+    let mut saw_molecular = false;
+    let mut check_nesting = |centre: [f64; 3], scale: f64| {
+        let coarse = medium.sample(centre, scale);
+        if coarse.density[Phase::Molecular] > 0.0 {
+            saw_molecular = true;
+        }
+        let (mut gas, mut dust) = (PerPhase::default(), PerPhase::default());
+        for corner in 0..8 {
+            let offset = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { 0.25 * scale } else { -0.25 * scale });
+            let sub = medium.sample([centre[0] + offset[0], centre[1] + offset[1], centre[2] + offset[2]], 0.5 * scale);
+            gas = gas + sub.density * 0.125;
+            dust = dust + sub.dust * 0.125;
+        }
+        for (what, coarse, fine) in [("gas", coarse.density, gas), ("dust", coarse.dust, dust)] {
+            for (phase, expected) in fine.iter() {
+                let error = relative(coarse[phase], expected);
+                assert!(error < 1e-9, "{phase:?} {what} at {centre:?}, scale {scale} pc: coarse {:e} vs fine {expected:e} ({error:e})", coarse[phase]);
             }
         }
+    };
+    for centre in centres {
+        for scale in scales {
+            check_nesting(centre, scale);
+        }
     }
+    // Exercise cloud-centred, face-straddling and edge-grazing cubes across cloud-relevant scales.
+    for centre in [c, [c[0] + 0.45 * r, c[1] - 0.3 * r, c[2] + 0.25 * r], [c[0] + 0.98 * r, c[1], c[2]]] {
+        for scale in [0.02, 1.0, 37.0, 160.0, 800.0, 3200.0] {
+            check_nesting(centre, scale);
+        }
+    }
+    assert!(saw_molecular, "cube-splitting test must exercise non-zero molecular clouds");
 }
 
 const POINTS: [[f64; 3]; 6] = [
@@ -105,17 +170,44 @@ const LINES: [([f64; 3], [f64; 3]); 5] = [
     ([4000.0, -9000.0, 10.0], [9000.0, 2000.0, -10.0]),
 ];
 
-/// Point, scale and line queries at fixed positions, for one galaxy seed.
+fn cloud_id_json(id: Option<CloudId>) -> serde_json::Value {
+    use serde_json::json;
+    match id {
+        None => serde_json::Value::Null,
+        Some(CloudId::Seeded { tile, index }) => json!({"seeded": {"tile": tile, "index": index}}),
+        Some(other) => json!(format!("{other:?}")),
+    }
+}
+
+/// Point, scale and line queries at fixed positions plus one in-cloud point and one cloud-crossing
+/// line, for one galaxy seed.
 fn golden_values(medium: &Medium) -> serde_json::Value {
     use serde_json::json;
-    let samples: Vec<_> = POINTS
+    let probe_cloud = medium
+        .clouds()
+        .find(|c| c.mass_solar > 5.0e5 && c.radius_pc > 30.0)
+        .expect("golden seed must have a large molecular cloud");
+    let c = probe_cloud.center_pc;
+    let r = probe_cloud.radius_pc;
+    let points: Vec<[f64; 3]> = POINTS.into_iter().chain([c]).collect();
+    let lines: Vec<([f64; 3], [f64; 3])> = LINES
+        .into_iter()
+        .chain([([c[0] - 1.5 * r, c[1] - 0.2 * r, c[2]], [c[0] + 1.5 * r, c[1] + 0.2 * r, c[2]])])
+        .collect();
+
+    let samples: Vec<_> = points
         .iter()
         .flat_map(|&p| SCALES.map(|scale| {
             let s = medium.sample(p, scale);
-            json!({"position": p, "scale": scale, "density": Phase::ALL.map(|phase| s.density[phase]), "dust": Phase::ALL.map(|phase| s.dust[phase])})
+            json!({
+                "position": p, "scale": scale,
+                "density": Phase::ALL.map(|phase| s.density[phase]),
+                "dust": Phase::ALL.map(|phase| s.dust[phase]),
+                "cloud": cloud_id_json(s.cloud),
+            })
         }))
         .collect();
-    let columns: Vec<_> = LINES
+    let columns: Vec<_> = lines
         .iter()
         .map(|&(from, to)| {
             let c = medium.column(from, to);
@@ -169,12 +261,76 @@ fn queries_match_the_golden_fixture() {
 }
 
 #[test]
-fn the_smooth_medium_does_not_depend_on_the_seed_yet() {
-    let (a, b) = (Medium::new(GOLDEN_SEED), Medium::new(7_000_001));
+fn molecular_gas_lives_only_in_discrete_clouds() {
+    let medium = Medium::new(GOLDEN_SEED);
+    // Far above the disc, outside every molecular cloud: zero molecular gas and dust, no cloud id.
+    let empty_point = medium.sample([SUN[0], 0.0, 4000.0], 0.0);
+    assert_eq!(empty_point.density[Phase::Molecular], 0.0);
+    assert_eq!(empty_point.dust[Phase::Molecular], 0.0);
+    assert_eq!(empty_point.cloud, None);
+
+    let empty_line = medium.column([SUN[0], 0.0, 4000.0], [SUN[0], 0.0, 8000.0]);
+    assert_eq!(empty_line.phase[Phase::Molecular], 0.0);
+    assert_eq!(empty_line.dust[Phase::Molecular], 0.0);
+
+    // Every seeded molecular cloud reports positive molecular gas and dust and a cloud id at its centre.
+    let cloud: Cloud = medium.clouds().next().expect("galaxy seed must produce molecular clouds");
+    let looked_up = medium.cloud(cloud.id).expect("cloud id must resolve");
+    assert_eq!(looked_up, cloud);
+    let inside = medium.sample(cloud.center_pc, 0.0);
+    assert!(inside.density[Phase::Molecular] > 0.0);
+    assert!(inside.dust[Phase::Molecular] > 0.0);
+    assert!(inside.cloud.is_some());
+    let id: CloudId = inside.cloud.unwrap();
+    assert!(medium.cloud(id).is_some());
+
+    // Bok globules form the continuous small end of the molecular cloud population (0.1–1 pc across,
+    // a few solar masses) without a separate component.
+    let bok = medium
+        .clouds()
+        .find(|c| c.mass_solar <= 20.0 && (0.1..=1.0).contains(&(2.0 * c.radius_pc)))
+        .expect("Bok globules must exist at the small end of the molecular cloud population");
+    let inside_bok = medium.sample(bok.center_pc, 0.0);
+    assert!(inside_bok.density[Phase::Molecular] > 0.0);
+    assert!(inside_bok.cloud.is_some());
+}
+
+#[test]
+fn seeded_clouds_are_deterministic_seed_dependent_and_order_independent() {
+    let a1 = Medium::new(GOLDEN_SEED);
+    let a2 = Medium::new(GOLDEN_SEED);
+    let b = Medium::new(7_000_001);
+
+    // Same seed produces bit-identical cloud catalogues and point/line queries regardless of call order.
+    let c1: Vec<Cloud> = a1.clouds().take(32).collect();
+    let c2: Vec<Cloud> = a2.clouds().take(32).collect();
+    assert_eq!(c1, c2);
+    let cb: Vec<Cloud> = b.clouds().take(32).collect();
+    assert_ne!(c1, cb, "different galaxy seeds must produce different molecular clouds");
+
+    let probe_points: Vec<[f64; 3]> = POINTS.into_iter().chain(c1.iter().take(5).map(|c| c.center_pc)).collect();
+    let forward: Vec<_> = probe_points.iter().map(|&p| a1.sample(p, 0.0)).collect();
+    let mut reversed: Vec<_> = probe_points.iter().rev().map(|&p| a2.sample(p, 0.0)).collect();
+    reversed.reverse();
+    assert_eq!(forward, reversed, "point queries must not depend on call order");
+
+    let cols_fwd: Vec<_> = LINES.iter().map(|&(from, to)| a1.column(from, to)).collect();
+    let mut cols_rev: Vec<_> = LINES.iter().rev().map(|&(from, to)| a2.column(from, to)).collect();
+    cols_rev.reverse();
+    assert_eq!(cols_fwd, cols_rev, "line queries must not depend on call order");
+
+    // Atomic phases are still smooth and seed-independent; molecular queries differ across seeds.
     for p in POINTS {
-        assert_eq!(a.sample(p, 50.0), b.sample(p, 50.0), "sample at {p:?}");
+        let sa = a1.sample(p, 0.0);
+        let sb = b.sample(p, 0.0);
+        assert_eq!(sa.density[Phase::ColdAtomic], sb.density[Phase::ColdAtomic]);
+        assert_eq!(sa.density[Phase::WarmAtomic], sb.density[Phase::WarmAtomic]);
     }
-    for (from, to) in LINES {
-        assert_eq!(a.column(from, to), b.column(from, to), "column {from:?}→{to:?}");
-    }
+    let hit_a = a1.sample(c1[0].center_pc, 0.0);
+    let hit_b = b.sample(c1[0].center_pc, 0.0);
+    assert_ne!(hit_a.cloud, hit_b.cloud);
+    assert_ne!(
+        a1.column(SUN, [0.0, 0.0, 0.0]).phase[Phase::Molecular],
+        b.column(SUN, [0.0, 0.0, 0.0]).phase[Phase::Molecular],
+    );
 }
