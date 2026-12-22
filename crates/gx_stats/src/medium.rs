@@ -11,10 +11,14 @@ use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast, stellar_arm_phase}
 use libm::{asin, atan2, cos, exp, hypot, log, log10, sin, sqrt};
 use std::f64::consts::{PI, TAU};
 
-/// The galaxy seed the medium is measured at (the smooth components do not depend on it).
+/// The galaxy seed the medium is measured at.
 const SEED: u64 = 42;
 /// Vertical columns run from −Z to +Z (pc), far past the flared extraplanar layer at 35 kpc.
 const COLUMN_HALF_HEIGHT_PC: f64 = 400_000.0;
+/// Search half-range (pc) and coarse step (pc) for locating the local mid-plane density peak.
+const MIDPLANE_SEARCH_LIMIT_PC: f64 = 6500.0;
+const MIDPLANE_SEARCH_STEP_PC: f64 = 250.0;
+const MIDPLANE_GOLDEN_STEPS: usize = 45;
 /// The atomic disc's mass is counted inside this radius (KK09, NS16: R < 30–35 kpc).
 const MASS_RADIUS_PC: f64 = 35_000.0;
 const RING_STEP_PC: f64 = 500.0;
@@ -23,25 +27,68 @@ const RING_STEP_PC: f64 = 500.0;
 /// and 400 pc) are below 10⁻⁵ of the layer, so the tail is the layer alone.
 const TAIL_HALF_WIDTHS: (f64, f64) = (50.0, 70.0);
 const AZIMUTHS: usize = 4;
+/// Azimuthal samples around a ring for Fourier decomposition of the gas warp (m=1) and scalloping (m=10, 15).
+const WARP_AZIMUTHS: usize = 72;
+const CORRUGATION_AZIMUTHS: usize = 16;
 
-fn ring_points(radius: f64) -> impl Iterator<Item = (f64, f64)> {
-    (0..AZIMUTHS).map(move |i| {
-        let angle = TAU * (i as f64 + 0.5) / AZIMUTHS as f64;
-        (radius * cos(angle), radius * sin(angle))
+/// Evenly spaced points around a galactocentric ring of `radius_pc`, returning `(phi, x, y)` where
+/// `phi = atan2(y, -x)` is the Levine+06 galactocentric azimuth.
+fn ring_points(radius_pc: f64, count: usize) -> impl Iterator<Item = (f64, f64, f64)> {
+    (0..count).map(move |i| {
+        let phi = TAU * (i as f64 + 0.5) / count as f64;
+        (phi, -radius_pc * cos(phi), radius_pc * sin(phi))
     })
 }
 
 fn ring_mean(radius: f64, f: impl Fn(f64, f64) -> f64) -> f64 {
-    ring_points(radius).map(|(x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
+    ring_points(radius, AZIMUTHS).map(|(_, x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
 }
 
 fn atomic_sum(values: PerPhase) -> f64 {
     values[Phase::ColdAtomic] + values[Phase::WarmAtomic]
 }
 
-/// Height (pc) above (x, y) where the atomic gas density falls to half its mid-plane value.
-fn half_width_half_maximum(medium: &Medium, x: f64, y: f64) -> f64 {
+/// Local mid-plane height (pc) above `(x, y)`, found purely from `Medium::sample` as the height
+/// where the total atomic density peaks.
+fn midplane_height(medium: &Medium, x: f64, y: f64) -> f64 {
     let density = |z: f64| atomic_sum(medium.sample([x, y, z], 0.0).density);
+    let steps = (2.0 * MIDPLANE_SEARCH_LIMIT_PC / MIDPLANE_SEARCH_STEP_PC) as usize;
+    let (mut best_z, mut best_n) = (0.0, f64::MIN);
+    for k in 0..=steps {
+        let z = -MIDPLANE_SEARCH_LIMIT_PC + MIDPLANE_SEARCH_STEP_PC * k as f64;
+        let n = density(z);
+        if n > best_n {
+            (best_z, best_n) = (z, n);
+        }
+    }
+    // Golden-section search around the coarse maximum.
+    let inv_phi = 0.5 * (sqrt(5.0) - 1.0);
+    let (mut a, mut b) = (best_z - MIDPLANE_SEARCH_STEP_PC, best_z + MIDPLANE_SEARCH_STEP_PC);
+    let mut c = b - inv_phi * (b - a);
+    let mut d = a + inv_phi * (b - a);
+    let (mut fc, mut fd) = (density(c), density(d));
+    for _ in 0..MIDPLANE_GOLDEN_STEPS {
+        if fc > fd {
+            b = d;
+            d = c;
+            fd = fc;
+            c = b - inv_phi * (b - a);
+            fc = density(c);
+        } else {
+            a = c;
+            c = d;
+            fc = fd;
+            d = a + inv_phi * (b - a);
+            fd = density(d);
+        }
+    }
+    0.5 * (a + b)
+}
+
+/// Height (pc) above the local mid-plane `z0` at `(x, y)` where the atomic gas density falls to
+/// half its mid-plane value.
+fn half_width_half_maximum(medium: &Medium, x: f64, y: f64, z0: f64) -> f64 {
+    let density = |dz: f64| atomic_sum(medium.sample([x, y, z0 + dz], 0.0).density);
     let half = 0.5 * density(0.0);
     let (mut low, mut high) = (0.0, COLUMN_HALF_HEIGHT_PC);
     for _ in 0..100 {
@@ -65,11 +112,14 @@ struct Columns {
 
 impl Columns {
     fn measure(medium: &Medium, x: f64, y: f64) -> Columns {
+        let z0 = midplane_height(medium, x, y);
         let z = COLUMN_HALF_HEIGHT_PC;
         let full = medium.column([x, y, -z], [x, y, z]);
-        let hwhm = half_width_half_maximum(medium, x, y);
+        let hwhm = half_width_half_maximum(medium, x, y, z0);
         let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
-        let density = |z: f64| 0.5 * (atomic_sum(medium.sample([x, y, z], 0.0).density) + atomic_sum(medium.sample([x, y, -z], 0.0).density));
+        let density = |dz: f64| {
+            0.5 * (atomic_sum(medium.sample([x, y, z0 + dz], 0.0).density) + atomic_sum(medium.sample([x, y, z0 - dz], 0.0).density))
+        };
         let (n1, n2) = (density(z1), density(z2));
         let scale_height = (z2 - z1) / libm::log(n1 / n2);
         let midplane = n1 * libm::exp(z1 / scale_height);
@@ -90,7 +140,7 @@ impl Columns {
 /// The mean columns around a ring.
 fn ring_columns(medium: &Medium, radius: f64) -> Columns {
     let mut mean = Columns::default();
-    for (x, y) in ring_points(radius) {
+    for (_, x, y) in ring_points(radius, AZIMUTHS) {
         mean.add_scaled(Columns::measure(medium, x, y), 1.0 / AZIMUTHS as f64);
     }
     mean
@@ -143,9 +193,9 @@ fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     const RING_AZIMUTHS: usize = 64;
     let ring_ratio = |radius: f64| {
         let (mut gas, mut dust) = (0.0, 0.0);
-        for i in 0..RING_AZIMUTHS {
-            let angle = TAU * (i as f64 + 0.5) / RING_AZIMUTHS as f64;
-            let s = medium.sample([radius * cos(angle), radius * sin(angle), 0.0], 0.0);
+        for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
+            let z0 = midplane_height(medium, x, y);
+            let s = medium.sample([x, y, z0], 0.0);
             gas += s.density.total();
             dust += s.dust.total();
         }
@@ -245,7 +295,8 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
     };
     let arms = |radius: f64, azimuth: f64| spiral_contrast(radius, azimuth, SOLAR_RADIUS_PC);
     let dust_per_hydrogen = |radius: f64, azimuth: f64| {
-        let s = medium.sample([radius * cos(azimuth), radius * sin(azimuth), 0.0], 0.0);
+        let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
+        let s = medium.sample([x, y, midplane_height(medium, x, y)], 0.0);
         atomic_sum(s.dust) / atomic_sum(s.density)
     };
     let peak = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, from: f64, to: f64| {
@@ -272,9 +323,83 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
     offsets.iter().sum::<f64>() / offsets.len() as f64
 }
 
-/// Vertical half-extent (pc) for molecular line queries (`±800 pc` encloses all molecular clouds
-/// across 3–17 kpc, including the outer-disc gas warp once #41 lands, in one panel per side).
-const MOLECULAR_COLUMN_HALF_HEIGHT_PC: f64 = 800.0;
+/// Mid-plane heights (pc) sampled evenly in azimuth around a ring of radius `radius_pc`.
+fn ring_midplane(medium: &Medium, radius_pc: f64) -> Vec<(f64, f64)> {
+    ring_points(radius_pc, WARP_AZIMUTHS).map(|(phi, x, y)| (phi, midplane_height(medium, x, y))).collect()
+}
+
+/// Fourier amplitude (pc) of azimuthal mode `m` (m ≥ 1) from evenly spaced `(phi, z)` samples.
+fn fourier_amplitude(samples: &[(f64, f64)], m: usize) -> f64 {
+    let n = samples.len() as f64;
+    let m = m as f64;
+    let (mut c, mut s) = (0.0, 0.0);
+    for &(phi, z) in samples {
+        c += z * cos(m * phi);
+        s += z * sin(m * phi);
+    }
+    2.0 * hypot(c, s) / n
+}
+
+/// Linear coefficient `k₁` (pc/kpc) of the Levine+06 Table 1 quadratic
+/// `W₁(R) = k₀ + k₁ (R − 10) + k₂ (R − 10)²` fitted by ordinary least squares to the Fourier
+/// `m = 1` amplitude of the sampled mid-plane height over 11–29 kpc.
+fn gas_warp_m1_slope(medium: &Medium) -> f64 {
+    let mut s = [0.0_f64; 5]; // sum of x^0 .. x^4
+    let mut t = [0.0_f64; 3]; // sum of y * x^0 .. y * x^2
+    for r_kpc in [11.0, 13.0, 15.0, 17.0, 19.0, 21.0, 23.0, 25.0, 27.0, 29.0] {
+        let x = r_kpc - 10.0;
+        let y = fourier_amplitude(&ring_midplane(medium, r_kpc * 1000.0), 1);
+        let mut xp = 1.0;
+        for power in 0..5 {
+            s[power] += xp;
+            if power < 3 {
+                t[power] += y * xp;
+            }
+            xp *= x;
+        }
+    }
+    // Solve the 3×3 symmetric normal equations for [k₀, k₁, k₂] via Gaussian elimination.
+    let mut m = [[s[0], s[1], s[2], t[0]], [s[1], s[2], s[3], t[1]], [s[2], s[3], s[4], t[2]]];
+    for col in 0..3 {
+        let pivot = m[col][col];
+        for row in (col + 1)..3 {
+            let factor = m[row][col] / pivot;
+            for k in col..4 {
+                m[row][k] -= factor * m[col][k];
+            }
+        }
+    }
+    let k2 = m[2][3] / m[2][2];
+    (m[1][3] - m[1][2] * k2) / m[1][1]
+}
+
+/// Minimum mid-plane height (pc) in the southern gas warp across 14–28 kpc (where the Levine+06
+/// southern warp dips below the plane before rising back toward it at larger radii).
+fn gas_warp_south_minimum(medium: &Medium, ring_25kpc: &[(f64, f64)]) -> f64 {
+    let mut min_z = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MAX, f64::min);
+    for r_kpc in [14.0, 15.5, 17.0, 19.0, 22.0, 28.0] {
+        let ring_min = ring_midplane(medium, r_kpc * 1000.0).into_iter().map(|(_, z)| z).fold(f64::MAX, f64::min);
+        min_z = min_z.min(ring_min);
+    }
+    min_z
+}
+
+/// RMS mid-plane displacement (pc) from inner-disc corrugations over 3–9 kpc (inside the warp onset).
+fn inner_corrugation_rms(medium: &Medium) -> f64 {
+    let (mut sum_sq, mut count) = (0.0, 0usize);
+    for r_kpc in [3.0, 5.0, 7.0, 9.0] {
+        for (_, x, y) in ring_points(r_kpc * 1000.0, CORRUGATION_AZIMUTHS) {
+            let z = midplane_height(medium, x, y);
+            sum_sq += z * z;
+            count += 1;
+        }
+    }
+    sqrt(sum_sq / count as f64)
+}
+
+/// Vertical half-extent (pc) for molecular line queries (`±2000 pc` encloses all molecular clouds
+/// across 3–17 kpc including the outer-disc gas warp, in one panel per side).
+const MOLECULAR_COLUMN_HALF_HEIGHT_PC: f64 = 2000.0;
 
 /// Total molecular hydrogen mass (M☉, hydrogen only) measured through `Medium::sample` over a cube
 /// enclosing the entire molecular disc.
@@ -520,23 +645,25 @@ impl SectorVerticalProfile {
 }
 
 /// Full width at half maximum (pc) of the molecular gas vertical density profile in `[r_lo, r_hi]`
-/// (pc), measured purely through horizontal radial `Medium::column` chords over full signed
-/// `z ∈ [-z_max, +z_max]`.
+/// (pc), measured purely through radial `Medium::column` chords following the local atomic gas
+/// mid-plane `z_mid(R, φ)` over signed offsets `dz ∈ [-z_max, +z_max]`.
 ///
-/// Integrating radially at constant `z` avoids point-sampling spikes from small high-central-density
-/// molecular clouds (`ρ₀ ∝ R⁻⁰·⁸`) while `∫ ρ ds ∝ R⁺⁰·²` weights every molecular cloud by its mass.
-/// Each azimuthal sector's signed vertical profile is aligned to the smooth `m = 0, 1` **gas warp**
-/// mid-plane `z_mid(φ)` fitted across sectors so an outer-disc **gas warp** (#41) does not inflate
-/// thickness.
+/// Integrating radially at constant offset `dz` above the local warped and corrugated mid-plane
+/// avoids point-sampling spikes from small high-central-density molecular clouds (`ρ₀ ∝ R⁻⁰·⁸`)
+/// while `∫ ρ ds ∝ R⁺⁰·²` weights every molecular cloud by its mass, and prevents radial warp
+/// slope or inner-disc corrugations across `[r_lo, r_hi]` from smearing the measured thickness.
 fn molecular_fwhm(medium: &Medium, r_lo: f64, r_hi: f64) -> f64 {
     const SECTORS: usize = 12;
     const Z_STEP_PC: f64 = 20.0;
-    const Z_MAX_PC: f64 = 440.0; // covers [-440, +440] pc including #41 gas warp
+    const Z_MAX_PC: f64 = 440.0;
     const HALF_BINS: usize = (Z_MAX_PC / Z_STEP_PC) as usize;
+    const RADIAL_SUBSTEP_PC: f64 = 1000.0;
     let n_z = 2 * HALF_BINS + 1;
 
     let mean_r = 0.5 * (r_lo + r_hi);
     let az_per_sector = (((TAU * mean_r / SECTORS as f64) / 145.0).ceil() as usize).max(24);
+    let radial_steps = ((r_hi - r_lo) / RADIAL_SUBSTEP_PC).ceil().max(1.0) as usize;
+    let dr = (r_hi - r_lo) / radial_steps as f64;
     let sector_width = TAU / SECTORS as f64;
     let dphi = sector_width / az_per_sector as f64;
 
@@ -547,14 +674,22 @@ fn molecular_fwhm(medium: &Medium, r_lo: f64, r_hi: f64) -> f64 {
         for ip in 0..az_per_sector {
             let phi = phi0 + (ip as f64 + 0.5) * dphi;
             let (cp, sp) = (cos(phi), sin(phi));
-            let (xa, ya) = (r_lo * cp, r_lo * sp);
-            let (xb, yb) = (r_hi * cp, r_hi * sp);
-            for (iz, slot) in prof.iter_mut().enumerate() {
-                let z = (iz as f64 - HALF_BINS as f64) * Z_STEP_PC;
-                let col = medium.column([xa, ya, z], [xb, yb, z]).phase[Phase::Molecular];
-                if col > 0.0 {
-                    *slot += col;
+            let mut ra = r_lo;
+            let mut za = midplane_height(medium, ra * cp, ra * sp);
+            for ir in 0..radial_steps {
+                let rb = r_lo + (ir + 1) as f64 * dr;
+                let zb = midplane_height(medium, rb * cp, rb * sp);
+                let (xa, ya) = (ra * cp, ra * sp);
+                let (xb, yb) = (rb * cp, rb * sp);
+                for (iz, slot) in prof.iter_mut().enumerate() {
+                    let dz = (iz as f64 - HALF_BINS as f64) * Z_STEP_PC;
+                    let col = medium.column([xa, ya, za + dz], [xb, yb, zb + dz]).phase[Phase::Molecular];
+                    if col > 0.0 {
+                        *slot += col;
+                    }
                 }
+                ra = rb;
+                za = zb;
             }
         }
     }
@@ -615,7 +750,7 @@ fn molecular_centroid_14kpc(medium: &Medium) -> f64 {
     let half_wedge = 20.0_f64.to_radians();
     const R_STEPS: usize = 32;
     const PHI_STEPS: usize = 160;
-    const Z_MAX: f64 = 528.0;
+    const Z_MAX: f64 = 1200.0;
     const Z_STEP: f64 = 12.0;
     const COARSE_STRIDE: isize = 2; // 24 pc scan, refine hits at 12 pc
     const PHI_INV: f64 = 0.618_033_988_749_894_9;
@@ -682,7 +817,10 @@ pub fn rows() -> Vec<Row> {
 
     let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
     let r0 = SOLAR_RADIUS_PC;
-    let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y));
+    let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y, midplane_height(&medium, x, y)));
+    let ring_25kpc = ring_midplane(&medium, 25_000.0);
+    let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
+    let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
@@ -691,11 +829,17 @@ pub fn rows() -> Vec<Row> {
         exact(
             "atomic_midplane_density_solar",
             "Atomic mid-plane density at R₀ (H cm⁻³)",
-            ring_mean(r0, |x, y| atomic_sum(medium.sample([x, y, 0.0], 0.0).density)),
+            ring_mean(r0, |x, y| atomic_sum(medium.sample([x, y, midplane_height(&medium, x, y)], 0.0).density)),
         ),
         exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0)),
         exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
+        exact("atomic_warp_m1_slope", "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)", gas_warp_m1_slope(&medium)),
+        exact("atomic_warp_north_max", "Atomic gas warp northern maximum at 25 kpc (pc)", warp_north_max),
+        exact("atomic_warp_south_min", "Atomic gas warp southern minimum, 14–28 kpc (pc)", warp_south_min),
+        exact("atomic_scalloping_m10_amplitude", "Outer atomic gas scalloping m=10 amplitude at 25 kpc (pc)", fourier_amplitude(&ring_25kpc, 10)),
+        exact("atomic_scalloping_m15_amplitude", "Outer atomic gas scalloping m=15 amplitude at 25 kpc (pc)", fourier_amplitude(&ring_25kpc, 15)),
+        exact("atomic_corrugation_rms", "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)", inner_corrugation_rms(&medium)),
         exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
         exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN)),
@@ -748,6 +892,12 @@ mod tests {
             "atomic_hwhm_solar",
             "atomic_hwhm_15kpc",
             "atomic_hwhm_25kpc",
+            "atomic_warp_m1_slope",
+            "atomic_warp_north_max",
+            "atomic_warp_south_min",
+            "atomic_scalloping_m10_amplitude",
+            "atomic_scalloping_m15_amplitude",
+            "atomic_corrugation_rms",
             "atomic_cold_fraction",
             "atomic_extraplanar_fraction",
             "dust_gas_to_dust_solar",

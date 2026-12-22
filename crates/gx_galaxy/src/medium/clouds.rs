@@ -170,14 +170,6 @@ const CENTRE_SIGMA_Z_MAX_SIGMAS: f64 = 5.0;
 /// Hydrogen nuclei in `1 M☉` divided by `1 pc³` (units: `cm⁻³ pc³` per `M☉`).
 const HYDROGEN_CM3_PC3_PER_SOLAR_MASS: f64 = HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
 
-/// Height (pc) of the gas mid-plane with the **gas warp** at galactocentric `(x, y)`.
-///
-/// Flat (`0.0`) until #41 implements the Levine, Blitz & Heiles 2006 **gas warp** and mid-plane
-/// ripples. Gas must never share the Chen 2019 **stellar warp** in [`morphology`].
-fn gas_midplane_z(_x: f64, _y: f64) -> f64 {
-    0.0
-}
-
 /// Axisymmetric molecular hydrogen surface density (M☉ pc⁻², hydrogen only) used solely as the
 /// molecular cloud seeding rate (ADR 0001).
 fn molecular_surface_density_radial(radius: f64) -> f64 {
@@ -539,7 +531,7 @@ pub(super) struct CloudIndex {
 }
 
 impl CloudIndex {
-    pub fn build(seed: u64) -> CloudIndex {
+    pub fn build(seed: u64, midplane_pc: impl Fn(f64, f64) -> f64) -> CloudIndex {
         let inner_law = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
         let outer_law = MassLaw::new(MASS_OUTER_SLOPE, MASS_OUTER_MAX_SOLAR);
         let min_mean_mass = inner_law.mean_mass.min(outer_law.mean_mass);
@@ -610,7 +602,7 @@ impl CloudIndex {
                     let dz = rng
                         .gauss(0.0, sigma_z)
                         .clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
-                    let z = gas_midplane_z(x, y) + dz;
+                    let z = midplane_pc(x, y) + dz;
 
                     let total_h_vol = mass_solar * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
                     let r3 = radius_pc * radius_pc * radius_pc;

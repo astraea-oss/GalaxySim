@@ -62,18 +62,19 @@ impl Request {
 
 impl Bake {
     /// Return total V radiance, including each resolved star once.
-    pub fn into_integrated_v(mut self) -> Vec<f32> {
+    pub fn into_integrated_v(self) -> Vec<f32> {
+        let mut total: Vec<f64> = self.diffuse_v_w_m2_sr.into_iter().map(f64::from).collect();
         for source in self.resolved {
-            source.add_to_cube(&mut self.diffuse_v_w_m2_sr, self.resolution);
+            source.add_to_cube(&mut total, self.resolution);
         }
-        self.diffuse_v_w_m2_sr
+        total.into_iter().map(|v| v as f32).collect()
     }
 }
 
 impl ResolvedStar {
-    fn add_to_cube(&self, cube: &mut [f32], n: usize) {
+    fn add_to_cube(&self, cube: &mut [f64], n: usize) {
         let i = index(self.direction, n);
-        cube[i] += (self.flux_v_w_m2 / solid_angle(i, n)) as f32;
+        cube[i] += self.flux_v_w_m2 / solid_angle(i, n);
     }
 }
 
@@ -410,9 +411,9 @@ pub fn bake(r: &Request) -> Bake {
     let m = Medium::new(r.seed);
     let shells = shells(o);
     let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges);
-    let mut diffuse = vec![0f32; 6 * n * n];
+    let mut diffuse = vec![0f64; 6 * n * n];
     parallel(&mut diffuse, |i, pixel| {
-        *pixel = march(r, &extinction_grid, &shells, i)
+        *pixel = march(r, &extinction_grid, &shells, i) as f64
     });
     let mut resolved = Vec::new();
     // The diffuse march starts at the field radius inside the Galaxy.
@@ -431,7 +432,7 @@ pub fn bake(r: &Request) -> Bake {
     // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
-        diffuse_v_w_m2_sr: diffuse,
+        diffuse_v_w_m2_sr: diffuse.into_iter().map(|v| v as f32).collect(),
         resolved,
         validity_pc: nearest / n as f64,
     }
