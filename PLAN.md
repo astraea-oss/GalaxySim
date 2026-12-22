@@ -221,9 +221,11 @@ you've signed off.
   0.087 dex/kpc outward). Extinction comes from Gordon 2023 in every band (SF11 is
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
-  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for #44 and
-  #45, the polar reddening and the low-column N_HI/E(B−V) for the Local Bubble (#49), and the
-  reddened-sight-line N_H/E(B−V) for molecular clouds (#44).
+  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for the central
+  molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
+  reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
+  N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
+  Local Bubble (#49).
 - New rows are judged on a committed published-targets table (`data/published_targets.json`: value,
   accepted range, citation); existing rows keep comparing with Python's card.
 - **Gate (at v33 and again at v34):** the standard checklist; a green `medium` scorecard group plus
