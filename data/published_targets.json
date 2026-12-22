@@ -267,7 +267,7 @@
     },
     {
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs dust per H)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)",
       "value": 300.0,
       "accepted": [
         200.0,
@@ -296,7 +296,7 @@
         2.52
       ],
       "citation": "Fritz et al. 2011, ApJ 737, 73 (arXiv:1105.2822)",
-      "note": "A_Ks = 2.42 ± 0.10 toward Sgr A* (r < 0.5″) from hydrogen-line and radio extinction; scored in Ks only, because the Galactic centre's near-infrared law is steeper than a diffuse R_V = 3.1 curve. Pending until molecular clouds (#44) and the central molecular zone (#45) add the molecular column: atomic gas alone gives about half. Measured by the line query from the Sun to the Galactic centre in 2MASS Ks."
+      "note": "A_Ks = 2.42 ± 0.10 toward Sgr A* (r < 0.5″) from hydrogen-line and radio extinction; scored in Ks only, because the Galactic centre's near-infrared law is steeper than a diffuse R_V = 3.1 curve. Pending until the central molecular zone (#45) adds the inner molecular column. Measured by the line query from the Sun to the Galactic centre in 2MASS Ks."
     },
     {
       "key": "dust_polar_reddening",
@@ -329,7 +329,150 @@
         6.15e+21
       ],
       "citation": "Bohlin, Savage & Drake 1978, ApJ 224, 132, via Lenz, Hensley & Doré 2017 §5; Shull, Danforth & Anderson 2021, arXiv:2102.11301",
-      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). Pending until molecular clouds (#44): the count includes H₂, and the dust per H of the densest, molecular gas; atomic gas alone, calibrated to Lenz+17, gives ~7.8×10²¹. Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49), catalogued nearby molecular clouds (#48), or turbulent structure in cold atomic gas (#46). Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+    },
+    {
+      "key": "molecular_mass",
+      "label": "Molecular hydrogen mass (M☉, hydrogen only)",
+      "value": 1.0e+9,
+      "accepted": [
+        0.7e+9,
+        1.3e+9
+      ],
+      "citation": "Heyer & Dame 2015, ARA&A 53, 583; Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
+      "note": "Total Galactic molecular hydrogen mass is (1.0 ± 0.3)×10⁹ M☉, hydrogen only (Heyer & Dame 2015; Miville-Deschênes, Murray & Lee 2017 find ~0.9×10⁹ M☉ hydrogen only across 8,107 molecular clouds, research/molecular-clouds.md on branch research/molecular-clouds). Measured through the cube-average medium query enclosing the full molecular disc."
+    },
+    {
+      "key": "molecular_scale_length",
+      "label": "Molecular surface-density scale length, 3–17 kpc (kpc)",
+      "value": 2.0,
+      "accepted": [
+        1.7,
+        2.3
+      ],
+      "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
+      "note": "Radial exponential falloff of molecular gas surface density beyond 3 kpc: scale length 2.0 ± 0.3 kpc (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured as a least-squares exponential fit to azimuthally averaged molecular surface density from vertical line queries in 1-kpc annuli across 3–17 kpc."
+    },
+    {
+      "key": "molecular_ring_peak_surface_density",
+      "label": "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)",
+      "value": 4.6,
+      "accepted": [
+        4.0,
+        5.0
+      ],
+      "citation": "Nakanishi & Sofue 2006, PASJ 58, 847, Table 1 (arXiv:astro-ph/0610769); Roman-Duval et al. 2010, ApJ 723, 492",
+      "note": "Peak azimuthally averaged molecular hydrogen surface density in the molecular ring at 4–6 kpc: 4.6 ± 2.0 M☉ pc⁻² at 4–5 kpc and 3.9 ± 2.0 at 5–6 kpc (Nakanishi & Sofue 2006 Table 1; Roman-Duval et al. 2010), accepted range 4–5 M☉ pc⁻² (issue #44). Measured as the peak over 1-kpc annuli in 4–6 kpc from vertical line queries (matching Nakanishi & Sofue 2006 Table 1)."
+    },
+    {
+      "key": "molecular_fwhm_solar",
+      "label": "Molecular layer full width at half maximum at R₀ (pc)",
+      "value": 120.0,
+      "accepted": [
+        102.0,
+        138.0
+      ],
+      "citation": "Bronfman et al. 1988, ApJ 324, 248, via Ferrière 2001, Rev. Mod. Phys. 73, 1031; Nakanishi & Sofue 2006, PASJ 58, 847",
+      "note": "Full width at half maximum of the molecular gas layer at the solar circle: 120 ± 18 pc (Bronfman et al. 1988 Gaussian scale height 71 pc, FWHM = 118 pc; research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order gas warp mid-plane fitted across azimuthal sectors over R₀ ± 1 kpc."
+    },
+    {
+      "key": "molecular_fwhm_outer",
+      "label": "Molecular layer full width at half maximum, 12–15 kpc (pc)",
+      "value": 180.0,
+      "accepted": [
+        144.0,
+        216.0
+      ],
+      "citation": "Nakanishi & Sofue 2006, PASJ 58, 847, Table 1 (arXiv:astro-ph/0610769); Clemens, Sanders & Scoville 1988, ApJ 327, 139",
+      "note": "Flared outer-disc molecular layer thickness beyond the solar circle: 160–186 ± 20 pc in Nakanishi & Sofue 2006 Table 1, flaring to ~180 pc with ±20% tolerance (research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order gas warp mid-plane fitted across azimuthal sectors across 12–15 kpc."
+    },
+    {
+      "key": "molecular_arm_contrast",
+      "label": "Molecular arm-to-inter-arm mass ratio, 5–12 kpc",
+      "value": 1.5,
+      "accepted": [
+        1.0,
+        2.0
+      ],
+      "citation": "Colombo et al. 2022, A&A 658, A54 (SEDIGISM; arXiv:2110.06071)",
+      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral from vertical line queries integrated over the arm half divided by the inter-arm half."
+    },
+    {
+      "key": "molecular_cloud_count",
+      "label": "Total seeded molecular cloud count",
+      "value": 8107.0,
+      "accepted": [
+        6500.0,
+        9700.0
+      ],
+      "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
+      "note": "Miville-Deschênes, Murray & Lee 2017 catalogue 8,107 molecular clouds capturing 98% of Galactic emission (research/molecular-clouds.md on branch research/molecular-clouds). Measured as the total count of all seeded molecular clouds across the Galaxy, including small molecular clouds down to masses typical of a Bok globule (1 M☉), with no mass-floor cutoff. Accepted range ±20%."
+    },
+    {
+      "key": "molecular_mass_slope_inner",
+      "label": "Inner-disc molecular cloud mass-function slope (R < R₀, 10⁵–5×10⁶ M☉)",
+      "value": -1.6,
+      "accepted": [
+        -1.75,
+        -1.45
+      ],
+      "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
+      "note": "Inner-Galaxy (R < R₀) molecular cloud mass-function power-law slope dN/dM ∝ M^γ: −1.6 ± 0.1 for M > 10⁵ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured by a least-squares fit to equal logarithmic mass bins in 10⁵–5×10⁶ M☉."
+    },
+    {
+      "key": "molecular_mass_max_inner",
+      "label": "Inner-disc molecular cloud upper truncation mass (M☉)",
+      "value": 1.0e+7,
+      "accepted": [
+        0.7e+7,
+        1.3e+7
+      ],
+      "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
+      "note": "Inner-Galaxy (R < R₀) molecular cloud mass function is truncated at (1.0 ± 0.2)×10⁷ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured as the maximum inner-disc seeded molecular cloud mass."
+    },
+    {
+      "key": "molecular_mass_slope_outer",
+      "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)",
+      "value": -2.2,
+      "accepted": [
+        -2.35,
+        -2.05
+      ],
+      "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
+      "note": "Outer-Galaxy (R ≥ R₀) molecular cloud mass-function power-law slope dN/dM ∝ M^γ: −2.2 ± 0.1 with upper cutoff near 1.5×10⁶ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured by a least-squares fit to equal logarithmic mass bins in 3×10⁴–6×10⁵ M☉."
+    },
+    {
+      "key": "molecular_size_mass_exponent",
+      "label": "Molecular cloud size–mass exponent β in M = A R^β",
+      "value": 2.2,
+      "accepted": [
+        2.0,
+        2.4
+      ],
+      "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
+      "note": "Size–mass relation M = 36.7 R^(2.2 ± 0.2) across the Galactic molecular cloud population (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured by a log-log least-squares fit of mass against radius across all seeded molecular clouds."
+    },
+    {
+      "key": "molecular_size_mass_norm",
+      "label": "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)",
+      "value": 36.7,
+      "accepted": [
+        18.4,
+        73.2
+      ],
+      "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
+      "note": "Normalisation of the size–mass relation M = 36.7 R^2.2 at R = 1 pc, tolerance ±0.3 dex (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured from the intercept of the log-log least-squares fit across all seeded molecular clouds."
+    },
+    {
+      "key": "molecular_centroid_14kpc",
+      "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
+      "value": 150.0,
+      "accepted": [
+        100.0,
+        200.0
+      ],
+      "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937); Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
+      "note": "Outer molecular gas vertical centroid rises from near the mid-plane at R₀ to ~150 pc above the plane at R = 14 kpc toward l = 90° (Roman-Duval et al. 2016; Miville-Deschênes, Murray & Lee 2017; research/gas-phases.md on branch research/gas-phases). Pending until the gas warp (#41) bends the shared gas mid-plane. Measured through point queries as the molecular-density-weighted mean vertical coordinate in 13–15 kpc within 20° of the l = 90° azimuth."
     },
     {
       "key": "sky_plane_v",

@@ -1,15 +1,19 @@
 //! The **interstellar medium**: one scale-consistent continuous function of position (ADR 0004),
 //! canonical (ADR 0005), asked through two queries:
 //!
-//! - [`Medium::sample`]: the mean density of each **gas phase**, and of the **interstellar dust** it
-//!   carries, over a cube of a chosen size;
-//! - [`Medium::column`]: the column of each phase, of hydrogen and of dust along a straight line, and
-//!   from the dust the reddening E(B−V) and the extinction in any [`Band`].
+//! - [`Medium::sample`]: the mean density of each **gas phase**, the **interstellar dust** it
+//!   carries, and the identity of the **molecular cloud** containing the query centre (if any),
+//!   over a cube of a chosen size;
+//! - [`Medium::column`]: the column of each phase, of hydrogen and of **interstellar dust** along a
+//!   straight line, and from the interstellar dust the **reddening** E(B−V) and the **extinction** in any
+//!   [`Band`].
 //!
 //! Callers never see how the medium is built. Today it holds **cold atomic gas** and **warm atomic
-//! gas** as smooth components centred on the warped and rippled **gas warp** mid-plane, and the
-//! dust they carry, with dust lanes on the inner edges of the arms; later phases, structure and
-//! discrete objects join behind the same two queries.
+//! gas** as smooth components centred on the warped and rippled **gas warp** mid-plane, **seeded**
+//! **molecular clouds** carrying all **molecular gas** (ADR 0001; there is no smooth molecular
+//! layer), and the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
+//! of the arms; later phases, turbulent structure and **catalogued** objects join behind the same
+//! queries.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -107,27 +111,34 @@
 //! reddening scale is set on hydrogen, not on dust mass, so the gas-to-dust scale above does not
 //! move it.
 
+mod clouds;
+
+pub use clouds::{MolecularCloud, MolecularCloudId};
+
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
+use clouds::{CloudIndex, GasDust, PointMolecular};
 use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{atan2, cos, erfc, exp, hypot, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
+use std::sync::{Arc, OnceLock};
 
-/// A **gas phase** the medium holds. Molecular, warm ionised, hot disc and hot halo gas join later.
+/// A **gas phase** the medium holds. Warm ionised, hot disc and hot halo gas join later.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Phase {
     ColdAtomic,
     WarmAtomic,
+    Molecular,
 }
 
 impl Phase {
-    pub const ALL: [Phase; PHASES] = [Phase::ColdAtomic, Phase::WarmAtomic];
+    pub const ALL: [Phase; PHASES] = [Phase::ColdAtomic, Phase::WarmAtomic, Phase::Molecular];
 }
 
-const PHASES: usize = 2;
+const PHASES: usize = 3;
 
 /// One value for each gas phase.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -188,6 +199,8 @@ pub struct Sample {
     pub density: PerPhase,
     /// Interstellar dust carried by each phase (grams per cm³).
     pub dust: PerPhase,
+    /// Identity of the **molecular cloud** containing the query centre, if any.
+    pub molecular_cloud: Option<MolecularCloudId>,
 }
 
 /// What lies along a line.
@@ -220,9 +233,11 @@ impl Column {
 }
 
 /// The interstellar medium of one galaxy seed.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct Medium {
+    seed: u64,
     ripples: MidplaneRipples,
+    clouds: Arc<OnceLock<CloudIndex>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -341,8 +356,9 @@ const GAS_TO_DUST_GRADIENT_PER_PC: f64 = 0.087e-3;
 /// Inside this radius the gas-to-dust ratio stops falling inward.
 const GAS_TO_DUST_INNER_LIMIT_PC: f64 = 4000.0;
 /// Dust per H of each phase relative to fully depleted gas: cold atomic F* = 1, warm atomic F* = 0
-/// (Jenkins 2009, Table 4: 0.0040 against 0.0095 u per H; checked in the tests below).
-const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42];
+/// (Jenkins 2009, Table 4: 0.0040 against 0.0095 u per H; checked in the tests below), molecular
+/// gas fully depleted (F* = 1).
+pub(super) const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42, 1.0];
 /// N_HI/E(B−V) (cm⁻² mag⁻¹) of the solar circle's atomic layer as a whole (Lenz et al. 2017).
 const ATOMIC_HYDROGEN_PER_REDDENING: f64 = 8.8e21;
 /// The same for fully depleted gas at R₀: the atomic layer's dust per H is its mass-weighted mean.
@@ -491,12 +507,16 @@ fn atomic_surface_density(radius: f64) -> f64 {
     soft_min(inner, outer)
 }
 
-/// A smooth minimum of two positive values: (a⁻ᵏ + b⁻ᵏ)^(−1/k). It is within 3.5% of min(a, b) where
-/// the two are equal and within 0.1% once they differ by a factor 1.5, and has no kink, so cube
-/// averages stay consistent across the change of regime (ADR 0004).
+/// A smooth minimum of two positive values: `(a⁻ᵏ + b⁻ᵏ)^(−1/k)` with `k = SOFT_MIN_POWER`.
 fn soft_min(a: f64, b: f64) -> f64 {
+    soft_min_with_power(a, b, SOFT_MIN_POWER)
+}
+
+/// A smooth minimum of two positive values: `(a⁻ᵏ + b⁻ᵏ)^(−1/k)`. It has no kink, so cube averages
+/// stay consistent across the change of regime (ADR 0004).
+pub(super) fn soft_min_with_power(a: f64, b: f64, power: f64) -> f64 {
     let (low, high) = if a < b { (a, b) } else { (b, a) };
-    low * libm::pow(1.0 + libm::pow(low / high, SOFT_MIN_POWER), -1.0 / SOFT_MIN_POWER)
+    low * libm::pow(1.0 + libm::pow(low / high, power), -1.0 / power)
 }
 
 /// The flare is a function of hypot(R, 1 kpc) rather than R, so the layer has no cusp on the axis;
@@ -572,15 +592,21 @@ fn vertical_mean(radius: f64, low: f64, high: f64) -> PerPhase {
     let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
     let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare)
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
-    PerPhase([column * cold, column * warm])
+    PerPhase([column * cold, column * warm, 0.0])
+}
+
+/// Radial metallicity factor for interstellar dust per H, relative to R₀ (Giannetti et al. 2017,
+/// eq. 2), floored smoothly inside 4 kpc.
+pub(super) fn dust_metallicity_scale(radius: f64) -> f64 {
+    let dex = |r: f64| pow(10.0, -GAS_TO_DUST_GRADIENT_PER_PC * (r - SOLAR_RADIUS_PC));
+    soft_min(dex(radius), dex(GAS_TO_DUST_INNER_LIMIT_PC))
 }
 
 /// Dust per H of fully depleted gas at (x, y), relative to its value at R₀, with the dust lanes.
 fn dust_scale(x: f64, y: f64) -> f64 {
     let radius = hypot(x, y);
-    let dex = |r: f64| pow(10.0, -GAS_TO_DUST_GRADIENT_PER_PC * (r - SOLAR_RADIUS_PC));
     let lane = morphology::arm_lane_contrast(radius, atan2(y, x), SOLAR_RADIUS_PC, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC, DUST_LANE_SOLAR_FADE_PC);
-    soft_min(dex(radius), dex(GAS_TO_DUST_INNER_LIMIT_PC)) * lane
+    dust_metallicity_scale(radius) * lane
 }
 
 /// What the quadratures carry: each phase's gas, and the dust it carries in units of fully depleted
@@ -611,8 +637,13 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
-    fn sample(&self) -> Sample {
-        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G }
+    fn set_molecular(&mut self, molecular: GasDust) {
+        self.gas.0[Phase::Molecular as usize] = molecular.gas;
+        self.dust.0[Phase::Molecular as usize] = molecular.dust;
+    }
+
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>) -> Sample {
+        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G, molecular_cloud }
     }
 }
 
@@ -653,7 +684,11 @@ const LINE_BISECTION_STEPS: usize = 50;
 
 impl Medium {
     pub fn new(galaxy_seed: u64) -> Medium {
-        Medium { ripples: MidplaneRipples::new(galaxy_seed) }
+        Medium {
+            seed: galaxy_seed,
+            ripples: MidplaneRipples::new(galaxy_seed),
+            clouds: Arc::new(OnceLock::new()),
+        }
     }
 
     /// Height (pc) of the full **gas warp** (`GLOSSARY.md`) at galactocentric `(x, y)` in parsecs:
@@ -671,15 +706,32 @@ impl Medium {
         Contents::vertical_mean(p[0], p[1], p[2], p[2], self.midplane_pc(p[0], p[1]))
     }
 
-    /// Mean density of each phase, and of its dust, over the axis-aligned cube of side `scale_pc` centred on
-    /// `centre_pc` (a point when the scale is 0). The mean over a cube equals the mean of the means
-    /// over its eight half-size cubes at every scale: exactly in height, where the profiles are
-    /// integrated analytically, and to well within 10⁻⁹ across, where adaptive quadrature holds every
-    /// cube to the same tolerance of its own mean.
+    fn cloud_index(&self) -> &CloudIndex {
+        self.clouds.get_or_init(|| CloudIndex::build(self.seed, |x, y| self.midplane_pc(x, y)))
+    }
+
+    /// Look up one **molecular cloud** by its [`MolecularCloudId`].
+    pub fn molecular_cloud(&self, id: MolecularCloudId) -> Option<MolecularCloud> {
+        self.cloud_index().molecular_cloud(id)
+    }
+
+    /// Every **molecular cloud** in the galaxy, in canonical order.
+    pub fn molecular_clouds(&self) -> impl Iterator<Item = MolecularCloud> + '_ {
+        self.cloud_index().molecular_clouds()
+    }
+
+    /// Mean density of each phase, and of its interstellar dust, over the axis-aligned cube of side
+    /// `scale_pc` centred on `centre_pc` (a point when the scale is 0). The mean over a cube equals
+    /// the mean of the means over its eight half-size cubes at every scale: exactly in height, where
+    /// the profiles are integrated analytically, and to well within 10⁻⁹ across, where adaptive
+    /// quadrature holds every cube to the same tolerance of its own mean.
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
+        let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
         if half == 0.0 {
-            return self.point(centre_pc).sample();
+            let mut contents = self.point(centre_pc);
+            contents.set_molecular(mol_point);
+            return contents.sample(molecular_cloud);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
@@ -693,11 +745,14 @@ impl Medium {
             .collect();
         let weight = 1.0 / (grid * grid) as f64;
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
-        squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight).sample()
+        let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
+        contents.set_molecular(self.cloud_index().cube_mean(centre_pc, scale_pc));
+        contents.sample(molecular_cloud)
     }
 
-    /// Column of each phase, of hydrogen and of dust along the straight line between two points (the
-    /// integral of the point densities along it), with the reddening and extinction of that dust.
+    /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
+    /// two points (the integral of the point densities along it), with the reddening and extinction
+    /// of that interstellar dust.
     pub fn column(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> Column {
         let d = [to_pc[0] - from_pc[0], to_pc[1] - from_pc[1], to_pc[2] - from_pc[2]];
         let length = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
@@ -752,6 +807,7 @@ impl Medium {
                     column.add_scaled(adaptive(&at, t0, t1, whole, length, 0), length * PC_CM);
                 }
             }
+            column.set_molecular(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
         }
         let Contents { gas, dust } = column;
         Column {
@@ -966,7 +1022,7 @@ mod tests {
             let peak = medium.sample([x, y, z0], 0.0);
             let above = medium.sample([x, y, z0 + 200.0], 0.0);
             let below = medium.sample([x, y, z0 - 200.0], 0.0);
-            for phase in Phase::ALL {
+            for phase in [Phase::ColdAtomic, Phase::WarmAtomic] {
                 assert!(peak.density[phase] > above.density[phase], "{phase:?} at ({x}, {y})");
                 assert!((above.density[phase] - below.density[phase]).abs() <= 1e-12 * peak.density[phase]);
                 assert!(peak.dust[phase] > above.dust[phase], "{phase:?} interstellar dust at ({x}, {y})");
