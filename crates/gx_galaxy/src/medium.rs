@@ -367,9 +367,10 @@ const DUST_LANE_SOLAR_FADE_PC: f64 = 1500.0;
 /// Levine, Blitz & Heiles 2006 (ApJ 643, 881, Table 1, §3.1.1, Fig. 11) gas warp:
 /// W(R, φ) = W₀(R) + W₁(R) sin(φ − φ₁) + W₂(R) sin(2φ − φ₂), with
 /// W_m(R) = k₀ + k₁ (R − R_k) + k₂ (R − R_k)² (R in kpc, W_m in pc), held flat beyond 30 kpc.
-/// Phases φ₁ = −5°, φ₂ = 68° keep the m = 1 line of zeros within ±15° of the Sun–Galactic centre
-/// line and align the m = 1 line of maxima (φ₁ + 90° = 85°) with an m = 2 line of maxima
-/// (φ₂/2 + 45° = 79°) within 6° (< 12°, Levine+06 §3.1.1).
+/// Phases φ₁ = −5°, φ₂ = 68° are not tabulated in Table 1 and are chosen within Levine+06 §3.1.1's
+/// bounds: the m = 1 line of zeros lies within ±15° of the Sun–Galactic centre line, and the m = 1
+/// line of maxima (φ₁ + 90° = 85°) is aligned with an m = 2 line of maxima (φ₂/2 + 45° = 79°)
+/// within 6° (< 12°).
 const GAS_WARP_CAP_KPC: f64 = 30.0;
 const GAS_WARP_CAP_SOFT_KPC: f64 = 0.05;
 const GAS_WARP_PHI1: f64 = (-5.0_f64).to_radians();
@@ -460,7 +461,7 @@ impl WarpCoords {
     }
 }
 
-fn gas_warp_at(coords: WarpCoords) -> f64 {
+fn smooth_gas_warp_at(coords: WarpCoords) -> f64 {
     let r = coords.r_eff_kpc;
     let taper = coords.origin_taper();
     GAS_WARP_M0.amplitude(r)
@@ -478,7 +479,7 @@ fn gas_warp_at(coords: WarpCoords) -> f64 {
 /// [`Medium::midplane_pc`] for the full **gas warp** surface (`GLOSSARY.md`) shared by every disc
 /// **gas phase**, **interstellar dust** and the Galactic magnetic-field disc.
 pub fn smooth_gas_warp_pc(x: f64, y: f64) -> f64 {
-    WarpCoords::new(x, y).map_or(0.0, gas_warp_at)
+    WarpCoords::new(x, y).map_or(0.0, smooth_gas_warp_at)
 }
 
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
@@ -663,7 +664,7 @@ impl Medium {
     /// **interstellar dust**, and available to the Galactic magnetic-field disc. **Hot halo gas**
     /// does not warp, and the **stellar warp** in [`morphology`] is separate.
     pub fn midplane_pc(&self, x: f64, y: f64) -> f64 {
-        WarpCoords::new(x, y).map_or(0.0, |coords| gas_warp_at(coords) + self.ripples.height_pc(coords))
+        WarpCoords::new(x, y).map_or(0.0, |coords| smooth_gas_warp_at(coords) + self.ripples.height_pc(coords))
     }
 
     fn point(&self, p: [f64; 3]) -> Contents {
@@ -883,15 +884,15 @@ mod tests {
     }
 
     #[test]
-    fn gas_warp_is_negligible_inside_solar_circle() {
+    fn smooth_gas_warp_is_negligible_inside_solar_circle() {
         assert_eq!(smooth_gas_warp_pc(0.0, 0.0), 0.0);
         for (x, y) in [(SOLAR_RADIUS_PC, 0.0), (0.0, SOLAR_RADIUS_PC), (-7000.0, 0.0)] {
-            assert!(smooth_gas_warp_pc(x, y).abs() < 5.0, "warp at ({x}, {y}): {}", smooth_gas_warp_pc(x, y));
+            assert!(smooth_gas_warp_pc(x, y).abs() < 5.0, "smooth gas warp at ({x}, {y}): {}", smooth_gas_warp_pc(x, y));
         }
     }
 
     #[test]
-    fn gas_warp_matches_levine_2006_table_1_and_phases_at_tabulated_radii() {
+    fn smooth_gas_warp_matches_levine_2006_table_1_and_phases_at_tabulated_radii() {
         // Levine, Blitz & Heiles 2006 (ApJ 643, 881, Table 1 & §3.1.1 / Fig. 11):
         // line of zeros within ±15° of the Sun–Galactic centre line, and m = 1 / m = 2 maxima
         // aligned within < 12°.
@@ -923,17 +924,18 @@ mod tests {
     }
 
     #[test]
-    fn gas_warp_is_held_flat_beyond_thirty_kpc() {
+    fn smooth_gas_warp_is_held_flat_beyond_thirty_kpc() {
         // Exact Levine+06 Table 1 values at R = 30 kpc: W0 = 2078.25, W1 = 2709.0, W2 = 1302.5.
         let (w0, w1, w2) = (2078.25, 2709.0, 1302.5);
         for angle_deg in [0.0_f64, 45.0, 90.0, 180.0, 270.0, 315.0] {
             let a = angle_deg.to_radians();
             let phi = atan2(sin(a), -cos(a));
             let cap_value = w0 + w1 * sin(phi - GAS_WARP_PHI1) + w2 * sin(2.0 * phi - GAS_WARP_PHI2);
-            let at_30 = smooth_gas_warp_pc(30_000.0 * cos(a), 30_000.0 * sin(a));
-            let at_30_5 = smooth_gas_warp_pc(30_500.0 * cos(a), 30_500.0 * sin(a));
-            let at_31 = smooth_gas_warp_pc(31_000.0 * cos(a), 31_000.0 * sin(a));
-            let at_50 = smooth_gas_warp_pc(50_000.0 * cos(a), 50_000.0 * sin(a));
+            let height_at = |r: f64| smooth_gas_warp_pc(r * cos(a), r * sin(a));
+            let at_30 = height_at(30_000.0);
+            let at_30_5 = height_at(30_500.0);
+            let at_31 = height_at(31_000.0);
+            let at_50 = height_at(50_000.0);
             assert!((at_30 - at_50).abs() < 6.5, "angle {angle_deg}: 30kpc={at_30}, 50kpc={at_50}");
             assert!((at_30_5 - at_50).abs() < 1.5, "angle {angle_deg}: 30.5kpc={at_30_5}, 50kpc={at_50}");
             assert!((at_31 - cap_value).abs() < 1.5, "angle {angle_deg}: 31kpc={at_31}, cap={cap_value}");

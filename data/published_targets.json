@@ -157,14 +157,14 @@
     },
     {
       "key": "atomic_warp_m1_slope",
-      "label": "Atomic gas warp m=1 slope, 11–20 kpc (pc/kpc)",
+      "label": "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)",
       "value": 197.0,
       "accepted": [
         147.75,
         246.25
       ],
       "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, Table 1 (arXiv:astro-ph/0601697)",
-      "note": "Levine+06 Table 1 linear m = 1 warp slope k₁ = 197 pc/kpc beyond R_k = 10 kpc (with negative quadratic term k₂ = −3.1 pc/kpc²). Range ±25% (#41; research/gas-phases.md on branch research/gas-phases). Measured by least-squares linear fit to the Fourier m = 1 amplitude of the sampled mid-plane height around rings at 11–20 kpc."
+      "note": "Levine+06 Table 1 linear m = 1 warp coefficient k₁ = 197 pc/kpc in W₁(R) = k₀ + k₁ (R − 10) + k₂ (R − 10)² (with k₂ = −3.1 pc/kpc²). Range ±25% (#41; research/gas-phases.md on branch research/gas-phases). Measured as k₁ from an ordinary least-squares quadratic fit to the Fourier m = 1 amplitude of the sampled mid-plane height around rings at 11–29 kpc."
     },
     {
       "key": "atomic_warp_north_max",
@@ -213,13 +213,13 @@
     {
       "key": "atomic_corrugation_rms",
       "label": "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)",
-      "value": 45.0,
+      "value": 35.0,
       "accepted": [
         20.0,
-        80.0
+        60.0
       ],
-      "citation": "Nakanishi & Sofue 2016, PASJ 68, 5, §3.1 (arXiv:1511.08877); Spicker & Feitzinger 1986, A&A 163, 43; Malhotra 1994, ApJ 433, 687",
-      "note": "Nakanishi & Sofue 2016 §3.1 report corrugated inner atomic gas and molecular gas discs with vertical shifts of tens of pc; Malhotra 1994 measure ~30–50 pc and Spicker & Feitzinger 1986 ~40–70 pc with 4–7 kpc wavelengths (~30–70 pc across the inner disc). Tolerance [20, 80] pc is derived from that ~30–70 pc published range with margin across galaxy seeds. Measured as the RMS of the sampled mid-plane height over rings at 3, 5, 7 and 9 kpc (inside the 10 kpc warp onset)."
+      "citation": "Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); Spicker & Feitzinger 1986, A&A 163, 43; Malhotra 1994, ApJ 433, 687",
+      "note": "Nakanishi & Sofue 2016 report corrugated inner atomic gas and molecular gas discs with vertical shifts of tens of pc; Malhotra 1994 measure peak displacement amplitudes of ~30–50 pc and Spicker & Feitzinger 1986 ~40–70 pc with 4–7 kpc wavelengths. For sinusoidal corrugations, peak amplitudes of 30–70 pc correspond to RMS displacements of amplitude/√2 ≈ 21–50 pc (centred near 35 pc). Tolerance [20, 60] pc spans that converted RMS range with margin across galaxy seeds. Measured as the RMS of the sampled mid-plane height over rings at 3, 5, 7 and 9 kpc (inside the 10 kpc warp onset)."
     },
     {
       "key": "atomic_cold_fraction",

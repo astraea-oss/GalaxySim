@@ -18,6 +18,7 @@ const COLUMN_HALF_HEIGHT_PC: f64 = 400_000.0;
 /// Search half-range (pc) and coarse step (pc) for locating the local mid-plane density peak.
 const MIDPLANE_SEARCH_LIMIT_PC: f64 = 6500.0;
 const MIDPLANE_SEARCH_STEP_PC: f64 = 250.0;
+const MIDPLANE_GOLDEN_STEPS: usize = 45;
 /// The atomic disc's mass is counted inside this radius (KK09, NS16: R < 30–35 kpc).
 const MASS_RADIUS_PC: f64 = 35_000.0;
 const RING_STEP_PC: f64 = 500.0;
@@ -26,7 +27,7 @@ const RING_STEP_PC: f64 = 500.0;
 /// and 400 pc) are below 10⁻⁵ of the layer, so the tail is the layer alone.
 const TAIL_HALF_WIDTHS: (f64, f64) = (50.0, 70.0);
 const AZIMUTHS: usize = 4;
-/// Azimuthal samples around a ring for Fourier decomposition of the warp (m=1) and scalloping (m=10, 15).
+/// Azimuthal samples around a ring for Fourier decomposition of the gas warp (m=1) and scalloping (m=10, 15).
 const WARP_AZIMUTHS: usize = 72;
 const CORRUGATION_AZIMUTHS: usize = 16;
 
@@ -62,7 +63,7 @@ fn midplane_height(medium: &Medium, x: f64, y: f64) -> f64 {
     let mut c = b - inv_phi * (b - a);
     let mut d = a + inv_phi * (b - a);
     let (mut fc, mut fd) = (density(c), density(d));
-    for _ in 0..45 {
+    for _ in 0..MIDPLANE_GOLDEN_STEPS {
         if fc > fd {
             b = d;
             d = c;
@@ -331,18 +332,42 @@ fn fourier_amplitude(samples: &[(f64, f64)], m: usize) -> f64 {
     2.0 * hypot(c, s) / n
 }
 
-/// Linear slope (pc/kpc) of the atomic gas warp's m = 1 amplitude between 11 and 20 kpc.
-fn warp_m1_slope(medium: &Medium) -> f64 {
-    let points: Vec<(f64, f64)> = [11.0, 12.5, 14.0, 15.5, 17.0, 18.5, 20.0]
-        .into_iter()
-        .map(|r_kpc| (r_kpc, fourier_amplitude(&ring_midplane(medium, r_kpc * 1000.0), 1)))
-        .collect();
-    least_squares_slope(&points)
+/// Linear coefficient `k₁` (pc/kpc) of the Levine+06 Table 1 quadratic
+/// `W₁(R) = k₀ + k₁ (R − 10) + k₂ (R − 10)²` fitted by ordinary least squares to the Fourier
+/// `m = 1` amplitude of the sampled mid-plane height over 11–29 kpc.
+fn gas_warp_m1_slope(medium: &Medium) -> f64 {
+    let mut s = [0.0_f64; 5]; // sum of x^0 .. x^4
+    let mut t = [0.0_f64; 3]; // sum of y * x^0 .. y * x^2
+    for r_kpc in [11.0, 13.0, 15.0, 17.0, 19.0, 21.0, 23.0, 25.0, 27.0, 29.0] {
+        let x = r_kpc - 10.0;
+        let y = fourier_amplitude(&ring_midplane(medium, r_kpc * 1000.0), 1);
+        let mut xp = 1.0;
+        for power in 0..5 {
+            s[power] += xp;
+            if power < 3 {
+                t[power] += y * xp;
+            }
+            xp *= x;
+        }
+    }
+    // Solve the 3×3 symmetric normal equations for [k₀, k₁, k₂] via Gaussian elimination.
+    let mut m = [[s[0], s[1], s[2], t[0]], [s[1], s[2], s[3], t[1]], [s[2], s[3], s[4], t[2]]];
+    for col in 0..3 {
+        let pivot = m[col][col];
+        for row in (col + 1)..3 {
+            let factor = m[row][col] / pivot;
+            for k in col..4 {
+                m[row][k] -= factor * m[col][k];
+            }
+        }
+    }
+    let k2 = m[2][3] / m[2][2];
+    (m[1][3] - m[1][2] * k2) / m[1][1]
 }
 
-/// Minimum mid-plane height (pc) in the southern warp across 14–28 kpc (where the Levine+06
+/// Minimum mid-plane height (pc) in the southern gas warp across 14–28 kpc (where the Levine+06
 /// southern warp dips below the plane before rising back toward it at larger radii).
-fn warp_south_minimum(medium: &Medium, ring_25kpc: &[(f64, f64)]) -> f64 {
+fn gas_warp_south_minimum(medium: &Medium, ring_25kpc: &[(f64, f64)]) -> f64 {
     let mut min_z = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MAX, f64::min);
     for r_kpc in [14.0, 15.5, 17.0, 19.0, 22.0, 28.0] {
         let ring_min = ring_midplane(medium, r_kpc * 1000.0).into_iter().map(|(_, z)| z).fold(f64::MAX, f64::min);
@@ -371,7 +396,7 @@ pub fn rows() -> Vec<Row> {
     let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y, midplane_height(&medium, x, y)));
     let ring_25kpc = ring_midplane(&medium, 25_000.0);
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
-    let warp_south_min = warp_south_minimum(&medium, &ring_25kpc);
+    let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
@@ -385,7 +410,7 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0)),
         exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
-        exact("atomic_warp_m1_slope", "Atomic gas warp m=1 slope, 11–20 kpc (pc/kpc)", warp_m1_slope(&medium)),
+        exact("atomic_warp_m1_slope", "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)", gas_warp_m1_slope(&medium)),
         exact("atomic_warp_north_max", "Atomic gas warp northern maximum at 25 kpc (pc)", warp_north_max),
         exact("atomic_warp_south_min", "Atomic gas warp southern minimum, 14–28 kpc (pc)", warp_south_min),
         exact("atomic_scalloping_m10_amplitude", "Outer atomic gas scalloping m=10 amplitude at 25 kpc (pc)", fourier_amplitude(&ring_25kpc, 10)),
