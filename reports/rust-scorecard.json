@@ -265,7 +265,7 @@
       "key": "dust_gas_to_dust_gradient",
       "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
       "published": 0.087,
-      "rust": 0.0987812463729498,
+      "rust": 0.09597436873994025,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -294,7 +294,7 @@
       "label": "Ks extinction toward the Galactic centre (mag)",
       "pending": "#45 central molecular zone",
       "published": 2.42,
-      "rust": 3.594401884868721,
+      "rust": 5.241278892741263,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -324,7 +324,7 @@
       "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
       "pending": "#46 turbulent structure, #48 catalogued nearby molecular clouds, #49 Local Bubble",
       "published": 5.8e+21,
-      "rust": 8.829924565953772e+21,
+      "rust": 8.908692059266367e+21,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -336,7 +336,7 @@
       "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
       "inside": true,
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs atomic dust per H)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)",
       "published": 300.0,
       "rust": 300.0,
       "rust_seeds": 1,
@@ -352,7 +352,7 @@
       "key": "dust_midplane_extinction_solar",
       "label": "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)",
       "published": 1.41,
-      "rust": 0.7347843428709531,
+      "rust": 0.8365726283458408,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -591,7 +591,7 @@
       "key": "molecular_arm_contrast",
       "label": "Molecular arm-to-inter-arm mass ratio, 5–12 kpc",
       "published": 1.5,
-      "rust": 1.5022467438316596,
+      "rust": 1.1063459513035743,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -606,7 +606,7 @@
       "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
       "pending": "#41 gas warp",
       "published": 150.0,
-      "rust": 5.684022875931296,
+      "rust": 53.574286560451036,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -618,9 +618,9 @@
       "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
       "inside": true,
       "key": "molecular_cloud_count",
-      "label": "Molecular cloud count above 8,000 M☉ (holding >95% of molecular mass)",
+      "label": "Total seeded molecular cloud count",
       "published": 8107.0,
-      "rust": 8136.0,
+      "rust": 8359.0,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -634,7 +634,7 @@
       "key": "molecular_fwhm_outer",
       "label": "Molecular layer full width at half maximum, 12–15 kpc (pc)",
       "published": 180.0,
-      "rust": 160.54099305836297,
+      "rust": 193.42249303581053,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -648,7 +648,7 @@
       "key": "molecular_fwhm_solar",
       "label": "Molecular layer full width at half maximum at R₀ (pc)",
       "published": 120.0,
-      "rust": 121.50298921266732,
+      "rust": 131.52471526216604,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -662,7 +662,7 @@
       "key": "molecular_mass",
       "label": "Molecular hydrogen mass (M☉, hydrogen only)",
       "published": 1000000000.0,
-      "rust": 860645403.8772722,
+      "rust": 836218796.9230721,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -676,7 +676,7 @@
       "key": "molecular_mass_max_inner",
       "label": "Inner-disc molecular cloud upper truncation mass (M☉)",
       "published": 10000000.0,
-      "rust": 9890735.418533433,
+      "rust": 9872830.203682093,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -690,7 +690,7 @@
       "key": "molecular_mass_slope_inner",
       "label": "Inner-disc molecular cloud mass-function slope (R < R₀, 10⁵–5×10⁶ M☉)",
       "published": -1.6,
-      "rust": -1.6376768659582042,
+      "rust": -1.6551429800314421,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -702,9 +702,9 @@
       "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
       "inside": true,
       "key": "molecular_mass_slope_outer",
-      "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 2×10⁴–6×10⁵ M☉)",
+      "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)",
       "published": -2.2,
-      "rust": -2.216831451427323,
+      "rust": -2.0967139025230304,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -718,7 +718,7 @@
       "key": "molecular_ring_peak_surface_density",
       "label": "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)",
       "published": 4.6,
-      "rust": 4.688207428535324,
+      "rust": 4.623356430970619,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -730,9 +730,9 @@
       "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
       "inside": true,
       "key": "molecular_scale_length",
-      "label": "Molecular surface-density scale length, 5–17 kpc (kpc)",
+      "label": "Molecular surface-density scale length, 3–17 kpc (kpc)",
       "published": 2.0,
-      "rust": 2.0458401544353637,
+      "rust": 2.093552538907757,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -746,7 +746,7 @@
       "key": "molecular_size_mass_exponent",
       "label": "Molecular cloud size–mass exponent β in M = A R^β",
       "published": 2.2,
-      "rust": 2.185201730630321,
+      "rust": 2.171979219181063,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -760,7 +760,7 @@
       "key": "molecular_size_mass_norm",
       "label": "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)",
       "published": 36.7,
-      "rust": 37.722865354517154,
+      "rust": 39.7387326396592,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1149,7 +1149,7 @@
       "key": "sky_brightest_l",
       "label": "Brightest 60° sector centre (degrees)",
       "published": 300.0,
-      "rust": 60.0,
+      "rust": 30.0,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1163,7 +1163,7 @@
       "key": "sky_plane_v",
       "label": "Plane V (mag/arcsec²)",
       "published": 22.0,
-      "rust": 22.270716639452104,
+      "rust": 22.17279010010985,
       "rust_seeds": 1,
       "standard_error": 0.0
     },

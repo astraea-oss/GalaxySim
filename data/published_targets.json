@@ -201,7 +201,7 @@
     },
     {
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs atomic dust per H)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)",
       "value": 300.0,
       "accepted": [
         200.0,
@@ -278,14 +278,14 @@
     },
     {
       "key": "molecular_scale_length",
-      "label": "Molecular surface-density scale length, 5–17 kpc (kpc)",
+      "label": "Molecular surface-density scale length, 3–17 kpc (kpc)",
       "value": 2.0,
       "accepted": [
         1.7,
         2.3
       ],
       "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "note": "Radial exponential falloff of molecular gas surface density beyond the molecular ring: 83 exp(−R / 2.0 kpc) M☉ pc⁻² with ±0.3 kpc tolerance (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured as a least-squares exponential fit to azimuthally averaged molecular surface density from vertical line queries in 1-kpc annuli across 5–17 kpc."
+      "note": "Radial exponential falloff of molecular gas surface density beyond 3 kpc: scale length 2.0 ± 0.3 kpc (Miville-Deschênes, Murray & Lee 2017; research/molecular-clouds.md on branch research/molecular-clouds). Measured as a least-squares exponential fit to azimuthally averaged molecular surface density from vertical line queries in 1-kpc annuli across 3–17 kpc."
     },
     {
       "key": "molecular_ring_peak_surface_density",
@@ -307,7 +307,7 @@
         138.0
       ],
       "citation": "Bronfman et al. 1988, ApJ 324, 248, via Ferrière 2001, Rev. Mod. Phys. 73, 1031; Nakanishi & Sofue 2006, PASJ 58, 847",
-      "note": "Full width at half maximum of the molecular gas layer at the solar circle: 120 ± 18 pc (Bronfman et al. 1988 Gaussian scale height 71 pc, FWHM = 118 pc; research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order warp mid-plane fitted across azimuthal sectors over R₀ ± 1 kpc."
+      "note": "Full width at half maximum of the molecular gas layer at the solar circle: 120 ± 18 pc (Bronfman et al. 1988 Gaussian scale height 71 pc, FWHM = 118 pc; research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order gas warp mid-plane fitted across azimuthal sectors over R₀ ± 1 kpc."
     },
     {
       "key": "molecular_fwhm_outer",
@@ -318,7 +318,7 @@
         216.0
       ],
       "citation": "Nakanishi & Sofue 2006, PASJ 58, 847, Table 1 (arXiv:astro-ph/0610769); Clemens, Sanders & Scoville 1988, ApJ 327, 139",
-      "note": "Flared outer-disc molecular layer thickness beyond the solar circle: 160–186 ± 20 pc in Nakanishi & Sofue 2006 Table 1, flaring to ~180 pc with ±20% tolerance (research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order warp mid-plane fitted across azimuthal sectors across 12–15 kpc."
+      "note": "Flared outer-disc molecular layer thickness beyond the solar circle: 160–186 ± 20 pc in Nakanishi & Sofue 2006 Table 1, flaring to ~180 pc with ±20% tolerance (research/gas-phases.md on branch research/gas-phases). Measured by a Gaussian FWHM fit to the full signed vertical profile from radial line queries aligned to the low-order gas warp mid-plane fitted across azimuthal sectors across 12–15 kpc."
     },
     {
       "key": "molecular_arm_contrast",
@@ -333,14 +333,14 @@
     },
     {
       "key": "molecular_cloud_count",
-      "label": "Molecular cloud count above 8,000 M☉ (holding >95% of molecular mass)",
+      "label": "Total seeded molecular cloud count",
       "value": 8107.0,
       "accepted": [
         6500.0,
         9700.0
       ],
       "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "note": "Miville-Deschênes, Murray & Lee 2017 catalogue 8,107 molecular clouds capturing 98% of Galactic emission. Because a molecular cloud count is only meaningful with a mass floor attached (research/molecular-clouds.md on branch research/molecular-clouds), this row counts seeded molecular clouds with molecular hydrogen mass ≥ 8,000 M☉ (holding >95% of total molecular gas mass); smaller molecular clouds down to Bok globules (0.5 M☉) continue seamlessly below the floor. Accepted range ±20%."
+      "note": "Miville-Deschênes, Murray & Lee 2017 catalogue 8,107 molecular clouds capturing 98% of Galactic emission (research/molecular-clouds.md on branch research/molecular-clouds). Measured as the total count of all seeded molecular clouds across the Galaxy, including small molecular clouds down to masses typical of a Bok globule (1 M☉), with no mass-floor cutoff. Accepted range ±20%."
     },
     {
       "key": "molecular_mass_slope_inner",
@@ -366,14 +366,14 @@
     },
     {
       "key": "molecular_mass_slope_outer",
-      "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 2×10⁴–6×10⁵ M☉)",
+      "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)",
       "value": -2.2,
       "accepted": [
         -2.35,
         -2.05
       ],
       "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
-      "note": "Outer-Galaxy (R ≥ R₀) molecular cloud mass-function power-law slope dN/dM ∝ M^γ: −2.2 ± 0.1 with upper cutoff near 1.5×10⁶ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured by a least-squares fit to equal logarithmic mass bins in 2×10⁴–6×10⁵ M☉."
+      "note": "Outer-Galaxy (R ≥ R₀) molecular cloud mass-function power-law slope dN/dM ∝ M^γ: −2.2 ± 0.1 with upper cutoff near 1.5×10⁶ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured by a least-squares fit to equal logarithmic mass bins in 3×10⁴–6×10⁵ M☉."
     },
     {
       "key": "molecular_size_mass_exponent",

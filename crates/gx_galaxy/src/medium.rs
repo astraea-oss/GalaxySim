@@ -5,7 +5,7 @@
 //!   carries, and the identity of the **molecular cloud** containing the query centre (if any),
 //!   over a cube of a chosen size;
 //! - [`Medium::column`]: the column of each phase, of hydrogen and of **interstellar dust** along a
-//!   straight line, and from the dust the **reddening** E(B−V) and the **extinction** in any
+//!   straight line, and from the interstellar dust the **reddening** E(B−V) and the **extinction** in any
 //!   [`Band`].
 //!
 //! Callers never see how the medium is built. Today it holds **cold atomic gas** and **warm atomic
@@ -383,6 +383,11 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
+    fn set_molecular(&mut self, molecular: GasDust) {
+        self.gas.0[Phase::Molecular as usize] = molecular.gas;
+        self.dust.0[Phase::Molecular as usize] = molecular.dust;
+    }
+
     fn sample(&self, molecular_cloud: Option<MolecularCloudId>) -> Sample {
         Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G, molecular_cloud }
     }
@@ -445,19 +450,17 @@ impl Medium {
         self.cloud_index().molecular_clouds()
     }
 
-    /// Mean density of each phase, and of its dust, over the axis-aligned cube of side `scale_pc` centred on
-    /// `centre_pc` (a point when the scale is 0). The mean over a cube equals the mean of the means
-    /// over its eight half-size cubes at every scale: exactly in height, where the profiles are
-    /// integrated analytically, and to well within 10⁻⁹ across, where adaptive quadrature holds every
-    /// cube to the same tolerance of its own mean.
+    /// Mean density of each phase, and of its interstellar dust, over the axis-aligned cube of side
+    /// `scale_pc` centred on `centre_pc` (a point when the scale is 0). The mean over a cube equals
+    /// the mean of the means over its eight half-size cubes at every scale: exactly in height, where
+    /// the profiles are integrated analytically, and to well within 10⁻⁹ across, where adaptive
+    /// quadrature holds every cube to the same tolerance of its own mean.
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
-        let PointMolecular { gas: mol_point_gas, dust: mol_point_dust, molecular_cloud } =
-            self.cloud_index().point(centre_pc);
+        let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
         if half == 0.0 {
             let mut contents = point(centre_pc);
-            contents.gas.0[Phase::Molecular as usize] = mol_point_gas;
-            contents.dust.0[Phase::Molecular as usize] = mol_point_dust;
+            contents.set_molecular(mol_point);
             return contents.sample(molecular_cloud);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
@@ -473,14 +476,13 @@ impl Medium {
         let weight = 1.0 / (grid * grid) as f64;
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
-        let GasDust { gas: mol_gas, dust: mol_dust } = self.cloud_index().cube_mean(centre_pc, scale_pc);
-        contents.gas.0[Phase::Molecular as usize] = mol_gas;
-        contents.dust.0[Phase::Molecular as usize] = mol_dust;
+        contents.set_molecular(self.cloud_index().cube_mean(centre_pc, scale_pc));
         contents.sample(molecular_cloud)
     }
 
-    /// Column of each phase, of hydrogen and of dust along the straight line between two points (the
-    /// integral of the point densities along it), with the reddening and extinction of that dust.
+    /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
+    /// two points (the integral of the point densities along it), with the reddening and extinction
+    /// of that interstellar dust.
     pub fn column(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> Column {
         let d = [to_pc[0] - from_pc[0], to_pc[1] - from_pc[1], to_pc[2] - from_pc[2]];
         let length = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
@@ -508,9 +510,7 @@ impl Medium {
                     column.add_scaled(adaptive(&at, t0, t1, whole, length, 0), length * PC_CM);
                 }
             }
-            let GasDust { gas: mol_gas, dust: mol_dust } = self.cloud_index().column(from_pc, to_pc, length);
-            column.gas.0[Phase::Molecular as usize] += mol_gas * PC_CM;
-            column.dust.0[Phase::Molecular as usize] += mol_dust * PC_CM;
+            column.set_molecular(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
         }
         let Contents { gas, dust } = column;
         Column {
