@@ -3,17 +3,20 @@
 //!
 //! - [`Medium::sample`]: the mean density of each **gas phase**, the **interstellar dust** it
 //!   carries, and the identity of the **molecular cloud** containing the query centre (if any),
-//!   over a cube of a chosen size;
+//!   over a cube of a chosen size, with each phase's derived temperature, ionisation state and
+//!   filling factor at the centre;
 //! - [`Medium::column`]: the column of each phase, of hydrogen and of **interstellar dust** along a
 //!   straight line, and from the interstellar dust the **reddening** E(B−V) and the **extinction** in any
 //!   [`Band`].
 //!
-//! Callers never see how the medium is built. Today it holds **cold atomic gas** and **warm atomic
-//! gas** as smooth components centred on the warped and rippled **gas warp** mid-plane, **seeded**
+//! Callers never see how the medium is built. Today it holds all six gas phases: **cold atomic gas**,
+//! **warm atomic gas**, **warm ionised gas** and **hot disc gas** as smooth components centred on the
+//! warped and rippled **gas warp** mid-plane, **hot halo gas** as an unwarped sphere, **seeded**
 //! **molecular clouds** carrying all **molecular gas** (ADR 0001; there is no smooth molecular
 //! layer), and the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
-//! of the arms; later phases, turbulent structure and **catalogued** objects join behind the same
-//! queries.
+//! of the arms; turbulent structure and **catalogued** objects join behind the same queries.
+//! Temperatures, ionisation state and filling factors are derived from phase, density and height
+//! at query time (see `State`), never stored.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -85,9 +88,11 @@
 //!   Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc; the model keeps 136 at its own R₀ and their
 //!   slope. Their fit is poorly constrained inside ~4 kpc (research/interstellar-dust.md on branch
 //!   research/interstellar-dust), so the ratio stops rising inward there, through a smooth minimum.
-//! - Warm ionised gas will carry about a third of warm atomic gas's dust per H (West, Gaensler &
+//! - Warm ionised gas carries about a third of warm atomic gas's dust per H (West, Gaensler &
 //!   Miville-Deschênes 2023, arXiv:2311.09434: τ₃₅₃/N_H 0.3 ± 0.3 against 1.0 ± 0.1 ×10⁻²⁶ cm²), and
-//!   hot disc and hot halo gas none (grains sputter at ~10⁶ K), when those phases join.
+//!   hot disc and hot halo gas none (grains sputter at ~10⁶ K). The local ratio of 136 is set on the
+//!   atomic mid-plane mix that Giannetti et al.'s gas tracers see; the ionised phases raise the
+//!   point value at the Sun to ~139.
 //! - **Dust lanes** sit 300 pc inside the gas arm ridge (Vallée 2016, ApJ 821, 53: hot dust 340 ± 56
 //!   pc inside the CO mid-arm; Vallée 2018, arXiv:1808.01379: ~315 pc; inside for every arm, Vallée
 //!   2017, arXiv:1711.05228). Gas uses the broad two-armed log spiral of the stars (#37), and the gas
@@ -118,7 +123,7 @@ pub use clouds::{MolecularCloud, MolecularCloudId};
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudIndex, GasDust, PointMolecular};
-use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
+use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{atan2, cos, erfc, exp, hypot, log1p, pow, sin, sqrt};
@@ -126,19 +131,23 @@ use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
 use std::sync::{Arc, OnceLock};
 
-/// A **gas phase** the medium holds. Warm ionised, hot disc and hot halo gas join later.
+/// A **gas phase** the medium holds: the six of `GLOSSARY.md`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Phase {
     ColdAtomic,
     WarmAtomic,
     Molecular,
+    WarmIonised,
+    HotDisc,
+    HotHalo,
 }
 
 impl Phase {
-    pub const ALL: [Phase; PHASES] = [Phase::ColdAtomic, Phase::WarmAtomic, Phase::Molecular];
+    pub const ALL: [Phase; PHASES] =
+        [Phase::ColdAtomic, Phase::WarmAtomic, Phase::Molecular, Phase::WarmIonised, Phase::HotDisc, Phase::HotHalo];
 }
 
-const PHASES: usize = 3;
+const PHASES: usize = 6;
 
 /// One value for each gas phase.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -201,6 +210,16 @@ pub struct Sample {
     pub dust: PerPhase,
     /// Identity of the **molecular cloud** containing the query centre, if any.
     pub molecular_cloud: Option<MolecularCloudId>,
+    /// Kinetic temperature (K) of each phase at the query centre, derived from the phase, its
+    /// density there and the centre's height above the gas mid-plane; never stored.
+    pub temperature: PerPhase,
+    /// Ionisation state: the fraction of each phase's hydrogen that is ionised, at the query centre.
+    pub ionised_fraction: PerPhase,
+    /// Share of the volume each phase occupies at the query centre. Warm ionised gas is clumped into
+    /// clouds (Gaensler et al. 2008) and hot disc gas into cavities; molecular gas fills its
+    /// **molecular clouds** (1 inside one, 0 outside); the atomic phases and hot halo gas are smooth
+    /// at every scale until turbulent structure (#46) clumps them, and report 1.
+    pub filling_factor: PerPhase,
 }
 
 /// What lies along a line.
@@ -358,7 +377,9 @@ const GAS_TO_DUST_INNER_LIMIT_PC: f64 = 4000.0;
 /// Dust per H of each phase relative to fully depleted gas: cold atomic F* = 1, warm atomic F* = 0
 /// (Jenkins 2009, Table 4: 0.0040 against 0.0095 u per H; checked in the tests below), molecular
 /// gas fully depleted (F* = 1).
-pub(super) const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42, 1.0];
+/// Warm ionised gas carries a third of warm atomic gas's (West, Gaensler & Miville-Deschênes 2023),
+/// and hot disc and hot halo gas none: grains sputter at ~10⁶ K.
+pub(super) const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42, 1.0, 0.42 / 3.0, 0.0, 0.0];
 /// N_HI/E(B−V) (cm⁻² mag⁻¹) of the solar circle's atomic layer as a whole (Lenz et al. 2017).
 const ATOMIC_HYDROGEN_PER_REDDENING: f64 = 8.8e21;
 /// The same for fully depleted gas at R₀: the atomic layer's dust per H is its mass-weighted mean.
@@ -585,14 +606,155 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
     mass / width
 }
 
-/// Density of each phase (cm⁻³) at radius R averaged over heights [low, high].
-fn vertical_mean(radius: f64, low: f64, high: f64) -> PerPhase {
+/// Density of each phase (cm⁻³) at radius R averaged over heights [low, high] (pc above the Galactic
+/// plane z = 0), the disc phases centred on the gas mid-plane at `midplane_pc`.
+fn vertical_mean(radius: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> PerPhase {
+    let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
     let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
     let flare = atomic_flare(radius);
     let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
     let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare)
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
-    PerPhase([column * cold, column * warm, 0.0])
+    PerPhase([
+        column * cold,
+        column * warm,
+        0.0,
+        warm_ionised_mean(radius, low, high),
+        hot_disc_mean(radius, low, high),
+        hot_halo_mean(radius, low_abs, high_abs),
+    ])
+}
+
+/// Hot disc gas (Nakashima et al. 2018, ApJ 862, 34, Table 3, EM_disk; arXiv:1806.04832):
+/// n = n₀ e^{−R/R₀} e^{−|z|/z₀} with n₀ = 3.8×10⁻³ cm⁻³, R₀ = 7.0 kpc, z₀ = 2.7 kpc, about the warped
+/// gas mid-plane. Their n counts every particle (their eq. 11 weighs it by μ m_p with μ = 0.61), so
+/// hydrogen nuclei are 0.61/1.36 of it: n₀ = 1.70×10⁻³ H cm⁻³. Their ~5×10⁷ M☉ integrates z ≥ 0 only;
+/// both sides hold ~1.0×10⁸ M☉ of gas, 7×10⁷ M☉ of hydrogen. The layer is the exponential smoothed at
+/// the mid-plane like the atomic layers (column kept), and R is softened on the axis.
+const HOT_DISC_CENTRE_DENSITY: f64 = 3.8e-3 * 0.61 / GAS_PER_HYDROGEN;
+const HOT_DISC_SCALE_LENGTH_PC: f64 = 7000.0;
+const HOT_DISC_SCALE_HEIGHT_PC: f64 = 2700.0;
+
+fn hot_disc_mean(radius: f64, low: f64, high: f64) -> f64 {
+    let radial = exp(-(hypot(radius, AXIS_CORE_PC) - AXIS_CORE_PC) / HOT_DISC_SCALE_LENGTH_PC);
+    HOT_DISC_CENTRE_DENSITY * 2.0 * HOT_DISC_SCALE_HEIGHT_PC * radial * exponential_mean(low, high, HOT_DISC_SCALE_HEIGHT_PC)
+}
+
+/// Hot halo gas (Miller & Bregman 2015, ApJ 800, 14; arXiv:1412.3116): a β model, n ∝ (1 + r²/r_c²)^{−3β/2}
+/// with β = 0.50 about the Galactic centre, spherical and not warped. Its core radius is 2.4 kpc
+/// (Nakashima et al. 2018's, within Miller & Bregman's ≲ 5 kpc). The density is normalised to their
+/// mass, 3.8×10⁹ M☉ of gas within 50 kpc (2.79×10⁹ M☉ of hydrogen at ×1.36); their quoted n₀r_c^{3β}
+/// assumes solar emissivities, and the 0.3 Z☉ their mass assumes raises the density to match.
+const HOT_HALO_CORE_DENSITY: f64 = 0.010_495_5;
+const HOT_HALO_CORE_PC: f64 = 2400.0;
+/// t-panels (z = a sinh t) of the halo's vertical integral are at most this wide (8-point rule;
+/// the integrand's nearest singularity is π/2 away, so a panel's error is ~10⁻¹³), and a range
+/// this narrow needs only a 4-point rule.
+const HOT_HALO_PANEL: f64 = 1.0;
+const HOT_HALO_NARROW: f64 = 0.05;
+
+fn hot_halo_point(r_sq: f64) -> f64 {
+    HOT_HALO_CORE_DENSITY * pow(1.0 + r_sq / (HOT_HALO_CORE_PC * HOT_HALO_CORE_PC), -0.75)
+}
+
+/// Mean hot halo density over heights [low, high] above (x, y) at cylindrical radius R: with
+/// a² = r_c² + R² and z = a sinh t, ∫ n dz = n_c r_c^{3/2} a^{−1/2} ∫ cosh^{−1/2} t dt, integrated by
+/// Gauss–Legendre on panels in t (the integrand is analytic, so it converges to rounding).
+fn hot_halo_mean(radius: f64, low: f64, high: f64) -> f64 {
+    let a = hypot(HOT_HALO_CORE_PC, radius);
+    let width = high - low;
+    if width <= 1e-6 * a {
+        let z = 0.5 * (low + high);
+        return hot_halo_point(radius * radius + z * z);
+    }
+    let (t_low, t_high) = (libm::asinh(low / a), libm::asinh(high / a));
+    let integrand = |t: f64| 1.0 / sqrt(libm::cosh(t));
+    let mut sum = 0.0;
+    if t_high - t_low <= HOT_HALO_NARROW {
+        let (mid, half) = (0.5 * (t_low + t_high), 0.5 * (t_high - t_low));
+        for (u, w) in GAUSS_LEGENDRE_4 {
+            sum += w * half * integrand(mid + half * u);
+        }
+    } else {
+        let panels = libm::ceil((t_high - t_low) / HOT_HALO_PANEL).max(1.0) as usize;
+        let step = (t_high - t_low) / panels as f64;
+        for k in 0..panels {
+            let mid = t_low + step * (k as f64 + 0.5);
+            for (u, w) in GAUSS_LEGENDRE_8 {
+                sum += w * 0.5 * step * integrand(mid + 0.5 * step * u);
+            }
+        }
+    }
+    HOT_HALO_CORE_DENSITY * pow(HOT_HALO_CORE_PC, 1.5) / sqrt(a) * sum / width
+}
+
+/// Warm ionised gas (YMW16 = Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 and eqs. 3–5): the
+/// thick disc, sech² in height with n₁₀ = 0.01132 cm⁻³ and H₁ = 1673 pc, flat inside B_d = 15 kpc
+/// and falling as sech²((R − B_d)/2.5 kpc) beyond; and the thin disc, a ring of n₂₀ = 0.404 cm⁻³ at
+/// B₂ = 4 kpc, sech²((R − B₂)/1.2 kpc) wide and K₂·H(R) thick (K₂ = 1.54, H(R) = 32 + 1.6×10⁻³ R +
+/// 4.0×10⁻⁷ R² pc, the CO layer's flare). YMW16's n_e is the hydrogen density: the gas is 95%
+/// ionised in hydrogen (Reynolds et al. 1998, ApJ 494, L99: H⁺/H ≳ 0.9) and helium about half
+/// singly ionised (Madsen, Reynolds & Haffner 2006, ApJ 652, 401: He⁺/He 0.3–0.6), one free
+/// electron per hydrogen nucleus.
+const WIM_THICK_DENSITY: f64 = 0.01132;
+const WIM_THICK_HEIGHT_PC: f64 = 1673.0;
+const WIM_CUTOFF_RADIUS_PC: f64 = 15_000.0;
+const WIM_CUTOFF_WIDTH_PC: f64 = 2500.0;
+/// The cut-off's onset is softened over this (pc) so the profile is smooth for quadrature (ADR 0004).
+const WIM_CUTOFF_SOFT_PC: f64 = 200.0;
+const WIM_RING_DENSITY: f64 = 0.404;
+const WIM_RING_RADIUS_PC: f64 = 4000.0;
+const WIM_RING_WIDTH_PC: f64 = 1200.0;
+const WIM_RING_HEIGHT_FACTOR: f64 = 1.54;
+/// Radii are softened on the axis by this (pc), removing the cone a function of R has there.
+const AXIS_CORE_PC: f64 = 200.0;
+
+fn sech2(u: f64) -> f64 {
+    let e = exp(-2.0 * u.abs());
+    4.0 * e / ((1.0 + e) * (1.0 + e))
+}
+
+/// 1 − tanh(u) for u ≥ 0, without cancellation in the tail.
+fn tanh_tail(u: f64) -> f64 {
+    2.0 / (1.0 + exp(2.0 * u))
+}
+
+/// Mean of sech²(z/h) over heights [low, high].
+fn sech2_mean(low: f64, high: f64, h: f64) -> f64 {
+    let width = high - low;
+    if width <= 1e-6 * h {
+        return sech2(0.5 * (low + high) / h);
+    }
+    let (u_low, u_high) = (low / h, high / h);
+    let mass = if u_low >= 0.0 {
+        tanh_tail(u_low) - tanh_tail(u_high)
+    } else if u_high <= 0.0 {
+        tanh_tail(-u_high) - tanh_tail(-u_low)
+    } else {
+        libm::tanh(u_high) - libm::tanh(u_low)
+    };
+    mass * h / width
+}
+
+/// YMW16's radial cut-off of the thick disc g_d(R), its onset softened.
+fn warm_ionised_cutoff(radius: f64) -> f64 {
+    sech2(softplus(radius - WIM_CUTOFF_RADIUS_PC, WIM_CUTOFF_SOFT_PC) / WIM_CUTOFF_WIDTH_PC)
+}
+
+/// YMW16's H(R) (pc), the thin disc's height before K₂.
+fn ymw16_height(radius: f64) -> f64 {
+    32.0 + 1.6e-3 * radius + 4.0e-7 * radius * radius
+}
+
+/// Warm ionised density (H cm⁻³) at radius R averaged over heights [low, high] from the mid-plane.
+fn warm_ionised_mean(radius: f64, low: f64, high: f64) -> f64 {
+    let soft = hypot(radius, AXIS_CORE_PC);
+    let cutoff = warm_ionised_cutoff(soft);
+    let thick = WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC);
+    let ring = WIM_RING_DENSITY
+        * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC)
+        * sech2_mean(low, high, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft));
+    cutoff * (thick + ring)
 }
 
 /// Radial metallicity factor for interstellar dust per H, relative to R₀ (Giannetti et al. 2017,
@@ -609,6 +771,78 @@ fn dust_scale(x: f64, y: f64) -> f64 {
     dust_metallicity_scale(radius) * lane
 }
 
+/// Temperatures (K), from Ferrière 2001 (Rev. Mod. Phys. 73, 1031, Table I) unless noted: cold
+/// atomic gas 50–100 K (80 K; Heiles & Troland 2003, ApJ 586, 1067, find a mass-weighted ~70 K),
+/// molecular gas 10–20 K (15 K). Warm atomic gas mixes the warm neutral medium (6000–10 000 K;
+/// 8000 K) with the thermally unstable gas counted with it (250–1000 K; 500 K): 20 of the warm
+/// disc's 62 parts are unstable (Murray et al. 2018), the extraplanar layer is all warm neutral, so
+/// warm atomic gas warms from ~5600 K at the plane to 8000 K high above it.
+const COLD_ATOMIC_TEMPERATURE: f64 = 80.0;
+const MOLECULAR_TEMPERATURE: f64 = 15.0;
+const WARM_NEUTRAL_TEMPERATURE: f64 = 8000.0;
+const UNSTABLE_TEMPERATURE: f64 = 500.0;
+const UNSTABLE_SHARE: f64 = 0.20;
+const WARM_DISC_TEMPERATURE: f64 =
+    (UNSTABLE_SHARE * UNSTABLE_TEMPERATURE + (WARM_DISC_SHARE - UNSTABLE_SHARE) * WARM_NEUTRAL_TEMPERATURE) / WARM_DISC_SHARE;
+/// Hot disc gas: the median of Nakashima et al. 2018, 0.26 keV; hot halo gas: Miller & Bregman 2015,
+/// log T = 6.3.
+const HOT_DISC_TEMPERATURE: f64 = 3.0e6;
+const HOT_HALO_TEMPERATURE: f64 = 2.0e6;
+/// Warm ionised gas is photoionised and heated at a rate per volume ∝ n², plus a supplemental
+/// heating ∝ n that cooling (∝ n²) balances at a higher temperature where the gas is thinner
+/// (Reynolds, Haffner & Tufte 1999, ApJ 525, L21). Its temperature therefore rises as the density
+/// inside its clouds, n_c = n / f, falls: T = T_p + ΔT x/(1 + x) with x = n_s / n_c, from T_p =
+/// 6000 K (photoionisation alone) to T_p + ΔT = 12 000 K. n_s = 0.0565 cm⁻³ puts YMW16's mid-plane
+/// clouds (n₁₀/f₀ = 0.28 cm⁻³) at 7000 K, which then gives ~9200 K at 1 kpc, as [N II]/Hα shows
+/// (Haffner, Reynolds & Tufte 1999, ApJ 523, 223: ~7000 K at the plane, > 9000 K by |z| ≈ 1 kpc).
+const WIM_PHOTOIONISED_TEMPERATURE: f64 = 6000.0;
+const WIM_SUPPLEMENTAL_RISE: f64 = 6000.0;
+const WIM_SUPPLEMENTAL_DENSITY: f64 = 0.0565;
+/// Warm ionised filling factor f(z) = 0.04 e^{|z|/0.70 kpc}, reaching 0.30 at 1–1.5 kpc (Gaensler et
+/// al. 2008, PASA 25, 184), joined to its ceiling by a smooth minimum.
+const WIM_FILLING_MIDPLANE: f64 = 0.04;
+const WIM_FILLING_HEIGHT_PC: f64 = 700.0;
+const WIM_FILLING_MAX: f64 = 0.30;
+/// Hot disc gas fills cavities at the Local Bubble's interior density: n_e = 4.68×10⁻³ cm⁻³ (Snowden
+/// et al. 2014, ApJ 791, L14), 1.2 electrons per hydrogen nucleus in fully ionised gas. Near the Sun
+/// that gives ~12% of the volume, against Ferrière 1998's ~20% (via Ferrière 2001).
+const HOT_CAVITY_DENSITY: f64 = 4.68e-3 / 1.2;
+/// The fraction of each phase's hydrogen that is ionised: typical values in the cold and warm
+/// neutral media (Wolfire et al. 2003, ApJ 587, 278: x_e ~ 10⁻³ and ~ 10⁻²) and in molecular clouds
+/// (~10⁻⁷, Dalgarno 2006, PNAS 103, 12269); warm ionised gas 0.95 (H⁺/H ≳ 0.9, Reynolds et al. 1998);
+/// hot gas fully ionised.
+const IONISED_FRACTION: PerPhase = PerPhase([5e-4, 0.02, 1e-7, 0.95, 1.0, 1.0]);
+
+/// The derived state of each phase at a point.
+#[derive(Clone, Copy)]
+struct State {
+    temperature: PerPhase,
+    filling_factor: PerPhase,
+}
+
+impl State {
+    /// At radius R and height `z_rel` above the gas mid-plane, where each phase has density `gas`.
+    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool) -> State {
+        let flare = atomic_flare(radius);
+        let disc = WARM_DISC_SHARE * exponential_mean(z_rel, z_rel, WARM_SCALE_HEIGHT_PC * flare);
+        let extraplanar = EXTRAPLANAR_SHARE * exponential_mean(z_rel, z_rel, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
+        let warm = if disc + extraplanar > 0.0 {
+            (disc * WARM_DISC_TEMPERATURE + extraplanar * WARM_NEUTRAL_TEMPERATURE) / (disc + extraplanar)
+        } else {
+            WARM_NEUTRAL_TEMPERATURE
+        };
+        let wim_filling = soft_min(WIM_FILLING_MIDPLANE * exp(z_rel.abs() / WIM_FILLING_HEIGHT_PC), WIM_FILLING_MAX);
+        let x = WIM_SUPPLEMENTAL_DENSITY * wim_filling / gas[Phase::WarmIonised].max(f64::MIN_POSITIVE);
+        let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
+        let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
+        let hot_filling = cavity / sqrt(sqrt(1.0 + cavity * cavity * cavity * cavity));
+        State {
+            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, MOLECULAR_TEMPERATURE, wim, HOT_DISC_TEMPERATURE, HOT_HALO_TEMPERATURE]),
+            filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0]),
+        }
+    }
+}
+
 /// What the quadratures carry: each phase's gas, and the dust it carries in units of fully depleted
 /// gas at R₀ (H nuclei of that gas per cm³, or per cm² for a column).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -621,7 +855,7 @@ impl Contents {
     /// The mean contents over heights [low, high] above (x, y), with the vertical profile centred
     /// on the warped and rippled gas mid-plane `midplane_pc`.
     fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> Contents {
-        let gas = vertical_mean(hypot(x, y), low - midplane_pc, high - midplane_pc);
+        let gas = vertical_mean(hypot(x, y), low, high, midplane_pc);
         let scale = dust_scale(x, y);
         let dust = PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale));
         Contents { gas, dust }
@@ -642,8 +876,15 @@ impl Contents {
         self.dust.0[Phase::Molecular as usize] = molecular.dust;
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>) -> Sample {
-        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G, molecular_cloud }
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State) -> Sample {
+        Sample {
+            density: self.gas,
+            dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
+            molecular_cloud,
+            temperature: state.temperature,
+            ionised_fraction: IONISED_FRACTION,
+            filling_factor: state.filling_factor,
+        }
     }
 }
 
@@ -728,10 +969,12 @@ impl Medium {
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
         let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
+        let mut point = self.point(centre_pc);
+        point.set_molecular(mol_point);
+        let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
+        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, molecular_cloud.is_some());
         if half == 0.0 {
-            let mut contents = self.point(centre_pc);
-            contents.set_molecular(mol_point);
-            return contents.sample(molecular_cloud);
+            return point.sample(molecular_cloud, state);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
@@ -747,7 +990,7 @@ impl Medium {
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
         contents.set_molecular(self.cloud_index().cube_mean(centre_pc, scale_pc));
-        contents.sample(molecular_cloud)
+        contents.sample(molecular_cloud, state)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -917,6 +1160,40 @@ mod tests {
             .iter()
             .map(|&(abundance, a, b, z, mass)| pow(10.0, abundance - 12.0) * mass * (1.0 - pow(10.0, b + a * (depletion - z))))
             .sum()
+    }
+
+    #[test]
+    fn hot_halo_gas_holds_miller_and_bregman_s_mass_within_50_kpc() {
+        // 4π ∫₀^50 kpc r² n(r) dr by Gauss–Legendre on 1 kpc panels, in M☉ of hydrogen.
+        let mut sum = 0.0;
+        for k in 0..50 {
+            for (u, w) in GAUSS_LEGENDRE_8 {
+                let r = 1000.0 * (k as f64 + 0.5 + 0.5 * u);
+                sum += 0.5 * 1000.0 * w * 4.0 * std::f64::consts::PI * r * r * hot_halo_point(r * r);
+            }
+        }
+        let mass = sum * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2;
+        assert!((mass / (3.8e9 / GAS_PER_HYDROGEN) - 1.0).abs() < 1e-5, "hot halo hydrogen within 50 kpc: {mass:e}");
+    }
+
+    #[test]
+    fn hot_halo_vertical_mean_is_the_integral_of_its_points() {
+        for (radius, low, high) in [(0.0, -500.0, 700.0), (8000.0, -100_000.0, 300_000.0), (3000.0, 2000.0, 2000.5), (5000.0, 100.0, 300.0)] {
+            let n = 200_000;
+            let h = (high - low) / n as f64;
+            let simpson: f64 = (0..=n)
+                .map(|i| {
+                    let z: f64 = low + h * i as f64;
+                    let w = if i == 0 || i == n { 1.0 } else if i % 2 == 1 { 4.0 } else { 2.0 };
+                    w * hot_halo_point(radius * radius + z * z)
+                })
+                .sum::<f64>()
+                * h
+                / 3.0
+                / (high - low);
+            let mean = hot_halo_mean(radius, low, high);
+            assert!((mean / simpson - 1.0).abs() < 1e-9, "R={radius} [{low}, {high}]: {mean:e} vs {simpson:e}");
+        }
     }
 
     #[test]
