@@ -28,16 +28,19 @@ const TAIL_HALF_WIDTHS: (f64, f64) = (50.0, 70.0);
 const AZIMUTHS: usize = 4;
 /// Azimuthal samples around a ring for Fourier decomposition of the warp (m=1) and scalloping (m=10, 15).
 const WARP_AZIMUTHS: usize = 72;
+const CORRUGATION_AZIMUTHS: usize = 16;
 
-fn ring_points(radius: f64) -> impl Iterator<Item = (f64, f64)> {
-    (0..AZIMUTHS).map(move |i| {
-        let angle = TAU * (i as f64 + 0.5) / AZIMUTHS as f64;
-        (radius * cos(angle), radius * sin(angle))
+/// Evenly spaced points around a galactocentric ring of `radius_pc`, returning `(phi, x, y)` where
+/// `phi = atan2(y, -x)` is the Levine+06 galactocentric azimuth.
+fn ring_points(radius_pc: f64, count: usize) -> impl Iterator<Item = (f64, f64, f64)> {
+    (0..count).map(move |i| {
+        let phi = TAU * (i as f64 + 0.5) / count as f64;
+        (phi, -radius_pc * cos(phi), radius_pc * sin(phi))
     })
 }
 
 fn ring_mean(radius: f64, f: impl Fn(f64, f64) -> f64) -> f64 {
-    ring_points(radius).map(|(x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
+    ring_points(radius, AZIMUTHS).map(|(_, x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
 }
 
 /// Local mid-plane height (pc) above `(x, y)`, found purely from `Medium::sample` as the height
@@ -77,10 +80,9 @@ fn midplane_height(medium: &Medium, x: f64, y: f64) -> f64 {
     0.5 * (a + b)
 }
 
-/// Height (pc) above the local mid-plane at `(x, y)` where the total density falls to half its
+/// Height (pc) above the local mid-plane `z0` at `(x, y)` where the total density falls to half its
 /// mid-plane value.
-fn half_width_half_maximum(medium: &Medium, x: f64, y: f64) -> f64 {
-    let z0 = midplane_height(medium, x, y);
+fn half_width_half_maximum(medium: &Medium, x: f64, y: f64, z0: f64) -> f64 {
     let density = |dz: f64| medium.sample([x, y, z0 + dz], 0.0).density.total();
     let half = 0.5 * density(0.0);
     let (mut low, mut high) = (0.0, COLUMN_HALF_HEIGHT_PC);
@@ -108,7 +110,7 @@ impl Columns {
         let z0 = midplane_height(medium, x, y);
         let z = COLUMN_HALF_HEIGHT_PC;
         let full = medium.column([x, y, -z], [x, y, z]);
-        let hwhm = half_width_half_maximum(medium, x, y);
+        let hwhm = half_width_half_maximum(medium, x, y, z0);
         let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
         let density = |dz: f64| 0.5 * (medium.sample([x, y, z0 + dz], 0.0).density.total() + medium.sample([x, y, z0 - dz], 0.0).density.total());
         let (n1, n2) = (density(z1), density(z2));
@@ -131,7 +133,7 @@ impl Columns {
 /// The mean columns around a ring.
 fn ring_columns(medium: &Medium, radius: f64) -> Columns {
     let mut mean = Columns::default();
-    for (x, y) in ring_points(radius) {
+    for (_, x, y) in ring_points(radius, AZIMUTHS) {
         mean.add_scaled(Columns::measure(medium, x, y), 1.0 / AZIMUTHS as f64);
     }
     mean
@@ -182,7 +184,7 @@ fn gas_to_dust(medium: &Medium, at: [f64; 3]) -> f64 {
 fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     let ring_ratio = |radius: f64| {
         let (mut gas, mut dust) = (0.0, 0.0);
-        for (x, y) in ring_points(radius) {
+        for (_, x, y) in ring_points(radius, AZIMUTHS) {
             let z0 = midplane_height(medium, x, y);
             let s = medium.sample([x, y, z0], 0.0);
             gas += s.density.total();
@@ -314,13 +316,7 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
 
 /// Mid-plane heights (pc) sampled evenly in azimuth around a ring of radius `radius_pc`.
 fn ring_midplane(medium: &Medium, radius_pc: f64) -> Vec<(f64, f64)> {
-    (0..WARP_AZIMUTHS)
-        .map(|k| {
-            let phi = TAU * k as f64 / WARP_AZIMUTHS as f64;
-            let (x, y) = (-radius_pc * cos(phi), radius_pc * sin(phi));
-            (phi, midplane_height(medium, x, y))
-        })
-        .collect()
+    ring_points(radius_pc, WARP_AZIMUTHS).map(|(phi, x, y)| (phi, midplane_height(medium, x, y))).collect()
 }
 
 /// Fourier amplitude (pc) of azimuthal mode `m` (m ≥ 1) from evenly spaced `(phi, z)` samples.
@@ -344,14 +340,23 @@ fn warp_m1_slope(medium: &Medium) -> f64 {
     least_squares_slope(&points)
 }
 
+/// Minimum mid-plane height (pc) in the southern warp across 14–28 kpc (where the Levine+06
+/// southern warp dips below the plane before rising back toward it at larger radii).
+fn warp_south_minimum(medium: &Medium, ring_25kpc: &[(f64, f64)]) -> f64 {
+    let mut min_z = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MAX, f64::min);
+    for r_kpc in [14.0, 15.5, 17.0, 19.0, 22.0, 28.0] {
+        let ring_min = ring_midplane(medium, r_kpc * 1000.0).into_iter().map(|(_, z)| z).fold(f64::MAX, f64::min);
+        min_z = min_z.min(ring_min);
+    }
+    min_z
+}
+
 /// RMS mid-plane displacement (pc) from inner-disc corrugations over 3–9 kpc (inside the warp onset).
 fn inner_corrugation_rms(medium: &Medium) -> f64 {
     let (mut sum_sq, mut count) = (0.0, 0usize);
     for r_kpc in [3.0, 5.0, 7.0, 9.0] {
-        let r = r_kpc * 1000.0;
-        for k in 0..16 {
-            let angle = TAU * k as f64 / 16.0;
-            let z = midplane_height(medium, r * cos(angle), r * sin(angle));
+        for (_, x, y) in ring_points(r_kpc * 1000.0, CORRUGATION_AZIMUTHS) {
+            let z = midplane_height(medium, x, y);
             sum_sq += z * z;
             count += 1;
         }
@@ -363,10 +368,10 @@ pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
     let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
     let r0 = SOLAR_RADIUS_PC;
-    let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y));
+    let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y, midplane_height(&medium, x, y)));
     let ring_25kpc = ring_midplane(&medium, 25_000.0);
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
-    let warp_south_min = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MAX, f64::min);
+    let warp_south_min = warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
@@ -382,7 +387,7 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
         exact("atomic_warp_m1_slope", "Atomic gas warp m=1 slope, 11–20 kpc (pc/kpc)", warp_m1_slope(&medium)),
         exact("atomic_warp_north_max", "Atomic gas warp northern maximum at 25 kpc (pc)", warp_north_max),
-        exact("atomic_warp_south_min", "Atomic gas warp southern minimum at 25 kpc (pc)", warp_south_min),
+        exact("atomic_warp_south_min", "Atomic gas warp southern minimum, 14–28 kpc (pc)", warp_south_min),
         exact("atomic_scalloping_m10_amplitude", "Outer atomic gas scalloping m=10 amplitude at 25 kpc (pc)", fourier_amplitude(&ring_25kpc, 10)),
         exact("atomic_scalloping_m15_amplitude", "Outer atomic gas scalloping m=15 amplitude at 25 kpc (pc)", fourier_amplitude(&ring_25kpc, 15)),
         exact("atomic_corrugation_rms", "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)", inner_corrugation_rms(&medium)),

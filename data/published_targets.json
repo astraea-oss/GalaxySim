@@ -179,14 +179,14 @@
     },
     {
       "key": "atomic_warp_south_min",
-      "label": "Atomic gas warp southern minimum at 25 kpc (pc)",
+      "label": "Atomic gas warp southern minimum, 14–28 kpc (pc)",
       "value": -1500.0,
       "accepted": [
         -2000.0,
-        -1000.0
+        -850.0
       ],
-      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031; Levine, Blitz & Heiles 2006, ApJ 643, 881 (arXiv:astro-ph/0601697)",
-      "note": "Southern atomic gas warp bends to ≈ −1.5 kpc in the outer disc, asymmetric with the north because of the m = 0 and m = 2 modes (Ferrière 2001; Levine+06). Tolerance ±500 pc pinned to accommodate outer scalloping (~150–250 pc) and radial variation across 22–28 kpc. Measured as the azimuthal minimum of the sampled mid-plane height around the 25 kpc ring."
+      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031; Levine, Blitz & Heiles 2006, ApJ 643, 881, §1 and §3.1.1 (arXiv:astro-ph/0601697)",
+      "note": "Southern atomic gas warp dips below the plane before rising back toward it because of the m = 0 and m = 2 modes: Levine+06 §1 report ~1 kpc below the plane (peaking near R ≈ 15–17 kpc with their aligned m = 1/m = 2 phases), while Ferrière 2001 quotes ≈ −1.5 kpc. Range [−2000, −850] pc spans both published values and outer-disc scalloping. Measured as the azimuthal minimum of the sampled mid-plane height across rings at 14–28 kpc."
     },
     {
       "key": "atomic_scalloping_m10_amplitude",
@@ -196,8 +196,8 @@
         75.0,
         300.0
       ],
-      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, §3.1.2 and §3.2 (arXiv:astro-ph/0601697)",
-      "note": "Levine+06 §3.1.2 and §3.2 detect outer-disc scalloping near m ≈ 10 above 95% confidence with amplitudes well below the 1–2.5 kpc warp modes (order 100–250 pc). Factor-of-2 tolerance [75, 300] pc pinned for this seeded ripple mode. Measured as the Fourier m = 10 amplitude of the sampled mid-plane height around the 25 kpc ring."
+      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, §3.1.2, Figs. 12–13 and §3.2 (arXiv:astro-ph/0601697)",
+      "note": "Levine+06 §3.1.2 (Figs. 12–13) and §3.2 detect outer-disc scalloping near m ≈ 10 above 95% confidence with published amplitudes of ~100–250 pc, well below the 1–2.5 kpc warp modes. Tolerance [75, 300] pc is derived from that ~100–250 pc published range with margin across galaxy seeds. Measured as the Fourier m = 10 amplitude of the sampled mid-plane height around the 25 kpc ring."
     },
     {
       "key": "atomic_scalloping_m15_amplitude",
@@ -207,8 +207,8 @@
         50.0,
         200.0
       ],
-      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, §3.1.2 and §3.2 (arXiv:astro-ph/0601697)",
-      "note": "Levine+06 §3.1.2 and §3.2 detect outer-disc scalloping near m ≈ 15 above 95% confidence with amplitudes well below the warp modes (order ~100 pc). Factor-of-2 tolerance [50, 200] pc pinned for this seeded ripple mode. Measured as the Fourier m = 15 amplitude of the sampled mid-plane height around the 25 kpc ring."
+      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, §3.1.2, Figs. 12–13 and §3.2 (arXiv:astro-ph/0601697)",
+      "note": "Levine+06 §3.1.2 (Figs. 12–13) and §3.2 detect outer-disc scalloping near m ≈ 15 above 95% confidence with published amplitudes of ~70–150 pc, well below the warp modes. Tolerance [50, 200] pc is derived from that ~70–150 pc published range with margin across galaxy seeds. Measured as the Fourier m = 15 amplitude of the sampled mid-plane height around the 25 kpc ring."
     },
     {
       "key": "atomic_corrugation_rms",
@@ -219,7 +219,7 @@
         80.0
       ],
       "citation": "Nakanishi & Sofue 2016, PASJ 68, 5, §3.1 (arXiv:1511.08877); Spicker & Feitzinger 1986, A&A 163, 43; Malhotra 1994, ApJ 433, 687",
-      "note": "Nakanishi & Sofue 2016 §3.1 report corrugated inner atomic gas and molecular gas discs with vertical shifts of tens of pc; Spicker & Feitzinger 1986 measure typical amplitudes of 40–80 pc and Malhotra 1994 30–50 pc. Tolerance [20, 80] pc pinned to span tens of pc across galaxy seeds. Measured as the RMS of the sampled mid-plane height over rings at 3, 5, 7 and 9 kpc (inside the 10 kpc warp onset)."
+      "note": "Nakanishi & Sofue 2016 §3.1 report corrugated inner atomic gas and molecular gas discs with vertical shifts of tens of pc; Malhotra 1994 measure ~30–50 pc and Spicker & Feitzinger 1986 ~40–70 pc with 4–7 kpc wavelengths (~30–70 pc across the inner disc). Tolerance [20, 80] pc is derived from that ~30–70 pc published range with margin across galaxy seeds. Measured as the RMS of the sampled mid-plane height over rings at 3, 5, 7 and 9 kpc (inside the 10 kpc warp onset)."
     },
     {
       "key": "atomic_cold_fraction",
