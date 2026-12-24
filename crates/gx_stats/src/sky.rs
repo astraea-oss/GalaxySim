@@ -178,8 +178,7 @@ pub fn rows() -> Vec<Row> {
         "sky_ophiuchus_split".into(),
         "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)".into(),
         mu(&sky.region(0., 10., 2., 8.)) - mu(&sky.region(-10., 10., -8., -2.)),
-    )
-    .pending("#48 catalogued clouds near Sol"));
+    ));
     let flanks = [sky.region(290., 297., -3., 3.), sky.region(308., 315., -3., 3.)].concat();
     rows.push(row(
         "sky_coalsack".into(),

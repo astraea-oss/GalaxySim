@@ -1,4 +1,4 @@
-# Optical and near-IR sky bake
+# Optical, near-IR and infrared sky bake
 
 `gx_sky::bake(&Request)` accepts Galactocentric pc, a galaxy seed, an optional
 observer system ID, a list of bands, a face width and a limiting V magnitude.
@@ -39,6 +39,36 @@ It uses the nearer of the closest explicit star (including faint halo
 stars) and the start of diffuse emission. Outside the model cylinder
 (35 kpc radius, 15 kpc half-height), the distance to that volume can
 exceed the local field radius.
+
+## Infrared bands
+
+`SkyBand::Infrared(InfraredBand)` adds dust emission at 3.3 and 7.7 µm (PAH),
+12, 24, 70, 100, 160, 250, 350 and 500 µm. Requests mix them freely with the
+optical bands (`Request.bands: Vec<SkyBand>`; a `Band` converts with `.into()`).
+Adding infrared bands leaves the optical cubes bit-identical. Optical-only
+requests never build the starlight grid, so the 60 s optical bake costs nothing more.
+
+- **Emission per H** comes from `data/dust_emission.json`, our own Draine & Li
+  2007 MW3.1_60 dust physics against starlight intensity U
+  (`emission_per_hydrogen`, `power_per_hydrogen`). Dense (molecular) gas uses
+  the same power with 1.75× the big grains' far-infrared emissivity, so it
+  emits colder. Each phase's dust counts as hydrogen at the table's
+  dust-to-gas ratio, so the model's dust gradient shows.
+- **The starlight grid** (`Starlight::of(seed)`, cached per seed, ~40 s to
+  build once on 24 threads) bins the model's own stars into five bands from 912 Å to 10 µm.
+  Its sources are the field luminosity functions plus every young group explicitly, with
+  their ionising light reprocessed as Case B line light. It convolves them by
+  FFT with a kernel dimmed by the medium's diffuse dust at the solar circle.
+  The fine grid is 125 pc (±16 kpc × ±2 kpc) and the coarse grid 500 pc beyond it.
+  U is the absorbed power relative to Mathis, Mezger & Panagia 1983, scaled
+  to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value). Dipole
+  terms give the field's direction (`anisotropy`). Young groups add point
+  heating within tens of pc (U > 1 out to ~11 pc × (L/10⁵ L☉)^½) and warm dust
+  drawn as extended sources. Molecular clouds shield their insides.
+- **Stars** in infrared bands are photospheres: a blackbody at the star's
+  Teff scaled to its Ks magnitude, in AB magnitudes on 3631 Jy × the band's
+  frequency width.
+- **Extinction** beyond the G23 law's 32 µm falls as λ⁻².
 
 ## Sources
 
@@ -101,7 +131,10 @@ The statistical model cannot recover individual distant field stars.
 A moving observer can still see changes at the 64 pc and 1 kpc handoffs.
 Validity estimates parallax only. Deep cuts are expensive and change where
 the explicit sample gives way to expected radiance. Interpolation smooths
-small features in interstellar dust. No scattered light, nebular lines or
+small features in interstellar dust. Infrared dust light is sampled on the
+32-per-face extinction grid, so clouds smaller than ~3° blur. `face_on` has
+no infrared bands. PAH emission at 12 µm is about half DIRBE's per H, and the
+grains run ~1 K warm against Planck (see the `medium` scorecard's `ir_` rows). No scattered light, nebular lines or
 other galaxies yet (#57, #58, #61).
 
 ## Review

@@ -34,6 +34,7 @@ mod fits;
 mod histories;
 mod hosts;
 mod medium;
+mod medium_dust;
 mod sky;
 mod interest;
 mod outer;

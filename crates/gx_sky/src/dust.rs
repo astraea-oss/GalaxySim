@@ -167,3 +167,10 @@ pub fn power_per_hydrogen(u: f64, state: DustState) -> f64 {
     let v = TABLE.variant(state);
     u * v.power[0] / TABLE.log_u[0].exp()
 }
+
+/// Dust mass per gram of hydrogen in the grain model behind the table (MW3.1_60): divide a
+/// medium's dust column (g cm⁻²) by this times the hydrogen mass to express it as the hydrogen
+/// that [`emission_per_hydrogen`] and [`power_per_hydrogen`] count.
+pub fn dust_to_hydrogen_mass_ratio() -> f64 {
+    TABLE.diffuse.dust_mass_per_hydrogen_mass
+}

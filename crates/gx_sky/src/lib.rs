@@ -19,7 +19,7 @@ mod fft;
 mod outside;
 mod photometry;
 mod starlight;
-pub use dust::{DustState, InfraredBand, emission_per_hydrogen, power_per_hydrogen};
+pub use dust::{DustState, InfraredBand, dust_to_hydrogen_mass_ratio, emission_per_hydrogen, power_per_hydrogen};
 pub use outside::{FaceOn, face_on};
 pub use starlight::{Starlight, YoungSource, point_heating_radius_pc};
 pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
@@ -550,7 +550,7 @@ impl DustLight<'_> {
     /// dust as hydrogen at the table's dust-to-gas ratio, times its emission per H at the
     /// segment's starlight (molecular gas shielded, with dense grains).
     fn segment(&self, column: &gx_galaxy::medium::Column, mid: Vec3, av_before: f64, out: &mut [f64]) {
-        let dust_per_h = dust::TABLE.diffuse.dust_mass_per_hydrogen_mass * 1.673_557_5e-24;
+        let dust_per_h = dust_to_hydrogen_mass_ratio() * 1.673_557_5e-24;
         let u = self.starlight.diffuse_intensity(mid);
         let shielded = u * self.starlight.molecular_shielding(mid);
         let av = av_before + 0.5 * column.extinction(Band::LandoltV);

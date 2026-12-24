@@ -1543,6 +1543,83 @@
       ],
       "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §2.4 and §4.3, after Almy et al. 2000",
       "note": "1.2×10⁷ M☉ of hot H⁺ inside 3 kpc (|z| ≤ 5 kpc) from Almy et al.'s X-ray bulge (8×10⁶ in Snowden et al. 1997's cruder model); a factor-2 range. Measured from vertical columns over the cylinder; pending a hot halo profile that falls faster inside 3 kpc."
+    },
+    {
+      "key": "ir_dust_temperature_inner",
+      "label": "Dust colour temperature in H I, 1.5–4.2 kpc ring (K)",
+      "value": 24.0,
+      "accepted": [
+        22.0,
+        26.0
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; 24.0 K in the innermost ring",
+      "note": "Ring edges scaled from R₀ = 8.5 kpc. Inner-ring fits carry the most confusion with molecular and ionised gas, hence ±2 K."
+    },
+    {
+      "key": "ir_dust_temperature_solar",
+      "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (K)",
+      "value": 17.6,
+      "accepted": [
+        16.6,
+        18.6
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; 17.6 ± 0.1 K at the solar circle",
+      "note": "±1 K covers the spread between Planck's band choices and the 100–500 µm bands the model has."
+    },
+    {
+      "key": "ir_dust_temperature_outer",
+      "label": "Dust colour temperature in H I, 9.8–25 kpc ring (K)",
+      "value": 13.9,
+      "accepted": [
+        12.4,
+        15.4
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; falls to 13.9 K in the outermost ring",
+      "note": "±1.5 K: the outer ring's fit is noisier."
+    },
+    {
+      "key": "ir_dust_power_per_hydrogen",
+      "label": "Dust power per H I atom at high latitude (10⁻³¹ W)",
+      "value": 3.4,
+      "accepted": [
+        2.8,
+        4.0
+      ],
+      "citation": "Planck Collaboration 2014 XI (A&A 571, A11) §4.3: radiance per N_HI = (3.4 ± 0.6) × 10⁻³¹ W per H",
+      "note": "The quoted spread."
+    },
+    {
+      "key": "ir_dirbe_12um_per_hydrogen",
+      "label": "12 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.029,
+      "accepted": [
+        0.0203,
+        0.0377
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±30%: PAH band, the most model-sensitive of the DIRBE correlations."
+    },
+    {
+      "key": "ir_dirbe_100um_per_hydrogen",
+      "label": "100 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.61,
+      "accepted": [
+        0.49,
+        0.73
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±20%."
+    },
+    {
+      "key": "ir_dirbe_240um_per_hydrogen",
+      "label": "DIRBE 240 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.84,
+      "accepted": [
+        0.67,
+        1.01
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±20%; the model's 210–290 µm band stands in for DIRBE's 240 µm band."
     }
   ]
 }
