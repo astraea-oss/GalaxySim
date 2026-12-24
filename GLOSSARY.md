@@ -158,6 +158,14 @@ _Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
 Light from all stars and **nebulae** scattered by **interstellar dust** across the whole sky.
 _Avoid_: diffuse galactic light (in prose), DGL
 
+**Starlight grid**:
+The **visual-only** 3D field of starlight intensity that heats **interstellar dust**, built once per galaxy from its own stars and young groups, with U = 1 at the Sun.
+_Avoid_: ISRF grid (in prose), radiation field map
+
+**Infrared band**:
+A **sky bake** band from 3.3 to 500 µm where the light is **interstellar dust**'s own emission, heated by the **starlight grid**, rather than starlight.
+_Avoid_: dust band, thermal band
+
 **Resolved star**:
 A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.
 _Avoid_: bright star (ambiguous with intrinsically luminous stars), point star

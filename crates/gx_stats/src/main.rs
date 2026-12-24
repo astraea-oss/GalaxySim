@@ -15,6 +15,7 @@
 //!     gx_stats dust                   # Phase 5c.3 infrared excesses and belts (reports/dust.json)
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
+//!     gx_stats prepare-dust-emission  # data/dust_emission.json from Draine's grain tables (downloads/draine)
 //!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
 //!     gx_stats reduce-remnants  # by hand only: Green 2024 + distances → data/catalogued_remnants.json
 //!     gx_stats reduce-bubble              # by hand only: Edenhofer 2024 → data/local_bubble.json
@@ -31,10 +32,12 @@ mod colours;
 mod outcomes;
 mod census;
 mod dust;
+mod dust_emission;
 mod fits;
 mod histories;
 mod hosts;
 mod medium;
+mod medium_dust;
 mod non_visible;
 mod sky;
 mod interest;
@@ -101,6 +104,7 @@ fn main() {
     match command {
         "sky-budget" => sky::budget(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
+        "prepare-dust-emission" => dust_emission::prepare(root()),
         "reduce-remnants" => reduce_remnants::run(root()),
         "reduce-bubble" => reduce_bubble::run(root(), &args[1..]),
         "reduce-local" => reduce_local::run(root(), &args[1..]),
@@ -271,7 +275,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular");
             std::process::exit(2);
         }
     }

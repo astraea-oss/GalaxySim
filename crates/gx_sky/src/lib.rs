@@ -1,7 +1,8 @@
 //! Visual-only sky bake (ADR 0005, 0007): integrated starlight in the optical and near-IR bands of
-//! [`BANDS`], and the **nebular lines** of ionised gas, alone in the [`LineBand`]s and inside every
-//! broad band whose passband holds them. Positions are Galactocentric pc. Canonical nearby stars and
-//! a world-space realization of the distant bright tail.
+//! [`BANDS`], starlight plus interstellar dust emission in the [`InfraredBand`]s, heated by the
+//! [`Starlight`] grid, and the **nebular lines** of ionised gas, alone in the [`LineBand`]s and
+//! inside every broad band whose passband holds them. Positions are Galactocentric pc. Canonical
+//! nearby stars and a world-space realization of the distant bright tail.
 use gx_core::rng::Rng;
 use gx_galaxy::{
     Birth, SystemId,
@@ -14,18 +15,23 @@ use gx_galaxy::{
 };
 use std::sync::LazyLock;
 
+mod dust;
+mod fft;
 mod galaxies;
 mod lines;
 mod nebulae;
 mod outside;
 mod photometry;
+mod starlight;
+pub use dust::{DustState, InfraredBand, dust_to_hydrogen_mass_ratio, emission_per_hydrogen, power_per_hydrogen};
 pub mod radio;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use lines::LineBand;
 pub use nebulae::{HiiLines, LineChecks, WarmIonisedLines, hii_lines, line_checks, remnant_sii_halpha, warm_ionised_lines};
 pub use outside::{FaceOn, face_on};
+pub use starlight::{Starlight, YoungSource, point_heating_radius_pc};
 pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
-use photometry::{N, V, absolute_magnitudes, slot};
+use photometry::{SLOTS, V, absolute_magnitudes, sky_slot, slot_zero_flux};
 
 type Vec3 = [f64; 3];
 pub const WORKERS: usize = 8;
@@ -43,6 +49,8 @@ const NAKED_EYE: f64 = 6.;
 pub enum SkyBand {
     /// Starlight in one of [`BANDS`], with the nebular lines inside its passband.
     Optical(Band),
+    /// Stellar photospheres plus interstellar dust emission.
+    Infrared(InfraredBand),
     /// Nebular line emission alone.
     Line(LineBand),
 }
@@ -56,14 +64,29 @@ impl From<LineBand> for SkyBand {
         SkyBand::Line(b)
     }
 }
+impl From<InfraredBand> for SkyBand {
+    fn from(b: InfraredBand) -> Self {
+        SkyBand::Infrared(b)
+    }
+}
 impl SkyBand {
-    /// Extinction relative to A_V: G23 at the band's effective wavelength, or at a line band's
-    /// strongest line.
+    /// Extinction relative to A_V: G23 at the band's effective wavelength, and in the infrared at
+    /// its nominal wavelength, falling as λ⁻² beyond G23's 32 µm; a line band's at its strongest line.
     pub fn extinction_per_av(self) -> f64 {
         match self {
             SkyBand::Optical(b) => b.extinction_per_reddening() / Band::LandoltV.extinction_per_reddening(),
+            SkyBand::Infrared(b) => {
+                let l = b.wavelength_um();
+                let edge = gx_galaxy::extinction::WAVELENGTH_RANGE_UM.1;
+                gx_galaxy::extinction::relative_extinction(l.min(edge), gx_galaxy::extinction::R_V) * (edge / l.max(edge)).powi(2)
+            }
             SkyBand::Line(l) => l.lines()[l.lines().len() - 1].extinction_per_av(),
         }
+    }
+    /// Band-integrated flux (W m⁻²) of a zero-magnitude source: [`zero_flux_w_m2`] in the optical,
+    /// 3631 Jy over the band (AB) in the infrared. Line bands have none.
+    pub fn zero_flux_w_m2(self) -> f64 {
+        slot_zero_flux(sky_slot(self).unwrap_or_else(|| panic!("{self:?} has no colour table; use one of gx_sky::BANDS")))
     }
 }
 
@@ -72,8 +95,8 @@ pub struct Request {
     pub observer_pc: Vec3,
     /// Also exclude this system when the observer is displaced from its centre.
     pub own_system: Option<SystemId>,
-    /// Any of [`BANDS`] or [`LineBand::ALL`], each baked only when requested. Outputs follow this
-    /// order.
+    /// Any of [`BANDS`], [`InfraredBand::ALL`] or [`LineBand::ALL`], each baked only when
+    /// requested. Outputs follow this order.
     pub bands: Vec<SkyBand>,
     pub resolution: usize,
     /// Landolt V limit after extinction, whatever bands are requested: stars strictly brighter are
@@ -88,7 +111,8 @@ pub struct ResolvedStar {
     pub direction: Vec3,
     /// Band-integrated flux (W/m²) in each requested band.
     pub flux_w_m2: Vec<f64>,
-    /// Apparent magnitude in each requested band (Vega for U–Ks, AB for SDSS; infinite in a line band).
+    /// Apparent magnitude in each requested band (Vega for U–Ks, AB for SDSS and the infrared;
+    /// infinite in a line band).
     pub apparent: Vec<f64>,
     /// Apparent Landolt V, which selects resolved stars.
     pub apparent_v: f64,
@@ -176,7 +200,7 @@ pub fn index(d: Vec3, n: usize) -> usize {
     ((2 * axis + usize::from(d[axis] < 0.)) * n + pixel((axis + 2) % 3)) * n + pixel((axis + 1) % 3)
 }
 
-static ZERO_FLUX: LazyLock<[f64; N]> = LazyLock::new(|| BANDS.map(|b| zero_flux_w_m2(b).unwrap()));
+static ZERO_FLUX: LazyLock<[f64; SLOTS]> = LazyLock::new(|| std::array::from_fn(slot_zero_flux));
 
 fn flux(m: f64, slot: usize) -> f64 {
     ZERO_FLUX[slot] * 10f64.powf(-0.4 * m)
@@ -190,15 +214,22 @@ struct Bands {
     line_weights: Vec<[f64; lines::LINES]>,
     /// A_V at which the most transparent band reaches [`OPAQUE`].
     opaque_av: f64,
+    /// Requested infrared bands with their output index.
+    infrared: Vec<(usize, InfraredBand)>,
 }
 impl Bands {
     fn new(bands: &[SkyBand]) -> Self {
         let slots: Vec<Option<usize>> = bands
             .iter()
             .map(|&b| match b {
-                SkyBand::Optical(b) => Some(slot(b).unwrap_or_else(|| panic!("{b:?} has no colour table; use one of gx_sky::BANDS"))),
                 SkyBand::Line(_) => None,
+                b => Some(sky_slot(b).unwrap_or_else(|| panic!("{b:?} has no colour table; use one of gx_sky::BANDS"))),
             })
+            .collect();
+        let infrared = bands
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| if let SkyBand::Infrared(ir) = b { Some((i, *ir)) } else { None })
             .collect();
         let relative_extinction: Vec<f64> = bands.iter().map(|b| b.extinction_per_av()).collect();
         let clearest = relative_extinction.iter().copied().fold(1f64, f64::min);
@@ -207,6 +238,7 @@ impl Bands {
             relative_extinction,
             line_weights: bands.iter().map(|&b| lines::weights(b)).collect(),
             opaque_av: OPAQUE / clearest,
+            infrared,
         }
     }
     /// Whether any requested band holds a nebular line.
@@ -226,7 +258,7 @@ impl Bands {
             }
         }
     }
-    fn star(&self, source: Option<(SystemId, u8)>, direction: Vec3, absolute: &[f64; N], modulus: f64, av: f64) -> ResolvedStar {
+    fn star(&self, source: Option<(SystemId, u8)>, direction: Vec3, absolute: &[f64; SLOTS], modulus: f64, av: f64) -> ResolvedStar {
         let apparent: Vec<f64> = self
             .slots
             .iter()
@@ -271,7 +303,7 @@ struct LuminosityFunction {
     draws: f64,
     // Absolute V sorted faint to bright, and each sample's magnitudes in every band.
     magnitudes: Vec<f64>,
-    bands: Vec<[f32; N]>,
+    bands: Vec<[f32; SLOTS]>,
     // Each sample's bolometric luminosity (L☉) and temperature (K), for the outside view's energy budget.
     bolometric: Vec<[f32; 2]>,
     // Stars each sample stands for, in draws (importance weights of the mass draws).
@@ -279,11 +311,11 @@ struct LuminosityFunction {
     // Total weight of the samples from the brightest down to each.
     from_bright: Vec<f64>,
     // Per band, built on first use. Prefix sums give the unresolved flux at 10 pc.
-    prefix: [std::sync::OnceLock<Vec<f64>>; N],
+    prefix: [std::sync::OnceLock<Vec<f64>>; SLOTS],
     spectrum: std::sync::OnceLock<Vec<f64>>,
 }
 impl LuminosityFunction {
-    fn absolute(&self, j: usize) -> [f64; N] {
+    fn absolute(&self, j: usize) -> [f64; SLOTS] {
         std::array::from_fn(|k| if k == V { self.magnitudes[j] } else { f64::from(self.bands[j][k]) })
     }
     fn prefix(&self, slot: usize) -> &[f64] {
@@ -546,13 +578,43 @@ struct ExtinctionRay {
     /// Diffuse warm ionised gas's line emission along the whole ray, per requested band, after
     /// extinction (W m⁻² sr⁻¹).
     lines: Vec<f64>,
+    /// Dust emission along the whole ray in each requested infrared band (W m⁻² sr⁻¹).
+    dust: Vec<f64>,
+}
+
+/// What the rays need to integrate dust emission.
+struct DustLight<'a> {
+    starlight: &'a Starlight,
+    /// Output index, band and extinction relative to A_V.
+    bands: Vec<(usize, InfraredBand, f64)>,
+}
+impl DustLight<'_> {
+    /// Emission of a segment's dust in each band, dimmed to the observer (W m⁻² sr⁻¹): each phase's
+    /// dust as hydrogen at the table's dust-to-gas ratio, times its emission per H at the
+    /// segment's starlight (molecular gas shielded, with dense grains).
+    fn segment(&self, column: &gx_galaxy::medium::Column, mid: Vec3, av_before: f64, out: &mut [f64]) {
+        let dust_per_h = dust_to_hydrogen_mass_ratio() * 1.673_557_5e-24;
+        let u = self.starlight.diffuse_intensity(mid);
+        let shielded = u * self.starlight.molecular_shielding(mid);
+        let av = av_before + 0.5 * column.extinction(Band::LandoltV);
+        for (phase, dust) in column.dust.iter() {
+            if dust <= 0. {
+                continue;
+            }
+            let hydrogen = dust / dust_per_h;
+            let (state, u) = if phase == gx_galaxy::medium::Phase::Molecular { (DustState::Dense, shielded) } else { (DustState::Diffuse, u) };
+            for (k, &(_, band, relative)) in self.bands.iter().enumerate() {
+                out[k] += hydrogen * 1e4 * emission_per_hydrogen(band, u, state) * band.log_width() * 10f64.powf(-0.4 * av * relative);
+            }
+        }
+    }
 }
 
 struct ExtinctionGrid {
     columns: Vec<ExtinctionRay>,
 }
 impl ExtinctionGrid {
-    fn new(m: &Medium, o: Vec3, edges: &[f64], opaque_av: f64, lines: Option<(&nebulae::Diffuse, &Bands)>) -> Self {
+    fn new(m: &Medium, o: Vec3, edges: &[f64], opaque_av: f64, dust: Option<&DustLight>, lines: Option<(&nebulae::Diffuse, &Bands)>) -> Self {
         // Sample a little farther to interpolate columns straddling the opacity cut.
         let column_limit = opaque_av + 2.;
         let mut columns: Vec<_> = (0..6 * (EXTINCTION_GRID_SIZE + 1).pow(2))
@@ -560,6 +622,7 @@ impl ExtinctionGrid {
                 direction: [0.; 3],
                 av: Vec::new(),
                 lines: vec![0.; lines.map_or(0, |(_, b)| b.slots.len())],
+                dust: vec![0.; dust.map_or(0, |d| d.bands.len())],
             })
             .collect();
         parallel(&mut columns, |i, col| {
@@ -571,9 +634,14 @@ impl ExtinctionGrid {
             let mut av = 0.;
             for &s in edges {
                 let end = ray_position(o, d, s);
-                if av < column_limit {
+                // Infrared rays see through the whole Galaxy, so dust needs every column.
+                if av < column_limit || dust.is_some() {
                     let column = m.column(last, end);
                     let within = column.extinction(Band::LandoltV);
+                    if let Some(dust) = dust {
+                        let mid = std::array::from_fn(|k| 0.5 * (last[k] + end[k]));
+                        dust.segment(&column, mid, av, &mut col.dust);
+                    }
                     if let Some((diffuse, bands)) = lines {
                         bands.fold_lines(&diffuse.segment(&column, last, end), av + 0.5 * within, &mut col.lines);
                     }
@@ -727,12 +795,73 @@ fn march(r: &Request, bands: &Bands, unresolved: &[Vec<f64>], extinction_grid: &
             *l += columns.corners.iter().map(|(c, w)| w * c.lines[out]).sum::<f64>();
         }
     }
+    for (k, &(out, _)) in bands.infrared.iter().enumerate() {
+        light[out] += columns.corners.iter().map(|(c, w)| w * c.dust[k]).sum::<f64>();
+    }
     light
 }
 
-/// Bake starlight in the requested bands. Stars strictly brighter than the V cut are resolved.
-/// The number of resolved stars grows rapidly for limits fainter than naked-eye V.
-/// Panics on a band outside [`BANDS`].
+/// Spread a source's flux (W m⁻² per band) over the texels within an angular radius of its
+/// direction, or into one texel when it is smaller than a texel.
+fn splat(cubes: &mut [Vec<f64>], n: usize, direction: Vec3, angular_radius: f64, flux: &[(usize, f64)]) {
+    let texel = std::f64::consts::FRAC_PI_2 / n as f64;
+    if angular_radius < texel {
+        let i = index(direction, n);
+        for &(b, f) in flux {
+            cubes[b][i] += f / solid_angle(i, n);
+        }
+        return;
+    }
+    // Directions spread evenly over the cap (a Fibonacci spiral).
+    let samples = 64;
+    let helper = if direction[2].abs() < 0.9 { [0., 0., 1.] } else { [1., 0., 0.] };
+    let cross = |a: Vec3, b: Vec3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let e1 = unit(cross(direction, helper));
+    let e2 = cross(direction, e1);
+    let cap = angular_radius.min(std::f64::consts::PI).cos();
+    let golden = std::f64::consts::PI * (3. - 5f64.sqrt());
+    for k in 0..samples {
+        let c = 1. - (1. - cap) * (k as f64 + 0.5) / samples as f64;
+        let sn = (1. - c * c).max(0.).sqrt();
+        let phi = golden * k as f64;
+        let d: Vec3 = std::array::from_fn(|q| c * direction[q] + sn * (phi.cos() * e1[q] + phi.sin() * e2[q]));
+        let i = index(d, n);
+        for &(b, f) in flux {
+            cubes[b][i] += f / samples as f64 / solid_angle(i, n);
+        }
+    }
+}
+
+const PC_M: f64 = 3.085_677_581e16;
+
+/// The warm dust each young group heats above the starlight grid's level, as extended sources.
+fn add_warm_dust(r: &Request, bands: &Bands, starlight: &Starlight, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) {
+    let o = r.observer_pc;
+    let n = r.resolution;
+    for s in starlight.young_sources() {
+        let delta: Vec3 = std::array::from_fn(|k| s.centre_pc[k] - o[k]);
+        let distance = length(delta);
+        if distance < 1e-3 || s.warm_w_sr.iter().all(|&v| v <= 0.) {
+            continue;
+        }
+        let direction = unit(delta);
+        let av = grid.av_at(index(direction, 4 * EXTINCTION_GRID_SIZE), 4 * EXTINCTION_GRID_SIZE, &shells.edges, distance);
+        let flux: Vec<(usize, f64)> = bands
+            .infrared
+            .iter()
+            .map(|&(out, band)| {
+                let t = 10f64.powf(-0.4 * av * bands.relative_extinction[out]);
+                (out, s.warm_w_sr[band.index()] / (distance * PC_M).powi(2) * band.log_width() * t)
+            })
+            .collect();
+        splat(cubes, n, direction, (s.warm_radius_pc / distance).atan(), &flux);
+    }
+}
+
+/// Bake the sky in the requested bands. Stars strictly brighter than the V cut are resolved.
+/// The number of resolved stars grows rapidly for limits fainter than naked-eye V. Infrared bands
+/// add interstellar dust emission heated by the galaxy's [`Starlight`] grid (built on first use).
+/// Panics on a band outside [`BANDS`] and [`InfraredBand::ALL`].
 pub fn bake(r: &Request) -> Bake {
     let bands = Bands::new(&r.bands);
     let n = r.resolution;
@@ -740,6 +869,11 @@ pub fn bake(r: &Request) -> Bake {
     let o = r.observer_pc;
     let m = Medium::new(r.seed);
     let shells = shells(o);
+    let starlight = (!bands.infrared.is_empty()).then(|| Starlight::of(r.seed));
+    let dust = starlight.as_ref().map(|s| DustLight {
+        starlight: s,
+        bands: bands.infrared.iter().map(|&(out, band)| (out, band, bands.relative_extinction[out])).collect(),
+    });
     let warm = bands.any_lines().then(|| nebulae::Diffuse::new(&m));
     // Line bands render the radiative supernova remnants, whose canonical index takes seconds to
     // build on one thread: build it alongside the extinction grid rather than after it.
@@ -747,7 +881,7 @@ pub fn bake(r: &Request) -> Bake {
         if warm.is_some() {
             scope.spawn(|| m.remnants().next());
         }
-        ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av, warm.as_ref().map(|d| (d, &bands)))
+        ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av, dust.as_ref(), warm.as_ref().map(|d| (d, &bands)))
     });
     let mut texels = vec![Vec::new(); 6 * n * n];
     let unresolved = unresolved_light(r, &bands, &shells);
@@ -756,6 +890,9 @@ pub fn bake(r: &Request) -> Bake {
         .map(|b| texels.iter().map(|t| f64::from(t[b] as f32)).collect())
         .collect();
     drop(texels);
+    if let Some(s) = &starlight {
+        add_warm_dust(r, &bands, s, &extinction_grid, &shells, &mut diffuse);
+    }
     let mut resolved = Vec::new();
     // The diffuse march starts at the field radius inside the Galaxy.
     // Outside, no shell can contribute before reaching the bounding cylinder.
@@ -806,11 +943,10 @@ pub fn bake(r: &Request) -> Bake {
 /// Way's dust between them and the observer. Panics on a band outside [`BANDS`].
 pub fn other_galaxies(seed: u64, observer_pc: Vec3, bands: &[impl Into<SkyBand> + Copy], resolution: usize) -> OtherGalaxies {
     let n = resolution;
-    let bands: Vec<SkyBand> = bands.iter().map(|&b| b.into()).collect();
-    let bands = Bands::new(&bands);
+    let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<SkyBand>>());
     let m = Medium::new(seed);
     let shells = shells(observer_pc);
-    let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av, None);
+    let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av, None, None);
     let view = galaxies::View { seed, observer: observer_pc, n, bands: &bands, local_group: m.local_group(), grid: &grid, shells: &shells };
     let empty = || vec![vec![0f64; 6 * n * n]; bands.slots.len()];
     let (mut local_group, mut dwarfs, mut background) = (empty(), empty(), empty());

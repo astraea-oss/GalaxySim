@@ -903,6 +903,9 @@ fn split_inner_outer_masses(clouds: &[MolecularCloud]) -> (Vec<f64>, Vec<f64>) {
 }
 
 pub fn rows() -> Vec<Row> {
+    // The dust-emission rows' starlight grid (~35 s, on its own worker threads) builds alongside
+    // the rest of the medium rows.
+    let starlight = std::thread::spawn(|| gx_sky::Starlight::of(SEED));
     let medium = Medium::new(SEED);
     // The population statistics (count, mass function, size–mass) describe the seeded clouds; the
     // catalogued clouds near Sol are real clouds measured in a dust map, with projected radii and
@@ -1022,6 +1025,7 @@ pub fn rows() -> Vec<Row> {
     rows.extend(hii::rows(&medium));
     rows.extend(remnants::rows(&medium));
     rows.extend(lines::rows(&medium));
+    rows.extend(crate::medium_dust::rows(&medium, &starlight.join().expect("starlight grid")));
     rows
 }
 
@@ -1092,6 +1096,13 @@ mod tests {
             "hot_disc_scale_length",
             "hot_halo_mass_50kpc",
             "hot_filling_factor_local",
+            "ir_dust_temperature_inner",
+            "ir_dust_temperature_solar",
+            "ir_dust_temperature_outer",
+            "ir_dust_power_per_hydrogen",
+            "ir_dirbe_12um_per_hydrogen",
+            "ir_dirbe_100um_per_hydrogen",
+            "ir_dirbe_240um_per_hydrogen",
             "snr_rate_per_century",
             "snr_collapse_to_thermonuclear",
             "snr_count_total",

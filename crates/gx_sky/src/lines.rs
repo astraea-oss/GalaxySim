@@ -389,7 +389,7 @@ const IN_BAND: [[f64; LINES]; 13] = [
 ];
 
 /// Per line, the weight it carries into a requested band: the filter's relative transmission for a
-/// broad band, 1 for a line in a line band.
+/// broad band, 1 for a line in a line band, none in the infrared bands.
 pub(crate) fn weights(band: crate::SkyBand) -> [f64; LINES] {
     match band {
         crate::SkyBand::Optical(b) => {
@@ -403,6 +403,8 @@ pub(crate) fn weights(band: crate::SkyBand) -> [f64; LINES] {
             }
             w
         }
+        // The infrared bands start at 3.3 µm, past every line here (Brγ is 2.17 µm).
+        crate::SkyBand::Infrared(_) => [0.; LINES],
     }
 }
 

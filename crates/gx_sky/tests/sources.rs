@@ -164,7 +164,7 @@ fn each_band_is_opt_in_and_leaves_the_others_unchanged() {
     let n = r.resolution;
     let colour = |d: [f64; 3]| {
         let i = gx_sky::index(d, n);
-        let flux = |k: usize| three.diffuse_w_m2_sr[k][i] as f64 / gx_sky::zero_radiance(match r.bands[k] { gx_sky::SkyBand::Optical(b) => b, _ => unreachable!() }).unwrap();
+        let flux = |k: usize| three.diffuse_w_m2_sr[k][i] as f64 / gx_sky::zero_radiance([Band::TwoMassKs, Band::LandoltB, Band::LandoltV][k]).unwrap();
         -2.5 * (flux(1) / flux(2)).log10()
     };
     let centre = colour([-1., 0., 0.02]);
