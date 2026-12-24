@@ -26,7 +26,7 @@
       "key": "atomic_cold_fraction",
       "label": "Share of atomic mass in cold atomic gas",
       "published": 0.28,
-      "rust": 0.27940341181735295,
+      "rust": 0.2794034118173529,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -573,7 +573,7 @@
       "key": "dust_gas_to_dust_gradient",
       "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
       "published": 0.087,
-      "rust": 0.09484313482111435,
+      "rust": 0.09368586801021546,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -587,7 +587,7 @@
       "key": "dust_gas_to_dust_solar",
       "label": "Gas-to-dust mass ratio at R₀, all phases mixed by mass",
       "published": 136.0,
-      "rust": 121.99331962314999,
+      "rust": 123.51272869253802,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -602,7 +602,7 @@
       "label": "Ks extinction toward the Galactic centre (mag)",
       "pending": "an inner-Galaxy extinction law: at R_V = 3.1 the smooth disc in front of the bar region alone gives A_Ks ≈ 2.7, and this exact sightline also crosses two seeded clouds of the 1.3–3 kpc depression",
       "published": 2.42,
-      "rust": 5.536420210795134,
+      "rust": 5.540629460880889,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -616,7 +616,7 @@
       "key": "dust_hydrogen_per_reddening_low_column",
       "label": "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)",
       "published": 8.8e+21,
-      "rust": 7.938282164766606e+21,
+      "rust": 7.94015780734156e+21,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -631,7 +631,7 @@
       "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
       "pending": "#46 turbulent structure",
       "published": 5.8e+21,
-      "rust": 8.36808836406194e+21,
+      "rust": 8.339028513302782e+21,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -659,7 +659,7 @@
       "key": "dust_midplane_extinction_solar",
       "label": "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)",
       "published": 1.41,
-      "rust": 0.752292101969064,
+      "rust": 0.7522883985668476,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -772,7 +772,7 @@
       "key": "field_rm_polar_antisymmetric",
       "label": "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)",
       "published": 3.15,
-      "rust": 3.3923687106523346,
+      "rust": 3.392364519008901,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -787,7 +787,7 @@
       "label": "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)",
       "pending": "follow-up: north–south asymmetric local field",
       "published": 3.15,
-      "rust": -0.05920057233598275,
+      "rust": -0.059200397926152615,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -864,6 +864,48 @@
       "rust_seeds": 32,
       "standard_error": 0.0015049404477390446,
       "tolerance": 0.018225760992108233
+    },
+    "hii_leak_fraction": {
+      "accepted": [
+        0.4,
+        0.55
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40 (arXiv:1202.3334); Belfiore et al. 2022, A&A 659, A26 (arXiv:2111.14876)",
+      "inside": true,
+      "key": "hii_leak_fraction",
+      "label": "Ionising photons leaking from H II regions, luminosity weighted",
+      "published": 0.42,
+      "rust": 0.44995171768947295,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hii_optically_thin_fraction": {
+      "accepted": [
+        0.23,
+        0.5
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40 (arXiv:1202.3334)",
+      "inside": true,
+      "key": "hii_optically_thin_fraction",
+      "label": "Share of H II regions that are optically thin (density bounded)",
+      "published": 0.4,
+      "rust": 0.40487190256194877,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hii_shell_thickness": {
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Churchwell et al. 2006, ApJ 649, 759, abstract",
+      "inside": true,
+      "key": "hii_shell_thickness",
+      "label": "Median H II bubble shell thickness over outer radius",
+      "published": null,
+      "rust": 0.29859719438877746,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "history_hot_jupiter_neighbours": {
       "accepted": [
@@ -1123,7 +1165,7 @@
       "key": "inner_warm_ionised_mass_3kpc",
       "label": "Warm ionised hydrogen inside R = 3 kpc, |z| < 5 kpc (M☉)",
       "published": 59000000.0,
-      "rust": 33984977.54446285,
+      "rust": 35167851.22119292,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1151,7 +1193,7 @@
       "key": "local_bubble_shell_mass",
       "label": "Local Bubble shell gas mass (M☉, hydrogen ×1.37)",
       "published": 600000.0,
-      "rust": 654364.8560750909,
+      "rust": 654360.7612224356,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1587,7 +1629,7 @@
       "key": "outside_abs_mag_b",
       "label": "Face-on M_B (Vega)",
       "published": -20.36,
-      "rust": -20.54373339272572,
+      "rust": -20.54302927381279,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1601,7 +1643,7 @@
       "key": "outside_abs_mag_ks",
       "label": "Face-on M_Ks (AB)",
       "published": -22.33,
-      "rust": -22.13373591979586,
+      "rust": -22.133545558936554,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1615,7 +1657,7 @@
       "key": "outside_abs_mag_v",
       "label": "Face-on M_V (Vega)",
       "published": -21.25,
-      "rust": -21.187720873997,
+      "rust": -21.187088124510808,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1630,7 +1672,7 @@
       "label": "Share of stellar luminosity absorbed by dust",
       "pending": "#57 scattered starlight",
       "published": 0.16,
-      "rust": 0.14271271854290976,
+      "rust": 0.14284521190640617,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1644,7 +1686,7 @@
       "key": "outside_arm_interarm_ks",
       "label": "Face-on Ks arm/interarm ratio, R 5–9 kpc",
       "published": 1.32,
-      "rust": 1.2678304942059604,
+      "rust": 1.2677275177156184,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1658,7 +1700,7 @@
       "key": "outside_bulge_bar_share_ks",
       "label": "Face-on Ks light share within R 2.2 kpc",
       "published": 0.16,
-      "rust": 0.27483273229265337,
+      "rust": 0.2747571840134373,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1672,7 +1714,7 @@
       "key": "outside_color_bv",
       "label": "Integrated B − V (Vega)",
       "published": 0.8,
-      "rust": 0.6439874812712816,
+      "rust": 0.6440588506980163,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1686,7 +1728,7 @@
       "key": "outside_color_gr",
       "label": "Integrated g − r (AB)",
       "published": 0.73,
-      "rust": 0.5438853936732038,
+      "rust": 0.5439621573602338,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1700,7 +1742,7 @@
       "key": "outside_color_uv",
       "label": "Integrated U − V (Vega)",
       "published": 1.11,
-      "rust": 0.6675457726368847,
+      "rust": 0.6676712689136508,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1714,7 +1756,7 @@
       "key": "outside_faceon_dimming_v",
       "label": "Face-on V dimming at R 7.5–8.9 kpc (mag)",
       "published": 0.06,
-      "rust": 0.18067742125102595,
+      "rust": 0.18116959341500805,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1728,7 +1770,7 @@
       "key": "outside_sb_r0_b",
       "label": "Face-on μ_B at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 23.5,
-      "rust": 23.376292654621412,
+      "rust": 23.376924031865126,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1742,7 +1784,7 @@
       "key": "outside_sb_r0_i",
       "label": "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 22.3,
-      "rust": 21.929954833058023,
+      "rust": 21.930250149267483,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1756,7 +1798,7 @@
       "key": "outside_sb_r0_v",
       "label": "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 23.0,
-      "rust": 22.817449953241017,
+      "rust": 22.817942125404997,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1770,7 +1812,7 @@
       "key": "outside_scale_length_ks",
       "label": "Face-on Ks disc scale length, 5–11 kpc (kpc)",
       "published": 2.51,
-      "rust": 2.247788770312754,
+      "rust": 2.2479330304781793,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1784,7 +1826,7 @@
       "key": "outside_scale_length_ratio_bk",
       "label": "Face-on scale length ratio h_B / h_Ks",
       "published": 1.45,
-      "rust": 1.319704242944443,
+      "rust": 1.3208707278739984,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1798,7 +1840,7 @@
       "key": "outside_scale_length_v",
       "label": "Face-on V disc scale length, 5–11 kpc (kpc)",
       "published": 2.71,
-      "rust": 2.7966523789477944,
+      "rust": 2.7985971859900665,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1992,7 +2034,7 @@
       "key": "sky_aquila_rift",
       "label": "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)",
       "published": 0.95,
-      "rust": 0.895282055394425,
+      "rust": 0.8929347894286792,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2021,7 +2063,7 @@
       "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
       "pending": "#48 catalogued clouds near Sol",
       "published": 0.46,
-      "rust": 0.8907061159485856,
+      "rust": 0.8893093589636862,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2036,7 +2078,7 @@
       "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
       "pending": "high-latitude starlight once the Local Bubble clears its dust (follow-up to #49)",
       "published": 40.0,
-      "rust": 48.69210404776974,
+      "rust": 48.69329421871573,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2079,7 +2121,7 @@
       "key": "sky_inner_anticentre_bv",
       "label": "Plane B − V, l 330–30° minus 150–210°",
       "published": 0.5,
-      "rust": 0.20110284133708778,
+      "rust": 0.200478094635819,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2093,7 +2135,7 @@
       "key": "sky_integrated_v",
       "label": "Integrated V of all starlight (mag)",
       "published": -6.64,
-      "rust": -6.753846482758145,
+      "rust": -6.75285467056476,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2107,7 +2149,7 @@
       "key": "sky_latitude_00_02",
       "label": "Median integrated V, |b| 0–2° (mag/arcsec²)",
       "published": 22.0,
-      "rust": 21.972604037270415,
+      "rust": 21.97421986958599,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2121,7 +2163,7 @@
       "key": "sky_latitude_02_05",
       "label": "Median integrated V, |b| 2–5° (mag/arcsec²)",
       "published": 21.96,
-      "rust": 21.9402815341005,
+      "rust": 21.94330924406853,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2135,7 +2177,7 @@
       "key": "sky_latitude_05_10",
       "label": "Median integrated V, |b| 5–10° (mag/arcsec²)",
       "published": 22.09,
-      "rust": 22.025337995821822,
+      "rust": 22.025610405282173,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2149,7 +2191,7 @@
       "key": "sky_latitude_10_15",
       "label": "Median integrated V, |b| 10–15° (mag/arcsec²)",
       "published": 22.42,
-      "rust": 22.332068275908426,
+      "rust": 22.33201437578838,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2163,7 +2205,7 @@
       "key": "sky_latitude_15_20",
       "label": "Median integrated V, |b| 15–20° (mag/arcsec²)",
       "published": 22.69,
-      "rust": 22.613968832929096,
+      "rust": 22.61405600148903,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2177,7 +2219,7 @@
       "key": "sky_latitude_20_30",
       "label": "Median integrated V, |b| 20–30° (mag/arcsec²)",
       "published": 23.04,
-      "rust": 22.883163069756588,
+      "rust": 22.88315374889376,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2191,7 +2233,7 @@
       "key": "sky_latitude_30_40",
       "label": "Median integrated V, |b| 30–40° (mag/arcsec²)",
       "published": 23.39,
-      "rust": 23.24352048584242,
+      "rust": 23.24351104888222,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2205,7 +2247,7 @@
       "key": "sky_latitude_40_50",
       "label": "Median integrated V, |b| 40–50° (mag/arcsec²)",
       "published": 23.64,
-      "rust": 23.503300077048518,
+      "rust": 23.503298173077603,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2219,7 +2261,7 @@
       "key": "sky_latitude_50_60",
       "label": "Median integrated V, |b| 50–60° (mag/arcsec²)",
       "published": 23.8,
-      "rust": 23.671505110666594,
+      "rust": 23.671504698996934,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2233,7 +2275,7 @@
       "key": "sky_latitude_60_70",
       "label": "Median integrated V, |b| 60–70° (mag/arcsec²)",
       "published": 23.92,
-      "rust": 23.756393573172122,
+      "rust": 23.75639339511298,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2247,7 +2289,7 @@
       "key": "sky_latitude_70_80",
       "label": "Median integrated V, |b| 70–80° (mag/arcsec²)",
       "published": 24.0,
-      "rust": 23.840058313922047,
+      "rust": 23.84005821776077,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2275,7 +2317,7 @@
       "key": "sky_longitude_000",
       "label": "Median integrated V, l 0–30°, |b| < 5° (mag/arcsec²)",
       "published": 21.94,
-      "rust": 22.111691438659488,
+      "rust": 22.114124481042094,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2289,7 +2331,7 @@
       "key": "sky_longitude_030",
       "label": "Median integrated V, l 30–60°, |b| < 5° (mag/arcsec²)",
       "published": 22.25,
-      "rust": 21.92390742633608,
+      "rust": 21.92835559555277,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2303,7 +2345,7 @@
       "key": "sky_longitude_060",
       "label": "Median integrated V, l 60–90°, |b| < 5° (mag/arcsec²)",
       "published": 21.82,
-      "rust": 21.892848899295316,
+      "rust": 21.893680699087522,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2317,7 +2359,7 @@
       "key": "sky_longitude_090",
       "label": "Median integrated V, l 90–120°, |b| < 5° (mag/arcsec²)",
       "published": 22.08,
-      "rust": 22.004391739040074,
+      "rust": 22.004455927210785,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2331,7 +2373,7 @@
       "key": "sky_longitude_120",
       "label": "Median integrated V, l 120–150°, |b| < 5° (mag/arcsec²)",
       "published": 22.51,
-      "rust": 22.167039048806686,
+      "rust": 22.169314951781377,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2345,7 +2387,7 @@
       "key": "sky_longitude_150",
       "label": "Median integrated V, l 150–180°, |b| < 5° (mag/arcsec²)",
       "published": 22.41,
-      "rust": 22.208160785712764,
+      "rust": 22.208779347321762,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2359,7 +2401,7 @@
       "key": "sky_longitude_180",
       "label": "Median integrated V, l 180–210°, |b| < 5° (mag/arcsec²)",
       "published": 22.15,
-      "rust": 22.117871221685164,
+      "rust": 22.117863741583772,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2373,7 +2415,7 @@
       "key": "sky_longitude_210",
       "label": "Median integrated V, l 210–240°, |b| < 5° (mag/arcsec²)",
       "published": 21.95,
-      "rust": 22.02793100491946,
+      "rust": 22.02828301764776,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2387,7 +2429,7 @@
       "key": "sky_longitude_240",
       "label": "Median integrated V, l 240–270°, |b| < 5° (mag/arcsec²)",
       "published": 21.88,
-      "rust": 21.897604990634207,
+      "rust": 21.897689715567967,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2401,7 +2443,7 @@
       "key": "sky_longitude_270",
       "label": "Median integrated V, l 270–300°, |b| < 5° (mag/arcsec²)",
       "published": 21.53,
-      "rust": 21.80101948214648,
+      "rust": 21.802146379015866,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2415,7 +2457,7 @@
       "key": "sky_longitude_300",
       "label": "Median integrated V, l 300–330°, |b| < 5° (mag/arcsec²)",
       "published": 21.56,
-      "rust": 21.49913735857583,
+      "rust": 21.501923861711564,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2429,7 +2471,7 @@
       "key": "sky_longitude_330",
       "label": "Median integrated V, l 330–360°, |b| < 5° (mag/arcsec²)",
       "published": 21.74,
-      "rust": 21.606349621069853,
+      "rust": 21.61175102611711,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2444,7 +2486,7 @@
       "label": "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)",
       "pending": "#48 catalogued clouds near Sol",
       "published": 1.2,
-      "rust": 1.3679095755454789,
+      "rust": 1.3704626385010705,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2458,7 +2500,7 @@
       "key": "sky_plane_bv",
       "label": "Median integrated B − V, |b| < 5°",
       "published": 0.99,
-      "rust": 0.6770974318194568,
+      "rust": 0.6771533249038654,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2472,7 +2514,7 @@
       "key": "sky_plane_pole_ratio",
       "label": "Plane/pole median V flux ratio",
       "published": 7.2,
-      "rust": 5.895113534464943,
+      "rust": 5.889739888449952,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2486,7 +2528,7 @@
       "key": "sky_plane_v",
       "label": "Median integrated V, |b| < 5° (mag/arcsec²)",
       "published": 22.0,
-      "rust": 21.952085628986573,
+      "rust": 21.953075774934938,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2528,7 +2570,7 @@
       "key": "sky_south_minus_north",
       "label": "South minus north median V, |b| 2–10° (mag)",
       "published": -0.25,
-      "rust": -0.21725038329163837,
+      "rust": -0.2177387776266535,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2615,7 +2657,7 @@
       "key": "warm_ionised_mass",
       "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
       "published": 2000000000.0,
-      "rust": 1638068887.2104635,
+      "rust": 1654572838.7739513,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2627,9 +2669,9 @@
       "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
       "inside": true,
       "key": "warm_ionised_midplane_density_solar",
-      "label": "Warm ionised mid-plane density at Sol (cm⁻³)",
+      "label": "Warm ionised mid-plane density at Sol, the diffuse layer (cm⁻³)",
       "published": 0.0113,
-      "rust": 0.013902766098336409,
+      "rust": 0.013679032777916732,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2671,7 +2713,7 @@
       "key": "warm_ionised_temperature_1kpc",
       "label": "Warm ionised temperature 1 kpc above the mid-plane, Sol (K)",
       "published": null,
-      "rust": 9229.305179960887,
+      "rust": 9229.941377077814,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2685,7 +2727,7 @@
       "key": "warm_ionised_temperature_midplane",
       "label": "Warm ionised temperature at the mid-plane, Sol (K)",
       "published": 7000.0,
-      "rust": 6839.568616885976,
+      "rust": 6767.412830055138,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
