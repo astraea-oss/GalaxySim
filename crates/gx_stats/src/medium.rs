@@ -1005,6 +1005,26 @@ pub fn rows() -> Vec<Row> {
     // the rest of the medium rows.
     let starlight = std::thread::spawn(|| gx_sky::Starlight::of(SEED));
     let medium = Medium::new(SEED);
+    // Every group measures the same medium, whose queries do not depend on call order (ADR 0004),
+    // so the slow groups (the disc rows, the inner zones' and turbulent structure's) run side by side;
+    // the rows keep their order.
+    let join = |handle: std::thread::ScopedJoinHandle<'_, Vec<Row>>| handle.join().unwrap_or_else(|e| std::panic::resume_unwind(e));
+    std::thread::scope(|scope| {
+        let inner = scope.spawn(|| inner::rows(&medium));
+        let turbulence = scope.spawn(|| turbulence::rows(&medium));
+        let mut rows = disc_rows(&medium);
+        rows.extend(join(inner));
+        rows.extend(field::rows(&medium));
+        rows.extend(hii::rows(&medium));
+        rows.extend(remnants::rows(&medium));
+        rows.extend(crate::medium_dust::rows(&medium, &starlight.join().expect("starlight grid")));
+        rows.extend(join(turbulence));
+        rows
+    })
+}
+
+/// The rows of the atomic, dust, local, molecular, warm ionised and hot phases.
+fn disc_rows(medium: &Medium) -> Vec<Row> {
     // The population statistics (count, mass function, size–mass) describe the seeded clouds; the
     // catalogued clouds near Sol are real clouds measured in a dust map, with projected radii and
     // molecular cores that can be empty, so they join only the mass and density rows. The central
@@ -1023,7 +1043,7 @@ pub fn rows() -> Vec<Row> {
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
-    let mut rows = vec![
+    vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
         exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
@@ -1118,14 +1138,7 @@ pub fn rows() -> Vec<Row> {
         ),
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
-    ];
-    rows.extend(inner::rows(&medium));
-    rows.extend(field::rows(&medium));
-    rows.extend(hii::rows(&medium));
-    rows.extend(remnants::rows(&medium));
-    rows.extend(crate::medium_dust::rows(&medium, &starlight.join().expect("starlight grid")));
-    rows.extend(turbulence::rows(&medium));
-    rows
+    ]
 }
 
 #[cfg(test)]
