@@ -110,8 +110,16 @@ _Avoid_: magnetic field (unqualified), B-field (in prose)
 High-energy protons and electrons filling the galaxy, glowing in radio and gamma rays where they meet the **Galactic magnetic field**, gas and starlight.
 _Avoid_: CRs (in prose), radiation (as a synonym)
 
+**Fermi bubbles**:
+The two lobes of gamma-ray-bright **cosmic rays** and hot gas reaching about 8 kpc above and below the galaxy's centre.
+_Avoid_: Fermi lobes, gamma-ray bubbles
+
+**eROSITA bubbles**:
+The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from the **hot halo gas** around the **Fermi bubbles**.
+_Avoid_: X-ray bubbles, eRosita (spelling)
+
 **Local Bubble**:
-The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+The low-density cavity around the Sun, its wall typically ~150 pc away and open toward the poles, which carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
 
 **Local Interstellar Cloud**:

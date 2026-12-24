@@ -1,0 +1,734 @@
+{
+  "bok_globules": [
+    {
+      "b_deg": -9.97,
+      "distance_pc": 600.0,
+      "l_deg": 121.03,
+      "mass_solar": 11.76,
+      "name": "CB 4",
+      "radius_pc": 0.225,
+      "x_pc": -304.66,
+      "y_pc": 506.35,
+      "z_pc": -103.86
+    },
+    {
+      "b_deg": -12.12,
+      "distance_pc": 600.0,
+      "l_deg": 122.6,
+      "mass_solar": 11.76,
+      "name": "CB 6",
+      "radius_pc": 0.225,
+      "x_pc": -316.08,
+      "y_pc": 494.18,
+      "z_pc": -126.02
+    },
+    {
+      "b_deg": -11.94,
+      "distance_pc": 600.0,
+      "l_deg": 122.65,
+      "mass_solar": 11.76,
+      "name": "CB 6 N",
+      "radius_pc": 0.225,
+      "x_pc": -316.7,
+      "y_pc": 494.27,
+      "z_pc": -124.09
+    },
+    {
+      "b_deg": 3.2,
+      "distance_pc": 250.0,
+      "l_deg": 146.94,
+      "mass_solar": 11.76,
+      "name": "CB 17 SW",
+      "radius_pc": 0.225,
+      "x_pc": -209.2,
+      "y_pc": 136.17,
+      "z_pc": 13.97
+    },
+    {
+      "b_deg": 3.38,
+      "distance_pc": 250.0,
+      "l_deg": 147.01,
+      "mass_solar": 11.76,
+      "name": "CB 17",
+      "radius_pc": 0.225,
+      "x_pc": -209.32,
+      "y_pc": 135.89,
+      "z_pc": 14.76
+    },
+    {
+      "b_deg": 5.96,
+      "distance_pc": 140.0,
+      "l_deg": 156.03,
+      "mass_solar": 11.76,
+      "name": "CB 26",
+      "radius_pc": 0.225,
+      "x_pc": -127.24,
+      "y_pc": 56.56,
+      "z_pc": 14.53
+    },
+    {
+      "b_deg": -3.84,
+      "distance_pc": 1500.0,
+      "l_deg": 186.96,
+      "mass_solar": 11.76,
+      "name": "CB 34",
+      "radius_pc": 0.225,
+      "x_pc": -1485.61,
+      "y_pc": -181.39,
+      "z_pc": -100.36
+    },
+    {
+      "b_deg": -3.04,
+      "distance_pc": 700.0,
+      "l_deg": 192.62,
+      "mass_solar": 11.76,
+      "name": "CB 39",
+      "radius_pc": 0.225,
+      "x_pc": -682.12,
+      "y_pc": -152.76,
+      "z_pc": -37.13
+    },
+    {
+      "b_deg": -8.22,
+      "distance_pc": 1500.0,
+      "l_deg": 227.77,
+      "mass_solar": 11.76,
+      "name": "CB 52",
+      "radius_pc": 0.225,
+      "x_pc": -997.84,
+      "y_pc": -1099.26,
+      "z_pc": -214.36
+    },
+    {
+      "b_deg": -4.62,
+      "distance_pc": 1100.0,
+      "l_deg": 229.0,
+      "mass_solar": 11.76,
+      "name": "CB 54",
+      "radius_pc": 0.225,
+      "x_pc": -719.37,
+      "y_pc": -827.44,
+      "z_pc": -88.59
+    },
+    {
+      "b_deg": -5.06,
+      "distance_pc": 1500.0,
+      "l_deg": 237.01,
+      "mass_solar": 11.76,
+      "name": "CB 58",
+      "radius_pc": 0.225,
+      "x_pc": -813.53,
+      "y_pc": -1253.26,
+      "z_pc": -132.26
+    },
+    {
+      "b_deg": -1.61,
+      "distance_pc": 400.0,
+      "l_deg": 253.3,
+      "mass_solar": 11.76,
+      "name": "BHR 12",
+      "radius_pc": 0.225,
+      "x_pc": -114.92,
+      "y_pc": -382.97,
+      "z_pc": -11.24
+    },
+    {
+      "b_deg": -7.5,
+      "distance_pc": 400.0,
+      "l_deg": 267.37,
+      "mass_solar": 11.76,
+      "name": "BHR 36",
+      "radius_pc": 0.225,
+      "x_pc": -18.22,
+      "y_pc": -396.16,
+      "z_pc": -52.19
+    },
+    {
+      "b_deg": -7.35,
+      "distance_pc": 400.0,
+      "l_deg": 267.68,
+      "mass_solar": 11.76,
+      "name": "BHR 41",
+      "radius_pc": 0.225,
+      "x_pc": -16.08,
+      "y_pc": -396.39,
+      "z_pc": -51.14
+    },
+    {
+      "b_deg": 1.84,
+      "distance_pc": 300.0,
+      "l_deg": 275.98,
+      "mass_solar": 11.76,
+      "name": "BHR 55",
+      "radius_pc": 0.225,
+      "x_pc": 31.24,
+      "y_pc": -298.21,
+      "z_pc": 9.64
+    },
+    {
+      "b_deg": -2.8,
+      "distance_pc": 250.0,
+      "l_deg": 289.26,
+      "mass_solar": 11.76,
+      "name": "BHR 58",
+      "radius_pc": 0.225,
+      "x_pc": 82.37,
+      "y_pc": -235.73,
+      "z_pc": -12.19
+    },
+    {
+      "b_deg": -2.78,
+      "distance_pc": 200.0,
+      "l_deg": 297.73,
+      "mass_solar": 11.76,
+      "name": "BHR 71",
+      "radius_pc": 0.225,
+      "x_pc": 92.94,
+      "y_pc": -176.83,
+      "z_pc": -9.71
+    },
+    {
+      "b_deg": -14.16,
+      "distance_pc": 180.0,
+      "l_deg": 303.87,
+      "mass_solar": 11.76,
+      "name": "BHR 86",
+      "radius_pc": 0.225,
+      "x_pc": 97.26,
+      "y_pc": -144.92,
+      "z_pc": -44.04
+    },
+    {
+      "b_deg": 2.86,
+      "distance_pc": 400.0,
+      "l_deg": 307.24,
+      "mass_solar": 11.76,
+      "name": "BHR 87",
+      "radius_pc": 0.225,
+      "x_pc": 241.76,
+      "y_pc": -318.05,
+      "z_pc": 19.93
+    },
+    {
+      "b_deg": 16.34,
+      "distance_pc": 160.0,
+      "l_deg": 4.5,
+      "mass_solar": 11.76,
+      "name": "CB 68",
+      "radius_pc": 0.225,
+      "x_pc": 153.06,
+      "y_pc": 12.06,
+      "z_pc": 45.02
+    },
+    {
+      "b_deg": -4.25,
+      "distance_pc": 700.0,
+      "l_deg": 344.63,
+      "mass_solar": 11.76,
+      "name": "BHR 137",
+      "radius_pc": 0.225,
+      "x_pc": 673.09,
+      "y_pc": -185.08,
+      "z_pc": -51.86
+    },
+    {
+      "b_deg": 6.64,
+      "distance_pc": 200.0,
+      "l_deg": 26.62,
+      "mass_solar": 11.76,
+      "name": "CB 130",
+      "radius_pc": 0.225,
+      "x_pc": 177.6,
+      "y_pc": 89.02,
+      "z_pc": 23.12
+    },
+    {
+      "b_deg": -1.01,
+      "distance_pc": 300.0,
+      "l_deg": 46.52,
+      "mass_solar": 11.76,
+      "name": "CB 188",
+      "radius_pc": 0.225,
+      "x_pc": 206.41,
+      "y_pc": 217.64,
+      "z_pc": -5.3
+    },
+    {
+      "b_deg": -6.56,
+      "distance_pc": 100.0,
+      "l_deg": 44.93,
+      "mass_solar": 11.76,
+      "name": "CB 199",
+      "radius_pc": 0.225,
+      "x_pc": 70.33,
+      "y_pc": 70.16,
+      "z_pc": -11.42
+    },
+    {
+      "b_deg": 1.69,
+      "distance_pc": 2000.0,
+      "l_deg": 63.6,
+      "mass_solar": 11.76,
+      "name": "CB 205",
+      "radius_pc": 0.225,
+      "x_pc": 888.92,
+      "y_pc": 1790.63,
+      "z_pc": 58.86
+    },
+    {
+      "b_deg": 13.68,
+      "distance_pc": 400.0,
+      "l_deg": 98.96,
+      "mass_solar": 11.76,
+      "name": "CB 224",
+      "radius_pc": 0.225,
+      "x_pc": -60.52,
+      "y_pc": 383.92,
+      "z_pc": 94.57
+    },
+    {
+      "b_deg": 13.16,
+      "distance_pc": 400.0,
+      "l_deg": 105.17,
+      "mass_solar": 11.76,
+      "name": "CB 230",
+      "radius_pc": 0.225,
+      "x_pc": -101.91,
+      "y_pc": 375.93,
+      "z_pc": 91.07
+    },
+    {
+      "b_deg": -6.63,
+      "distance_pc": 600.0,
+      "l_deg": 89.64,
+      "mass_solar": 11.76,
+      "name": "CB 232",
+      "radius_pc": 0.225,
+      "x_pc": 3.73,
+      "y_pc": 595.98,
+      "z_pc": -69.22
+    },
+    {
+      "b_deg": 0.33,
+      "distance_pc": 500.0,
+      "l_deg": 105.75,
+      "mass_solar": 11.76,
+      "name": "CB 240",
+      "radius_pc": 0.225,
+      "x_pc": -135.75,
+      "y_pc": 481.21,
+      "z_pc": 2.9
+    },
+    {
+      "b_deg": 2.32,
+      "distance_pc": 700.0,
+      "l_deg": 113.51,
+      "mass_solar": 11.76,
+      "name": "CB 243",
+      "radius_pc": 0.225,
+      "x_pc": -279.05,
+      "y_pc": 641.35,
+      "z_pc": 28.39
+    },
+    {
+      "b_deg": 12.41,
+      "distance_pc": 200.0,
+      "l_deg": 117.12,
+      "mass_solar": 11.76,
+      "name": "CB 244",
+      "radius_pc": 0.225,
+      "x_pc": -89.03,
+      "y_pc": 173.86,
+      "z_pc": 42.97
+    },
+    {
+      "b_deg": -3.53,
+      "distance_pc": 140.0,
+      "l_deg": 115.82,
+      "mass_solar": 11.76,
+      "name": "CB 246",
+      "radius_pc": 0.225,
+      "x_pc": -60.87,
+      "y_pc": 125.78,
+      "z_pc": -8.63
+    }
+  ],
+  "bok_globules_citation": "Launhardt, R. et al. 2010, ApJS 188, 139, \"Looking into the hearts of Bok globules\", arXiv:1004.0869, Tables 1 and 2",
+  "bok_globules_note": "Bok globules with distances from Launhardt et al. 2010 Table 2 (B1950 positions converted to Galactic; distances from the references there). Only numbers are used. Each globule takes the typical mass (16 M☉ of gas, 5–50 M☉) and size (0.45 pc across, 0.2–1 pc) of their Table 1, all molecular.",
+  "description": "The smallest catalogued structures near Sol (ADR 0002), written by `gx_stats reduce-local` (see data/README.md). Positions are heliocentric Galactic Cartesian (pc; x toward l = 0, y toward l = 90°, z toward the north Galactic pole); masses are hydrogen only.",
+  "loop_i": {
+    "angular_radius_deg": 58.0,
+    "b_deg": 17.5,
+    "distance_pc": 235.9,
+    "far_edge_debate": "The North Polar Spur, Loop I's brightest arc, has also been read as a Galactic-centre structure several kpc away, the near edge of the eROSITA and Fermi bubbles (e.g. Predehl et al. 2020, Nature 588, 227, arXiv:2012.05840). Dust and starlight polarisation place it within ~100–200 pc at high latitude (Das et al. 2020; Panopoulou et al. 2021), which this table follows; at b < 11° Das et al. find the column within 700 pc, which does not rule out a distant component behind it. The eROSITA and Fermi bubbles join the medium separately (#53).",
+    "l_deg": 329.0,
+    "note": "Loop I, the superbubble of the Sco–Cen association, as a sphere: the radio loop's centre and 58° radius (Berkhuijsen, Haslam & Salter 1971, A&A 14, 252), with its rim at 125 pc, between the starlight-polarisation distances of 112 ± 17 and 135 ± 20 pc (Panopoulou, Dickinson & Readhead 2021, ApJ, doi:10.3847/1538-4357/ac273f, arXiv:2106.14267) and inside the 140 pc within which Das et al. 2020 (MNRAS, doi:10.1093/mnras/staa2702, arXiv:2009.01320) find all the North Polar Spur's dust at b > 26°. The shell's thickness is not measured; the interior is the inner 80%. Beyond the Local Bubble's wall the medium empties the interior's smooth gas.",
+    "radius_pc": 200.0,
+    "shell_fraction": 0.2
+  },
+  "sight_lines": [
+    {
+      "b_deg": -0.7,
+      "distance_pc": 1.35,
+      "hydrogen_cm2": 4.07e+17,
+      "l_deg": 315.7,
+      "star": "alpha Cen ABC"
+    },
+    {
+      "b_deg": 14.1,
+      "distance_pc": 1.83,
+      "hydrogen_cm2": 5.2499999999999994e+17,
+      "l_deg": 31.0,
+      "star": "Barnard's star"
+    },
+    {
+      "b_deg": 65.4,
+      "distance_pc": 2.55,
+      "hydrogen_cm2": 6.92e+17,
+      "l_deg": 185.1,
+      "star": "GJ 411"
+    },
+    {
+      "b_deg": -8.9,
+      "distance_pc": 2.64,
+      "hydrogen_cm2": 4.1e+17,
+      "l_deg": 227.2,
+      "star": "SiriusAB"
+    },
+    {
+      "b_deg": -48.1,
+      "distance_pc": 3.22,
+      "hydrogen_cm2": 7.59e+17,
+      "l_deg": 195.8,
+      "star": "epsilonEri"
+    },
+    {
+      "b_deg": -66.0,
+      "distance_pc": 3.29,
+      "hydrogen_cm2": 1.26e+18,
+      "l_deg": 5.1,
+      "star": "GJ 887"
+    },
+    {
+      "b_deg": -5.8,
+      "distance_pc": 3.5,
+      "hydrogen_cm2": 1.26e+18,
+      "l_deg": 82.3,
+      "star": "61 Cyg A"
+    },
+    {
+      "b_deg": 13.0,
+      "distance_pc": 3.51,
+      "hydrogen_cm2": 1.19e+18,
+      "l_deg": 213.7,
+      "star": "Procyon"
+    },
+    {
+      "b_deg": -18.4,
+      "distance_pc": 3.56,
+      "hydrogen_cm2": 1.05e+18,
+      "l_deg": 116.7,
+      "star": "GJ 15A"
+    },
+    {
+      "b_deg": -48.0,
+      "distance_pc": 3.64,
+      "hydrogen_cm2": 8.909999999999999e+17,
+      "l_deg": 336.2,
+      "star": "epsilonInd"
+    },
+    {
+      "b_deg": -73.4,
+      "distance_pc": 3.65,
+      "hydrogen_cm2": 1.02e+18,
+      "l_deg": 173.1,
+      "star": "tauCet"
+    },
+    {
+      "b_deg": 10.4,
+      "distance_pc": 3.79,
+      "hydrogen_cm2": 1.33e+18,
+      "l_deg": 212.3,
+      "star": "GJ 273"
+    },
+    {
+      "b_deg": -36.0,
+      "distance_pc": 3.93,
+      "hydrogen_cm2": 9.549999999999999e+17,
+      "l_deg": 250.5,
+      "star": "Kapteyn's star"
+    },
+    {
+      "b_deg": -0.0,
+      "distance_pc": 4.01,
+      "hydrogen_cm2": 6.03e+17,
+      "l_deg": 104.7,
+      "star": "GJ 860A"
+    },
+    {
+      "b_deg": 54.6,
+      "distance_pc": 4.97,
+      "hydrogen_cm2": 2.95e+18,
+      "l_deg": 216.5,
+      "star": "AD Leo"
+    },
+    {
+      "b_deg": -38.1,
+      "distance_pc": 4.98,
+      "hydrogen_cm2": 6.31e+17,
+      "l_deg": 200.8,
+      "star": "40 Eri A"
+    },
+    {
+      "b_deg": -13.1,
+      "distance_pc": 5.05,
+      "hydrogen_cm2": 9.329999999999999e+17,
+      "l_deg": 100.6,
+      "star": "EV Lac"
+    },
+    {
+      "b_deg": 11.4,
+      "distance_pc": 5.08,
+      "hydrogen_cm2": 1.07e+18,
+      "l_deg": 29.9,
+      "star": "70 Oph A"
+    },
+    {
+      "b_deg": -8.9,
+      "distance_pc": 5.13,
+      "hydrogen_cm2": 1.9e+18,
+      "l_deg": 47.1,
+      "star": "alphaAql"
+    },
+    {
+      "b_deg": -19.4,
+      "distance_pc": 5.7,
+      "hydrogen_cm2": 5.7199999999999994e+17,
+      "l_deg": 206.9,
+      "star": "GJ 205"
+    },
+    {
+      "b_deg": -23.9,
+      "distance_pc": 5.91,
+      "hydrogen_cm2": 1.86e+18,
+      "l_deg": 352.4,
+      "star": "GJ 754"
+    },
+    {
+      "b_deg": 12.1,
+      "distance_pc": 5.92,
+      "hydrogen_cm2": 1.32e+18,
+      "l_deg": 332.7,
+      "star": "GJ 588"
+    },
+    {
+      "b_deg": 6.9,
+      "distance_pc": 5.96,
+      "hydrogen_cm2": 7.08e+17,
+      "l_deg": 358.3,
+      "star": "36 Oph A"
+    },
+    {
+      "b_deg": 13.5,
+      "distance_pc": 5.99,
+      "hydrogen_cm2": 1.06e+18,
+      "l_deg": 215.9,
+      "star": "YZ CMi"
+    },
+    {
+      "b_deg": -30.9,
+      "distance_pc": 6.02,
+      "hydrogen_cm2": 2.04e+18,
+      "l_deg": 5.2,
+      "star": "GJ 783A"
+    },
+    {
+      "b_deg": -56.7,
+      "distance_pc": 6.04,
+      "hydrogen_cm2": 2.14e+18,
+      "l_deg": 250.7,
+      "star": "82 Eri"
+    },
+    {
+      "b_deg": -32.4,
+      "distance_pc": 6.1,
+      "hydrogen_cm2": 1.02e+18,
+      "l_deg": 329.8,
+      "star": "delta Pav"
+    },
+    {
+      "b_deg": 42.7,
+      "distance_pc": 6.33,
+      "hydrogen_cm2": 6.17e+17,
+      "l_deg": 164.9,
+      "star": "GJ 338A"
+    },
+    {
+      "b_deg": 21.1,
+      "distance_pc": 6.5,
+      "hydrogen_cm2": 2.51e+18,
+      "l_deg": 11.0,
+      "star": "GJ 644B"
+    },
+    {
+      "b_deg": 61.4,
+      "distance_pc": 6.73,
+      "hydrogen_cm2": 8.319999999999999e+17,
+      "l_deg": 23.1,
+      "star": "xiBoo A"
+    },
+    {
+      "b_deg": 24.3,
+      "distance_pc": 8.16,
+      "hydrogen_cm2": 1.91e+18,
+      "l_deg": 42.2,
+      "star": "GJ 686"
+    },
+    {
+      "b_deg": 44.1,
+      "distance_pc": 8.57,
+      "hydrogen_cm2": 1.02e+18,
+      "l_deg": 311.9,
+      "star": "61 Vir"
+    },
+    {
+      "b_deg": -2.7,
+      "distance_pc": 8.66,
+      "hydrogen_cm2": 8.509999999999999e+17,
+      "l_deg": 188.5,
+      "star": "chi^1Ori"
+    },
+    {
+      "b_deg": -29.4,
+      "distance_pc": 8.81,
+      "hydrogen_cm2": 1.72e+18,
+      "l_deg": 15.6,
+      "star": "GJ 785"
+    },
+    {
+      "b_deg": -46.0,
+      "distance_pc": 9.04,
+      "hydrogen_cm2": 7.59e+17,
+      "l_deg": 198.1,
+      "star": "deltaEri"
+    },
+    {
+      "b_deg": -43.1,
+      "distance_pc": 9.14,
+      "hydrogen_cm2": 6.32e+17,
+      "l_deg": 178.2,
+      "star": "kappa^1Cet"
+    },
+    {
+      "b_deg": -36.8,
+      "distance_pc": 9.72,
+      "hydrogen_cm2": 2.29e+18,
+      "l_deg": 12.7,
+      "star": "AU Mic"
+    }
+  ],
+  "sight_lines_note": "Linsky et al. 2022 Table 6 as used for the fit: each star's direction, distance and total neutral hydrogen column (the sum over the clouds in front of it). The scorecard compares the medium's columns to these.",
+  "warm_clouds": [
+    {
+      "density_cm3": 0.1,
+      "name": "LIC",
+      "radius_pc": 1.49,
+      "sight_lines": 19,
+      "x_pc": -0.96,
+      "y_pc": 0.16,
+      "z_pc": -0.1
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Aql",
+      "radius_pc": 1.53,
+      "sight_lines": 4,
+      "x_pc": 1.04,
+      "y_pc": 1.43,
+      "z_pc": -0.28
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Aur",
+      "radius_pc": 0.81,
+      "sight_lines": 3,
+      "x_pc": -2.17,
+      "y_pc": -1.43,
+      "z_pc": 0.54
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Blue",
+      "radius_pc": 1.51,
+      "sight_lines": 2,
+      "x_pc": -0.75,
+      "y_pc": -1.77,
+      "z_pc": -1.25
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Eri",
+      "radius_pc": 1.82,
+      "sight_lines": 3,
+      "x_pc": 0.91,
+      "y_pc": 2.5,
+      "z_pc": -0.3
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "G",
+      "radius_pc": 1.26,
+      "sight_lines": 6,
+      "x_pc": 0.79,
+      "y_pc": -0.77,
+      "z_pc": -0.73
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Gem",
+      "radius_pc": 1.35,
+      "sight_lines": 1,
+      "x_pc": 0.92,
+      "y_pc": 0.39,
+      "z_pc": 1.83
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Hyades",
+      "radius_pc": 1.98,
+      "sight_lines": 2,
+      "x_pc": -0.89,
+      "y_pc": 2.19,
+      "z_pc": -0.97
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Mic",
+      "radius_pc": 3.17,
+      "sight_lines": 6,
+      "x_pc": 3.11,
+      "y_pc": 0.75,
+      "z_pc": -0.98
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "NGP",
+      "radius_pc": 1.66,
+      "sight_lines": 1,
+      "x_pc": 1.11,
+      "y_pc": -1.24,
+      "z_pc": 1.61
+    },
+    {
+      "density_cm3": 0.1,
+      "name": "Vel",
+      "radius_pc": 1.43,
+      "sight_lines": 2,
+      "x_pc": 1.51,
+      "y_pc": 0.21,
+      "z_pc": -0.92
+    }
+  ],
+  "warm_clouds_citation": "Linsky, J. L., Redfield, S., Ryder, D. & Chasan-Taber, A. 2022, AJ, \"Inhomogeneity within Local Interstellar Clouds\", doi:10.3847/1538-3881/ac816b, arXiv:2204.02428 (CC BY 4.0), Table 6",
+  "warm_clouds_note": "The Local Interstellar Cloud and its neighbours, re-derived from Linsky et al. 2022 Table 6 (neutral hydrogen columns toward the 37 stars within 10 pc and the clouds in front of each) at their mean density n(H I) = 0.10 cm⁻³: the LIC is the sphere holding the Sun whose chords best match the LIC paths (and are short where no LIC is seen); each neighbour is one sphere about its paths, which start where the LIC ends. Each cloud is uniform warm atomic gas."
+}

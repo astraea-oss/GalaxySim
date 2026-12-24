@@ -2,7 +2,9 @@
 //! sky to **seeded** clouds.
 //!
 //! The clouds come from `data/catalogued_clouds.json`, our own segmentation of 3D dust maps written
-//! by the hand-run `gx_stats reduce-clouds` (ADR 0003; `data/README.md`). Each cloud is split into a
+//! by the hand-run `gx_stats reduce-clouds` (ADR 0003; `data/README.md`), followed by the known
+//! **Bok globules** with distances from `data/local_clouds.json` (`gx_stats reduce-local`), which
+//! lie below the segmentation's completeness limit and are wholly molecular. Each cloud is split into a
 //! molecular core (the gas behind more than the table's `molecular_av` of extinction) and an atomic
 //! envelope (the rest, cold atomic gas), so dust-derived masses respect ADR 0001.
 //!
@@ -21,6 +23,7 @@ use serde_json::Value;
 use std::sync::OnceLock;
 
 const TABLE: &str = include_str!("../../../../data/catalogued_clouds.json");
+const LOCAL_TABLE: &str = include_str!("../../../../data/local_clouds.json");
 
 /// One catalogue's footprint and detection thresholds.
 #[derive(Debug)]
@@ -47,7 +50,7 @@ impl Footprint {
 }
 
 /// One catalogued cloud in the model's galactocentric frame.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct CataloguedCloud {
     pub centre_pc: [f64; 3],
     /// Hydrogen mass (M☉) and radius (pc) of the whole cloud.
@@ -56,6 +59,8 @@ pub(super) struct CataloguedCloud {
     /// Hydrogen mass (M☉) and radius (pc) of its molecular core.
     pub molecular_mass_solar: f64,
     pub molecular_radius_pc: f64,
+    /// The name of a named cloud (a known Bok globule).
+    pub name: Option<String>,
 }
 
 #[derive(Debug)]
@@ -65,7 +70,7 @@ pub(super) struct Catalogue {
 }
 
 fn number(v: &Value, key: &str) -> f64 {
-    v[key].as_f64().unwrap_or_else(|| panic!("catalogued_clouds.json: {key} is not a number"))
+    v[key].as_f64().unwrap_or_else(|| panic!("catalogue table: {key} is not a number"))
 }
 
 impl Catalogue {
@@ -108,16 +113,34 @@ impl Catalogue {
                     radius_pc: v(r),
                     molecular_mass_solar: v(mm),
                     molecular_radius_pc: v(mr),
+                    name: None,
                 }
             })
             .collect();
         Catalogue { footprints, clouds }
     }
 
+    /// Append the known Bok globules: spheres of molecular gas, no envelope.
+    fn with_globules(mut self, text: &str) -> Catalogue {
+        let table: Value = serde_json::from_str(text).expect("local_clouds.json is valid JSON");
+        for g in table["bok_globules"].as_array().expect("bok_globules") {
+            let (mass, radius) = (number(g, "mass_solar"), number(g, "radius_pc"));
+            self.clouds.push(CataloguedCloud {
+                centre_pc: galactocentric([number(g, "x_pc"), number(g, "y_pc"), number(g, "z_pc")]),
+                mass_solar: mass,
+                radius_pc: radius,
+                molecular_mass_solar: mass,
+                molecular_radius_pc: radius,
+                name: Some(g["name"].as_str().expect("globule name").to_string()),
+            });
+        }
+        self
+    }
+
     /// The catalogue, parsed once.
     pub fn get() -> &'static Catalogue {
         static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
-        CATALOGUE.get_or_init(|| Catalogue::parse(TABLE))
+        CATALOGUE.get_or_init(|| Catalogue::parse(TABLE).with_globules(LOCAL_TABLE))
     }
 
     /// M_min (M☉) at the heliocentric Galactic Cartesian offset `h` (pc): Σ_min Ω_min d² of the
