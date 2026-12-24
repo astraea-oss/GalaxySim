@@ -514,6 +514,21 @@ pub fn arm_lane_contrast(radius: f64, azimuth: f64, solar_x: f64, amplitude: f64
     1.0 + strength * smooth_transition(distance / solar_fade_pc) * cos(2.0 * (azimuth - phase))
 }
 
+/// Gas spiral-arm profile at (R, azimuth): 1 + cos 2(azimuth − crest), from 2 on the broad two-armed
+/// spiral's crests to 0 midway between them, with mean 1 around every ring. It is weighted by the
+/// same smooth radial window as [`arm_lane_contrast`] (0 inside the arm anchor and beyond the outer
+/// limit, 1 from 8 to 12 kpc), so gas carried on it exists only where the arms do. A smooth function
+/// of position, so averages over it nest (ADR 0004).
+pub fn gas_arm_profile(radius: f64, azimuth: f64) -> f64 {
+    if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
+        return 0.0;
+    }
+    let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
+    let window = smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC))
+        * smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
+    window * (1.0 + cos(2.0 * (azimuth - stellar_arm_phase(radius))))
+}
+
 /// (spiral contrast, warp height in pc) for one vertical column of sampling cells.
 pub fn disc_structure(cell_x: i64, cell_y: i64, cell_pc: f64, solar_x: f64) -> (f64, f64) {
     let (x, y) = ((cell_x as f64 + 0.5) * cell_pc, (cell_y as f64 + 0.5) * cell_pc);
