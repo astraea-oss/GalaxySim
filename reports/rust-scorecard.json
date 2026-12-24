@@ -26,7 +26,7 @@
       "key": "atomic_cold_fraction",
       "label": "Share of atomic mass in cold atomic gas",
       "published": 0.28,
-      "rust": 0.28000000000022407,
+      "rust": 0.28000000000022357,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -40,7 +40,7 @@
       "key": "atomic_corrugation_rms",
       "label": "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)",
       "published": 35.0,
-      "rust": 30.24683596476025,
+      "rust": 30.246835998758634,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -54,7 +54,7 @@
       "key": "atomic_extraplanar_fraction",
       "label": "Share of atomic mass in the extraplanar layer",
       "published": 0.1,
-      "rust": 0.10202013400277744,
+      "rust": 0.10168176203843438,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -110,7 +110,7 @@
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
       "published": 8000000000.0,
-      "rust": 6816694488.804151,
+      "rust": 6831120204.849497,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -268,6 +268,34 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "bar_lane_inflow": {
+      "accepted": [
+        0.71,
+        3.0
+      ],
+      "citation": "Sormani & Barnes 2019, MNRAS 484, 1213 (arXiv:1901.00867), abstract and §4.1",
+      "inside": true,
+      "key": "bar_lane_inflow",
+      "label": "Both bar lanes: inflow, their mass over their 15.7 Myr transit (M☉ yr⁻¹, hydrogen only)",
+      "published": 1.93,
+      "rust": 1.241553334470166,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "bar_lane_mass": {
+      "accepted": [
+        11000000.0,
+        47000000.0
+      ],
+      "citation": "Sormani & Barnes 2019, MNRAS 484, 1213 (arXiv:1901.00867), §3, §4.1 and Fig. 1",
+      "inside": true,
+      "key": "bar_lane_mass",
+      "label": "Both bar lanes: molecular hydrogen (M☉, hydrogen only)",
+      "published": 30000000.0,
+      "rust": 19492387.351181604,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "bar_mass": {
       "accepted": [
         4590000000.0,
@@ -339,6 +367,76 @@
       "standard_error": 5.795578005273046,
       "tolerance": 17.386734015819137
     },
+    "cmz_cloud_density": {
+      "accepted": [
+        9000.0,
+        18000.0
+      ],
+      "citation": "Kauffmann et al. 2017, A&A 603, A89 (arXiv:1610.03499), Table 1 and §2.4; Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §5.1.1.1",
+      "inside": true,
+      "key": "cmz_cloud_density",
+      "label": "Central molecular zone: mass-weighted median mean density of clouds ≥ 2.5×10⁴ M☉ (H₂ cm⁻³)",
+      "published": 13000.0,
+      "rust": 9434.70883273328,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cmz_linewidth_10pc": {
+      "accepted": [
+        8.0,
+        16.0
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) Table 2, after Shetty et al. 2012",
+      "inside": true,
+      "key": "cmz_linewidth_10pc",
+      "label": "Central molecular zone: cloud velocity dispersion at 10 pc (km/s)",
+      "published": 12.0,
+      "rust": 12.000000000000032,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cmz_molecular_mass": {
+      "accepted": [
+        20000000.0,
+        60000000.0
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §2.1.3, after Dahmen et al. 1998 and Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532)",
+      "inside": true,
+      "key": "cmz_molecular_mass",
+      "label": "Central molecular zone: molecular hydrogen inside 300 pc (M☉, hydrogen only)",
+      "published": null,
+      "rust": 41841355.1076334,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cmz_positive_longitude_share": {
+      "accepted": [
+        0.65,
+        0.85
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §2.1.3",
+      "inside": true,
+      "key": "cmz_positive_longitude_share",
+      "label": "Central molecular zone: share of its molecular gas at positive longitude",
+      "published": 0.75,
+      "rust": 0.7271952193387935,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cmz_ring_radius": {
+      "accepted": [
+        100.0,
+        200.0
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §2.2.3",
+      "inside": true,
+      "key": "cmz_ring_radius",
+      "label": "Central molecular zone: mass-weighted mean radius of its clouds (pc)",
+      "published": 150.0,
+      "rust": 158.6434683762784,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "cold_atomic_temperature": {
       "accepted": [
         50.0,
@@ -390,9 +488,9 @@
       "inside": false,
       "key": "dust_gc_extinction_ks",
       "label": "Ks extinction toward the Galactic centre (mag)",
-      "pending": "#45 central molecular zone",
+      "pending": "an inner-Galaxy extinction law: at R_V = 3.1 the disc in front of the bar region already gives A_Ks ≈ 2.7 (A_V ≈ 33)",
       "published": 2.42,
-      "rust": 3.550813184310475,
+      "rust": 5.540752670398515,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -719,6 +817,77 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "inner_3kpc_arm_line_mass": {
+      "accepted": [
+        3000000.0,
+        5600000.0
+      ],
+      "citation": "Dame & Thaddeus 2008, ApJ 683, L143 (arXiv:0807.1752), Table 1 and abstract",
+      "inside": true,
+      "key": "inner_3kpc_arm_line_mass",
+      "label": "Near and far 3-kpc arms: molecular hydrogen per kpc (M☉ kpc⁻¹)",
+      "published": 4300000.0,
+      "rust": 3599691.947379118,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "inner_depression_surface_density": {
+      "accepted": [
+        1.7,
+        5.3
+      ],
+      "citation": "Nakanishi & Sofue 2006, PASJ 58, 847 (arXiv:astro-ph/0610769), Table 1",
+      "inside": true,
+      "key": "inner_depression_surface_density",
+      "label": "Molecular surface density of the 1.3–3 kpc depression (M☉ pc⁻², hydrogen only)",
+      "published": 3.5,
+      "rust": 3.928533880366408,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "inner_hot_mass_3kpc": {
+      "accepted": [
+        6000000.0,
+        24000000.0
+      ],
+      "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §2.4 and §4.3, after Almy et al. 2000",
+      "inside": false,
+      "key": "inner_hot_mass_3kpc",
+      "label": "Hot hydrogen (hot disc and hot halo gas) inside R = 3 kpc, |z| < 5 kpc (M☉)",
+      "pending": "hot halo inner profile (the β-model's inner 3 kpc is unconstrained by Miller & Bregman 2015)",
+      "published": 12000000.0,
+      "rust": 38700466.82651478,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "inner_warm_ionised_mass_3kpc": {
+      "accepted": [
+        29500000.0,
+        118000000.0
+      ],
+      "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §4.3",
+      "inside": true,
+      "key": "inner_warm_ionised_mass_3kpc",
+      "label": "Warm ionised hydrogen inside R = 3 kpc, |z| < 5 kpc (M☉)",
+      "published": 59000000.0,
+      "rust": 33984807.04712052,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "inner_x1_molecular_mass": {
+      "accepted": [
+        17000000.0,
+        68000000.0
+      ],
+      "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §4.2",
+      "inside": true,
+      "key": "inner_x1_molecular_mass",
+      "label": "Tilted, holed x₁ disc: molecular hydrogen (M☉, hydrogen only)",
+      "published": 34000000.0,
+      "rust": 28411187.164932873,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "low_mass_stars_20pc": {
       "accepted": [
         2079.7200000000003,
@@ -788,7 +957,7 @@
       "key": "molecular_cloud_count",
       "label": "Total seeded molecular cloud count",
       "published": 8107.0,
-      "rust": 8277.0,
+      "rust": 8957.0,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -830,7 +999,7 @@
       "key": "molecular_mass",
       "label": "Molecular hydrogen mass (M☉, hydrogen only)",
       "published": 1000000000.0,
-      "rust": 831485283.6807047,
+      "rust": 1030214174.2368855,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -858,7 +1027,7 @@
       "key": "molecular_mass_slope_inner",
       "label": "Inner-disc molecular cloud mass-function slope (R < R₀, 10⁵–5×10⁶ M☉)",
       "published": -1.6,
-      "rust": -1.6535721170296172,
+      "rust": -1.6065478724531193,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -886,7 +1055,7 @@
       "key": "molecular_ring_peak_surface_density",
       "label": "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)",
       "published": 4.6,
-      "rust": 4.623356430970619,
+      "rust": 4.625675525291191,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -900,7 +1069,7 @@
       "key": "molecular_scale_length",
       "label": "Molecular surface-density scale length, 3–17 kpc (kpc)",
       "published": 2.0,
-      "rust": 2.094550215230212,
+      "rust": 2.0275085198199316,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -914,7 +1083,7 @@
       "key": "molecular_size_mass_exponent",
       "label": "Molecular cloud size–mass exponent β in M = A R^β",
       "published": 2.2,
-      "rust": 2.1718461846526362,
+      "rust": 2.170665611324994,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -928,7 +1097,7 @@
       "key": "molecular_size_mass_norm",
       "label": "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)",
       "published": 36.7,
-      "rust": 39.76449270798404,
+      "rust": 39.88875813447254,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1432,7 +1601,7 @@
       "key": "warm_ionised_mass",
       "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
       "published": 2000000000.0,
-      "rust": 1225270180.333741,
+      "rust": 1226133289.9022052,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
