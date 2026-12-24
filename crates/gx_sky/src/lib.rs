@@ -16,6 +16,7 @@ use std::sync::LazyLock;
 mod galaxies;
 mod outside;
 mod photometry;
+pub mod radio;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use outside::{FaceOn, face_on};
 pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};

@@ -216,6 +216,45 @@ Nothing is bundled: every number is a published constant written into the code w
 * **Bubbles**: Predehl et al. 2020, Miller & Bregman 2016 and Ackermann et al. 2014, quoted
   (`bubbles.rs`).
 
+## Radio and γ-ray surveys (#60, ADR 0003)
+
+Nothing is bundled. The `non_visible_bands` rows in `published_targets.json` are region means of
+five all-sky maps (regions in `gx_stats/src/non_visible.rs`, `PROFILES`). The maps stay in the
+git-ignored `downloads/radio/` folder. To reproduce, run `cargo run --release -p gx_stats --
+reduce-radio`. It downloads any missing file, checks its size, averages each region over HEALPix
+pixel centres (it asserts that over 99% of a region's pixels are covered) and prints the rows as
+JSON with their citations.
+
+| File | Source | Size (bytes) |
+|---|---|---|
+| `NHI_HPX.fits` | HI4PI Collaboration 2016, A&A 594, A116, N_HI optically thin, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/foregrounds/HI4PI/NHI_HPX.fits) | 603,993,600 |
+| `lambda_wco_dht2001.fits` | Dame, Hartmann & Thaddeus 2001, ApJ 547, 792, W_CO, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/foregrounds/dame_CO/lambda_wco_dht2001.fits) | 25,174,080 |
+| `haslam408_dsds_Remazeilles2014.fits` | Haslam et al. 1982, reprocessed by Remazeilles et al. 2015, MNRAS 451, 4311, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/foregrounds/haslam_2014/haslam408_dsds_Remazeilles2014.fits) | 12,594,240 |
+| `wmap_band_iqumap_r9_9yr_K_v5.fits` | Bennett et al. 2013, ApJS 208, 20, WMAP 9-year K band, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/raw/wmap_band_iqumap_r9_9yr_K_v5.fits) | 100,676,160 |
+| `gll_iem_v07.fits` | Fermi-LAT Galactic interstellar emission model for 4FGL, via the [Fermi SSC](https://fermi.gsfc.nasa.gov/ssc/data/analysis/software/aux/4fgl/gll_iem_v07.fits) | 464,817,600 |
+
+* **Licences.** LAMBDA and the Fermi Science Support Center are NASA archives that release their
+  products to the public. HI4PI is also published through CDS (J/A+A/594/A116) and should be
+  credited to the HI4PI Collaboration. Only the derived region means are kept, with citations.
+* **Haslam.** The 408 MHz map's gain is good to better than 10% and its zero level to ±3 K
+  (Remazeilles et al. 2015, §2.1). The rows are therefore differences from the polar caps,
+  |b| > 80°, which removes the offset. The ±25–30% tolerances cover the gain. WMAP's rows are
+  measured from the caps for the same reason, and its thermodynamic temperatures are converted to
+  Rayleigh–Jeans at 22.8 GHz (× 0.9867).
+* **Fermi.** The emission model is the LAT team's fit to the diffuse emission without point
+  sources. The rows integrate E² dN/dE in ln E, weighted by cos b. The bubble rows quote Ackermann
+  et al. 2014, ApJ 793, 64 (Table 2 and the abstract) and Su, Slatyer & Finkbeiner 2010.
+* **Shock-line table (licence check for the remnant lines).** The MAPPINGS III shock library
+  (Allen et al. 2008, ApJS 178, 20) and the 3MdB/3MdBs databases (Morisset et al. 2015;
+  Alarie & Morisset 2019) state no licence, so neither can be bundled or used to derive a shipped
+  table. The MAPPINGS V code is CC BY-SA 4.0 (github.com/mapping-code). The path for the
+  remnants' shock lines (#52's remnants are in the radio continuum already) is to run it offline
+  and ship our own table, with attribution and the same licence for the table.
+* **Shapes quoted in code.** Casandjian 2015 (ApJ 806, 240, Table 1) gives the local γ-ray
+  emissivity shape, scaled to Abdo et al. 2009's 1.63×10⁻²⁶ ph s⁻¹ sr⁻¹ H⁻¹ above 100 MeV.
+  Blumenthal & Gould 1970 give the bremsstrahlung and inverse-Compton kernels; Draine 2011 eq. 10.9
+  gives the free-free Gaunt factor. These are quoted as numbers and formulas.
+
 ## Local Group catalogue (ADR 0003)
 
 `local_group_mcconnachie2012.json` holds the numbers of McConnachie 2012, "The observed

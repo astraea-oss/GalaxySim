@@ -1545,6 +1545,259 @@
       "note": "1.2×10⁷ M☉ of hot H⁺ inside 3 kpc (|z| ≤ 5 kpc) from Almy et al.'s X-ray bulge (8×10⁶ in Snowden et al. 1997's cruder model); a factor-2 range. Measured from vertical columns over the cylinder; pending a hot halo profile that falls faster inside 3 kpc."
     },
     {
+      "key": "hi21_plane_inner",
+      "label": "HI4PI N_HI, |l| < 30°, |b| < 5° (cm⁻²)",
+      "value": 6.9e+21,
+      "accepted": [
+        5.18e+21,
+        8.63e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "hi21_plane_outer",
+      "label": "HI4PI N_HI, 150° < l < 210°, |b| < 5° (cm⁻²)",
+      "value": 4.71e+21,
+      "accepted": [
+        3.53e+21,
+        5.89e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "hi21_mid_outer",
+      "label": "HI4PI N_HI, 90° < l < 270°, 10° < |b| < 30° (cm⁻²)",
+      "value": 9.53e+20,
+      "accepted": [
+        6.67e+20,
+        1.24e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "hi21_high",
+      "label": "HI4PI N_HI, |b| > 50° (cm⁻²)",
+      "value": 2.11e+20,
+      "accepted": [
+        1.48e+20,
+        2.74e+20
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "co_plane_inner",
+      "label": "Dame CO W_CO, |l| < 30°, |b| < 5° (K km/s)",
+      "value": 29.2,
+      "accepted": [
+        19.0,
+        39.4
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "note": "Mean W_CO over the region's HEALPix pixels (all observed), reduced by gx_stats reduce-radio (data/README.md). Range ±35%: X_CO's ±30% (Bolatto et al. 2013) plus model."
+    },
+    {
+      "key": "co_plane_outer",
+      "label": "Dame CO W_CO, 150° < l < 210°, |b| < 5° (K km/s)",
+      "value": 2.59,
+      "accepted": [
+        1.68,
+        3.5
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "note": "Mean W_CO over the region's HEALPix pixels (all observed), reduced by gx_stats reduce-radio (data/README.md). Range ±35%: X_CO's ±30% (Bolatto et al. 2013) plus model."
+    },
+    {
+      "key": "co_centre",
+      "label": "Dame CO W_CO, |l| < 5°, |b| < 2° (K km/s)",
+      "value": 120.0,
+      "accepted": [
+        78.0,
+        162.0
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "note": "Mean W_CO over the region's HEALPix pixels (all observed), reduced by gx_stats reduce-radio (data/README.md). Range ±35%: X_CO's ±30% (Bolatto et al. 2013) plus model."
+    },
+    {
+      "key": "haslam_plane_inner",
+      "label": "Haslam 408 MHz, |l| < 30°, |b| < 5°, above |b| > 80° (K)",
+      "value": 215.0,
+      "accepted": [
+        161.0,
+        269.0
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "note": "Mean brightness temperature over the region minus the mean over |b| > 80°, cancelling the survey's zero level (±3 K) and the extragalactic background; reduced by gx_stats reduce-radio (data/README.md). The temperature scale is quoted as accurate to better than 10% (Remazeilles et al. §2.1). Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "haslam_plane_outer",
+      "label": "Haslam 408 MHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (K)",
+      "value": 22.7,
+      "accepted": [
+        17.0,
+        28.4
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "note": "Mean brightness temperature over the region minus the mean over |b| > 80°, cancelling the survey's zero level (±3 K) and the extragalactic background; reduced by gx_stats reduce-radio (data/README.md). The temperature scale is quoted as accurate to better than 10% (Remazeilles et al. §2.1). Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "haslam_mid_outer",
+      "label": "Haslam 408 MHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (K)",
+      "value": 5.94,
+      "accepted": [
+        4.16,
+        7.72
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "note": "Mean brightness temperature over the region minus the mean over |b| > 80°, cancelling the survey's zero level (±3 K) and the extragalactic background; reduced by gx_stats reduce-radio (data/README.md). The temperature scale is quoted as accurate to better than 10% (Remazeilles et al. §2.1). Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "wmap23_plane_inner",
+      "label": "WMAP 22.8 GHz, |l| < 30°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "value": 11500.0,
+      "accepted": [
+        8050.0,
+        15000.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "note": "Mean K-band temperature over the region minus the mean over |b| > 80° (the maps have the microwave background's monopole and dipole removed), converted from thermodynamic to Rayleigh–Jeans µK at 22.8 GHz; reduced by gx_stats reduce-radio (data/README.md). Range ±30% (model choice)."
+    },
+    {
+      "key": "wmap23_plane_outer",
+      "label": "WMAP 22.8 GHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "value": 1190.0,
+      "accepted": [
+        833.0,
+        1550.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "note": "Mean K-band temperature over the region minus the mean over |b| > 80° (the maps have the microwave background's monopole and dipole removed), converted from thermodynamic to Rayleigh–Jeans µK at 22.8 GHz; reduced by gx_stats reduce-radio (data/README.md). Range ±30% (model choice)."
+    },
+    {
+      "key": "wmap23_mid_outer",
+      "label": "WMAP 22.8 GHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "value": 256.0,
+      "accepted": [
+        179.0,
+        333.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "note": "Mean K-band temperature over the region minus the mean over |b| > 80° (the maps have the microwave background's monopole and dipole removed), converted from thermodynamic to Rayleigh–Jeans µK at 22.8 GHz; reduced by gx_stats reduce-radio (data/README.md). Range ±30% (model choice)."
+    },
+    {
+      "key": "gamma_plane_inner",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, |l| < 30°, |b| < 5° (W m⁻² sr⁻¹)",
+      "value": 3.87e-10,
+      "accepted": [
+        2.71e-10,
+        5.03e-10
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_plane_outer",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, 150° < l < 210°, |b| < 5° (W m⁻² sr⁻¹)",
+      "value": 8.5e-11,
+      "accepted": [
+        5.95e-11,
+        1.11e-10
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_mid_outer",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, 90° < l < 270°, 10° < |b| < 30° (W m⁻² sr⁻¹)",
+      "value": 2.04e-11,
+      "accepted": [
+        1.43e-11,
+        2.65e-11
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_high",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, |b| > 50° (W m⁻² sr⁻¹)",
+      "value": 6.3e-12,
+      "accepted": [
+        4.41e-12,
+        8.19e-12
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_index_plane_inner",
+      "label": "Fermi diffuse photon index 1–100 GeV, |l| < 30°, |b| < 5°",
+      "value": 2.5,
+      "accepted": [
+        2.4,
+        2.6
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_index_plane_outer",
+      "label": "Fermi diffuse photon index 1–100 GeV, 150° < l < 210°, |b| < 5°",
+      "value": 2.65,
+      "accepted": [
+        2.55,
+        2.75
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "fermi_bubble_gamma_luminosity",
+      "label": "Fermi bubbles' γ-ray luminosity, 0.1–500 GeV, |b| > 10° (erg/s)",
+      "value": 4.4e+37,
+      "accepted": [
+        3.5e+37,
+        6.8e+37
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract and §5",
+      "note": "(4.4 ± 0.1 stat +2.4/−0.9 syst) × 10³⁷ erg s⁻¹ for |b| > 10°, 100 MeV–500 GeV. The model integrates 4π ∫∫ E j dE dV of the bubbles' own inverse Compton emission over the cells the Sun sees at |b| > 10° (400 pc grid). Deferred here from #53."
+    },
+    {
+      "key": "fermi_bubble_gamma_intensity",
+      "label": "Fermi bubbles' mean E² dN/dE at 1–10 GeV, |b| > 10° (GeV cm⁻² s⁻¹ sr⁻¹)",
+      "value": 5.11e-7,
+      "accepted": [
+        4.66e-7,
+        7.75e-7
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2",
+      "note": "Mean of Table 2's E²F over its six bins from 1.13 to 9.05 GeV (4.53–6.05 × 10⁻⁷); the range is the mean of the table's systematic band (E²F_min, E²F_max). The model averages E² I of the bubbles' own component over sight lines on a 2° grid that cross the bubble template (weight ≥ ½) at |b| > 10°."
+    },
+    {
+      "key": "fermi_bubble_gamma_index",
+      "label": "Fermi bubbles' photon index, 1–100 GeV",
+      "value": 2.02,
+      "accepted": [
+        1.8,
+        2.2
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2 and abstract",
+      "note": "2 − log₁₀ of the ratio of the energy fluxes in 10–100 and 1–10 GeV from Table 2 (means 4.91 and 5.11 × 10⁻⁷ over seven and six bins of equal log width). The abstract's power law with an exponential cutoff has index 1.9 ± 0.2 and cutoff 110 ± 50 GeV; range ±0.2 (model choice)."
+    },
+    {
+      "key": "fermi_bubble_gamma_latitude",
+      "label": "Fermi bubbles' γ-ray edge toward ℓ = 0, half the 20–40° intensity (deg)",
+      "value": 55.0,
+      "accepted": [
+        50.0,
+        58.0
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract; Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
+      "note": "The bubbles extend to 55° above and below the Galactic centre with an edge 3.4 (+3.7/−2.6)° wide (Ackermann et al.); Su et al. 2010 find ≈ 50°. Measured as the latitude toward ℓ = 0 (north) where the bubbles' 1–10 GeV intensity first falls below half its mean over 20–40°."
+    },
+    {
       "key": "snr_rate_per_century",
       "label": "Galactic supernova rate (per century)",
       "value": 1.9,
