@@ -4,6 +4,7 @@
 mod inner;
 mod field;
 mod local;
+mod remnants;
 
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
@@ -1006,6 +1007,7 @@ pub fn rows() -> Vec<Row> {
     ];
     rows.extend(inner::rows(&medium));
     rows.extend(field::rows(&medium));
+    rows.extend(remnants::rows(&medium));
     rows
 }
 
@@ -1076,6 +1078,14 @@ mod tests {
             "hot_disc_scale_length",
             "hot_halo_mass_50kpc",
             "hot_filling_factor_local",
+            "snr_rate_per_century",
+            "snr_collapse_to_thermonuclear",
+            "snr_count_total",
+            "snr_count_catalogue",
+            "snr_diameter_geomean",
+            "snr_sigma_d_slope",
+            "snr_sii_halpha",
+            "snr_hot_volume_share",
         ]
         .into_iter()
         .chain(inner::KEYS)
