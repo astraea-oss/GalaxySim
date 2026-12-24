@@ -243,9 +243,10 @@ you've signed off.
   dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
   bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
   HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
-  enough in latitude for the plane. Nine plane rows are pending: the medium's atomic disc is 1.7–2.1×
+  enough in latitude for the plane. Ten plane rows are pending: the medium's atomic disc is 1.7–2.1×
   HI4PI in the plane (21 cm, inner γ rays, 23 GHz), the outer molecular gas is low (CO), #53's
-  synchrotron is bright (408 MHz), and the γ-ray index waits on #56's radiation field. Supernova
+  synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
+  free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. Supernova
   remnants (Σ–D) and shock lines wait on #52.
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
   rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
