@@ -88,6 +88,9 @@ pub struct HiiRegion {
     /// Radius (pc) and hydrogen mass (M☉) of the halo of warm ionised gas its leaked light ionises.
     pub halo_radius_pc: f64,
     pub halo_mass_solar: f64,
+    /// Effective temperature (K) of the ionising stars, weighted by their ionising photons: the
+    /// hardness of the light, which sets how much of the gas is doubly ionised.
+    pub ionising_temperature_k: f64,
 }
 
 /// Case B recombination coefficient at 10⁴ K (cm³ s⁻¹; Storey & Hummer 1995, as quoted by Kewley et
@@ -407,6 +410,8 @@ fn draft(group: &YoungGroup, grid: &StellarGrid) -> Option<Draft> {
         return None;
     }
     let q: f64 = sources.iter().map(|s| s.1).sum();
+    let ionising_temperature_k =
+        members.iter().map(|(_, s)| ionizing_photons(s) * s.temperature.unwrap_or(0.0)).sum::<f64>() / q;
     let centre = [0, 1, 2].map(|k| sources.iter().map(|(p, w)| p[k] * w).sum::<f64>() / q);
     let n0 = parent_cloud_density(group);
     let mut rng = Rng::from_key(key(group.member_seed, b"hii region", &[]));
@@ -461,6 +466,7 @@ fn draft(group: &YoungGroup, grid: &StellarGrid) -> Option<Draft> {
             ionised_rim: leak == 0.0,
             halo_radius_pc: 0.0,
             halo_mass_solar: 0.0,
+            ionising_temperature_k,
         },
         leaked: leak * q,
     })

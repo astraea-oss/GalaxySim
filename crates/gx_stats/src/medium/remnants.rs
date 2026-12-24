@@ -54,6 +54,13 @@ fn hot_volume_share(medium: &Medium) -> f64 {
     inside as f64 / HOT_SHARE_POINTS as f64
 }
 
+/// Median [S II] λλ6716,6731/Hα of the radiative remnants' shocks (the shock grid of #58).
+fn sii_halpha(medium: &Medium) -> f64 {
+    let mut ratios: Vec<f64> = gx_sky::remnant_sii_halpha(medium).into_iter().map(|r| r.1).collect();
+    ratios.sort_by(f64::total_cmp);
+    ratios[ratios.len() / 2]
+}
+
 pub fn rows(medium: &Medium) -> Vec<Row> {
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     let counts = medium.supernova_counts(1e5);
@@ -75,7 +82,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
             exp(log_diameters.iter().sum::<f64>() / log_diameters.len() as f64),
         ),
         exact("snr_sigma_d_slope", "Σ–D slope β (Σ ∝ D^−β) of remnants above Green's limits", -reduced_major_axis_slope(&sigma_d)),
-        exact("snr_sii_halpha", "Optical [S II]/Hα of remnant shocks", f64::NAN).pending("#58 shock lines"),
+        exact("snr_sii_halpha", "Optical [S II]/Hα of remnant shocks, median radiative remnant", sii_halpha(medium)),
         exact("snr_hot_volume_share", "Mid-plane volume inside remnants and superbubbles, R 7–10 kpc", hot_volume_share(medium)),
     ]
 }
