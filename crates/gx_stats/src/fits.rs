@@ -118,6 +118,55 @@ pub fn read_f32(path: &Path, hdu: &Hdu, skip: u64, count: usize) -> Vec<f32> {
     out
 }
 
+/// Every value of binary-table column `column` (1-based) as `f64`, rows in order and each row's
+/// repeat count flattened: formats E (f32), D (f64), K (i64) and J (i32), with any repeat count.
+pub fn read_column(path: &Path, hdu: &Hdu, column: usize) -> Vec<f64> {
+    let width = |form: &str| -> (usize, char) {
+        let code = form.trim().chars().last().expect("TFORM");
+        let repeat: usize = form.trim()[..form.trim().len() - 1].parse().unwrap_or(1);
+        (repeat, code)
+    };
+    let size = |code: char| match code {
+        'E' | 'J' => 4,
+        'D' | 'K' => 8,
+        'I' => 2,
+        'B' | 'L' | 'A' => 1,
+        other => panic!("unsupported TFORM code {other}"),
+    };
+    let fields = hdu.int("TFIELDS") as usize;
+    let mut offset = 0;
+    let mut target = None;
+    for k in 1..=fields {
+        let (repeat, code) = width(hdu.get(&format!("TFORM{k}")).expect("TFORM"));
+        if k == column {
+            target = Some((offset, repeat, code));
+        }
+        offset += repeat * size(code);
+    }
+    let row = hdu.int("NAXIS1") as usize;
+    assert_eq!(offset, row, "row width of {}", hdu.name());
+    let rows = hdu.int("NAXIS2") as usize;
+    let (start, repeat, code) = target.expect("column exists");
+    let mut file = BufReader::with_capacity(1 << 22, File::open(path).unwrap());
+    file.seek(SeekFrom::Start(hdu.data_offset)).unwrap();
+    let mut out = Vec::with_capacity(rows * repeat);
+    let mut buf = vec![0u8; row];
+    for _ in 0..rows {
+        file.read_exact(&mut buf).expect("truncated FITS table");
+        for v in buf[start..start + repeat * size(code)].chunks_exact(size(code)) {
+            out.push(match code {
+                'E' => f64::from(f32::from_be_bytes(v.try_into().unwrap())),
+                'D' => f64::from_be_bytes(v.try_into().unwrap()),
+                'K' => i64::from_be_bytes(v.try_into().unwrap()) as f64,
+                'J' => f64::from(i32::from_be_bytes(v.try_into().unwrap())),
+                'I' => f64::from(i16::from_be_bytes(v.try_into().unwrap())),
+                _ => f64::from(v[0]),
+            });
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

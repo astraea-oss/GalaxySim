@@ -126,6 +126,10 @@ _Avoid_: CRs (in prose), radiation (as a synonym)
 The two lobes of gamma-ray-bright **cosmic rays** and hot gas reaching about 8 kpc above and below the galaxy's centre.
 _Avoid_: Fermi lobes, gamma-ray bubbles
 
+**CO-dark gas**:
+**Molecular gas** whose carbon is not yet in CO, so CO emission misses it; about 30% of the molecular gas near the Sun and more in the outer galaxy.
+_Avoid_: dark gas (unqualified)
+
 **eROSITA bubbles**:
 The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from the **hot halo gas** around the **Fermi bubbles**.
 _Avoid_: X-ray bubbles, eRosita (spelling)
@@ -157,6 +161,14 @@ _Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
 **Scattered starlight**:
 Light from all stars and **nebulae** scattered by **interstellar dust** across the whole sky.
 _Avoid_: diffuse galactic light (in prose), DGL
+
+**Starlight grid**:
+The **visual-only** 3D field of starlight intensity that heats **interstellar dust**, built once per galaxy from its own stars and young groups, with U = 1 at the Sun.
+_Avoid_: ISRF grid (in prose), radiation field map
+
+**Infrared band**:
+A **sky bake** band from 3.3 to 500 µm where the light is **interstellar dust**'s own emission, heated by the **starlight grid**, rather than starlight.
+_Avoid_: dust band, thermal band
 
 **Resolved star**:
 A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.

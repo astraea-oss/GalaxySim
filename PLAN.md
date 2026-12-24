@@ -240,6 +240,19 @@ you've signed off.
   local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
   densities; the Fermi and eROSITA bubbles add hot gas, shock heating and (Fermi) electrons and
   field. Their γ-ray and X-ray brightness is scored with the γ-ray (#60) and X-ray (#59) skies.
+- The radio and γ-ray sky (#60, `gx_sky::radio`) bakes 21 cm with cold-gas self-absorption, CO
+  J=1–0 through an outward-rising X_CO with the CMZ's lower one, 408 MHz / 1.42 GHz / 22.8 GHz
+  continuum (synchrotron from #53 as it is, free-free from ionised gas and H II regions, spinning
+  dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
+  bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
+  HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
+  enough in latitude for the plane. Ten plane rows are pending: the medium's atomic disc is 1.7–2.1×
+  HI4PI in the plane (21 cm, inner γ rays, 23 GHz), the outer molecular gas is low (CO), #53's
+  synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
+  free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. #52's supernova
+  remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
+  lines need a shock-model table generated offline with MAPPINGS V (the published libraries carry
+  no licence).
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice

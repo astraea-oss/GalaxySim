@@ -77,7 +77,9 @@ impl View<'_> {
         };
         let mut any = false;
         for ((v, &k), r) in values.iter_mut().zip(&self.bands.slots).zip(&self.bands.relative_extinction) {
-            if av * r <= crate::OPAQUE {
+            // Other galaxies carry starlight in the optical and near-IR bands only: their dust
+            // emission is not modelled, so infrared slots (past N) stay dark.
+            if av * r <= crate::OPAQUE && k < N {
                 *v = radiance[k] * 10f64.powf(-0.4 * av * r);
                 any |= *v > 0.;
             }

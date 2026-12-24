@@ -17,6 +17,7 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
 | `local_bubble.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Bubble's shell per N_side 32 direction (inner, peak and outer edges; excess hydrogen column), written by `gx_stats reduce-bubble`. See [Local Bubble](#local-bubble-adr-0002-adr-0003) below. |
 | `local_clouds.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Interstellar Cloud and its neighbours, Bok globules and Loop I, written by `gx_stats reduce-local`. See [Local clouds](#local-clouds-adr-0002-adr-0003) below. |
+| `dust_emission.json` | `gx_sky::dust`, `gx_stats scorecard` | Infrared emission per hydrogen atom of Milky Way dust in 10 bands (3.3–500 µm) against starlight intensity U = 0.01–1000, for diffuse and dense gas, written by `gx_stats prepare-dust-emission` from our own grain physics. See [Dust emission](#dust-emission-56-adr-0003) below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
@@ -189,6 +190,41 @@ Galactic Cartesian (pc); masses are hydrogen only.
 * **Downloads** for data preparation go to the git-ignored `downloads/` folder
   at the workspace root.
 
+## Dust emission (#56, ADR 0003)
+
+`dust_emission.json` is Galaxy Sim's own computed output: nothing in it is copied from a table. The
+generator (`crates/gx_stats/src/dust_emission.rs`) rebuilds the Draine & Li 2007 (ApJ 657, 810)
+Milky Way model MW3.1_60 from the published recipes and computes each grain's temperature
+distribution in the starlight:
+
+* **Grains**: Weingartner & Draine 2001 (ApJ 548, 296) size distribution for R_V = 3.1, b_C = 6.0
+  ppm, case A, × 0.92 as DL07 renormalise it, with DL07's two log-normal PAH populations; 120 sizes
+  from 3.5 Å to 3 µm.
+* **Optics**: Draine's silicate and graphite absorption efficiencies, `suvSil_81.gz` and
+  `Gra_81.gz` from <https://www.astro.princeton.edu/~draine/dust/diel/> (Draine 2003; Laor &
+  Draine 1993; Weingartner & Draine 2001), with Li & Draine 2001's far-infrared silicate change. PAH
+  cross-sections are Li & Draine 2001 eqs. 5–11 with DL07 Table 1's features. The ionised PAH share
+  rises smoothly from 0.25 to 0.6 with size, a stand-in for Li & Draine 2001 Fig. 7.
+* **Heating**: the Mathis, Mezger & Panagia 1983 solar-neighbourhood starlight (U = 1) plus the
+  CMB; the temperature distribution uses Guhathakurta & Draine 1989's method with continuous
+  cooling, and Draine & Li 2001's heat capacities. A grain whose equilibrium energy exceeds ten
+  Lyman-limit photons is taken at its equilibrium temperature.
+* **Dense gas**: grains of 100 Å and larger emit 1.75 times more efficiently in the far infrared
+  (ramped in log λ from 20 to 100 µm), the middle of the 1.5–2 times dense gas needs (Planck Collaboration 2014 XI, Table 4,
+  finds the dust opacity per H rising from diffuse into denser gas). They absorb the same power.
+
+To reproduce, run `cargo run --release -p gx_stats -- prepare-dust-emission` (about a minute). It
+downloads the two files into the git-ignored `downloads/draine/` folder if they are missing and
+stops unless their SHA-256 matches (fbd1d6f1aad4c945f0ef3437cf0da39a99f1b00f105652a4e687bc03c2bf67c8
+and da056be01a700e2f85ed526624ec32eca38965f1133d357e1c0aee3ac638c9d0, fetched 2026-12). It prints
+DL07 Table 4's band emission at U = 1 for comparison: IRAC 8 µm × 0.99, MIPS 24 µm × 0.89, MIPS
+70 µm × 0.75 and MIPS 160 µm × 1.04. Power per H at U = 1 is 4.38 × 10⁻³¹ W, and the 100 µm
+emission per H is 0.58 MJy sr⁻¹ per 10²⁰ cm⁻² (DIRBE: 0.61).
+
+Draine's files are not bundled. They carry no licence, and only the numbers our own code computes
+from them are kept. Cite Draine & Li 2007, Weingartner & Draine 2001, Li & Draine 2001 and
+Draine 2003 for the model and its optics.
+
 ## Magnetic field, cosmic rays and bubbles (#53, ADR 0003)
 
 Nothing is bundled: every number is a published constant written into the code with its citation.
@@ -215,6 +251,45 @@ Nothing is bundled: every number is a published constant written into the code w
   to fit the radial floor and the proton tilt (`cosmic_rays.rs`).
 * **Bubbles**: Predehl et al. 2020, Miller & Bregman 2016 and Ackermann et al. 2014, quoted
   (`bubbles.rs`).
+
+## Radio and γ-ray surveys (#60, ADR 0003)
+
+Nothing is bundled. The `non_visible_bands` rows in `published_targets.json` are region means of
+five all-sky maps (regions in `gx_stats/src/non_visible.rs`, `PROFILES`). The maps stay in the
+git-ignored `downloads/radio/` folder. To reproduce, run `cargo run --release -p gx_stats --
+reduce-radio`. It downloads any missing file, checks its size, averages each region over HEALPix
+pixel centres (it asserts that over 99% of a region's pixels are covered) and prints the rows as
+JSON with their citations.
+
+| File | Source | Size (bytes) |
+|---|---|---|
+| `NHI_HPX.fits` | HI4PI Collaboration 2016, A&A 594, A116, N_HI optically thin, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/foregrounds/HI4PI/NHI_HPX.fits) | 603,993,600 |
+| `lambda_wco_dht2001.fits` | Dame, Hartmann & Thaddeus 2001, ApJ 547, 792, W_CO, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/foregrounds/dame_CO/lambda_wco_dht2001.fits) | 25,174,080 |
+| `haslam408_dsds_Remazeilles2014.fits` | Haslam et al. 1982, reprocessed by Remazeilles et al. 2015, MNRAS 451, 4311, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/foregrounds/haslam_2014/haslam408_dsds_Remazeilles2014.fits) | 12,594,240 |
+| `wmap_band_iqumap_r9_9yr_K_v5.fits` | Bennett et al. 2013, ApJS 208, 20, WMAP 9-year K band, via [LAMBDA](https://lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/raw/wmap_band_iqumap_r9_9yr_K_v5.fits) | 100,676,160 |
+| `gll_iem_v07.fits` | Fermi-LAT Galactic interstellar emission model for 4FGL, via the [Fermi SSC](https://fermi.gsfc.nasa.gov/ssc/data/analysis/software/aux/4fgl/gll_iem_v07.fits) | 464,817,600 |
+
+* **Licences.** LAMBDA and the Fermi Science Support Center are NASA archives that release their
+  products to the public. HI4PI is also published through CDS (J/A+A/594/A116) and should be
+  credited to the HI4PI Collaboration. Only the derived region means are kept, with citations.
+* **Haslam.** The 408 MHz map's gain is good to better than 10% and its zero level to ±3 K
+  (Remazeilles et al. 2015, §2.1). The rows are therefore differences from the polar caps,
+  |b| > 80°, which removes the offset. The ±25–30% tolerances cover the gain. WMAP's rows are
+  measured from the caps for the same reason, and its thermodynamic temperatures are converted to
+  Rayleigh–Jeans at 22.8 GHz (× 0.9867).
+* **Fermi.** The emission model is the LAT team's fit to the diffuse emission without point
+  sources. The rows integrate E² dN/dE in ln E, weighted by cos b. The bubble rows quote Ackermann
+  et al. 2014, ApJ 793, 64 (Table 2 and the abstract) and Su, Slatyer & Finkbeiner 2010.
+* **Shock-line table (licence check for the remnant lines).** The MAPPINGS III shock library
+  (Allen et al. 2008, ApJS 178, 20) and the 3MdB/3MdBs databases (Morisset et al. 2015;
+  Alarie & Morisset 2019) state no licence, so neither can be bundled or used to derive a shipped
+  table. The MAPPINGS V code is CC BY-SA 4.0 (github.com/mapping-code). The path for the
+  remnants' shock lines (#52's remnants are in the radio continuum already) is to run it offline
+  and ship our own table, with attribution and the same licence for the table.
+* **Shapes quoted in code.** Casandjian 2015 (ApJ 806, 240, Table 1) gives the local γ-ray
+  emissivity shape, scaled to Abdo et al. 2009's 1.63×10⁻²⁶ ph s⁻¹ sr⁻¹ H⁻¹ above 100 MeV.
+  Blumenthal & Gould 1970 give the bremsstrahlung and inverse-Compton kernels; Draine 2011 eq. 10.9
+  gives the free-free Gaunt factor. These are quoted as numbers and formulas.
 
 ## Local Group catalogue (ADR 0003)
 

@@ -4,6 +4,11 @@
 //! a MIST v1.2 colour, BC_V − BC_X at the star's Teff, log g and [Fe/H] (`data/mist_colours.bin.gz`,
 //! A_V = 0), so the canonical Gaia photometry stays the anchor. Stars with a temperature and
 //! luminosity but no Gaia photometry use M_bol − BC_X directly.
+//!
+//! The infrared bands carry each star's photosphere beyond Ks as a blackbody at its own
+//! temperature, scaled to its Ks flux: band-mean F_ν = F_ν(Ks) ⟨B_ν(T)⟩ / B_ν(2.16 µm, T), as AB
+//! magnitudes. Molecular bands, dusty envelopes of AGB stars and other excesses are left out.
+use crate::{SkyBand, dust::InfraredBand};
 use gx_galaxy::{
     Birth,
     extinction::Band,
@@ -30,9 +35,35 @@ pub const BANDS: [Band; 13] = [
 ];
 pub(crate) const N: usize = BANDS.len();
 pub(crate) const V: usize = 2;
+const KS: usize = 7;
+/// Magnitude slots: the colour-table bands, then the infrared bands.
+pub(crate) const SLOTS: usize = N + InfraredBand::ALL.len();
 
 pub(crate) fn slot(band: Band) -> Option<usize> {
     BANDS.iter().position(|&b| b == band)
+}
+
+pub(crate) fn sky_slot(band: SkyBand) -> Option<usize> {
+    match band {
+        SkyBand::Optical(b) => slot(b),
+        SkyBand::Infrared(b) => Some(N + b.index()),
+    }
+}
+
+/// Band-integrated flux (W m⁻²) of a zero-magnitude source in any slot (AB in the infrared).
+pub(crate) fn slot_zero_flux(slot: usize) -> f64 {
+    if slot < N { zero_flux_w_m2(BANDS[slot]).unwrap() } else { 3631e-26 * InfraredBand::ALL[slot - N].frequency_width_hz() }
+}
+
+/// ⟨B_ν(T)⟩ over a band divided by B_ν at the Ks pivot.
+fn rayleigh_jeans_ratio(band: InfraredBand, t: f64) -> f64 {
+    const HC_K: f64 = 14387.77; // µm K
+    let b_nu = |lambda: f64| 1. / (lambda.powi(3) * (HC_K / (lambda * t)).exp_m1());
+    let (lo, hi) = band.edges_um();
+    let (nu_lo, nu_hi) = (1. / hi, 1. / lo);
+    let steps = 16;
+    let mean = (0..steps).map(|k| b_nu(1. / (nu_lo + (k as f64 + 0.5) / steps as f64 * (nu_hi - nu_lo)))).sum::<f64>() / steps as f64;
+    mean / b_nu(2.1638606)
 }
 
 /// Band-integrated flux (W m⁻²) of a zero-magnitude source: the zero point (Jy) times c/λ_pivot² times
@@ -147,9 +178,9 @@ fn gaia_v(star: &Star) -> Option<f64> {
     Some(star.absolute_g? + 0.02704 + c * (-0.01424 + c * (0.2156 - 0.01426 * c)))
 }
 
-/// Absolute magnitudes in [`BANDS`] order, with bolometric luminosity (L☉) and temperature (K),
-/// or None for objects without photometry.
-pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; N], f64, f64)> {
+/// Absolute magnitudes in slot order ([`BANDS`], then the infrared bands in AB), with bolometric
+/// luminosity (L☉) and temperature (K), or None for objects without photometry.
+pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; SLOTS], f64, f64)> {
     let star = StellarGrid::get().evolve(b);
     let v = gaia_v(&star);
     let (Some(teff), Some(luminosity), Some(radius)) = (star.temperature, star.luminosity, star.radius()) else {
@@ -157,10 +188,15 @@ pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; N], f64, f64)> {
     };
     let logg = 4.438 + star.mass.log10() - 2. * radius.log10();
     let bc = bolometric_corrections(b.feh, teff, logg);
-    let magnitudes = match v {
+    let optical: [f64; N] = match v {
         Some(v) => std::array::from_fn(|i| v + bc[V] - bc[i]),
         None => std::array::from_fn(|i| 4.74 - 2.5 * luminosity.log10() - bc[i]),
     };
+    // Ks (Vega, 666.8 Jy) to F_ν, then AB magnitudes against 3631 Jy.
+    let ks_jansky = 666.8 * 10f64.powf(-0.4 * optical[KS]);
+    let magnitudes = std::array::from_fn(|i| {
+        if i < N { optical[i] } else { -2.5 * (ks_jansky * rayleigh_jeans_ratio(InfraredBand::ALL[i - N], teff) / 3631.).log10() }
+    });
     Some((magnitudes, luminosity, teff))
 }
 
