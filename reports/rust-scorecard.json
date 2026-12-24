@@ -437,6 +437,49 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "co_centre": {
+      "accepted": [
+        78.0,
+        162.0
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "inside": true,
+      "key": "co_centre",
+      "label": "Dame CO W_CO, |l| < 5°, |b| < 2° (K km/s)",
+      "published": 120.0,
+      "rust": 154.33722616384472,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "co_plane_inner": {
+      "accepted": [
+        19.0,
+        39.4
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "inside": true,
+      "key": "co_plane_inner",
+      "label": "Dame CO W_CO, |l| < 30°, |b| < 5° (K km/s)",
+      "published": 29.2,
+      "rust": 28.605969216236414,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "co_plane_outer": {
+      "accepted": [
+        1.68,
+        3.5
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "inside": false,
+      "key": "co_plane_outer",
+      "label": "Dame CO W_CO, 150° < l < 210°, |b| < 5° (K km/s)",
+      "pending": "the medium's molecular gas beyond the solar circle (follow-up): 0.56 K km/s even before X_CO's outward rise would be ~1, against 2.6",
+      "published": 2.59,
+      "rust": 0.5564208737912104,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "cold_atomic_temperature": {
       "accepted": [
         50.0,
@@ -706,6 +749,62 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "fermi_bubble_gamma_index": {
+      "accepted": [
+        1.8,
+        2.2
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2 and abstract",
+      "inside": true,
+      "key": "fermi_bubble_gamma_index",
+      "label": "Fermi bubbles' photon index, 1–100 GeV",
+      "published": 2.02,
+      "rust": 2.003069347225415,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "fermi_bubble_gamma_intensity": {
+      "accepted": [
+        4.66e-7,
+        7.75e-7
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2",
+      "inside": true,
+      "key": "fermi_bubble_gamma_intensity",
+      "label": "Fermi bubbles' mean E² dN/dE at 1–10 GeV, |b| > 10° (GeV cm⁻² s⁻¹ sr⁻¹)",
+      "published": 5.11e-7,
+      "rust": 5.626552667884202e-7,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "fermi_bubble_gamma_latitude": {
+      "accepted": [
+        50.0,
+        58.0
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract; Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
+      "inside": true,
+      "key": "fermi_bubble_gamma_latitude",
+      "label": "Fermi bubbles' γ-ray edge toward ℓ = 0, half the 20–40° intensity (deg)",
+      "published": 55.0,
+      "rust": 50.5,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "fermi_bubble_gamma_luminosity": {
+      "accepted": [
+        3.5e+37,
+        6.8e+37
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract and §5",
+      "inside": true,
+      "key": "fermi_bubble_gamma_luminosity",
+      "label": "Fermi bubbles' γ-ray luminosity, 0.1–500 GeV, |b| > 10° (erg/s)",
+      "published": 4.4e+37,
+      "rust": 5.04801409798781e+37,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "fermi_bubble_latitude": {
       "accepted": [
         48.0,
@@ -864,6 +963,195 @@
       "rust_seeds": 32,
       "standard_error": 0.0015049404477390446,
       "tolerance": 0.018225760992108233
+    },
+    "gamma_high": {
+      "accepted": [
+        4.41e-12,
+        8.19e-12
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "inside": true,
+      "key": "gamma_high",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, |b| > 50° (W m⁻² sr⁻¹)",
+      "published": 6.3e-12,
+      "rust": 5.676102931399632e-12,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "gamma_index_plane_inner": {
+      "accepted": [
+        2.4,
+        2.6
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "inside": false,
+      "key": "gamma_index_plane_inner",
+      "label": "Fermi diffuse photon index 1–100 GeV, |l| < 30°, |b| < 5°",
+      "pending": "#56's radiation-field grid for inverse Compton, and the inner Galaxy's harder cosmic-ray protons (Acero et al. 2016), which #53's spectrum lacks",
+      "published": 2.5,
+      "rust": 2.6007519146664833,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "gamma_index_plane_outer": {
+      "accepted": [
+        2.55,
+        2.75
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "inside": false,
+      "key": "gamma_index_plane_outer",
+      "label": "Fermi diffuse photon index 1–100 GeV, 150° < l < 210°, |b| < 5°",
+      "pending": "#56's radiation-field grid for inverse Compton: the local emissivity alone (Casandjian 2015) is 2.75–2.8",
+      "published": 2.65,
+      "rust": 2.7932836517879256,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "gamma_mid_outer": {
+      "accepted": [
+        1.43e-11,
+        2.65e-11
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "inside": true,
+      "key": "gamma_mid_outer",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, 90° < l < 270°, 10° < |b| < 30° (W m⁻² sr⁻¹)",
+      "published": 2.04e-11,
+      "rust": 2.032691511381208e-11,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "gamma_plane_inner": {
+      "accepted": [
+        2.71e-10,
+        5.03e-10
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "inside": false,
+      "key": "gamma_plane_inner",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, |l| < 30°, |b| < 5° (W m⁻² sr⁻¹)",
+      "pending": "the medium's atomic disc in the plane (follow-up): atomic gas is over half the hydrogen there, and at HI4PI's column with MPH15's opacity correction the row would fall ~20%, inside",
+      "published": 3.87e-10,
+      "rust": 5.259320603654983e-10,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "gamma_plane_outer": {
+      "accepted": [
+        5.95e-11,
+        1.11e-10
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "inside": true,
+      "key": "gamma_plane_outer",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, 150° < l < 210°, |b| < 5° (W m⁻² sr⁻¹)",
+      "published": 8.5e-11,
+      "rust": 8.620094272854032e-11,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "haslam_mid_outer": {
+      "accepted": [
+        4.16,
+        7.72
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "inside": true,
+      "key": "haslam_mid_outer",
+      "label": "Haslam 408 MHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (K)",
+      "published": 5.94,
+      "rust": 6.428267648606699,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "haslam_plane_inner": {
+      "accepted": [
+        161.0,
+        269.0
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "inside": false,
+      "key": "haslam_plane_inner",
+      "label": "Haslam 408 MHz, |l| < 30°, |b| < 5°, above |b| > 80° (K)",
+      "pending": "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)",
+      "published": 215.0,
+      "rust": 326.48182521013604,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "haslam_plane_outer": {
+      "accepted": [
+        17.0,
+        28.4
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "inside": false,
+      "key": "haslam_plane_outer",
+      "label": "Haslam 408 MHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (K)",
+      "pending": "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)",
+      "published": 22.7,
+      "rust": 41.388418949571175,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hi21_high": {
+      "accepted": [
+        1.48e+20,
+        2.74e+20
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "inside": true,
+      "key": "hi21_high",
+      "label": "HI4PI N_HI, |b| > 50° (cm⁻²)",
+      "published": 2.11e+20,
+      "rust": 2.595586162997293e+20,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hi21_mid_outer": {
+      "accepted": [
+        6.67e+20,
+        1.24e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "inside": true,
+      "key": "hi21_mid_outer",
+      "label": "HI4PI N_HI, 90° < l < 270°, 10° < |b| < 30° (cm⁻²)",
+      "published": 9.53e+20,
+      "rust": 1.2328660589266042e+21,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hi21_plane_inner": {
+      "accepted": [
+        5.18e+21,
+        8.63e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "inside": false,
+      "key": "hi21_plane_inner",
+      "label": "HI4PI N_HI, |l| < 30°, |b| < 5° (cm⁻²)",
+      "pending": "the medium's atomic disc in the plane (follow-up): its column there is 1.45×10²² cm⁻² toward |l| < 30° and 7.9×10²¹ toward the anticentre, 2.1 and 1.7 times HI4PI, more than the 24% that cold-gas self-absorption takes off",
+      "published": 6.9e+21,
+      "rust": 1.107980747912285e+22,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hi21_plane_outer": {
+      "accepted": [
+        3.53e+21,
+        5.89e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "inside": false,
+      "key": "hi21_plane_outer",
+      "label": "HI4PI N_HI, 150° < l < 210°, |b| < 5° (cm⁻²)",
+      "pending": "the medium's atomic disc in the plane (follow-up): its column there is 1.45×10²² cm⁻² toward |l| < 30° and 7.9×10²¹ toward the anticentre, 2.1 and 1.7 times HI4PI, more than the 24% that cold-gas self-absorption takes off",
+      "published": 4.71e+21,
+      "rust": 5.985851745913215e+21,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "hii_leak_fraction": {
       "accepted": [
@@ -3588,6 +3876,50 @@
       "rust_seeds": 12,
       "standard_error": 33.52986570118338,
       "tolerance": 100.58959710355015
+    },
+    "wmap23_mid_outer": {
+      "accepted": [
+        179.0,
+        333.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "inside": true,
+      "key": "wmap23_mid_outer",
+      "label": "WMAP 22.8 GHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "published": 256.0,
+      "rust": 199.94399951212108,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "wmap23_plane_inner": {
+      "accepted": [
+        8050.0,
+        15000.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "inside": false,
+      "key": "wmap23_plane_inner",
+      "label": "WMAP 22.8 GHz, |l| < 30°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "pending": "the medium's atomic disc in the plane (spinning dust follows its dust, 40% of the excess) and the smooth H II regions' share of free-free beyond 1 kpc (follow-up)",
+      "published": 11500.0,
+      "rust": 31432.448113909923,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "wmap23_plane_outer": {
+      "accepted": [
+        833.0,
+        1550.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "inside": false,
+      "key": "wmap23_plane_outer",
+      "label": "WMAP 22.8 GHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "pending": "the warm ionised gas's free-free toward the anticentre (follow-up to #42): running YMW16's arm gas over its full tracks raised this row from 1340 to 1820 µK, against 1190 ± 30%",
+      "published": 1190.0,
+      "rust": 2004.364158029668,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "world_bryson": {
       "accepted": [

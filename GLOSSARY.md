@@ -122,6 +122,10 @@ _Avoid_: CRs (in prose), radiation (as a synonym)
 The two lobes of gamma-ray-bright **cosmic rays** and hot gas reaching about 8 kpc above and below the galaxy's centre.
 _Avoid_: Fermi lobes, gamma-ray bubbles
 
+**CO-dark gas**:
+**Molecular gas** whose carbon is not yet in CO, so CO emission misses it; about 30% of the molecular gas near the Sun and more in the outer galaxy.
+_Avoid_: dark gas (unqualified)
+
 **eROSITA bubbles**:
 The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from the **hot halo gas** around the **Fermi bubbles**.
 _Avoid_: X-ray bubbles, eRosita (spelling)

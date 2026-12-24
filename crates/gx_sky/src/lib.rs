@@ -19,6 +19,7 @@ mod lines;
 mod nebulae;
 mod outside;
 mod photometry;
+pub mod radio;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use lines::LineBand;
 pub use nebulae::{HiiLines, LineChecks, WarmIonisedLines, hii_lines, line_checks, remnant_sii_halpha, warm_ionised_lines};
