@@ -2,7 +2,11 @@
 //! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Bubble, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, catalogue_completeness_mass};
+use gx_galaxy::medium::{
+    Bubble, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Remnant, RemnantKind, RemnantStage, SupernovaType,
+    catalogue_completeness_mass,
+};
+use gx_galaxy::stellar::Kind;
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
 
@@ -330,6 +334,41 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
     json!({
         "seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness,
         "named_clouds": named, "inner_zone_molecular_mass": zone_mass, "fields": fields, "local_group": local_group_golden(medium),
+        "remnants": remnant_golden_values(medium),
+    })
+}
+
+fn remnant_json(r: &Remnant) -> serde_json::Value {
+    serde_json::json!({
+        "id": r.id.to_string(), "kind": format!("{:?}", r.kind), "type": format!("{:?}", r.supernova_type),
+        "stage": format!("{:?}", r.stage), "centre_pc": r.centre_pc, "radius_pc": r.radius_pc, "age_yr": r.age_yr,
+        "shock_velocity_km_s": r.shock_velocity_km_s, "interior_temperature_k": r.interior_temperature_k,
+        "interior_density_cm3": r.interior_density_cm3, "ambient_density_cm3": r.ambient_density_cm3,
+        "supernovae": r.supernovae, "radio_surface_brightness": r.radio_surface_brightness,
+        "compact_object": r.compact_object.map(|c| format!("{:?} {} {:?} {:?}", c.kind, c.mass_solar, c.star, c.spin_down_erg_s)),
+        "pulsar_wind_nebula_radius_pc": r.pulsar_wind_nebula_radius_pc, "name": r.name,
+    })
+}
+
+/// Counts of remnants by source, the first two of each source, the supernova counts and a sample
+/// at the first remnant's centre.
+fn remnant_golden_values(medium: &Medium) -> serde_json::Value {
+    use serde_json::json;
+    let remnants: Vec<Remnant> = medium.remnants().collect();
+    let source = |r: &Remnant| r.id.as_u64() >> 56;
+    let by_source: Vec<_> = (1..=5)
+        .map(|k| {
+            let of: Vec<&Remnant> = remnants.iter().filter(|r| source(r) == k).collect();
+            json!({"source": k, "count": of.len(), "first": of.iter().take(2).map(|r| remnant_json(r)).collect::<Vec<_>>()})
+        })
+        .collect();
+    let counts = medium.supernova_counts(1e5);
+    let first = remnants[0];
+    let at = medium.sample(first.centre_pc, 0.0);
+    json!({
+        "by_source": by_source, "replaced": medium.replaced_remnants().count(),
+        "supernovae_1e5_yr": [counts.collapse, counts.thermonuclear],
+        "sample_at_first": {"remnant": at.remnant.map(|id| id.to_string()), "hot_temperature": at.temperature[Phase::HotDisc]},
     })
 }
 
@@ -808,11 +847,11 @@ fn known_bok_globules_are_catalogued_molecular_clouds() {
 fn warm_ionised_gas_keeps_ymw16s_profile_on_average_around_rings() {
     // The exact YMW16 profile is checked on the mean layer in medium.rs's unit tests; here the
     // structured medium must keep it on average. At 9 kpc: the thick disc's 0.01132 cm⁻³ plus the
-    // arms' ring mean 0.0317 cm⁻³, falling as sech² of the thick disc one scale height up.
+    // arms' ring mean 0.0439 cm⁻³ (YMW16's full arm tracks), falling as sech² of the thick disc.
     let medium = Medium::new(GOLDEN_SEED);
     let n = |s: &gx_galaxy::medium::Sample| s.density[Phase::WarmIonised];
     let plane = ring_mean_at(&medium, 9000.0, 0.0, n);
-    assert!((plane / (0.01132 + 0.0317) - 1.0).abs() < 0.1, "ring-mean warm ionised density at 9 kpc: {plane}");
+    assert!((plane / (0.01132 + 0.0439) - 1.0).abs() < 0.1, "ring-mean warm ionised density at 9 kpc: {plane}");
     let sech2 = |u: f64| 1.0 / (u.cosh() * u.cosh());
     let up = ring_mean_at(&medium, 9000.0, 3000.0, n);
     assert!((up / (0.01132 * sech2(3000.0 / 1673.0)) - 1.0).abs() < 0.2, "ring-mean warm ionised density 3 kpc up at 9 kpc: {up}");
@@ -997,5 +1036,117 @@ fn the_central_molecular_zone_holds_its_named_clouds_and_dense_turbulent_warm_ga
         let (fa, fb) = (first(&a).expect("every inner zone seeds clouds"), first(&b).unwrap());
         assert_ne!(fa, fb, "{zone:?} clouds depend on the seed");
         assert!(a.sample(fa.centre_pc, 0.0).molecular_cloud == Some(fa.id));
+    }
+}
+
+fn heliocentric_distance(p: [f64; 3]) -> f64 {
+    let (d, _, _) = heliocentric_dlb(p);
+    d
+}
+
+#[test]
+fn remnants_are_canonical_seed_dependent_and_found_by_id() {
+    let (a, a_again, b) = (Medium::new(GOLDEN_SEED), Medium::new(GOLDEN_SEED), Medium::new(7_000_001));
+    let ra: Vec<Remnant> = a.remnants().collect();
+    assert_eq!(ra, a_again.remnants().collect::<Vec<_>>());
+    assert_ne!(ra[..100], b.remnants().take(100).collect::<Vec<_>>()[..], "remnants depend on the galaxy seed");
+    let mut ids: Vec<_> = ra.iter().map(|r| r.id).collect();
+    ids.sort();
+    ids.dedup();
+    assert_eq!(ids.len(), ra.len(), "remnant ids are unique");
+    for r in ra.iter().step_by(997) {
+        assert_eq!(a.remnant(r.id), Some(*r));
+    }
+    // Point queries at remnants do not depend on call order.
+    let probes: Vec<[f64; 3]> = ra.iter().step_by(1499).map(|r| r.centre_pc).collect();
+    let forward: Vec<_> = probes.iter().map(|&p| a.sample(p, 0.0)).collect();
+    let mut reversed: Vec<_> = probes.iter().rev().map(|&p| a_again.sample(p, 0.0)).collect();
+    reversed.reverse();
+    assert_eq!(forward, reversed);
+}
+
+#[test]
+fn a_point_inside_a_remnant_reports_it_with_its_hot_interior() {
+    let medium = Medium::new(GOLDEN_SEED);
+    // The smallest remnant contains no smaller one at its centre.
+    let smallest = medium.remnants().min_by(|x, y| x.radius_pc.total_cmp(&y.radius_pc)).unwrap();
+    let s = medium.sample(smallest.centre_pc, 0.0);
+    assert_eq!(s.remnant, Some(smallest.id));
+    assert_eq!(s.temperature[Phase::HotDisc], smallest.interior_temperature_k);
+    assert_eq!(s.filling_factor[Phase::HotDisc], 1.0);
+    assert_eq!(medium.sample([SUN[0], 0.0, 4000.0], 0.0).remnant, None, "no remnant 4 kpc above the disc");
+}
+
+#[test]
+fn supernovae_are_counted_by_type_about_a_quarter_thermonuclear() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let (recent, longer) = (medium.supernova_counts(1e4), medium.supernova_counts(1e5));
+    assert!(recent.collapse <= longer.collapse && recent.thermonuclear <= longer.thermonuclear);
+    let share = longer.thermonuclear as f64 / (longer.collapse + longer.thermonuclear) as f64;
+    assert!((0.15..0.35).contains(&share), "Type Ia share {share}");
+    // 10⁵ yr at ~2 per century.
+    assert!((1000..4000).contains(&(longer.collapse + longer.thermonuclear)), "{longer:?}");
+}
+
+#[test]
+fn collapse_remnants_surround_their_compact_objects_and_young_pulsars_blow_wind_nebulae() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let mut nebulae = 0;
+    for r in medium.remnants().filter(|r| r.kind == RemnantKind::SupernovaRemnant && !r.catalogued) {
+        match r.supernova_type {
+            Some(SupernovaType::Thermonuclear) => assert!(r.compact_object.is_none(), "{r:?}"),
+            Some(SupernovaType::CoreCollapse) => {
+                let c = r.compact_object.expect("a collapse leaves a neutron star or black hole");
+                assert!(matches!(c.kind, Kind::NeutronStar | Kind::BlackHole), "{c:?}");
+                if r.id.as_u64() >> 56 == 1 {
+                    assert!(c.star.is_some(), "young-group remnants keep their star: {r:?}");
+                }
+            }
+            None => panic!("derived remnants have a type: {r:?}"),
+        }
+        if let Some(pwn) = r.pulsar_wind_nebula_radius_pc {
+            nebulae += 1;
+            assert!(r.age_yr < 20_000.0, "{r:?}");
+            assert_eq!(r.compact_object.map(|c| c.kind), Some(Kind::NeutronStar));
+            assert!(pwn > 0.0 && pwn < r.radius_pc, "{r:?}");
+        }
+    }
+    assert!(nebulae > 0);
+}
+
+#[test]
+fn catalogued_remnants_replace_derived_ones_where_the_catalogue_is_complete() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let complete = |r: &Remnant| {
+        let d = heliocentric_distance(r.centre_pc);
+        let arcmin = 2.0 * r.radius_pc / d * (180.0 * 60.0 / std::f64::consts::PI);
+        r.radio_surface_brightness >= 1e-20 && (d <= 1000.0 || arcmin >= 4.0)
+    };
+    let remnants: Vec<Remnant> = medium.remnants().collect();
+    assert!(remnants.iter().filter(|r| !r.catalogued && r.kind == RemnantKind::SupernovaRemnant).all(|r| !complete(r)));
+    let replaced: Vec<Remnant> = medium.replaced_remnants().collect();
+    assert!(!replaced.is_empty() && replaced.iter().all(complete));
+    assert!(replaced.iter().all(|r| !remnants.contains(r)));
+    // The Crab, with its age from SN 1054 (2024 epoch) and its distance of 2 kpc.
+    let crab = remnants.iter().find(|r| r.name == Some("G184.6-5.8")).expect("the Crab is catalogued");
+    assert!(crab.catalogued);
+    assert_eq!(crab.supernova_type, Some(SupernovaType::CoreCollapse));
+    assert_eq!(crab.age_yr, 970.0);
+    assert!((heliocentric_distance(crab.centre_pc) - 2000.0).abs() < 1.0);
+}
+
+#[test]
+fn superbubbles_hold_several_supernovae_and_stall_in_place() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let bubbles: Vec<Remnant> = medium.remnants().filter(|r| r.kind == RemnantKind::Superbubble).collect();
+    assert!(!bubbles.is_empty());
+    for b in &bubbles {
+        assert!(b.supernovae >= 2, "{b:?}");
+        assert!((1e5..1e8).contains(&b.interior_temperature_k), "{b:?}");
+        match b.stage {
+            RemnantStage::Stalled => assert_eq!(b.shock_velocity_km_s, 0.0),
+            RemnantStage::Expanding => assert!(b.shock_velocity_km_s > 0.0),
+            other => panic!("superbubble in stage {other:?}"),
+        }
     }
 }

@@ -1545,6 +1545,369 @@
       "note": "1.2×10⁷ M☉ of hot H⁺ inside 3 kpc (|z| ≤ 5 kpc) from Almy et al.'s X-ray bulge (8×10⁶ in Snowden et al. 1997's cruder model); a factor-2 range. Measured from vertical columns over the cylinder; pending a hot halo profile that falls faster inside 3 kpc."
     },
     {
+      "key": "snr_rate_per_century",
+      "label": "Galactic supernova rate (per century)",
+      "value": 1.9,
+      "accepted": [
+        1.2,
+        3.4
+      ],
+      "citation": "Rozwadowska, Vissani & Cappellaro 2021, New Astron. 83, 101498 (arXiv:2009.03438); Diehl et al. 2006, Nature 439, 45; Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613)",
+      "note": "Rozwadowska et al. combine independent estimates to 1.63 ± 0.46 per century; Diehl et al.'s ²⁶Al gamma rays give 1.9 ± 1.1; Li et al.'s LOSS rates scaled to the Milky Way give 2.84 ± 0.60. Range: Rozwadowska's lower 1σ to Li's upper 1σ. Measured as the supernovae of the last 10⁵ yr: the sim's young groups' massive stars that collapsed in that time (time since death from age and lifetime), field collapses seeded by the star formation rate, and Type Ia seeded by rate across the old disc."
+    },
+    {
+      "key": "snr_collapse_to_thermonuclear",
+      "label": "Core-collapse to Type Ia supernova ratio",
+      "value": 3.0,
+      "accepted": [
+        2.5,
+        5.0
+      ],
+      "citation": "Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613); project target #37",
+      "note": "#37 and #52 take about a quarter of Galactic supernovae to be Type Ia (3:1); Li et al.'s Milky Way rates give 2.30 core-collapse to 0.54 Ia per century (4.3). Range spans both with margin. Measured from the same supernovae as snr_rate_per_century."
+    },
+    {
+      "key": "snr_count_total",
+      "label": "Supernova remnants in the Galaxy",
+      "value": 3500,
+      "accepted": [
+        2400,
+        5600
+      ],
+      "citation": "Ranasinghe & Leahy 2022, ApJ 940, 63 (arXiv:2209.04570)",
+      "note": "From the remnants within ~1 kpc, where the catalogue is taken to be complete, scaled to the Galaxy: ~3500 (their method 1) and 2400–5600 (method 2). Range: method 2. Measured as every supernova remnant the medium holds, derived or catalogued: a remnant lives until its shock slows to twice the fast magnetosonic speed of its surroundings (Cioffi et al. 1988) or reaches its superbubble's wall."
+    },
+    {
+      "key": "snr_count_catalogue",
+      "label": "Remnants with Σ₁GHz ≥ 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and ≥ 4′ from Sol",
+      "value": 56,
+      "accepted": [
+        28,
+        112
+      ],
+      "citation": "Green 2025, J. Astrophys. Astron. 46, 14 (catalogue of October 2024, https://www.mrao.cam.ac.uk/surveys/snrs/); Green 2015, MNRAS 454, 1517 (arXiv:1508.02931)",
+      "note": "Green 2015 finds the catalogue complete above a 1 GHz surface brightness of ~10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹, with remnants smaller than ~4′ under-represented. Of Green 2024's 310 remnants, 66 are above the limit and 56 of those are at least 4′ across (gx_stats reduce-remnants). Range: a factor of 2, for a radio emissivity uncertain by an order of magnitude per remnant. Measured over the model's own remnants, before the catalogue replaces those a survey would find: Σ from each remnant's synchrotron emission and the angular diameter seen from Sol."
+    },
+    {
+      "key": "snr_diameter_geomean",
+      "label": "Geometric mean diameter of remnants above Green's limits (pc)",
+      "value": 15.1,
+      "accepted": [
+        10.8,
+        21.1
+      ],
+      "citation": "Green 2024 (as snr_count_catalogue); Ranasinghe & Leahy 2022, ApJ 940, 63; Ranasinghe & Leahy 2023, ApJS 265, 53 (arXiv:2302.06593)",
+      "note": "The 57 remnants in data/catalogued_remnants.json (Green 2024 with Ranasinghe & Leahy 2022 distances) above 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and 4′ have a geometric mean diameter D = d·√(ab) of 15.1 pc; all 175 with fluxes 22.5 pc, near Ranasinghe & Leahy 2023's 21.9 pc (geometric σ ×2.4) for their distance sample. Range ×/÷1.4: about twice the standard error of the mean of two such samples. Measured over the same selection as snr_count_catalogue (the model's own remnants)."
+    },
+    {
+      "key": "snr_sigma_d_slope",
+      "label": "Σ–D slope β (Σ ∝ D^−β) of remnants above Green's limits",
+      "value": 3.5,
+      "accepted": [
+        2.4,
+        5.4
+      ],
+      "citation": "Case & Bhattacharya 1998, ApJ 504, 761 (arXiv:astro-ph/9807162); Pavlović et al. 2013, ApJS 204, 4 (arXiv:1301.2511)",
+      "note": "Published Galactic Σ–D slopes depend on the estimator as much as the sample: Case & Bhattacharya find β = 2.64 ± 0.26, Pavlović et al. ~5 by orthogonal regression. On the 175 remnants with fluxes in data/catalogued_remnants.json, least squares of log Σ on log D gives 1.4, the reduced major axis 2.8 and orthogonal regression 5.3 (r = −0.48: distance errors scatter D). Range: CB98's lower 1σ to above Pavlović et al. Measured as the reduced major axis slope over the model's own remnants (before the catalogue replaces them) above Green's limits; their Σ follows D tightly, so every estimator agrees."
+    },
+    {
+      "key": "snr_sii_halpha",
+      "label": "Optical [S II]/Hα of remnant shocks",
+      "value": 0.4,
+      "accepted": [
+        0.4,
+        2.0
+      ],
+      "citation": "Mathewson & Clarke 1973, ApJ 180, 725; project target #37",
+      "note": "Shock-excited remnant gas shows [S II] λλ6716,6731/Hα > 0.4, against < 0.4 in photoionised nebulae, the criterion optical remnant surveys use (#37). Range: the criterion to a generous upper bound. Measured once the shock-line table exists (#58)."
+    },
+    {
+      "key": "snr_hot_volume_share",
+      "label": "Mid-plane volume inside remnants and superbubbles, R 7–10 kpc",
+      "value": 0.2,
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "note": "Supernova remnants and superbubbles give hot gas ~20% of the local volume (Ferrière 1998), as hot_filling_factor_local. Range: a factor of 2† (research/gas-phases.md on branch research/gas-phases). Measured as the share of 20 000 mid-plane points, uniform in area at 7–10 kpc, inside a supernova remnant or superbubble."
+    },
+    {
+      "key": "og_lmc_v",
+      "label": "LMC: integrated V from Sol, through our dust (mag)",
+      "value": 0.4,
+      "accepted": [
+        0.1,
+        0.7
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 0.91 − 0.51, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_lmc_bv",
+      "label": "LMC: integrated B − V from Sol, through our dust",
+      "value": 0.51,
+      "accepted": [
+        0.41,
+        0.61
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_lmc_r25",
+      "label": "LMC: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 322.8,
+      "accepted": [
+        242.1,
+        403.5
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_smc_v",
+      "label": "SMC: integrated V from Sol, through our dust (mag)",
+      "value": 2.25,
+      "accepted": [
+        1.95,
+        2.55
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 2.7 − 0.45, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_smc_bv",
+      "label": "SMC: integrated B − V from Sol, through our dust",
+      "value": 0.45,
+      "accepted": [
+        0.35,
+        0.55
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_smc_r25",
+      "label": "SMC: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 158.1,
+      "accepted": [
+        118.6,
+        197.6
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_m31_v",
+      "label": "Andromeda: integrated V from Sol, through our dust (mag)",
+      "value": 3.44,
+      "accepted": [
+        3.14,
+        3.74
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 4.36 − 0.92, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_m31_bv",
+      "label": "Andromeda: integrated B − V from Sol, through our dust",
+      "value": 0.92,
+      "accepted": [
+        0.82,
+        1.02
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_m31_r25",
+      "label": "Andromeda: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 95.3,
+      "accepted": [
+        71.5,
+        119.1
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_m33_v",
+      "label": "Triangulum: integrated V from Sol, through our dust (mag)",
+      "value": 5.72,
+      "accepted": [
+        5.42,
+        6.02
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 6.27 − 0.55, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_m33_bv",
+      "label": "Triangulum: integrated B − V from Sol, through our dust",
+      "value": 0.55,
+      "accepted": [
+        0.45,
+        0.65
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_m33_r25",
+      "label": "Triangulum: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 35.4,
+      "accepted": [
+        26.5,
+        44.2
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_dwarfs_rendered_share",
+      "label": "Share of McConnachie 2012 dwarfs with M_V that are rendered",
+      "value": 1.0,
+      "accepted": [
+        1.0,
+        1.0
+      ],
+      "citation": "McConnachie 2012, AJ 144, 4, tables 2–4",
+      "note": "Every catalogued galaxy with an absolute magnitude, other than the four modelled in 3D, must appear in the bake: an exponential of its half-light radius, a size from its central surface brightness, or a point."
+    },
+    {
+      "key": "og_dwarfs_median_dv",
+      "label": "Rendered V − (McConnachie V₀ + our A_V), median |Δ| over clear bright dwarfs (mag)",
+      "value": 0.0,
+      "accepted": [
+        0.0,
+        0.1
+      ],
+      "citation": "McConnachie 2012, AJ 144, 4, table 3 (V₀, foreground-corrected)",
+      "note": "Dwarfs with V₀ < 14 and no other catalogued galaxy within 8 half-light radii, summed within 4 half-light radii in the dwarf layer. Their V₀ is corrected for foreground extinction, so the medium's own A_V to each is added back. A rendering check: brightness from M_V at the observer's distance must survive drawing and dust."
+    },
+    {
+      "key": "og_stream_hi_mass",
+      "label": "Magellanic Stream complex H I mass at 55 kpc (M☉)",
+      "value": 487000000.0,
+      "accepted": [
+        438000000.0,
+        536000000.0
+      ],
+      "citation": "Brüns et al. 2005, A&A 432, 45, Table 3",
+      "note": "Stream, Interface Region, Bridge and Leading Arm, with every column placed at 55 kpc as observers do. Measured from the Local Group query's Stream columns on a 2° equal-area all-sky grid. ±10%."
+    },
+    {
+      "key": "og_stream_total_mass",
+      "label": "Magellanic Stream complex hydrogen mass with ionised gas, at 55 kpc (M☉)",
+      "value": 2000000000.0,
+      "accepted": [
+        1700000000.0,
+        2300000000.0
+      ],
+      "citation": "Fox et al. 2014, ApJ 787, 147, §5",
+      "note": "Atomic plus ionised hydrogen at 55 kpc, measured as above. ±15%."
+    },
+    {
+      "key": "og_stream_path_rms",
+      "label": "Stream H I columns on Fox et al. 2014's sightlines: RMS Δlog N",
+      "value": null,
+      "accepted": [
+        0.0,
+        0.6
+      ],
+      "citation": "Fox et al. 2014, ApJ 787, 147, Table 1",
+      "note": "21 cm columns on six on-Stream sightlines from the Magellanic Clouds to the tip, at (295.07, −57.83), (299.48, −65.84), (88.22, −55.56), (88.79, −59.39), (80.68, −71.32) and (92.32, −70.89). A smooth Stream cannot match clumpy pencil beams, but must follow the fall along its path: RMS within 0.6 dex."
+    },
+    {
+      "key": "og_counts_r14",
+      "label": "Background galaxies at r = 14 (per 0.5 mag per deg²)",
+      "value": 0.4193,
+      "accepted": [
+        0.3499,
+        0.4887
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 14, from SDSS/GAMA, Wright et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (5%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r16",
+      "label": "Background galaxies at r = 16 (per 0.5 mag per deg²)",
+      "value": 6.3284,
+      "accepted": [
+        5.8239,
+        6.8329
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 16, from SDSS/GAMA, Wright et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (5%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r18",
+      "label": "Background galaxies at r = 18 (per 0.5 mag per deg²)",
+      "value": 81.6874,
+      "accepted": [
+        76.9273,
+        86.4476
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 18, from SDSS/GAMA, Wright et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (5%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r20",
+      "label": "Background galaxies at r = 20 (per 0.5 mag per deg²)",
+      "value": 700.5871,
+      "accepted": [
+        597.3403,
+        803.8338
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 20, from Subaru, Andrews et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (11%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r22",
+      "label": "Background galaxies at r = 22 (per 0.5 mag per deg²)",
+      "value": 3650.6851,
+      "accepted": [
+        3189.3427,
+        4112.0275
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 22, from Subaru, Andrews et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (11%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r24",
+      "label": "Background galaxies at r = 24 (per 0.5 mag per deg²)",
+      "value": 20815.0703,
+      "accepted": [
+        18382.6996,
+        23247.441
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 24, from Subaru, Andrews et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (11%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r26",
+      "label": "Background galaxies at r = 26 (per 0.5 mag per deg²)",
+      "value": 74210.5391,
+      "accepted": [
+        53785.364,
+        94635.7142
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 26, from HST F606W, Rafelski et al. 2015 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (21%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_igl_r",
+      "label": "Extragalactic light at r, |b| > 60°, dust-corrected (nW m⁻² sr⁻¹)",
+      "value": 7.47,
+      "accepted": [
+        6.35,
+        8.59
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 2",
+      "note": "Integrated galaxy light λI_λ at 0.618 µm, best fit; range is the linear sum of its zero-point, fitting, Poisson and cosmic-variance errors (0.34 + 0.05 + 0.04 + 0.69), as Driver et al. combine them. Measured from the background layer (seeded galaxies plus floor) on high-latitude texels with the medium's own r extinction removed. New Horizons finds 8.17 ± 1.18 of galaxy light at 0.608 µm (Postman et al. 2024, arXiv:2407.06273), inside this range."
+    },
+    {
       "key": "turb_molecular_pdf_width",
       "label": "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc",
       "value": 0.4,

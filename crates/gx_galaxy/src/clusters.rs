@@ -140,6 +140,7 @@ pub fn member_births(group: &YoungGroup, minimum_mass: f64) -> Vec<Birth> {
     let mut remaining = group.target_mass;
     let mut index: i64 = 0;
     let mut out = Vec::new();
+    let radial_limit = pow(16.0 / 17.0, 1.5);
     loop {
         let mass = initial_mass(rng.random());
         if mass > remaining && (index == 0 || mass / 2.0 > remaining) {
@@ -148,7 +149,7 @@ pub fn member_births(group: &YoungGroup, minimum_mass: f64) -> Vec<Birth> {
             }
             return out;
         }
-        let radial_draw = rng.random() * pow(16.0 / 17.0, 1.5);
+        let radial_draw = rng.random() * radial_limit;
         let cosine = rng.uniform(-1.0, 1.0);
         let angle = rng.random() * TAU;
         if mass >= minimum_mass {

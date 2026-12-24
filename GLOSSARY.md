@@ -200,6 +200,10 @@ _Avoid_: Magellanic gas (as a term)
 A **seeded** galaxy beyond the Local Group that exists only in the sky.
 _Avoid_: distant galaxy, field galaxy
 
+**Extragalactic background light**:
+The summed light of every galaxy beyond the Local Group. In the sky, the share not drawn as **background galaxies** is a uniform floor, so the two together keep the measured total.
+_Avoid_: cosmic background (the microwave background is a different thing)
+
 ### Nebulae
 
 **Nebula**:

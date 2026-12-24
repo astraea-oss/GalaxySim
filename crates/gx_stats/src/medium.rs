@@ -4,6 +4,7 @@
 mod inner;
 mod field;
 mod local;
+mod remnants;
 mod turbulence;
 
 use crate::score::{Estimate, Row};
@@ -260,6 +261,8 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
 /// Mid-plane azimuths per ring for the gas-to-dust ratio: dense enough that discrete molecular
 /// clouds do not bias a ring.
 const RING_AZIMUTHS: usize = 64;
+/// Side (pc) of the cube each azimuth's gas-to-dust sample averages.
+const RING_CUBE_PC: f64 = 100.0;
 
 /// Gas-to-dust mass ratio (gas including helium, ×1.36) of the mid-plane ring at `radius`: the
 /// ring's mean gas over its mean interstellar dust, every phase mixed by mass as the point query
@@ -267,8 +270,10 @@ const RING_AZIMUTHS: usize = 64;
 fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
     let (mut gas, mut dust) = (0.0, 0.0);
     for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
-        // The model's mid-plane: a ratio is flat in height, and a search per azimuth is costly.
-        let s = medium.sample([x, y, medium.midplane_pc(x, y)], 0.0);
+        // A 100 pc cube on the model's mid-plane: the cube query is the exact mean over it, so the
+        // sparse cold complexes (#46), which carry the most dust per hydrogen, count by their mass
+        // rather than by whether a point happens to fall in one.
+        let s = medium.sample([x, y, medium.midplane_pc(x, y)], RING_CUBE_PC);
         gas += s.density.total();
         dust += s.dust.total();
     }
@@ -1094,6 +1099,7 @@ pub fn rows() -> Vec<Row> {
     ];
     rows.extend(inner::rows(&medium));
     rows.extend(field::rows(&medium));
+    rows.extend(remnants::rows(&medium));
     rows.extend(turbulence::rows(&medium));
     rows
 }
@@ -1165,6 +1171,14 @@ mod tests {
             "hot_disc_scale_length",
             "hot_halo_mass_50kpc",
             "hot_filling_factor_local",
+            "snr_rate_per_century",
+            "snr_collapse_to_thermonuclear",
+            "snr_count_total",
+            "snr_count_catalogue",
+            "snr_diameter_geomean",
+            "snr_sigma_d_slope",
+            "snr_sii_halpha",
+            "snr_hot_volume_share",
         ]
         .into_iter()
         .chain(inner::KEYS)

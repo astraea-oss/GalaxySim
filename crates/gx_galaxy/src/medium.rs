@@ -31,6 +31,11 @@
 //! its interior beyond the bubble's wall toward Sco–Cen, and the **Local Interstellar Cloud** and
 //! its warm neighbours (Linsky et al. 2022) and known Bok globules are catalogued
 //! (`data/local_clouds.json`); see `local`. No seeded cloud lies inside either bubble.
+//! **Supernova remnants**, **superbubbles** and **pulsar wind nebulae** ([`Medium::remnants`],
+//! `medium/remnants.rs`) come from the sim's own recently dead massive stars, seeded field collapses
+//! and Type Ia supernovae, with Green's catalogued remnants replacing derived ones where that
+//! catalogue is complete; [`Medium::sample`] reports the remnant containing its centre and gives its
+//! hot disc gas the remnant's interior temperature.
 //!
 //! **Turbulent structure** (#46, ADR 0004) is carried by discrete objects with exact integrals, so
 //! every query stays scale-consistent: each molecular cloud, and each **complex** of cold atomic,
@@ -169,6 +174,7 @@ mod field;
 mod inner;
 mod local;
 mod local_group;
+mod remnants;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
 pub use cosmic_rays::{CosmicRays, lis};
@@ -176,15 +182,17 @@ pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_
 pub use inner::Zone as InnerZone;
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
+pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, CloudIndex, PointMolecular, Population};
 use local::LocalMedium;
+use remnants::RemnantIndex;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
-use libm::{atan2, cos, erfc, exp, hypot, log1p, pow, sin, sqrt};
+use libm::{atan2, cos, erfc, exp, hypot, log, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
 use std::sync::{Arc, OnceLock};
@@ -283,7 +291,12 @@ pub struct Sample {
     /// clouds (Gaensler et al. 2008) and hot disc gas into cavities; molecular gas fills its
     /// **molecular clouds** (1 inside one, 0 outside); the atomic phases and hot halo gas report 1:
     /// their turbulent structure (#46) is resolved in the density itself, down to each phase's floor.
+    /// Inside a **supernova remnant** or **superbubble** hot disc gas fills the volume at its interior
+    /// temperature.
     pub filling_factor: PerPhase,
+    /// Identity of the smallest **supernova remnant** or **superbubble** containing the query
+    /// centre, if any.
+    pub remnant: Option<RemnantId>,
 }
 
 /// What lies along a line.
@@ -325,6 +338,7 @@ pub struct Medium {
     field_model: FieldModel,
     local_group: Arc<OnceLock<LocalGroup>>,
     local: Arc<OnceLock<LocalMedium>>,
+    remnants: Arc<OnceLock<Arc<RemnantIndex>>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -822,39 +836,75 @@ fn ymw16_height(radius: f64) -> f64 {
 /// YMW16's spiral-arm ionised gas (Table 2 and eq. 8; arm tracks from Hou & Han 2014 in their
 /// Table 1): per arm n_a sech²(s/w_a) sech²((R − B₂ₛ)/A_a) sech²(z/(K_a H(R))) g_d(R), with B₂ₛ = 4 kpc,
 /// A_a = 11.68 kpc and K_a = 5.015. Pulsar dispersion measures see this gas between the H II regions
-/// (which stay discrete), so it is warm ionised gas. Around a ring, an arm of width w_a and pitch p
-/// averages n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays
-/// it on its own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]),
-/// rather than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
-/// YMW16's arms start at 3.4–3.7 kpc, inside the bar region of #45). YMW16 puts Sol between the
-/// Carina–Sagittarius and Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad
-/// spiral's trough lies 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of
-/// Sol (as the dust lanes fade; it removes ~10⁷ M☉). Norma–Outer and Perseus are traced
-/// over one turn from their start radius, Carina–Sagittarius and Crux–Scutum over two (YMW16's
-/// `spiral.cpp`); each ends logistically over a 500 pc scale. YMW16's Carina spur and gap are azimuthal detail of arms the
-/// medium does not carry. About 2.2×10⁸ M☉ of hydrogen.
-/// (n_a cm⁻³, w_a pc, pitch °, start radius pc, turns)
-const WIM_ARMS: [(f64, f64, f64, f64, f64); 4] =
-    [(0.135, 300.0, 11.43, 3350.0, 1.0), (0.129, 500.0, 9.84, 3710.0, 1.0), (0.103, 300.0, 10.38, 3560.0, 2.0), (0.116, 500.0, 10.54, 3670.0, 2.0)];
+/// (which stay discrete), so it is warm ionised gas. Each arm is a log spiral r = r_min e^{φ tan p}
+/// that crosses every ring once, and around a ring an arm of width w_a and pitch p averages
+/// n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays it on its
+/// own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]), rather
+/// than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
+/// YMW16's arms start at r_min = 3.35–3.71 kpc, inside the bar region of #45). YMW16 runs
+/// Norma–Outer and Perseus over φ ∈ [0, 4π − θ_min) and Carina–Sagittarius and Crux–Scutum over
+/// [0, 4π) (`spiral.cpp`), out to 23–38 kpc, so the arms are ended by g_d and the gas arms' own
+/// outer window (18.5 kpc), not by their tracks. YMW16 puts Sol between the Carina–Sagittarius and
+/// Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad spiral's trough lies
+/// 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of Sol (as the dust
+/// lanes fade; it removes ~10⁷ M☉). About 4×10⁸ M☉ of hydrogen.
+/// (n_a cm⁻³, w_a pc, pitch °, r_min pc)
+const WIM_ARMS: [(f64, f64, f64, f64); 4] =
+    [(0.135, 300.0, 11.43, 3350.0), (0.129, 500.0, 9.84, 3707.0), (0.103, 300.0, 10.38, 3560.0), (0.116, 500.0, 10.54, 3670.0)];
 const WIM_ARM_RADIUS_PC: f64 = 4000.0;
 const WIM_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
 const WIM_ARM_HEIGHT_FACTOR: f64 = 5.015;
-const WIM_ARM_END_TAPER_PC: f64 = 500.0;
 const WIM_ARM_SOLAR_FADE_PC: f64 = 1500.0;
+/// Carina–Sagittarius (`WIM_ARMS[2]`): YMW16's θ_min (radians, in its frame: Sol at θ = 90°) and
+/// tan p (`spiral.txt`).
+const WIM_CARINA_THETA_MIN: f64 = 3.81;
+const WIM_CARINA_TAN_PITCH: f64 = 0.183;
+/// YMW16's Carina enhancement (n_cn, θ_cn °, w_cn °, applied in full beyond R_cn pc) and
+/// Sagittarius gap (n_sg, θ_sg °, w_sg °) (Table 2; `ymw16par.txt`).
+const WIM_CARINA_ENHANCEMENT: (f64, f64, f64, f64) = (2.4, 109.0, 8.2, 6000.0);
+const WIM_SAGITTARIUS_GAP: (f64, f64, f64) = (0.626, 75.8, 20.0);
+/// YMW16's enhancement stops where its azimuth wraps through 0° (R = 17.6 kpc along the arm); the
+/// step is smoothed logistically over this scale (pc) so the profile suits quadrature (ADR 0004).
+const WIM_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
+/// Beyond R_cn YMW16 holds the Carina enhancement at its peak for θ > θ_cn, a join whose curvature
+/// jumps and stalls adaptive quadrature; the angular distance short of θ_cn is softened over this
+/// (degrees), which lowers the enhancement at the join by 0.7% (×3.38 for ×3.40).
+const WIM_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
 
-/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d. Every arm
-/// starts inside 5 kpc, where the gas arms are absent, so only the ends are tapered: logistically,
-/// as an analytic taper costs adaptive quadrature far less than a compact one.
+/// YMW16's Carina–Sagittarius density factor (`spiral.cpp` l.160–161) at azimuth θ (degrees, its
+/// frame) and radius R: the Sagittarius gap 1 − n_sg e^{−((θ − θ_sg)/w_sg)²} times the Carina
+/// enhancement, 1 + n_cn where R > R_cn and θ > θ_cn, else 1 + n_cn e^{−((θ − θ_cn)/w_cn)²} (the
+/// join softened by `WIM_CARINA_JOIN_SOFT_DEG`).
+fn carina_sagittarius_factor(theta_deg: f64, radius: f64) -> f64 {
+    let (n_cn, theta_cn, w_cn, radius_cn) = WIM_CARINA_ENHANCEMENT;
+    let (n_sg, theta_sg, w_sg) = WIM_SAGITTARIUS_GAP;
+    let gap = 1.0 - n_sg * exp(-((theta_deg - theta_sg) / w_sg) * ((theta_deg - theta_sg) / w_sg));
+    let short = if radius > radius_cn { softplus(theta_cn - theta_deg, WIM_CARINA_JOIN_SOFT_DEG) } else { theta_cn - theta_deg };
+    let enhancement = 1.0 + n_cn * exp(-(short / w_cn) * (short / w_cn));
+    gap * enhancement
+}
+
+/// The Carina–Sagittarius factor where that arm crosses the ring of radius R: at φ = ln(R/r_min)/tan p,
+/// YMW16 azimuth θ_min + φ. Folded into the ring mean, the gap and enhancement become radial bands of
+/// the medium's arm gas (gap at 7.2 kpc, ×3.4 from 8.0 to 17.6 kpc) spread around the ring, rather
+/// than lying at YMW16's azimuths on its own Carina–Sagittarius track: the medium carries one set of
+/// arms, and this keeps YMW16's mass at every radius. The first turn's azimuths (218°–360°, R < 5.6
+/// kpc) are continued as −142° to 0°, where YMW16's factor and this one are both 1 to within
+/// 4×10⁻⁷, so only the wrap at 4π needs smoothing.
+fn carina_sagittarius_ring_factor(radius: f64) -> f64 {
+    let (_, _, _, r_min) = WIM_ARMS[2];
+    let unwrapped = (WIM_CARINA_THETA_MIN + log(radius / r_min) / WIM_CARINA_TAN_PITCH).to_degrees();
+    let wrap_radius = r_min * exp((2.0 * TAU - WIM_CARINA_THETA_MIN) * WIM_CARINA_TAN_PITCH);
+    let after = logistic((radius - wrap_radius) / WIM_CARINA_WRAP_SMOOTH_PC);
+    (1.0 - after) * carina_sagittarius_factor(unwrapped - 360.0, radius) + after * carina_sagittarius_factor(unwrapped - 720.0, radius)
+}
+
+/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d.
 fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
-    // (end radius, n_a 2w_a / sin p) per arm, fixed by the constants above.
-    static ARMS: OnceLock<[(f64, f64); 4]> = OnceLock::new();
-    let arms = ARMS.get_or_init(|| {
-        WIM_ARMS.map(|(density, width, pitch_deg, start, turns)| {
-            let pitch = pitch_deg.to_radians();
-            (start * exp(TAU * turns * libm::tan(pitch)), density * 2.0 * width / sin(pitch))
-        })
-    });
-    let crossing: f64 = arms.iter().map(|&(end, crossing)| crossing / (1.0 + exp((radius - end) / WIM_ARM_END_TAPER_PC))).sum();
+    // n_a 2w_a / sin p per arm, fixed by the constants above.
+    static ARMS: OnceLock<[f64; 4]> = OnceLock::new();
+    let arms = ARMS.get_or_init(|| WIM_ARMS.map(|(density, width, pitch_deg, _)| density * 2.0 * width / sin(pitch_deg.to_radians())));
+    let crossing = arms[0] + arms[1] + arms[2] * carina_sagittarius_ring_factor(radius) + arms[3];
     crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
 }
 
@@ -1167,8 +1217,9 @@ impl Contents {
         }
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State, centre: [f64; 3]) -> Sample {
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
         Sample {
+            remnant,
             density: self.gas,
             dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
             molecular_cloud,
@@ -1226,6 +1277,7 @@ impl Medium {
             field_model: FieldModel::default(),
             local_group: Arc::new(OnceLock::new()),
             local: Arc::new(OnceLock::new()),
+            remnants: Arc::new(OnceLock::new()),
         }
     }
 
@@ -1314,6 +1366,36 @@ impl Medium {
         self.cloud_index().molecular_clouds()
     }
 
+    fn remnant_index(&self) -> &RemnantIndex {
+        self.remnants.get_or_init(|| RemnantIndex::get(self))
+    }
+
+    /// Every **supernova remnant** and **superbubble** in the galaxy today, in canonical order:
+    /// remnants of young-group stars, of older field stars and of Type Ia supernovae, then
+    /// superbubbles, then catalogued remnants.
+    pub fn remnants(&self) -> impl Iterator<Item = Remnant> + '_ {
+        self.remnant_index().remnants().iter().copied()
+    }
+
+    /// The derived **supernova remnants** the catalogue replaced: those a radio survey from Sol
+    /// would have catalogued (above Green's surface-brightness limit, and within 1 kpc or at least
+    /// 4′ across). They are not in the medium; with its derived remnants they are the model's own
+    /// population, to compare with the catalogue.
+    pub fn replaced_remnants(&self) -> impl Iterator<Item = Remnant> + '_ {
+        self.remnant_index().replaced().iter().copied()
+    }
+
+    /// Look up one **supernova remnant** or **superbubble** by its [`RemnantId`].
+    pub fn remnant(&self, id: RemnantId) -> Option<Remnant> {
+        self.remnant_index().remnant(id)
+    }
+
+    /// Supernovae of each type in the last `within_yr` years (at most 10⁶), whether or not their
+    /// remnants survive.
+    pub fn supernova_counts(&self, within_yr: f64) -> SupernovaCounts {
+        self.remnant_index().supernova_counts(within_yr)
+    }
+
     /// Mean density of each phase, and of its interstellar dust, over the axis-aligned cube of side
     /// `scale_pc` centred on `centre_pc` (a point when the scale is 0). The mean over a cube equals
     /// the mean of the means over its eight half-size cubes at every scale: exactly in height, where
@@ -1331,10 +1413,16 @@ impl Medium {
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
         let central = in_molecular_gas && molecular_cloud.is_some_and(MolecularCloudId::is_central);
         let bubble_gas = bubbles::point(centre_pc);
-        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
+        let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
+        let remnant = self.remnant_index().point(centre_pc);
+        if let Some(r) = remnant {
+            state.temperature.0[Phase::HotDisc as usize] = r.interior_temperature_k;
+            state.filling_factor.0[Phase::HotDisc as usize] = 1.0;
+        }
+        let remnant = remnant.map(|r| r.id);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
-            return point.sample(molecular_cloud, state, centre_pc);
+            return point.sample(molecular_cloud, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
@@ -1356,7 +1444,7 @@ impl Medium {
         contents.gas.0[Phase::HotHalo as usize] += bubbles::cube_mean(centre_pc, scale_pc);
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
-        contents.sample(molecular_cloud, state, centre_pc)
+        contents.sample(molecular_cloud, state, centre_pc, remnant)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -1558,21 +1646,85 @@ mod tests {
     #[test]
     fn the_mean_warm_ionised_arm_gas_lies_on_the_gas_arms_with_ymw16s_ring_mean() {
         let ring = |radius: f64| -> Vec<f64> { (0..720).map(|k| { let a = k as f64 * TAU / 720.0; wim(radius * cos(a), radius * sin(a), 0.0) }).collect() };
-        // At 9 kpc YMW16's four arms average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a) = 0.0317 cm⁻³.
+        // At 9 kpc the thick disc gives 0.01132 cm⁻³ everywhere; YMW16's four arms (Table 2: n_a, w_a,
+        // pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc) average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a)
+        // = 0.0439 cm⁻³ around the ring (Carina–Sagittarius ×3.4 there), here carried on the medium's
+        // two-armed gas spiral.
+        let arm_mean = ymw16_arm_ring_mean(9000.0);
+        assert!((arm_mean - 0.0439).abs() < 0.0001, "YMW16's ring mean at 9 kpc: {arm_mean}");
         let at_9 = ring(9000.0);
         let mean = at_9.iter().sum::<f64>() / at_9.len() as f64;
         let (low, high) = at_9.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
-        assert!(((mean - 0.01132) / 0.0317 - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
+        assert!(((mean - 0.01132) / arm_mean - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
         assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
-        assert!(high > 0.01132 + 1.5 * 0.0317, "arm crest: {high}");
+        assert!(high > 0.01132 + 1.5 * arm_mean, "arm crest: {high}");
+        // The crest sits on the broad two-armed spiral's crest.
         let crest = morphology::stellar_arm_phase(9000.0);
         assert!((wim(9000.0 * cos(crest), 9000.0 * sin(crest), 0.0) - high).abs() < 0.002 * high, "crest at the arm phase");
         // Inside the arms' start at the bar's end (5 kpc) the layer is axisymmetric.
         let inner = ring(4000.0);
         assert!(inner.iter().all(|&n| (n - inner[0]).abs() < 1e-12 * inner[0]), "no arm gas inside 5 kpc");
-        // Arm gas is thin (K_a H(R) = 395 pc at 9 kpc): 3 kpc up on the crest it has gone.
+        // Arm gas is thin (K_a H(R) = 5.015 × 78.8 = 395 pc at 9 kpc): 3 kpc up on the crest it has gone.
         let up = wim(9000.0 * cos(crest), 9000.0 * sin(crest), 3000.0);
-        assert!(up - 0.01132 * sech2(3000.0 / 1673.0) < 0.01 * 0.0317, "arm gas 3 kpc up");
+        assert!(up - 0.01132 * sech2(3000.0 / 1673.0) < 0.01 * arm_mean, "arm gas 3 kpc up");
+    }
+
+    /// YMW16's ring mean (cm⁻³) of its four major arms at radius R on the mid-plane, before g_d, straight
+    /// from `spiral.cpp` and `ymw16par.txt`: each log-spiral arm r = r_min e^{φ tan p} crosses the ring
+    /// once, at φ = ln(R/r_min)/tan p and azimuth θ = θ_min + φ, contributing n_a 2w_a / (2πR sin p);
+    /// Norma–Outer and Perseus run over φ ∈ [0, 4π − θ_min), Carina–Sagittarius and Crux–Scutum over
+    /// [0, 4π). Carina–Sagittarius carries (1 − n_sg e^{−((θ−θ_sg)/w_sg)²}) times 1 + n_cn e^{−((θ−θ_cn)/w_cn)²},
+    /// or 1 + n_cn where R > 6 kpc and θ > θ_cn (degrees, θ in [0°, 360°)).
+    fn ymw16_arm_ring_mean(radius: f64) -> f64 {
+        use std::f64::consts::PI;
+        // (r_min pc, θ_min rad, tan p, n_a, w_a pc, φ_max)
+        let arms = [
+            (3350.0, 0.77, 0.202, 0.135, 300.0, 4.0 * PI - 0.77),
+            (3707.0, 2.093, 0.173, 0.129, 500.0, 4.0 * PI - 2.093),
+            (3560.0, 3.81, 0.183, 0.103, 300.0, 4.0 * PI),
+            (3670.0, 5.76, 0.186, 0.116, 500.0, 4.0 * PI),
+        ];
+        let mut sum = 0.0;
+        for (i, &(r_min, theta_min, tan_p, n, w, phi_max)) in arms.iter().enumerate() {
+            let phi: f64 = (radius / r_min).ln() / tan_p;
+            if !(0.0..phi_max).contains(&phi) {
+                continue;
+            }
+            let sin_p = tan_p / (1.0_f64 + tan_p * tan_p).sqrt();
+            let mut f = 1.0;
+            if i == 2 {
+                let theta = ((theta_min + phi) % TAU).to_degrees();
+                let gap = 1.0 - 0.626 * (-((theta - 75.8) / 20.0_f64).powi(2)).exp();
+                let spur = if radius > 6000.0 && theta > 109.0 { 3.4 } else { 1.0 + 2.4 * (-((theta - 109.0) / 8.2_f64).powi(2)).exp() };
+                f = gap * spur;
+            }
+            sum += n * 2.0 * w / (TAU * radius * sin_p) * f;
+        }
+        sum / ((radius - 4000.0) / 11_680.0_f64).cosh().powi(2)
+    }
+
+    #[test]
+    fn the_mean_warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() {
+        // The medium lays YMW16's ring mean on its own gas arms, so the ring mean of the arm gas is
+        // YMW16's times the ring mean of the medium's arm profile (its radial window).
+        let ring_arm_gas = |radius: f64| -> (f64, f64) {
+            let (mut gas, mut profile) = (0.0, 0.0);
+            let n = 1440;
+            for k in 0..n {
+                let azimuth = k as f64 * TAU / n as f64;
+                let ring = 0.404 / ((radius.hypot(200.0) - 4000.0) / 1200.0_f64).cosh().powi(2);
+                gas += wim(radius * cos(azimuth), radius * sin(azimuth), 0.0) - 0.01132 - ring;
+                profile += morphology::gas_arm_profile(radius, azimuth);
+            }
+            (gas / n as f64, profile / n as f64)
+        };
+        // 9 kpc: Carina–Sagittarius is beyond θ_cn there, ×3.4. 13 kpc: beyond where one turn of
+        // Norma–Outer (11.9 kpc) and Perseus (11.0 kpc) would end; YMW16 runs them on to 36 and 23 kpc.
+        for radius in [9000.0, 13_000.0] {
+            let (gas, profile) = ring_arm_gas(radius);
+            let expected = ymw16_arm_ring_mean(radius) * profile;
+            assert!((gas / expected - 1.0).abs() < 0.03, "ring-mean arm gas at {radius} pc: {gas} against YMW16's {expected}");
+        }
     }
 
     #[test]
