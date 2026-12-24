@@ -20,3 +20,12 @@ gx_sky = { path = "crates/gx_sky" }
 
 [profile.release]
 debug = 1
+
+# `cargo test` (`just test`, CI) runs optimised: the medium, sky and stats tests
+# are numeric-heavy and ran ~4x slower unoptimised. Results are unchanged: Rust never
+# contracts to FMA or reorders float ops at any opt-level, and the release
+# scorecard already runs the same code. Assertions and overflow checks stay on.
+[profile.test]
+opt-level = 3
+debug-assertions = true
+overflow-checks = true
