@@ -34,6 +34,18 @@
 //! **H II regions** blow ionised bubbles into their parent clumps, and their leaking light
 //! reshapes the spiral-arm warm ionised gas around them (below). Turbulent structure and other
 //! catalogued objects join behind the same queries.
+//!
+//! Inside ~3.3 kpc the gas follows the bar ([`InnerZone`], `inner.rs`; Ferrière, Gillard & Jean
+//! 2007, A&A 467, 611): the **central molecular zone**, a lopsided ring at 100–200 pc holding
+//! 3.5×10⁷ M☉ of molecular hydrogen, ¾ at positive longitude, with its named clouds (Sgr B2, Sgr C,
+//! the Brick, the 20 and 50 km/s clouds) catalogued from published numbers (ADR 0002) and its seeded
+//! clouds denser, more turbulent and warmer than the disc's; the tilted, holed **x₁ disc** out to
+//! ~1.6 kpc; two **bar lanes** on the bar's leading edges carrying ~1.2 M☉ yr⁻¹ inward as static mass;
+//! and the near and far **3-kpc arms** as atomic and molecular arcs. Each zone's molecular gas is
+//! seeded clouds (ADR 0001), its atomic gas a smooth component; the axisymmetric atomic and
+//! molecular discs are cleared inside ~1.2 kpc, and the molecular disc keeps only a low floor in the
+//! 1.3–3 kpc depression. A dense warm ionised disc (YMW16's Galactic-centre component) sits on the
+//! central molecular zone.
 //! Temperatures, ionisation state and filling factors are derived from phase, density and height
 //! at query time (see `State`), never stored.
 //!
@@ -49,7 +61,8 @@
 //! Atomic gas (Kalberla & Kerp 2009, ARA&A 47, 27, "KK09"; the sources are gathered in
 //! `research/gas-phases.md` on branch `research/gas-phases`). Formulas KK09 quote with R₀ = 8.5 kpc
 //! are evaluated at the model's R₀ = 8.178 kpc.
-//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻²: about 1 at the centre, rising to a
+//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻² (before the inner clearing above,
+//!   which hands the centre to the bar region's own atomic gas): about 1 at the centre, rising to a
 //!   plateau by 3.5 kpc (the flat-topped profile of Ferrière 2001, Rev. Mod. Phys. 73, 1031, Fig. 1;
 //!   ~1 at the centre rising outward in Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1;
 //!   saturation for R ≲ 12.5 kpc in KK09 §3.1.3), then 30·e^{−(R−R₀)/3.75 kpc} where that is smaller
@@ -184,6 +197,7 @@ mod clouds;
 mod cosmic_rays;
 mod field;
 mod hii;
+mod inner;
 mod local;
 mod local_group;
 
@@ -191,6 +205,7 @@ pub use clouds::{MolecularCloud, MolecularCloudId};
 pub use cosmic_rays::{CosmicRays, lis};
 pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
 pub use hii::{HiiRegion, HiiRegionId, ionised_rim_density};
+pub use inner::Zone as InnerZone;
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
 
@@ -702,16 +717,17 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
 fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64, arm_scale: f64) -> PerPhase {
     let radius = hypot(x, y);
     let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
-    let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
+    let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
     let flare = atomic_flare(radius);
     let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
     let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare)
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
+    let inner_atomic = inner::atomic_mean(x, y, low_abs, high_abs, midplane_pc);
     PerPhase([
-        column * cold,
-        column * warm,
+        column * cold + COLD_SHARE * inner_atomic,
+        column * warm + (1.0 - COLD_SHARE) * inner_atomic,
         0.0,
-        warm_ionised_mean(x, y, low, high, arm_scale),
+        warm_ionised_mean(x, y, low, high, arm_scale) + inner::warm_ionised_mean(x, y, low, high),
         hot_disc_mean(radius, low, high),
         hot_halo_mean(radius, low_abs, high_abs),
     ])
@@ -1002,9 +1018,11 @@ struct State {
 
 impl State {
     /// At radius R and height `z_rel` above the gas mid-plane, where each phase has density `gas`.
-    /// `gas` holds the smooth phases; the **Fermi** and **eROSITA bubbles**' hot gas, `bubble`,
-    /// joins hot halo gas at its own temperature.
-    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool, bubble: bubbles::Gas) -> State {
+    /// `in_molecular_cloud` says whether the centre is in a molecular cloud's molecular gas, and
+    /// `central` whether that cloud is in the **central molecular zone**. `gas` holds the smooth
+    /// phases; the **Fermi** and **eROSITA bubbles**' hot gas, `bubble`, joins hot halo gas at its
+    /// own temperature.
+    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool, central: bool, bubble: bubbles::Gas) -> State {
         let flare = atomic_flare(radius);
         let disc = WARM_DISC_SHARE * exponential_mean(z_rel, z_rel, WARM_SCALE_HEIGHT_PC * flare);
         let extraplanar = EXTRAPLANAR_SHARE * exponential_mean(z_rel, z_rel, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
@@ -1018,9 +1036,10 @@ impl State {
         let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
         let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
         let hot_filling = cavity / sqrt(sqrt(1.0 + cavity * cavity * cavity * cavity));
+        let molecular = if central { inner::CMZ_MOLECULAR_TEMPERATURE } else { MOLECULAR_TEMPERATURE };
         let hot_halo = bubbles::halo_temperature(gas[Phase::HotHalo], bubble, HOT_HALO_TEMPERATURE);
         State {
-            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, MOLECULAR_TEMPERATURE, wim, HOT_DISC_TEMPERATURE, hot_halo]),
+            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, molecular, wim, HOT_DISC_TEMPERATURE, hot_halo]),
             filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0]),
         }
     }
@@ -1257,10 +1276,11 @@ impl Medium {
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
         // A catalogued cloud's atomic envelope reports the cloud but holds no molecular gas.
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
+        let central = in_molecular_gas && molecular_cloud.is_some_and(MolecularCloudId::is_central);
         let bubble_gas = bubbles::point(centre_pc);
         let (hii_point, hii_region) = self.hii_index().point(centre_pc);
         point.add_hii(hii_point);
-        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, bubble_gas);
+        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
             return point.sample(molecular_cloud, hii_region, state, centre_pc);
