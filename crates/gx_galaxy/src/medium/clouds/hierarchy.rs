@@ -27,7 +27,6 @@
 
 use super::{Bounds3, CloudRecord};
 use crate::medium::Phase;
-use libm::exp;
 use std::f64::consts::PI;
 
 /// √3: four uniforms sum to variance 1/3.
@@ -108,36 +107,16 @@ impl Clump {
 
     fn children(&self) -> [Clump; CHILDREN] {
         let shape = shape(self.own.phase);
-        let mut state = self.key;
-        let mut uniform = || {
-            state = mix(state, 0x5851_F42D_4C95_7F2D);
-            (state >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
-        };
         let radius = 0.5 * self.own.radius_pc;
         let c = self.own.centre_pc;
-        let mut draws = [([0.0; 3], 0.0); CHILDREN];
-        let mut weights = 0.0;
-        for draw in &mut draws {
-            // Uniform in the ball of radius R/2 about the parent's centre, by rejection from its cube.
-            let offset = loop {
-                let v = [2.0 * uniform() - 1.0, 2.0 * uniform() - 1.0, 2.0 * uniform() - 1.0];
-                if v[0] * v[0] + v[1] * v[1] + v[2] * v[2] <= 1.0 {
-                    break v;
-                }
-            };
-            // A unit normal deviate by Irwin–Hall: the sum of four uniforms, centred and scaled.
-            let normal = (uniform() + uniform() + uniform() + uniform() - 2.0) * SQRT_3;
-            let weight = exp(shape.spread * normal);
-            *draw = ([c[0] + radius * offset[0], c[1] + radius * offset[1], c[2] + radius * offset[2]], weight);
-            weights += weight;
-        }
+        let (draws, weights) = draw_children(self.key, shape.spread);
         let r3 = radius * radius * radius;
         let given = shape.share * self.total;
         std::array::from_fn(|i| {
-            let (centre_pc, weight) = draws[i];
+            let (offset, weight) = draws[i];
             let total = given * weight / weights;
             let record = CloudRecord {
-                centre_pc,
+                centre_pc: [c[0] + radius * offset[0], c[1] + radius * offset[1], c[2] + radius * offset[2]],
                 radius_pc: radius,
                 inv_r2: 1.0 / (radius * radius),
                 total_h_vol: total,
@@ -147,6 +126,104 @@ impl Clump {
             Clump::new(record, total, mix(self.key, i as u64 + 1))
         })
     }
+}
+
+/// Each child's offset from its parent's centre, in units of its own radius (half the parent's), and
+/// its relative mass; and the sum of the masses.
+type Draws = ([([f64; 3], f64); CHILDREN], f64);
+
+/// The next state of the random stream each clump's key starts.
+#[inline]
+fn next_state(state: u64) -> u64 {
+    mix(state, 0x5851_F42D_4C95_7F2D)
+}
+
+/// The children of the clump with this key.
+fn draw_children(key: u64, spread: f64) -> Draws {
+    let mut state = key;
+    draw_from(spread, || {
+        state = next_state(state);
+        state
+    })
+}
+
+/// How many clumps [`draw_children_together`] draws for.
+const TOGETHER: usize = 4;
+/// Stream states computed ahead for each: five children take 49 on average, and 56 or fewer 4 times in 5.
+const STATES_AHEAD: usize = 56;
+
+/// [`draw_children`] for several clumps at once, giving the same draws. A stream is a chain, each state
+/// hashed from the last, so one stream leaves the processor waiting on it; streams are independent, so
+/// stepping several together takes little longer than one.
+fn draw_children_together(keys: [u64; TOGETHER], spread: f64) -> [Draws; TOGETHER] {
+    // One row per stream: with one per step the compiler vectorises the 64-bit multiplications, which
+    // baseline x86-64 only has as a slow emulation.
+    let mut ahead = [[0_u64; STATES_AHEAD]; TOGETHER];
+    let mut states = keys;
+    for step in 0..STATES_AHEAD {
+        for (state, row) in states.iter_mut().zip(&mut ahead) {
+            *state = next_state(*state);
+            row[step] = *state;
+        }
+    }
+    std::array::from_fn(|k| {
+        let mut row = ahead[k].iter();
+        let mut state = states[k];
+        draw_from(spread, || {
+            row.next().copied().unwrap_or_else(|| {
+                state = next_state(state);
+                state
+            })
+        })
+    })
+}
+
+/// `libm::exp`, bit for bit, for the small arguments (|x| < 2) of the children's masses: the same
+/// reduction by a multiple of ln 2 and the same rational approximation, but without its branches on
+/// the size of `x`, which random masses mispredict about as often as not.
+#[inline]
+fn weight_exp(x: f64) -> f64 {
+    const LN2_HIGH: f64 = 0.693_147_180_369_123_8;
+    const LN2_LOW: f64 = 1.908_214_929_270_587_7e-10;
+    const P: [f64; 5] = [
+        0.166_666_666_666_666_02,
+        -0.002_777_777_777_701_559_3,
+        6.613_756_321_437_934e-5,
+        -1.653_390_220_546_525_2e-6,
+        4.138_136_797_057_238_5e-8,
+    ];
+    // Adding 1.5 × 2⁵² rounds to the nearest integer.
+    const ROUND: f64 = 6_755_399_441_055_744.0;
+    let k = (std::f64::consts::LOG2_E * x + ROUND) - ROUND;
+    let (high, low) = (x - k * LN2_HIGH, k * LN2_LOW);
+    let r = high - low;
+    let r2 = r * r;
+    let c = r - r2 * (P[0] + r2 * (P[1] + r2 * (P[2] + r2 * (P[3] + r2 * P[4]))));
+    let y = 1.0 + (r * c / (2.0 - c) - low + high);
+    y * f64::from_bits(((1023 + k as i64) as u64) << 52)
+}
+
+#[inline]
+fn draw_from(spread: f64, mut next: impl FnMut() -> u64) -> Draws {
+    // The top 53 bits as a fraction of 2⁵³ (they fit an i64, which converts faster).
+    let mut uniform = || (next() >> 11) as i64 as f64 * (1.0 / (1u64 << 53) as f64);
+    let mut draws = [([0.0; 3], 0.0); CHILDREN];
+    let mut weights = 0.0;
+    for draw in &mut draws {
+        // Uniform in the ball of radius R/2 about the parent's centre, by rejection from its cube.
+        let offset = loop {
+            let v = [2.0 * uniform() - 1.0, 2.0 * uniform() - 1.0, 2.0 * uniform() - 1.0];
+            if v[0] * v[0] + v[1] * v[1] + v[2] * v[2] <= 1.0 {
+                break v;
+            }
+        };
+        // A unit normal deviate by Irwin–Hall: the sum of four uniforms, centred and scaled.
+        let normal = (uniform() + uniform() + uniform() + uniform() - 2.0) * SQRT_3;
+        let weight = weight_exp(spread * normal);
+        *draw = (offset, weight);
+        weights += weight;
+    }
+    (draws, weights)
 }
 
 /// Hydrogen density (cm⁻³) of a sphere of cloud gas and its sub-clumps at `p`.
@@ -201,14 +278,13 @@ fn clump_box(clump: &Clump, bounds: Bounds3) -> f64 {
     if cuts == 0 {
         return clump.total;
     }
+    if cuts == 1 {
+        let (axis, at, below) = cut;
+        return Face { axis, at, below, shape: shape(clump.own.phase) }.integral(CutClump { key: clump.key, centre: c[axis], radius: r, total: clump.total });
+    }
     let own = if let Some(mean) = inside_mean(&clump.own, bounds) {
         // The box lies wholly inside the clump: integrate the polynomial about the box's centre.
         mean * (bounds.x[1] - bounds.x[0]) * (bounds.y[1] - bounds.y[0]) * (bounds.z[1] - bounds.z[0])
-    } else if cuts == 1 {
-        // One face crosses the clump: the mass on the box's side of a plane is a polynomial.
-        let (axis, at, below) = cut;
-        let fraction = half_space_fraction((at - c[axis]) / r);
-        clump.own.total_h_vol * if below { fraction } else { 1.0 - fraction }
     } else {
         clump.own.box_integral(bounds)
     };
@@ -216,6 +292,78 @@ fn clump_box(clump: &Clump, bounds: Bounds3) -> f64 {
         return own;
     }
     own + clump.children().iter().map(|child| clump_box(child, bounds)).sum::<f64>()
+}
+
+/// The one face of a box that crosses a clump: the plane `at` along `axis`, the box `below` it or above.
+/// Everything inside the clump is then cut by that plane or by nothing, so only the coordinate along
+/// the axis matters. Most of the clumps a large box opens are cut like this.
+struct Face {
+    axis: usize,
+    at: f64,
+    below: bool,
+    shape: Shape,
+}
+
+/// A clump a [`Face`] crosses, with its centre along the face's axis.
+#[derive(Clone, Copy)]
+struct CutClump {
+    key: u64,
+    centre: f64,
+    radius: f64,
+    /// ∫ n_H dV of the clump and all its descendants (cm⁻³ pc³).
+    total: f64,
+}
+
+impl Face {
+    /// ∫ n_H dV on the box's side of the face of a clump it crosses and all its descendants. The
+    /// clumps are opened in an order fixed by the hierarchy alone, so the sum is always the same.
+    fn integral(&self, root: CutClump) -> f64 {
+        let mut sum = 0.0;
+        let mut open = Vec::with_capacity(64);
+        self.add(root, &mut sum, &mut open);
+        loop {
+            if let Some(together) = open.last_chunk::<TOGETHER>().copied() {
+                open.truncate(open.len() - TOGETHER);
+                let draws = draw_children_together(together.map(|clump| clump.key), self.shape.spread);
+                for (clump, draws) in together.iter().zip(&draws) {
+                    self.add_children(clump, draws, &mut sum, &mut open);
+                }
+            } else if let Some(clump) = open.pop() {
+                self.add_children(&clump, &draw_children(clump.key, self.shape.spread), &mut sum, &mut open);
+            } else {
+                return sum;
+            }
+        }
+    }
+
+    /// Adds a cut clump's own profile to `sum`, and the clump to `open` if it has children.
+    fn add(&self, clump: CutClump, sum: &mut f64, open: &mut Vec<CutClump>) {
+        // The mass on one side of a plane is a polynomial.
+        let fraction = half_space_fraction((self.at - clump.centre) / clump.radius);
+        let side = clump.total * if self.below { fraction } else { 1.0 - fraction };
+        if 0.5 * clump.radius >= self.shape.floor_radius_pc {
+            *sum += (1.0 - self.shape.share) * side;
+            open.push(clump);
+        } else {
+            *sum += side;
+        }
+    }
+
+    fn add_children(&self, clump: &CutClump, (draws, weights): &Draws, sum: &mut f64, open: &mut Vec<CutClump>) {
+        let radius = 0.5 * clump.radius;
+        let given = self.shape.share * clump.total;
+        for (i, (offset, weight)) in draws.iter().enumerate() {
+            let centre = clump.centre + radius * offset[self.axis];
+            let total = given * weight / weights;
+            // How far the child's centre is on the box's side of the face.
+            let inside = if self.below { self.at - centre } else { centre - self.at };
+            if inside >= radius {
+                *sum += total;
+            } else if inside > -radius {
+                self.add(CutClump { key: mix(clump.key, i as u64 + 1), centre, radius, total }, sum, open);
+            }
+        }
+    }
 }
 
 /// Mean density over `bounds` when every corner lies inside the sphere, where the profile is the
@@ -257,6 +405,47 @@ mod tests {
         for (phase, beta) in [(Phase::Molecular, 2.7), (Phase::ColdAtomic, 3.6), (Phase::WarmAtomic, 4.0), (Phase::WarmIonised, 11.0 / 3.0)] {
             let share = sqrt(CHILDREN as f64 * pow(2.0, -beta));
             assert!((shape(phase).share - share).abs() < 1e-6, "{phase:?}: {share}");
+        }
+    }
+
+    #[test]
+    fn the_children_s_mass_exponential_is_libm_s_bit_for_bit() {
+        // Every spread × Irwin–Hall deviate lies within ±√3.
+        for k in -200_000..=200_000 {
+            let x = SQRT_3 * k as f64 / 200_000.0;
+            assert_eq!(weight_exp(x).to_bits(), libm::exp(x).to_bits(), "{x}");
+        }
+    }
+
+    #[test]
+    fn children_drawn_together_are_the_children_drawn_alone() {
+        for first in 0..500 {
+            let keys = [0, 1, 2, 3].map(|k| mix(first, k));
+            for (key, together) in keys.into_iter().zip(draw_children_together(keys, MASS_SPREAD)) {
+                assert_eq!(together, draw_children(key, MASS_SPREAD));
+            }
+        }
+    }
+
+    #[test]
+    fn a_face_s_two_sides_hold_a_clump_and_agree_with_opening_it_child_by_child() {
+        let id = crate::medium::clouds::MolecularCloudId(7);
+        let root = Clump::root(42, &CloudRecord::new(id, Phase::WarmAtomic, [10.0, -4.0, 2.0], 256.0, 9000.0));
+        // Every clump's own share by the plane polynomial, recursively.
+        fn open(clump: &Clump, axis: usize, at: f64) -> f64 {
+            let below = clump.own.total_h_vol * half_space_fraction((at - clump.own.centre_pc[axis]) / clump.own.radius_pc);
+            below + if clump.split { clump.children().iter().map(|child| open(child, axis, at)).sum::<f64>() } else { 0.0 }
+        }
+        for axis in 0..3 {
+            for offset in [-250.0, -90.0, 3.0, 41.0, 200.0] {
+                let at = root.own.centre_pc[axis] + offset;
+                let side = |below| {
+                    let cut = CutClump { key: root.key, centre: root.own.centre_pc[axis], radius: root.own.radius_pc, total: root.total };
+                    Face { axis, at, below, shape: shape(Phase::WarmAtomic) }.integral(cut)
+                };
+                assert!((side(true) + side(false) - root.total).abs() < 1e-13 * root.total);
+                assert!((side(true) - open(&root, axis, at)).abs() < 1e-13 * root.total);
+            }
         }
     }
 

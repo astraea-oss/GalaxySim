@@ -215,6 +215,7 @@ mod hii;
 mod inner;
 mod local;
 mod local_group;
+mod polar;
 mod remnants;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
@@ -455,24 +456,19 @@ impl MidplaneRipples {
         Self { scallop_m10, scallop_m15, corrugations }
     }
 
-    fn height_pc(&self, coords: WarpCoords) -> f64 {
+    fn height_pc(&self, ring: &WarpRing, x: f64, y: f64, phi: f64) -> f64 {
         let mut z = 0.0;
 
         // Outer scalloping (m = 10, 15), analytic logistic onset, tapered smoothly at the origin
         // and held flat beyond 30 kpc.
-        let scallop_envelope = coords.origin_taper() * logistic((coords.r_eff_kpc - SCALLOP_MID_KPC) / SCALLOP_WIDTH_KPC);
-        if scallop_envelope > ENVELOPE_CUTOFF {
-            z += scallop_envelope
-                * (self.scallop_m10.height_pc(10.0, coords.phi) + self.scallop_m15.height_pc(15.0, coords.phi));
+        if ring.scallop_envelope > ENVELOPE_CUTOFF {
+            z += ring.scallop_envelope * (self.scallop_m10.height_pc(10.0, phi) + self.scallop_m15.height_pc(15.0, phi));
         }
 
         // Inner/disc corrugations (tens of pc), real-analytic in Cartesian (x, y).
-        let inner = coords.r_sq_kpc2 / (coords.r_sq_kpc2 + CORRUGATION_INNER_CORE_KPC2);
-        let outer = logistic((CORRUGATION_OUTER_MID_KPC - coords.r_kpc) / CORRUGATION_OUTER_WIDTH_KPC);
-        let corrugation_envelope = inner * outer;
-        if corrugation_envelope > ENVELOPE_CUTOFF {
-            let wave_sum: f64 = self.corrugations.iter().map(|w| cos(w.kx * coords.x + w.ky * coords.y + w.phase)).sum();
-            z += corrugation_envelope * CORRUGATION_AMPLITUDE_PC * wave_sum;
+        if ring.corrugation_envelope > ENVELOPE_CUTOFF {
+            let wave_sum: f64 = self.corrugations.iter().map(|w| cos(w.kx * x + w.ky * y + w.phase)).sum();
+            z += ring.corrugation_envelope * CORRUGATION_AMPLITUDE_PC * wave_sum;
         }
 
         z
@@ -594,48 +590,46 @@ fn gas_warp_radius_kpc(r_kpc: f64) -> f64 {
     GAS_WARP_CAP_KPC - 0.5 * (diff + hypot(diff, GAS_WARP_CAP_SOFT_KPC))
 }
 
-/// Shared galactocentric polar coordinates for the gas warp and mid-plane ripples.
+/// What the gas warp and mid-plane ripples share around one galactocentric ring: every factor that
+/// depends on the radius alone.
 #[derive(Clone, Copy)]
-struct WarpCoords {
-    x: f64,
-    y: f64,
-    r_sq_kpc2: f64,
-    r_kpc: f64,
-    r_eff_kpc: f64,
-    phi: f64,
+struct WarpRing {
+    taper: f64,
+    /// Amplitudes (pc) of the m = 0, 1 and 2 warp modes.
+    modes: [f64; 3],
+    scallop_envelope: f64,
+    corrugation_envelope: f64,
 }
 
-impl WarpCoords {
-    fn new(x: f64, y: f64) -> Option<Self> {
-        let r_sq_kpc2 = (x * x + y * y) * 1e-6;
+impl WarpRing {
+    /// The ring of squared radius `r_sq_kpc2`; none at the Galactic centre, where the mid-plane is at 0.
+    fn new(r_sq_kpc2: f64) -> Option<Self> {
         if r_sq_kpc2 == 0.0 {
             return None;
         }
         let r_kpc = sqrt(r_sq_kpc2);
+        let r_eff_kpc = gas_warp_radius_kpc(r_kpc);
+        let taper = r_sq_kpc2 / (r_sq_kpc2 + ORIGIN_TAPER_KPC2);
+        let inner = r_sq_kpc2 / (r_sq_kpc2 + CORRUGATION_INNER_CORE_KPC2);
+        let outer = logistic((CORRUGATION_OUTER_MID_KPC - r_kpc) / CORRUGATION_OUTER_WIDTH_KPC);
         Some(Self {
-            x,
-            y,
-            r_sq_kpc2,
-            r_kpc,
-            r_eff_kpc: gas_warp_radius_kpc(r_kpc),
-            // Levine+06 azimuth φ converges with Galactic longitude ℓ at large R:
-            // φ = 90° is +y (North warp, +z), φ = 270° is −y (South warp, −z), φ = 180° is +x (Sun).
-            phi: atan2(y, -x),
+            taper,
+            modes: [GAS_WARP_M0, GAS_WARP_M1, GAS_WARP_M2].map(|mode| mode.amplitude(r_eff_kpc)),
+            scallop_envelope: taper * logistic((r_eff_kpc - SCALLOP_MID_KPC) / SCALLOP_WIDTH_KPC),
+            corrugation_envelope: inner * outer,
         })
     }
 
-    fn origin_taper(self) -> f64 {
-        self.r_sq_kpc2 / (self.r_sq_kpc2 + ORIGIN_TAPER_KPC2)
+    /// Height (pc) of the smooth warp at Levine+06 azimuth `phi`.
+    fn smooth_height(&self, phi: f64) -> f64 {
+        self.modes[0] + self.taper * (self.modes[1] * sin(phi - GAS_WARP_PHI1) + self.modes[2] * sin(2.0 * phi - GAS_WARP_PHI2))
     }
 }
 
-fn smooth_gas_warp_at(coords: WarpCoords) -> f64 {
-    let r = coords.r_eff_kpc;
-    let taper = coords.origin_taper();
-    GAS_WARP_M0.amplitude(r)
-        + taper
-            * (GAS_WARP_M1.amplitude(r) * sin(coords.phi - GAS_WARP_PHI1)
-                + GAS_WARP_M2.amplitude(r) * sin(2.0 * coords.phi - GAS_WARP_PHI2))
+/// Levine+06 azimuth φ, which converges with Galactic longitude ℓ at large R: φ = 90° is +y (North
+/// warp, +z), φ = 270° is −y (South warp, −z), φ = 180° is +x (Sun).
+fn warp_azimuth(x: f64, y: f64) -> f64 {
+    atan2(y, -x)
 }
 
 /// Height (pc) of the unrippled Levine, Blitz & Heiles 2006 (Table 1) smooth component of the
@@ -647,7 +641,7 @@ fn smooth_gas_warp_at(coords: WarpCoords) -> f64 {
 /// [`Medium::midplane_pc`] for the full **gas warp** surface (`GLOSSARY.md`) shared by every disc
 /// **gas phase**, **interstellar dust** and the Galactic magnetic-field disc.
 pub fn smooth_gas_warp_pc(x: f64, y: f64) -> f64 {
-    WarpCoords::new(x, y).map_or(0.0, smooth_gas_warp_at)
+    WarpRing::new((x * x + y * y) * 1e-6).map_or(0.0, |ring| ring.smooth_height(warp_azimuth(x, y)))
 }
 
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
@@ -737,30 +731,135 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
     mass / width
 }
 
-/// Density of each phase (cm⁻³) above (x, y) averaged over heights [low, high] (pc above the Galactic
-/// plane z = 0), the disc phases centred on the gas mid-plane at `midplane_pc`.
-fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64, arm_scale: f64) -> PerPhase {
-    let radius = hypot(x, y);
-    let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
-    let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
-    let flare = atomic_flare(radius);
-    let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
-    // Complexes take their share of the disc layers; the extraplanar layer and the thin warm
-    // ionised ring, thinner or more diffuse than any complex, stay whole, and the warm ionised arm
-    // gas is the H II regions' (#50).
-    let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare) * (1.0 - atomic_complex_share(WARM_COMPLEX_SHARE, x, y))
-        + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
-    let inner_atomic = inner::atomic_mean(x, y, low_abs, high_abs, midplane_pc);
-    let wim_share = complex_share(WIM_COMPLEX_SHARE, radius);
-    PerPhase([
-        column * cold * (1.0 - atomic_complex_share(COLD_COMPLEX_SHARE, x, y)) + COLD_SHARE * inner_atomic,
-        column * warm + (1.0 - COLD_SHARE) * inner_atomic,
-        0.0,
-        warm_ionised_mean(x, y, low, high, arm_scale) - wim_share * warm_ionised_thick_mean(x, y, low, high)
-            + inner::warm_ionised_mean(x, y, low, high),
-        hot_disc_mean(radius, low, high),
-        hot_halo_mean(radius, low_abs, high_abs),
-    ])
+/// The smooth layers around one galactocentric ring: every factor that depends on the radius alone,
+/// so that cube averages work it out once per circle of their quadrature.
+struct Ring {
+    atomic: AtomicRing,
+    ionised: IonisedRing,
+    /// Hot disc gas's column about the mid-plane.
+    hot_disc: f64,
+    dust: DustRing,
+}
+
+/// The atomic layers around one galactocentric ring.
+struct AtomicRing {
+    /// Hydrogen column (cm⁻³ pc).
+    column: f64,
+    flare: f64,
+    /// Complexes' shares of the cold atomic and warm atomic disc, outside the catalogue's reach.
+    shares: [f64; 2],
+}
+
+/// Dust per H of fully depleted gas around one galactocentric ring, relative to its value at R₀.
+struct DustRing {
+    metallicity: f64,
+    lane: morphology::ArmLaneRing,
+}
+
+/// The factors of the smooth layers centred on Sol rather than on the Galactic centre: 0 at the
+/// Sun, 1 beyond the reach of each.
+#[derive(Clone, Copy)]
+struct SolarFades {
+    /// Complexes' share of the atomic layers ([`catalogue_fade`]).
+    complexes: f64,
+    /// Spiral-arm warm ionised gas ([`warm_ionised_arm_fade`]).
+    arms: f64,
+}
+
+impl SolarFades {
+    const NONE: SolarFades = SolarFades { complexes: 1.0, arms: 1.0 };
+}
+
+/// The smooth layers' density averaged over a range of heights, before the factors that vary around
+/// the ring other than through the mid-plane.
+struct VerticalMeans {
+    cold: f64,
+    warm_disc: f64,
+    extraplanar: f64,
+    ionised: IonisedMeans,
+    hot_disc: f64,
+}
+
+impl AtomicRing {
+    fn new(radius: f64) -> AtomicRing {
+        AtomicRing {
+            column: atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM,
+            flare: atomic_flare(radius),
+            shares: [COLD_COMPLEX_SHARE, WARM_COMPLEX_SHARE].map(|share| complex_share(share, radius)),
+        }
+    }
+
+    /// Share per pc of the column in the cold and in the warm atomic disc over heights [low, high]
+    /// from the mid-plane.
+    fn disc_means(&self, low: f64, high: f64) -> (f64, f64) {
+        (
+            COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * self.flare),
+            WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * self.flare),
+        )
+    }
+
+    /// Density (cm⁻³) of the cold and of the warm atomic gas that complexes hold, outside the
+    /// catalogue's reach, over heights [low, high] from the mid-plane.
+    fn complexes(&self, low: f64, high: f64) -> [f64; 2] {
+        let (cold, warm) = self.disc_means(low, high);
+        [self.column * cold * self.shares[0], self.column * warm * self.shares[1]]
+    }
+}
+
+impl DustRing {
+    fn new(radius: f64) -> DustRing {
+        DustRing {
+            metallicity: dust_metallicity_scale(radius),
+            lane: morphology::ArmLaneRing::new(radius, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC),
+        }
+    }
+
+    /// The scale at `azimuth`, with `solar_fade` of the dust lanes' contrast left near the Sun.
+    fn scale(&self, azimuth: f64, solar_fade: f64) -> f64 {
+        self.metallicity * self.lane.contrast(azimuth, solar_fade)
+    }
+}
+
+impl Ring {
+    fn new(radius: f64) -> Ring {
+        Ring { atomic: AtomicRing::new(radius), ionised: IonisedRing::new(radius), hot_disc: hot_disc_column(radius), dust: DustRing::new(radius) }
+    }
+
+    /// Means over heights [low, high] from the gas mid-plane.
+    fn vertical_means(&self, low: f64, high: f64) -> VerticalMeans {
+        let (cold, warm_disc) = self.atomic.disc_means(low, high);
+        VerticalMeans {
+            cold,
+            warm_disc,
+            extraplanar: EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * self.atomic.flare),
+            ionised: self.ionised.vertical_means(low, high),
+            hot_disc: self.hot_disc * exponential_mean(low, high, HOT_DISC_SCALE_HEIGHT_PC),
+        }
+    }
+
+    /// Density of each disc phase (cm⁻³) at `azimuth`, with `arm_scale` of the spiral-arm warm
+    /// ionised gas left. Hot halo gas and the bar region's own gas are not included.
+    fn gas(&self, means: &VerticalMeans, azimuth: f64, fades: SolarFades, arm_scale: f64) -> PerPhase {
+        // Complexes take their share of the disc layers; the extraplanar layer and the thin warm
+        // ionised ring, thinner or more diffuse than any complex, stay whole, and the warm ionised arm
+        // gas is the H II regions' (#50).
+        let AtomicRing { column, shares, .. } = self.atomic;
+        let warm = means.warm_disc * (1.0 - shares[1] * fades.complexes) + means.extraplanar;
+        let (smooth, arms) = self.ionised.parts(&means.ionised, azimuth, fades.arms);
+        PerPhase([
+            column * means.cold * (1.0 - shares[0] * fades.complexes),
+            column * warm,
+            0.0,
+            smooth + arm_scale * arms - self.ionised.complexes(&means.ionised),
+            means.hot_disc,
+            0.0,
+        ])
+    }
+}
+
+/// The dust each phase of `gas` carries where fully depleted gas carries `scale`.
+fn dust_of(gas: PerPhase, scale: f64) -> PerPhase {
+    PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale))
 }
 
 /// Hot disc gas (Nakashima et al. 2018, ApJ 862, 34, Table 3, EM_disk; arXiv:1806.04832):
@@ -773,9 +872,10 @@ const HOT_DISC_CENTRE_DENSITY: f64 = 3.8e-3 * 0.61 / GAS_PER_HYDROGEN;
 const HOT_DISC_SCALE_LENGTH_PC: f64 = 7000.0;
 const HOT_DISC_SCALE_HEIGHT_PC: f64 = 2700.0;
 
-fn hot_disc_mean(radius: f64, low: f64, high: f64) -> f64 {
+/// Hot disc gas's column (cm⁻³ pc) at a galactocentric radius.
+fn hot_disc_column(radius: f64) -> f64 {
     let radial = exp(-(hypot(radius, AXIS_CORE_PC) - AXIS_CORE_PC) / HOT_DISC_SCALE_LENGTH_PC);
-    HOT_DISC_CENTRE_DENSITY * 2.0 * HOT_DISC_SCALE_HEIGHT_PC * radial * exponential_mean(low, high, HOT_DISC_SCALE_HEIGHT_PC)
+    HOT_DISC_CENTRE_DENSITY * 2.0 * HOT_DISC_SCALE_HEIGHT_PC * radial
 }
 
 /// Hot halo gas (Miller & Bregman 2015, ApJ 800, 14; arXiv:1412.3116): a β model, n ∝ (1 + r²/r_c²)^{−3β/2}
@@ -962,30 +1062,75 @@ fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
     crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
 }
 
-/// Warm ionised density (H cm⁻³) at (x, y) averaged over heights [low, high] from the mid-plane,
-/// with `arm_scale` of the spiral-arm gas left after ionising leakage reshapes the rest into the
-/// halos of **H II regions**.
-fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64, arm_scale: f64) -> f64 {
-    let (smooth, arms) = warm_ionised_parts(x, y, low, high);
-    smooth + arm_scale * arms
+/// YMW16's warm ionised gas around one galactocentric ring: every factor that depends on the radius
+/// alone.
+struct IonisedRing {
+    cutoff: f64,
+    /// Mid-plane density of the thin ring and its height (pc).
+    ring: (f64, f64),
+    /// Where the arms run: (window, crest azimuth, ring-mean mid-plane density, height pc).
+    arms: Option<(f64, f64, f64, f64)>,
+    /// Complexes' share of the thick disc.
+    complex_share: f64,
 }
 
-/// YMW16's warm ionised gas at (x, y) over heights [low, high]: (thick disc and ring, spiral arms).
+/// Means over a range of heights of the thick disc and thin ring (before the radial cut-off), and
+/// of the arms' vertical profile.
+struct IonisedMeans {
+    thick_profile: f64,
+    ring: f64,
+    arms: f64,
+}
+
+impl IonisedRing {
+    fn new(radius: f64) -> IonisedRing {
+        let window = morphology::gas_arm_window(radius);
+        let soft = hypot(radius, AXIS_CORE_PC);
+        let arms = (window > 0.0)
+            .then(|| (window, morphology::stellar_arm_phase(radius), warm_ionised_arm_ring_mean(soft), WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft)));
+        IonisedRing {
+            cutoff: warm_ionised_cutoff(soft),
+            ring: (WIM_RING_DENSITY * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC), WIM_RING_HEIGHT_FACTOR * ymw16_height(soft)),
+            arms,
+            complex_share: complex_share(WIM_COMPLEX_SHARE, radius),
+        }
+    }
+
+    fn vertical_means(&self, low: f64, high: f64) -> IonisedMeans {
+        IonisedMeans {
+            thick_profile: sech2_mean(low, high, WIM_THICK_HEIGHT_PC),
+            ring: self.ring.0 * sech2_mean(low, high, self.ring.1),
+            arms: self.arms.map_or(0.0, |(.., height)| sech2_mean(low, high, height)),
+        }
+    }
+
+    /// (thick disc and ring, spiral arms) at `azimuth`.
+    fn parts(&self, means: &IonisedMeans, azimuth: f64, solar_fade: f64) -> (f64, f64) {
+        let thick = WIM_THICK_DENSITY * means.thick_profile;
+        let arms = self.arms.map_or(0.0, |(window, crest, ring_mean, _)| {
+            let profile = window * (1.0 + cos(2.0 * (azimuth - crest))) * solar_fade;
+            profile * ring_mean * means.arms
+        });
+        (self.cutoff * (thick + means.ring), self.cutoff * arms)
+    }
+
+    /// The thick disc's gas that complexes hold.
+    fn complexes(&self, means: &IonisedMeans) -> f64 {
+        self.complex_share * (self.cutoff * WIM_THICK_DENSITY * means.thick_profile)
+    }
+}
+
+/// The share of the spiral-arm warm ionised gas left near the Sun: 0 there, 1 from
+/// `WIM_ARM_SOLAR_FADE_PC` out.
+fn warm_ionised_arm_fade(x: f64, y: f64) -> f64 {
+    morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC)
+}
+
+/// YMW16's warm ionised gas at (x, y) over heights [low, high] from the mid-plane: (thick disc and
+/// ring, spiral arms).
 fn warm_ionised_parts(x: f64, y: f64, low: f64, high: f64) -> (f64, f64) {
-    let soft = hypot(hypot(x, y), AXIS_CORE_PC);
-    let cutoff = warm_ionised_cutoff(soft);
-    let thick = WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC);
-    let ring = WIM_RING_DENSITY
-        * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC)
-        * sech2_mean(low, high, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft));
-    let profile = morphology::gas_arm_profile(hypot(x, y), atan2(y, x))
-        * morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC);
-    let arms = if profile > 0.0 {
-        profile * warm_ionised_arm_ring_mean(soft) * sech2_mean(low, high, WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft))
-    } else {
-        0.0
-    };
-    (cutoff * (thick + ring), cutoff * arms)
+    let ring = IonisedRing::new(hypot(x, y));
+    ring.parts(&ring.vertical_means(low, high), atan2(y, x), warm_ionised_arm_fade(x, y))
 }
 
 /// The warm ionised thick disc alone at (x, y) over heights [low, high] (H cm⁻³): the layer the
@@ -1031,8 +1176,13 @@ const CATALOGUE_REACH_FADE_PC: f64 = 250.0;
 
 /// An atomic phase's complex share at (x, y): [`complex_share`], absent inside the catalogue's reach.
 fn atomic_complex_share(share: f64, x: f64, y: f64) -> f64 {
+    complex_share(share, hypot(x, y)) * catalogue_fade(x, y)
+}
+
+/// 0 inside the catalogue's reach of Sol, 1 beyond its fade.
+fn catalogue_fade(x: f64, y: f64) -> f64 {
     let from_sun = hypot(x - crate::model::SUN[0], y - crate::model::SUN[1]);
-    complex_share(share, hypot(x, y)) * morphology::smooth_transition((from_sun - CATALOGUE_REACH_PC) / CATALOGUE_REACH_FADE_PC)
+    morphology::smooth_transition((from_sun - CATALOGUE_REACH_PC) / CATALOGUE_REACH_FADE_PC)
 }
 
 fn complex_share(share: f64, radius: f64) -> f64 {
@@ -1134,13 +1284,6 @@ pub fn catalogue_completeness_mass(distance_pc: f64, longitude_deg: f64, latitud
 /// it, so the medium gives the map's reddening back.
 pub fn cloud_hydrogen_per_reddening(x: f64, y: f64) -> f64 {
     DEPLETED_HYDROGEN_PER_REDDENING / dust_metallicity_scale(hypot(x, y))
-}
-
-/// Dust per H of fully depleted gas at (x, y), relative to its value at R₀, with the dust lanes.
-fn dust_scale(x: f64, y: f64) -> f64 {
-    let radius = hypot(x, y);
-    let lane = morphology::arm_lane_contrast(radius, atan2(y, x), SOLAR_RADIUS_PC, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC, DUST_LANE_SOLAR_FADE_PC);
-    dust_metallicity_scale(radius) * lane
 }
 
 /// Temperatures (K), from Ferrière 2001 (Rev. Mod. Phys. 73, 1031, Table I) unless noted: cold
@@ -1251,15 +1394,26 @@ impl Contents {
     /// The mean contents over heights [low, high] above (x, y), with the vertical profile centred
     /// on the warped and rippled gas mid-plane `midplane_pc`.
     fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64, arm_scale: f64) -> Contents {
-        let gas = vertical_mean(x, y, low, high, midplane_pc, arm_scale);
-        let scale = dust_scale(x, y);
-        let dust = PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale));
+        let (radius, azimuth) = (hypot(x, y), atan2(y, x));
+        let ring = Ring::new(radius);
+        let lane_fade = morphology::solar_fade(radius, azimuth, SOLAR_RADIUS_PC, DUST_LANE_SOLAR_FADE_PC);
+        let fades = SolarFades { complexes: catalogue_fade(x, y), arms: warm_ionised_arm_fade(x, y) };
+        let means = ring.vertical_means(low - midplane_pc, high - midplane_pc);
+        let mut gas = ring.gas(&means, azimuth, fades, arm_scale) + inner::smooth_gas(x, y, low, high, midplane_pc);
+        gas.0[Phase::HotHalo as usize] = hot_halo_mean(radius, low, high);
+        let dust = dust_of(gas, ring.dust.scale(azimuth, lane_fade));
         Contents { gas, dust }
     }
 
     /// Every phase's gas, then every phase's dust.
     fn values(&self) -> impl Iterator<Item = f64> {
         self.gas.0.into_iter().chain(self.dust.0)
+    }
+
+    /// Whether a coarser estimate agrees with this one to `tolerance` of `scale` (or of this one,
+    /// where that is larger) in every phase's gas and dust.
+    fn settles(&self, coarse: &Contents, scale: &Contents, tolerance: f64) -> bool {
+        coarse.values().zip(self.values()).zip(scale.values()).all(|((c, q), s)| (q - c).abs() <= tolerance * s.max(q.abs()) || q == c)
     }
 
     fn add_scaled(&mut self, other: Contents, weight: f64) {
@@ -1322,15 +1476,17 @@ impl Mul<f64> for Contents {
     }
 }
 
-/// Horizontal quadrature: a cube's square is first cut into a power-of-two grid of squares no wider
-/// than this (pc), the same squares its eight half-size cubes cut theirs into, so no square is wide
-/// enough for its quadrature points to miss the disc.
-const SAMPLE_GRID_PC: f64 = 51_200.0;
-/// Each square is then halved until an 8×8-point Gauss–Legendre rule on it agrees with the same rule
-/// on its four quarters to this fraction of the cube's mean density (or of the square's own, where
-/// that is larger), phase by phase. The quarters' estimate, which is kept, is far closer still.
+/// Horizontal quadrature: a cube no wider than this (pc) first tries an 8×8-point Gauss–Legendre rule
+/// on its square, halved at most `SQUARE_MAX_DEPTH` times. Wider cubes, and those the rule does not
+/// settle, integrate over their square in polar coordinates (`polar`), in which the layers' narrow
+/// radial transitions lie along one axis.
+const SQUARE_MAX_PC: f64 = 3200.0;
+const SQUARE_MAX_DEPTH: u32 = 2;
+/// A square is settled once the rule on it agrees with the same rule on its four quarters to this
+/// fraction of the cube's mean density (or of the square's own, where that is larger), phase by
+/// phase; the polar quadrature's radial panels, likewise with their two halves. The finer estimate,
+/// which is kept, is far closer still.
 const SAMPLE_TOLERANCE: f64 = 1e-10;
-const SAMPLE_MAX_DEPTH: u32 = 24;
 /// Line panels start at most this long (pc) and split until two halves agree to this fraction.
 const LINE_PANEL_PC: f64 = 2000.0;
 const LINE_TOLERANCE: f64 = 1e-11;
@@ -1390,7 +1546,10 @@ impl Medium {
     /// **interstellar dust**, and available to the Galactic magnetic-field disc. **Hot halo gas**
     /// does not warp, and the **stellar warp** in [`morphology`] is separate.
     pub fn midplane_pc(&self, x: f64, y: f64) -> f64 {
-        WarpCoords::new(x, y).map_or(0.0, |coords| smooth_gas_warp_at(coords) + self.ripples.height_pc(coords))
+        WarpRing::new((x * x + y * y) * 1e-6).map_or(0.0, |ring| {
+            let phi = warp_azimuth(x, y);
+            ring.smooth_height(phi) + self.ripples.height_pc(&ring, x, y, phi)
+        })
     }
 
     fn point(&self, p: [f64; 3]) -> Contents {
@@ -1556,19 +1715,7 @@ impl Medium {
             return point.sample(molecular_cloud, hii_region, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
-        let arm_scale = self.hii_index().arm_scale;
-        let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y), arm_scale);
-        let mut grid = 1;
-        while scale_pc / grid as f64 > SAMPLE_GRID_PC {
-            grid *= 2;
-        }
-        let side = scale_pc / grid as f64;
-        let squares: Vec<Square> = (0..grid * grid)
-            .map(|k| Square::new(&f, centre_pc[0] - half + side * (k / grid) as f64, centre_pc[1] - half + side * (k % grid) as f64, side))
-            .collect();
-        let weight = 1.0 / (grid * grid) as f64;
-        let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
-        let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
+        let mut contents = self.smooth_mean([centre_pc[0], centre_pc[1]], scale_pc, low, high);
         contents.add_clouds(self.cloud_index().cube_mean(centre_pc, scale_pc));
         for index in self.complexes() {
             contents.add_clouds(index.cube_mean(centre_pc, scale_pc));
@@ -1578,6 +1725,21 @@ impl Medium {
         contents.add_hii(self.hii_index().cube_mean(centre_pc, scale_pc));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
         contents.sample(molecular_cloud, hii_region, state, centre_pc, remnant)
+    }
+
+    /// Mean of the smooth layers over the square of side `side` centred on (x, y), between heights
+    /// `low` and `high` above the Galactic plane.
+    fn smooth_mean(&self, [x, y]: [f64; 2], side: f64, low: f64, high: f64) -> Contents {
+        let arm_scale = self.hii_index().arm_scale;
+        let half = 0.5 * side;
+        if side <= SQUARE_MAX_PC {
+            let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y), arm_scale);
+            let square = Square::new(&f, x - half, y - half, side);
+            if let Some(mean) = square.refine(&f, square.fine, 0) {
+                return mean;
+            }
+        }
+        polar::mean(&self.ripples, arm_scale, [x - half, x + half, y - half, y + half], low, high)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -1681,17 +1843,18 @@ impl Square {
         Square { x, y, side, coarse, quarters, fine }
     }
 
-    /// The mean contents over the square, to `SAMPLE_TOLERANCE` of `scale` in every phase's gas and dust. The
-    /// result depends only on the square, the density and `scale`, so a cube's estimate is the
-    /// mean of its half-size cubes' estimates to within twice the tolerance.
-    fn refine(&self, f: &impl Fn(f64, f64) -> Contents, scale: Contents, depth: u32) -> Contents {
-        let settled = self.coarse.values().zip(self.fine.values()).zip(scale.values()).all(|((c, q), s)| (q - c).abs() <= SAMPLE_TOLERANCE * s.max(q.abs()) || q == c);
-        if settled || depth >= SAMPLE_MAX_DEPTH {
-            return self.fine;
+    /// The mean contents over the square, to `SAMPLE_TOLERANCE` of `scale` in every phase's gas and
+    /// dust, or none if `SQUARE_MAX_DEPTH` halvings do not reach it.
+    fn refine(&self, f: &impl Fn(f64, f64) -> Contents, scale: Contents, depth: u32) -> Option<Contents> {
+        if self.fine.settles(&self.coarse, &scale, SAMPLE_TOLERANCE) {
+            return Some(self.fine);
+        }
+        if depth >= SQUARE_MAX_DEPTH {
+            return None;
         }
         let h = 0.5 * self.side;
-        [(0.0, 0.0), (h, 0.0), (0.0, h), (h, h)].iter().zip(self.quarters).fold(Contents::default(), |sum, (&(dx, dy), coarse)| {
-            sum + Square::with_coarse(f, self.x + dx, self.y + dy, h, coarse).refine(f, scale, depth + 1) * 0.25
+        [(0.0, 0.0), (h, 0.0), (0.0, h), (h, h)].iter().zip(self.quarters).try_fold(Contents::default(), |sum, (&(dx, dy), coarse)| {
+            Some(sum + Square::with_coarse(f, self.x + dx, self.y + dy, h, coarse).refine(f, scale, depth + 1)? * 0.25)
         })
     }
 }
@@ -1759,7 +1922,8 @@ mod tests {
 
     /// The mean warm ionised layer (before complexes and H II regions take their shares) at `dz` above the mid-plane.
     fn wim(x: f64, y: f64, dz: f64) -> f64 {
-        warm_ionised_mean(x, y, dz, dz, 1.0)
+        let (smooth, arms) = warm_ionised_parts(x, y, dz, dz);
+        smooth + arms
     }
 
     #[test]

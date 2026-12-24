@@ -503,15 +503,32 @@ pub(crate) fn smooth_transition(t: f64) -> f64 {
 /// have every derivative continuous), so averages of it over any region nest (ADR 0004) and
 /// adaptive quadrature over it converges quickly.
 pub fn arm_lane_contrast(radius: f64, azimuth: f64, solar_x: f64, amplitude: f64, inward_pc: f64, solar_fade_pc: f64) -> f64 {
-    if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
-        return 1.0;
+    ArmLaneRing::new(radius, amplitude, inward_pc).contrast(azimuth, solar_fade(radius, azimuth, solar_x, solar_fade_pc))
+}
+
+/// [`arm_lane_contrast`] around one ring: its strength and crest there, none where the arms do not run.
+pub(crate) struct ArmLaneRing(Option<(f64, f64)>);
+
+impl ArmLaneRing {
+    pub(crate) fn new(radius: f64, amplitude: f64, inward_pc: f64) -> ArmLaneRing {
+        if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
+            return ArmLaneRing(None);
+        }
+        let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
+        let mut strength = amplitude * smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC));
+        strength *= smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
+        ArmLaneRing(Some((strength, stellar_arm_phase(radius + inward_pc))))
     }
-    let distance = hypot(radius * cos(azimuth) - solar_x, radius * sin(azimuth));
-    let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
-    let mut strength = amplitude * smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC));
-    strength *= smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
-    let phase = stellar_arm_phase(radius + inward_pc);
-    1.0 + strength * smooth_transition(distance / solar_fade_pc) * cos(2.0 * (azimuth - phase))
+
+    /// The contrast at `azimuth`, with `fade` of it ([`solar_fade`]) left near the Sun.
+    pub(crate) fn contrast(&self, azimuth: f64, fade: f64) -> f64 {
+        self.0.map_or(1.0, |(strength, phase)| 1.0 + strength * fade * cos(2.0 * (azimuth - phase)))
+    }
+}
+
+/// 0 at the Sun (at `solar_x` on the +x axis), 1 from `fade_pc` out.
+pub(crate) fn solar_fade(radius: f64, azimuth: f64, solar_x: f64, fade_pc: f64) -> f64 {
+    smooth_transition(hypot(radius * cos(azimuth) - solar_x, radius * sin(azimuth)) / fade_pc)
 }
 
 /// Gas spiral-arm profile at (R, azimuth): 1 + cos 2(azimuth − crest), from 2 on the broad two-armed

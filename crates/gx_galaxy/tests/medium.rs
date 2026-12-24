@@ -240,13 +240,8 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
             cases.push((centre, scale));
         }
     }
-    // Up to 409.6 kpc: well past the disc, the extraplanar layer's flared reach and the old 25.6 kpc
-    // cap. A cube's eight halves meet on the three planes through its centre at every scale, so the
-    // 25.6 kpc cubes already split each centre's structures along the same planes; what these add is
-    // the cube reaching past all the gas (and the multi-square quadrature beyond 51.2 kpc), which does
-    // not depend on where the centre is. Each such sample costs seconds, so three centres carry them: on
-    // the axis, at Sol and in the flared outer disc off the plane.
-    for centre in [SUN, [0.0, 0.0, 0.0], [-21000.0, 4000.0, 900.0]] {
+    // Up to 409.6 kpc: well past the disc, the extraplanar layer's flared reach and the old 25.6 kpc cap.
+    for centre in centres {
         for scale in [102_400.0, 409_600.0] {
             cases.push((centre, scale));
         }
