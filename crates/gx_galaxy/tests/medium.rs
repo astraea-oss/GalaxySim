@@ -3,6 +3,7 @@
 
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{Bubble, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, catalogue_completeness_mass};
+use gx_galaxy::morphology;
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
 
@@ -249,6 +250,9 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
                 "dust": Phase::ALL.map(|phase| s.dust[phase]),
                 "molecular_cloud": molecular_cloud_id_json(s.molecular_cloud),
                 "bubble": s.bubble.map(|b| format!("{b:?}")), "warm_cloud": s.warm_cloud,
+                "temperature": Phase::ALL.map(|phase| s.temperature[phase]),
+                "ionised_fraction": Phase::ALL.map(|phase| s.ionised_fraction[phase]),
+                "filling_factor": Phase::ALL.map(|phase| s.filling_factor[phase]),
             })
         }))
         .collect();
@@ -547,6 +551,14 @@ fn catalogued_clouds_hold_a_molecular_core_inside_an_atomic_envelope() {
     assert!(molecular >= k.mass_solar * (1.0 - 1e-6) && molecular <= (k.mass_solar + touching) * (1.0 + 1e-6), "{molecular} vs core {} (+{touching})", k.mass_solar);
 }
 
+/// The gas mid-plane 500 pc from Sol along the solar circle: the local disc just beyond the Local
+/// Bubble's wall, whose cavity holds less warm ionised gas (YMW16's J_LB) than the disc around it.
+fn beside_sol(medium: &Medium) -> [f64; 3] {
+    let (radius, phi) = (SUN[0].hypot(SUN[1]), SUN[1].atan2(SUN[0]) + 500.0 / SUN[0].hypot(SUN[1]));
+    let (x, y) = (radius * phi.cos(), radius * phi.sin());
+    [x, y, medium.midplane_pc(x, y)]
+}
+
 /// A galactocentric point at heliocentric distance `d` (pc) toward (l, b) in degrees.
 fn from_sun(l: f64, b: f64, d: f64) -> [f64; 3] {
     let (l, b) = (l.to_radians(), b.to_radians());
@@ -655,4 +667,120 @@ fn known_bok_globules_are_catalogued_molecular_clouds() {
     let at = medium.sample(b335.centre_pc, 0.0);
     assert_eq!(at.molecular_cloud, Some(b335.id));
     assert!(at.density[Phase::Molecular] > 1e3, "{}", at.density[Phase::Molecular]);
+}
+
+#[test]
+fn warm_ionised_gas_is_a_thick_sech2_disc_and_a_thin_ring_on_the_gas_warp() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let n = |p: [f64; 3]| medium.sample(p, 0.0).density[Phase::WarmIonised];
+    // YMW16 (Yao, Manchester & Wang 2017, Table 2): thick disc n₁₀ = 0.01132 cm⁻³, H₁ = 1673 pc,
+    // sech²; at the Sun the thin ring's tail adds a little, staying below Gaensler et al. 2008's
+    // 0.014 ± 0.001 cm⁻³.
+    let z0 = medium.midplane_pc(SUN[0], 0.0);
+    let solar = n(beside_sol(&medium));
+    assert!((0.01132..0.015).contains(&solar), "mid-plane warm ionised density at R₀: {solar}");
+    // A scale height up, only the thick disc remains: n₁₀ sech²(1).
+    let sech2 = |u: f64| 1.0 / (u.cosh() * u.cosh());
+    let one_h = n([SUN[0], 0.0, z0 + 1673.0]);
+    assert!((one_h / (0.01132 * sech2(1.0)) - 1.0).abs() < 0.01, "thick disc at one scale height: {one_h}");
+    // The thin ring peaks at 0.40 cm⁻³ at 4 kpc.
+    let ring = n([4000.0, 0.0, medium.midplane_pc(4000.0, 0.0)]) - 0.01132;
+    assert!((ring - 0.404).abs() < 0.05, "thin ring peak at 4 kpc: {ring}");
+    // It follows the gas warp: symmetric about the warped mid-plane far out in the north.
+    let (x, y) = (0.0, 22_000.0);
+    let zw = medium.midplane_pc(x, y);
+    assert!(zw > 1000.0, "the outer north disc is warped: {zw}");
+    let (up, down) = (n([x, y, zw + 900.0]), n([x, y, zw - 900.0]));
+    assert!((up - down).abs() <= 1e-12 * up && n([x, y, zw]) > up);
+    // No warm ionised gas far beyond the YMW16 radial cut-off (15 kpc, sech² over 2.5 kpc).
+    assert!(n([40_000.0, 0.0, medium.midplane_pc(40_000.0, 0.0)]) < 1e-9);
+}
+
+#[test]
+fn hot_disc_gas_is_an_exponential_warped_disc_and_hot_halo_gas_an_unwarped_sphere() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let at = |p: [f64; 3], phase: Phase| medium.sample(p, 0.0).density[phase];
+    // Hot disc (Nakashima et al. 2018): e^{−R/7 kpc} e^{−|z|/2.7 kpc} about the warped mid-plane.
+    let disc = |x: f64, y: f64, dz: f64| at([x, y, medium.midplane_pc(x, y) + dz], Phase::HotDisc);
+    let vertical = disc(SUN[0], 0.0, 3000.0) / disc(SUN[0], 0.0, 6000.0);
+    assert!((vertical.ln() - 3000.0 / 2700.0).abs() < 1e-3, "hot disc scale height: {vertical}");
+    let radial = disc(5000.0, 0.0, 3000.0) / disc(12_000.0, 0.0, 3000.0);
+    assert!((radial.ln() - 1.0).abs() < 0.01, "hot disc scale length: {radial}");
+    let (x, y) = (0.0, 22_000.0);
+    assert!((disc(x, y, 1500.0) / disc(x, y, -1500.0) - 1.0).abs() < 1e-12, "hot disc follows the gas warp");
+    // Hot halo (Miller & Bregman 2015): spherical about the Galactic centre, not warped.
+    let halo = |p: [f64; 3]| at(p, Phase::HotHalo);
+    assert!((halo([x, y, 1500.0]) / halo([x, y, -1500.0]) - 1.0).abs() < 1e-12, "hot halo gas does not warp");
+    let r = 30_000.0;
+    let (a, b) = (halo([r, 0.0, 0.0]), halo([0.0, 0.0, r]));
+    assert!((a / b - 1.0).abs() < 1e-12, "hot halo gas is spherical: {a} vs {b}");
+    // β = 0.5: density falls as r^{−1.5} far outside the core.
+    let slope = (halo([0.0, 0.0, 20_000.0]) / halo([0.0, 0.0, 80_000.0])).ln() / 4f64.ln();
+    assert!((slope - 1.5).abs() < 0.03, "hot halo density slope: {slope}");
+}
+
+#[test]
+fn every_phase_carries_a_derived_temperature_and_ionisation_state() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let z0 = medium.midplane_pc(SUN[0], 0.0);
+    let plane = medium.sample(beside_sol(&medium), 0.0);
+    let kpc_up = medium.sample([SUN[0], 0.0, z0 + 1000.0], 0.0);
+    // Ferrière 2001 (Rev. Mod. Phys. 73, 1031, Table I) temperatures; #37's examples.
+    assert!((50.0..=100.0).contains(&plane.temperature[Phase::ColdAtomic]), "cold atomic {}", plane.temperature[Phase::ColdAtomic]);
+    assert!((10.0..=20.0).contains(&plane.temperature[Phase::Molecular]));
+    assert!((4000.0..=10_000.0).contains(&plane.temperature[Phase::WarmAtomic]));
+    let (wim_plane, wim_kpc) = (plane.temperature[Phase::WarmIonised], kpc_up.temperature[Phase::WarmIonised]);
+    assert!((6500.0..=7500.0).contains(&wim_plane), "warm ionised at the plane: {wim_plane}");
+    assert!(wim_kpc > 9000.0 && wim_kpc < 12_000.0, "warm ionised 1 kpc up: {wim_kpc}");
+    assert!(plane.temperature[Phase::HotDisc] > 1e6 && plane.temperature[Phase::HotHalo] > 1e6);
+    // Warm atomic gas warms with height as the extraplanar layer (all warm neutral gas) takes over.
+    assert!(medium.sample([SUN[0], 0.0, z0 + 3000.0], 0.0).temperature[Phase::WarmAtomic] > plane.temperature[Phase::WarmAtomic]);
+    // Ionisation state: the fraction of each phase's hydrogen that is ionised.
+    let x = plane.ionised_fraction;
+    assert!(x[Phase::Molecular] < x[Phase::ColdAtomic] && x[Phase::ColdAtomic] < x[Phase::WarmAtomic] && x[Phase::WarmAtomic] < 0.1);
+    assert!(x[Phase::WarmIonised] > 0.9 && x[Phase::HotDisc] == 1.0 && x[Phase::HotHalo] == 1.0);
+    // Filling factors (Gaensler et al. 2008; hot cavities at the Local Bubble's interior density).
+    let f = plane.filling_factor;
+    assert!((0.03..=0.05).contains(&f[Phase::WarmIonised]), "warm ionised filling factor at the plane: {}", f[Phase::WarmIonised]);
+    let f_high = medium.sample([SUN[0], 0.0, z0 + 1250.0], 0.0).filling_factor[Phase::WarmIonised];
+    assert!((0.2..=0.4).contains(&f_high), "warm ionised filling factor at 1.25 kpc: {f_high}");
+    assert!((0.1..=0.4).contains(&f[Phase::HotDisc]), "local hot filling factor: {}", f[Phase::HotDisc]);
+    // Deterministic: the same query twice gives the same state.
+    assert_eq!(plane, medium.sample(beside_sol(&medium), 0.0));
+}
+
+#[test]
+fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let midplane_ring = |radius: f64| -> Vec<f64> {
+        (0..720)
+            .map(|k| {
+                let azimuth = k as f64 * std::f64::consts::TAU / 720.0;
+                let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
+                medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density[Phase::WarmIonised]
+            })
+            .collect()
+    };
+    // At 9 kpc the thick disc gives 0.01132 cm⁻³ everywhere; YMW16's four arms (Table 2: n_a, w_a,
+    // pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc) average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a)
+    // = 0.0317 cm⁻³ around the ring, here carried on the medium's two-armed gas spiral.
+    let ring = midplane_ring(9000.0);
+    let mean = ring.iter().sum::<f64>() / ring.len() as f64;
+    let (low, high) = ring.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
+    assert!(((mean - 0.01132) / 0.0317 - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
+    assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
+    assert!(high > 0.01132 + 1.5 * 0.0317, "arm crest: {high}");
+    // The crest sits on the broad two-armed spiral's crest.
+    let crest = morphology::stellar_arm_phase(9000.0);
+    let on = medium.sample([9000.0 * crest.cos(), 9000.0 * crest.sin(), medium.midplane_pc(9000.0 * crest.cos(), 9000.0 * crest.sin())], 0.0);
+    assert!((on.density[Phase::WarmIonised] - high).abs() < 0.002 * high, "crest at the arm phase");
+    // Inside the arms' start at the bar's end (5 kpc) the warm ionised gas is axisymmetric.
+    let inner = midplane_ring(4000.0);
+    let spread = inner.iter().fold(0.0f64, |m, &n| m.max((n - inner[0]).abs()));
+    assert!(spread < 1e-12 * inner[0], "no arm gas inside 5 kpc: {spread}");
+    // Arm gas is thin (K_a H(R) = 5.015 × 78.8 = 395 pc at 9 kpc): 3 kpc up on the crest it has gone.
+    let (cx, cy) = (9000.0 * crest.cos(), 9000.0 * crest.sin());
+    let up = medium.sample([cx, cy, medium.midplane_pc(cx, cy) + 3000.0], 0.0).density[Phase::WarmIonised];
+    let thick_up = 0.01132 / (3000.0f64 / 1673.0).cosh().powi(2);
+    assert!(up - thick_up < 0.01 * 0.0317, "arm gas 3 kpc up: {}", up - thick_up);
 }

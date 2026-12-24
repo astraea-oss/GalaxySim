@@ -47,8 +47,12 @@ pub enum Bubble {
 /// 0.5% (≈ 0.004 cm⁻³ at the mid-plane near the Sun) stays as a floor, below the ~10⁻² cm⁻³ that
 /// O'Neill et al. 2024 (§3.2) read for the interior from the dust map, which is the map's limit
 /// rather than a measurement, and above the spline's own approximation error (≤ 0.1% of the smooth
-/// density, where the exponential layers curve), so no density ever goes negative.
-const CAVITY_KEEP: [f64; PHASES] = [0.005, 0.005, 1.0];
+/// density, where the exponential layers curve), so no density ever goes negative. Molecular gas
+/// lives only in clouds, none seeded inside a cavity. Warm ionised gas keeps 0.48, YMW16's
+/// Local Bubble factor J_LB (Yao, Manchester & Wang 2017, Table 2), the electron density pulsar
+/// dispersion measures ask of the cavity. Hot gas is what fills the cavity and stays whole (hot
+/// disc gas there already sits at the bubble's interior density; see `HOT_CAVITY_DENSITY`).
+const CAVITY_KEEP: [f64; PHASES] = [0.005, 0.005, 1.0, 0.48, 1.0, 1.0];
 /// Bubble lattice spacing (pc) and the reach of its geometry from the Sun (pc).
 const BUBBLE_SPACING_PC: f64 = 10.0;
 /// Inside this distance the map has no data and the cavity is assumed (O'Neill et al. 2024 §3.2).

@@ -307,7 +307,7 @@
         0.018
       ],
       "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service. SFD map licence: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/EWCNL5)",
-      "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. The Local Bubble's cavity (#49) halves the model's value, 0.049 to 0.025 mag: it removes 0.026 mag (2.1×10²⁰ cm⁻² of hydrogen) per pole, a little more than Heiles 1976's bubble term (−3.72×10²⁰ cm⁻² across both hemispheres, via McKee, Parravano & Hollenbach 2015 eq. 13), and the model's polar columns now match Heiles' fit outside and across the bubble to ~8%. The rest of the excess is the smooth layers between the shell (~150–200 pc toward the poles) and ~1 kpc, 0.022 mag, where the real poles lie in low-column holes that a smooth layer cannot carry. Still pending: a follow-up to #49 that lets Edenhofer et al. 2024's 3-D map replace the smooth layers within its range would bring it in. Measured by the line query from the Sun to 100 kpc toward each pole."
+      "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. The Local Bubble's cavity (#49) halves the model's value, 0.049 to 0.025 mag (0.026 with warm ionised gas's dust, #42): it removes 0.026 mag (2.1×10²⁰ cm⁻² of hydrogen) per pole, a little more than Heiles 1976's bubble term (−3.72×10²⁰ cm⁻² across both hemispheres, via McKee, Parravano & Hollenbach 2015 eq. 13), and the model's polar columns now match Heiles' fit outside and across the bubble to ~8%. The rest of the excess is the smooth layers between the shell (~150–200 pc toward the poles) and ~1 kpc, 0.022 mag, where the real poles lie in low-column holes that a smooth layer cannot carry. Still pending: a follow-up to #49 that lets Edenhofer et al. 2024's 3-D map replace the smooth layers within its range would bring it in. Measured by the line query from the Sun to 100 kpc toward each pole."
     },
     {
       "key": "dust_hydrogen_per_reddening_low_column",
@@ -318,7 +318,7 @@
         9.68e+21
       ],
       "citation": "Lenz, Hensley & Doré 2017, ApJ 846, 38 (arXiv:1706.00011)",
-      "note": "HI4PI N_HI (|v_LSR| < 90 km/s) against SFD × 0.884 reddening over the 39% of the sky with N_HI < 4×10²⁰ cm⁻²; slope (1.113 ± 0.002)×10⁻²² cm² mag, ~10% systematic. The medium's extinction scale is set from this value for the solar circle's atomic layer as a whole, so the row checks the sight-line mix. Without the Local Bubble only sight lines within ~15° of the poles fell below the threshold; with its cavity (#49) the fit gives 8.1×10²¹. Measured as Lenz+17 do, a least-squares fit of E(B−V) against N_HI over sight lines from the Sun (3072 directions) below the threshold, reported as 1/slope."
+      "note": "HI4PI N_HI (|v_LSR| < 90 km/s) against SFD × 0.884 reddening over the 39% of the sky with N_HI < 4×10²⁰ cm⁻²; slope (1.113 ± 0.002)×10⁻²² cm² mag, ~10% systematic. The medium's extinction scale is set from this value for the solar circle's atomic layer as a whole, so the row checks the sight-line mix. Without the Local Bubble only sight lines within ~15° of the poles fell below the threshold; with its cavity (#49) the fit gave 8.1×10²¹, and 7.92×10²¹ once warm ionised gas (#42) added its dust, at the range's lower edge. Measured as Lenz+17 do, a least-squares fit of E(B−V) against N_HI over sight lines from the Sun (3072 directions) below the threshold, reported as 1/slope."
     },
     {
       "key": "dust_hydrogen_per_reddening_reddened",
@@ -497,6 +497,160 @@
       "note": "Outer molecular gas vertical centroid rises from near the mid-plane at R₀ to ~150 pc above the plane at R = 14 kpc toward l = 90° (Roman-Duval et al. 2016; Miville-Deschênes, Murray & Lee 2017; research/gas-phases.md on branch research/gas-phases). Pending until the gas warp (#41) bends the shared gas mid-plane. Measured through point queries as the molecular-density-weighted mean vertical coordinate in 13–15 kpc within 20° of the l = 90° azimuth."
     },
     {
+      "key": "warm_ionised_mass",
+      "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
+      "value": 2.0e+9,
+      "accepted": [
+        1.13e+9,
+        2.6e+9
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3 (the Kalberla et al. 2007 mass model); Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359)",
+      "note": "KK09 §3 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); it is an output of the Kalberla et al. 2007 dynamical mass model, which integrates to R ≤ 60 kpc and fixes its diffuse ionised gas from pre-2008 constraints (Kalberla 2003), not a measurement. Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium with her Σ = 1.42 m_p N (≳ 1.13×10⁹ M☉ hydrogen only). Range†: the spread of the two sources (research/gas-phases.md: † spans the sources' spread), from Ferrière's hydrogen-only lower bound to KK09 + 30%. (An earlier ±30% about KK09 alone left Ferrière's value outside.) Every pulsar-fitted electron component the medium takes (YMW16's thick disc, thin ring and spiral-arm gas, the last on the medium's two-armed gas spiral) integrates to ~1.2×10⁹ M☉ of hydrogen; KK09's 2×10⁹ would need a perpendicular column near NE2001's ~32 pc cm⁻³, above the 19–26 #37 scores. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
+    },
+    {
+      "key": "warm_ionised_perpendicular_column",
+      "label": "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)",
+      "value": 18.9,
+      "accepted": [
+        18.0,
+        26.0
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "The perpendicular dispersion measure of the diffuse warm ionised gas: YMW16's thick disc n₁₀H₁ = 18.9 ± 0.9 pc cm⁻³ (sech²), Gaensler et al. 2008's n₀H = 25.6 pc cm⁻³ (exponential, from high-latitude pulsars avoiding H II regions and arms); #37 scores 19–26. Range: YMW16's lower 1σ to Gaensler's value. Measured by the line query from the gas mid-plane to 100 kpc up and down, both sides averaged, above and below Sol (the pulsars are local, and Gaensler et al. drop arm sight lines; a solar-circle mean would add the spiral-arm ionised gas); warm ionised gas only (the hot phases add free electrons a dispersion measure would also count)."
+    },
+    {
+      "key": "warm_ionised_midplane_density_solar",
+      "label": "Warm ionised mid-plane density at Sol (cm⁻³)",
+      "value": 0.0113,
+      "accepted": [
+        0.0109,
+        0.015
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "YMW16's thick disc n₁₀ = 0.01132 ± 0.00043 cm⁻³; Gaensler et al. 2008's ⟨n_e⟩₀ = 0.014 ± 0.001 cm⁻³ (the robust quantity is the product with the height, warm_ionised_perpendicular_column). Range: YMW16's lower 1σ to Gaensler's upper 1σ. Measured by the point query at the gas mid-plane beside Sol, the mean of the points 500 pc either way along the solar circle, between the gas arms, as the local pulsars measure it, and beyond the Local Bubble (#49), whose cavity keeps YMW16's J_LB = 0.48 of the layer; YMW16's thin disc adds its tail there (~0.0015 cm⁻³)."
+    },
+    {
+      "key": "warm_ionised_ring_peak_density",
+      "label": "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)",
+      "value": 0.404,
+      "accepted": [
+        0.353,
+        0.455
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448)",
+      "note": "YMW16's thin disc: n₂₀ = 0.404 ± 0.051 cm⁻³ in a ring at 4 kpc (sech² radially over 1.2 kpc). Range ±1σ. Measured by point queries at the gas mid-plane, the maximum over 3–5 kpc of the ring means (it includes the thick disc's 0.011 cm⁻³ there)."
+    },
+    {
+      "key": "warm_ionised_filling_factor_midplane",
+      "label": "Warm ionised volume filling factor at the mid-plane, R₀",
+      "value": 0.04,
+      "accepted": [
+        0.03,
+        0.05
+      ],
+      "citation": "Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "Gaensler et al. 2008: the warm ionised gas's volume filling factor is 0.04 ± 0.01 at the mid-plane, rising as e^{|z|/0.70 kpc} to ~0.3 at |z| ≈ 1–1.5 kpc (from ⟨n_e⟩ by dispersion measure and n_c by emission measure). Range ±1σ. Measured by the point query's filling factor at the gas mid-plane around the solar circle."
+    },
+    {
+      "key": "warm_ionised_filling_factor_1_25kpc",
+      "label": "Warm ionised volume filling factor 1.25 kpc above the mid-plane, R₀",
+      "value": 0.3,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "Gaensler et al. 2008: the filling factor reaches ~30% at |z| ≈ 1–1.5 kpc. Range ±0.1†, for the 'about'. Measured by the point query 1.25 kpc above the gas mid-plane around the solar circle."
+    },
+    {
+      "key": "warm_ionised_temperature_midplane",
+      "label": "Warm ionised temperature at the mid-plane, Sol (K)",
+      "value": 7000.0,
+      "accepted": [
+        6000.0,
+        8000.0
+      ],
+      "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Madsen, Reynolds & Haffner 2006, ApJ 652, 401",
+      "note": "Temperatures from [N II]/Hα and [S II]/Hα with WHAM: ~7000 K near the plane (#37's example), the ratios and so the temperature rising with height. Range ±1000 K†. Measured by the point query's derived temperature at the gas mid-plane beside Sol, 500 pc either way along the solar circle beyond the Local Bubble (WHAM's high-latitude sight lines; the derived temperature depends on the local density, which a solar-circle mean would raise with the arms' ionised gas)."
+    },
+    {
+      "key": "warm_ionised_temperature_1kpc",
+      "label": "Warm ionised temperature 1 kpc above the mid-plane, Sol (K)",
+      "value": null,
+      "accepted": [
+        9000.0,
+        12000.0
+      ],
+      "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Reynolds, Haffner & Tufte 1999, ApJ 525, L21",
+      "note": "[N II]/Hα rises with |z| so that the warm ionised gas exceeds 9000 K by |z| ≈ 1 kpc (#37: '> 9000 K by 1 kpc'); Reynolds, Haffner & Tufte 1999 explain the rise by a supplemental heating ∝ n_e, which keeps the gas near 10⁴ K where it is thinnest, so the range stops at 12 000 K. Measured by the point query's derived temperature 1 kpc above the gas mid-plane beside Sol (500 pc either way along the solar circle)."
+    },
+    {
+      "key": "cold_atomic_temperature",
+      "label": "Cold atomic temperature at the mid-plane, R₀ (K)",
+      "value": 100.0,
+      "accepted": [
+        50.0,
+        100.0
+      ],
+      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359); Heiles & Troland 2003, ApJ 586, 1067",
+      "note": "Ferrière 2001 Table I: cold atomic gas at 50–100 K (#37: '~100 K'); Heiles & Troland 2003 find a mass-weighted cold-gas temperature of ~70 K. Range: Ferrière's span. Measured by the point query's derived temperature at the gas mid-plane around the solar circle."
+    },
+    {
+      "key": "hot_disc_mass",
+      "label": "Hot disc hydrogen mass, both sides (M☉, hydrogen only)",
+      "value": 7.35e+7,
+      "accepted": [
+        5.0e+7,
+        1.16e+8
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, eq. 11 and Table 3 (arXiv:1806.04832)",
+      "note": "Nakashima et al. 2018 quote ~5×10⁷ M☉ for the hot disc, integrating μ m_p n (μ = 0.61, so n counts every particle) over 0 ≤ z ≤ 30 kpc and R ≤ 30 kpc: one side of the disc. Both sides hold 1.0×10⁸ M☉ of gas, 7.35×10⁷ M☉ of hydrogen at ×1.36. Range: their n₀ = 3.8 (+2.2/−1.2)×10⁻³ cm⁻³ scales it by 0.68–1.58. Measured through the cube-average query over a 60 kpc cube about the Galactic centre."
+    },
+    {
+      "key": "hot_disc_scale_height",
+      "label": "Hot disc exponential scale height, 3–8 kpc above the mid-plane at R₀ (kpc)",
+      "value": 2.7,
+      "accepted": [
+        2.0,
+        3.5
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, Table 3 (arXiv:1806.04832)",
+      "note": "Nakashima et al. 2018 fit n₀ e^{−R/R₀} e^{−|z|/z₀} to Suzaku emission measures: z₀ = 2.7 (+0.8/−0.7) kpc. Range ±1σ. Measured from point queries at R₀ 3 and 8 kpc above the gas mid-plane."
+    },
+    {
+      "key": "hot_disc_scale_length",
+      "label": "Hot disc exponential scale length, 4–14 kpc, 3 kpc above the mid-plane (kpc)",
+      "value": 7.0,
+      "accepted": [
+        5.3,
+        9.1
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, Table 3 (arXiv:1806.04832)",
+      "note": "Nakashima et al. 2018: R₀ = 7.0 (+2.1/−1.7) kpc. Range ±1σ. Measured from point queries at R = 4 and 14 kpc, 3 kpc above the gas mid-plane."
+    },
+    {
+      "key": "hot_halo_mass_50kpc",
+      "label": "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)",
+      "value": 2.79e+9,
+      "accepted": [
+        2.57e+9,
+        3.01e+9
+      ],
+      "citation": "Miller & Bregman 2015, ApJ 800, 14 (arXiv:1412.3116)",
+      "note": "Miller & Bregman 2015: 3.8 ± 0.3 ×10⁹ M☉ of hot gas within 50 kpc (β = 0.50, T ≈ 2×10⁶ K, 0.3 Z☉), 2.79 ± 0.22 ×10⁹ M☉ of hydrogen at ×1.36. Range ±1σ. Measured from point queries: 4π ∫ r² n dr to 50 kpc along 64 directions, averaged."
+    },
+    {
+      "key": "hot_filling_factor_local",
+      "label": "Hot gas volume filling factor at the Sun",
+      "value": 0.2,
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "note": "Supernova remnants and superbubbles give hot gas ~20% of the local volume (Ferrière 1998; McKee & Ostriker's ~70% is now thought too high). Range: a factor of 2† (research/gas-phases.md on branch research/gas-phases). Measured by the point query's filling factor of hot disc gas at the Sun: its density over the interior density of hot cavities, the Local Bubble's (Snowden et al. 2014, ApJ 791, L14)."
+    },
+    {
       "key": "sky_plane_v",
       "label": "Median integrated V, |b| < 5° (mag/arcsec²)",
       "value": 22,
@@ -525,6 +679,540 @@
         300
       ],
       "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_plane_pole_ratio",
+      "label": "Plane/pole median V flux ratio",
+      "value": 7.2,
+      "accepted": [
+        5.0,
+        10.0
+      ],
+      "citation": "GalaxySim #7 S3 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_cosecant_s10",
+      "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
+      "value": 40,
+      "accepted": [
+        30,
+        50
+      ],
+      "citation": "GalaxySim #7 S4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Method: Melchior, Combes & Gould 2007, A&A 462, 965.",
+      "note": "Mean flux per |b| bin from 15–20° to 80–90°, times sin of the bin centre, averaged over the bins. S10(V) = 10^(−0.4(μ_V − 27.78)) (Leinert et al. 1998 Table 2 via Nawar et al. 2010, arXiv:1011.2941)."
+    },
+    {
+      "key": "sky_latitude_00_02",
+      "label": "Median integrated V, |b| 0–2° (mag/arcsec²)",
+      "value": 22.0,
+      "accepted": [
+        21.7,
+        22.3
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_02_05",
+      "label": "Median integrated V, |b| 2–5° (mag/arcsec²)",
+      "value": 21.96,
+      "accepted": [
+        21.66,
+        22.26
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_05_10",
+      "label": "Median integrated V, |b| 5–10° (mag/arcsec²)",
+      "value": 22.09,
+      "accepted": [
+        21.79,
+        22.39
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_10_15",
+      "label": "Median integrated V, |b| 10–15° (mag/arcsec²)",
+      "value": 22.42,
+      "accepted": [
+        22.12,
+        22.72
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_15_20",
+      "label": "Median integrated V, |b| 15–20° (mag/arcsec²)",
+      "value": 22.69,
+      "accepted": [
+        22.39,
+        22.99
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_20_30",
+      "label": "Median integrated V, |b| 20–30° (mag/arcsec²)",
+      "value": 23.04,
+      "accepted": [
+        22.74,
+        23.34
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_30_40",
+      "label": "Median integrated V, |b| 30–40° (mag/arcsec²)",
+      "value": 23.39,
+      "accepted": [
+        23.09,
+        23.69
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_40_50",
+      "label": "Median integrated V, |b| 40–50° (mag/arcsec²)",
+      "value": 23.64,
+      "accepted": [
+        23.34,
+        23.94
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_50_60",
+      "label": "Median integrated V, |b| 50–60° (mag/arcsec²)",
+      "value": 23.8,
+      "accepted": [
+        23.5,
+        24.1
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_60_70",
+      "label": "Median integrated V, |b| 60–70° (mag/arcsec²)",
+      "value": 23.92,
+      "accepted": [
+        23.62,
+        24.22
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_70_80",
+      "label": "Median integrated V, |b| 70–80° (mag/arcsec²)",
+      "value": 24.0,
+      "accepted": [
+        23.7,
+        24.3
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_80_90",
+      "label": "Median integrated V, |b| 80–90° (mag/arcsec²)",
+      "value": 24.12,
+      "accepted": [
+        23.82,
+        24.42
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_000",
+      "label": "Median integrated V, l 0–30°, |b| < 5° (mag/arcsec²)",
+      "value": 21.94,
+      "accepted": [
+        21.54,
+        22.34
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_030",
+      "label": "Median integrated V, l 30–60°, |b| < 5° (mag/arcsec²)",
+      "value": 22.25,
+      "accepted": [
+        21.85,
+        22.65
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_060",
+      "label": "Median integrated V, l 60–90°, |b| < 5° (mag/arcsec²)",
+      "value": 21.82,
+      "accepted": [
+        21.42,
+        22.22
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_090",
+      "label": "Median integrated V, l 90–120°, |b| < 5° (mag/arcsec²)",
+      "value": 22.08,
+      "accepted": [
+        21.68,
+        22.48
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_120",
+      "label": "Median integrated V, l 120–150°, |b| < 5° (mag/arcsec²)",
+      "value": 22.51,
+      "accepted": [
+        22.11,
+        22.91
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_150",
+      "label": "Median integrated V, l 150–180°, |b| < 5° (mag/arcsec²)",
+      "value": 22.41,
+      "accepted": [
+        22.01,
+        22.81
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_180",
+      "label": "Median integrated V, l 180–210°, |b| < 5° (mag/arcsec²)",
+      "value": 22.15,
+      "accepted": [
+        21.75,
+        22.55
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_210",
+      "label": "Median integrated V, l 210–240°, |b| < 5° (mag/arcsec²)",
+      "value": 21.95,
+      "accepted": [
+        21.55,
+        22.35
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_240",
+      "label": "Median integrated V, l 240–270°, |b| < 5° (mag/arcsec²)",
+      "value": 21.88,
+      "accepted": [
+        21.48,
+        22.28
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_270",
+      "label": "Median integrated V, l 270–300°, |b| < 5° (mag/arcsec²)",
+      "value": 21.53,
+      "accepted": [
+        21.13,
+        21.93
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_300",
+      "label": "Median integrated V, l 300–330°, |b| < 5° (mag/arcsec²)",
+      "value": 21.56,
+      "accepted": [
+        21.16,
+        21.96
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_330",
+      "label": "Median integrated V, l 330–360°, |b| < 5° (mag/arcsec²)",
+      "value": 21.74,
+      "accepted": [
+        21.34,
+        22.14
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_faintest_l",
+      "label": "Centre of faintest 60° plane sector (deg)",
+      "value": 150,
+      "accepted": [
+        150,
+        150
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "note": "60° windows every 30° as for sky_brightest_l; the faintest stretch of the plane is Perseus–Auriga, l ≈ 120–180°."
+    },
+    {
+      "key": "sky_polar_bv",
+      "label": "Median integrated B − V, |b| > 60°",
+      "value": 0.78,
+      "accepted": [
+        0.7,
+        0.86
+      ],
+      "citation": "GalaxySim #7 S7 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_plane_bv",
+      "label": "Median integrated B − V, |b| < 5°",
+      "value": 0.99,
+      "accepted": [
+        0.89,
+        1.09
+      ],
+      "citation": "GalaxySim #7 §3.1 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "note": "The 0–2° and 2–5° bins both read 0.99. ±0.10 widens S7's ±0.08 for the plane's larger colour-conversion scatter in crowded, reddened fields."
+    },
+    {
+      "key": "sky_inner_anticentre_bv",
+      "label": "Plane B − V, l 330–30° minus 150–210°",
+      "value": 0.5,
+      "accepted": [
+        0.3,
+        0.7
+      ],
+      "citation": "GalaxySim #7 S8 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_south_minus_north",
+      "label": "South minus north median V, |b| 2–10° (mag)",
+      "value": -0.25,
+      "accepted": [
+        -0.4,
+        -0.1
+      ],
+      "citation": "GalaxySim #7 S9 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_aquila_rift",
+      "label": "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)",
+      "value": 0.95,
+      "accepted": [
+        0.5,
+        1.5
+      ],
+      "citation": "GalaxySim #7 S10 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distances: Zucker et al. 2019, ApJ 879, 125; 2020, A&A 633, A51."
+    },
+    {
+      "key": "sky_ophiuchus_split",
+      "label": "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)",
+      "value": 1.2,
+      "accepted": [
+        0.6,
+        1.8
+      ],
+      "citation": "GalaxySim #7 S11 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distance: Zucker et al. 2019, ApJ 879, 125."
+    },
+    {
+      "key": "sky_coalsack",
+      "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
+      "value": 0.46,
+      "accepted": [
+        0.2,
+        0.7
+      ],
+      "citation": "GalaxySim #7 §4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distance: Zucker et al. 2020, A&A 633, A51.",
+      "note": "The Gaia map gives 21.60 inside against 21.38 on the Crux/Centaurus side and 20.90 on the Carina side (0.22 and 0.70 mag); the value is their mean and the range spans both. Flanks: l 290–297° and 308–315° at |b| < 3°. The Coalsack is ~5° across, so it is diluted at 1.8° pixels."
+    },
+    {
+      "key": "sky_integrated_v",
+      "label": "Integrated V of all starlight (mag)",
+      "value": -6.64,
+      "accepted": [
+        -6.84,
+        -6.44
+      ],
+      "citation": "GalaxySim #7 S13 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_dgl_share",
+      "label": "Diffuse galactic light / starlight",
+      "value": 0.25,
+      "accepted": [
+        0.2,
+        0.35
+      ],
+      "citation": "Leinert et al. 1998 via Masana et al. 2021, MNRAS 501, 5443 (arXiv:2101.01500), §5.2; Toller 1981 cap 0.35; project targets #37.",
+      "note": "Starlight scattered by dust as a share of the integrated starlight. Pending until scattered starlight (#57)."
+    },
+    {
+      "key": "outside_abs_mag_b",
+      "label": "Face-on M_B (Vega)",
+      "value": -20.36,
+      "accepted": [
+        -20.66,
+        -20.06
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−19.59 ± 0.25 − 5 log h), at h = 0.7",
+      "note": "Face-on (b/a 0.8–1.0), dust included. Measured by summing the face-on view's flux at 10 pc."
+    },
+    {
+      "key": "outside_abs_mag_v",
+      "label": "Face-on M_V (Vega)",
+      "value": -21.25,
+      "accepted": [
+        -21.55,
+        -20.95
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−20.48 ± 0.24 − 5 log h), at h = 0.7"
+    },
+    {
+      "key": "outside_abs_mag_ks",
+      "label": "Face-on M_Ks (AB)",
+      "value": -22.33,
+      "accepted": [
+        -22.58,
+        -22.08
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−21.56 ± 0.20 − 5 log h), at h = 0.7",
+      "note": "The model's Vega Ks plus 1.85 (Blanton & Roweis 2007, AJ 133, 734, Table 1)."
+    },
+    {
+      "key": "outside_color_bv",
+      "label": "Integrated B − V (Vega)",
+      "value": 0.8,
+      "accepted": [
+        0.7,
+        0.9
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (0.80 ± 0.05); Bland-Hawthorn & Gerhard 2016 Table 2 gives 0.73",
+      "note": "Tolerance doubled for model systematics (research/outside-view-reference.md on branch research/outside-view-reference)."
+    },
+    {
+      "key": "outside_color_gr",
+      "label": "Integrated g − r (AB)",
+      "value": 0.73,
+      "accepted": [
+        0.65,
+        0.81
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A1 (0.73 ± 0.04); Licquia, Newman & Brinchmann 2015, ApJ 809, 96: 0.682 +0.066/−0.056"
+    },
+    {
+      "key": "outside_color_uv",
+      "label": "Integrated U − V (Vega)",
+      "value": 1.11,
+      "accepted": [
+        0.91,
+        1.31
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (1.11 ± 0.12)"
+    },
+    {
+      "key": "outside_scale_length_v",
+      "label": "Face-on V disc scale length, 5–11 kpc (kpc)",
+      "value": 2.71,
+      "accepted": [
+        2.4,
+        3.1
+      ],
+      "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): visible 2.71 +0.22/−0.20 kpc",
+      "note": "Exponential fit to the ring-averaged face-on profile (0.5 kpc rings) from 5 kpc, outside the bar, to 11 kpc."
+    },
+    {
+      "key": "outside_scale_length_ks",
+      "label": "Face-on Ks disc scale length, 5–11 kpc (kpc)",
+      "value": 2.51,
+      "accepted": [
+        2.25,
+        2.8
+      ],
+      "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): IR 2.51 +0.15/−0.13 kpc"
+    },
+    {
+      "key": "outside_scale_length_ratio_bk",
+      "label": "Face-on scale length ratio h_B / h_Ks",
+      "value": 1.45,
+      "accepted": [
+        1.0,
+        1.9
+      ],
+      "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180): 3.2 ± 0.9 / 2.2 ± 0.6 kpc"
+    },
+    {
+      "key": "outside_sb_r0_b",
+      "label": "Face-on μ_B at R 7.5–8.9 kpc (mag/arcsec²)",
+      "value": 23.5,
+      "accepted": [
+        23.1,
+        23.9
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; van der Kruit 1986: 23.8 ± 0.1",
+      "note": "Mean face-on radiance over the annulus, all azimuths, dust included."
+    },
+    {
+      "key": "outside_sb_r0_v",
+      "label": "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)",
+      "value": 23.0,
+      "accepted": [
+        22.7,
+        23.4
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; Flynn et al. 2006 via Melchior: 22.93"
+    },
+    {
+      "key": "outside_sb_r0_i",
+      "label": "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)",
+      "value": 22.3,
+      "accepted": [
+        21.9,
+        22.7
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; Flynn et al. 2006 via Melchior: 22.03"
+    },
+    {
+      "key": "outside_arm_interarm_ks",
+      "label": "Face-on Ks arm/interarm ratio, R 5–9 kpc",
+      "value": 1.32,
+      "accepted": [
+        1.2,
+        2.0
+      ],
+      "citation": "Drimmel & Spergel 2001, ApJ 556, 181, §4.3 (1.32 in K); upper end from S4G 3.6 µm (Elmegreen et al. 2011, ApJ 737, 32)",
+      "note": "Azimuthal max/min of the mean face-on Ks radiance in 15° bins, averaged over 0.5 kpc rings from 5 to 9 kpc (Drimmel & Spergel's ratio, not Elmegreen's crest contrast)."
+    },
+    {
+      "key": "outside_absorbed_fraction",
+      "label": "Share of stellar luminosity absorbed by dust",
+      "value": 0.16,
+      "accepted": [
+        0.12,
+        0.22
+      ],
+      "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
+      "note": "Each face-on column is a plane-parallel slab: light escapes with ½[E₂(τ_up) + E₂(τ_down)] per wavelength, dust absorbs (1 − albedo) of what it removes (Draine 2003 albedo), stellar spectra are blackbodies and light shortward of 912 Å is not counted as absorbed. Pending until scattered starlight (#57) follows scattered photons, which this treats as escaping."
+    },
+    {
+      "key": "outside_faceon_dimming_v",
+      "label": "Face-on V dimming at R 7.5–8.9 kpc (mag)",
+      "value": 0.06,
+      "accepted": [
+        0.02,
+        0.15
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 1 (23.37 with dust vs 23.31 without) and §2.1.1 fn. 3",
+      "note": "μ_V with dust minus without, mean over the annulus."
+    },
+    {
+      "key": "outside_bulge_bar_share_ks",
+      "label": "Face-on Ks light share within R 2.2 kpc",
+      "value": 0.16,
+      "accepted": [
+        0.1,
+        0.3
+      ],
+      "citation": "Licquia & Newman 2016 / Fielder et al. 2021 input B/T = 0.16 ± 0.03; Bland-Hawthorn & Gerhard 2016 §4.2.4 bulge mass share 0.3 ± 0.06",
+      "note": "Aperture light share in Ks; the range brackets the photometric and mass definitions."
     }
   ]
 }

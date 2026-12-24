@@ -1,6 +1,6 @@
 use crate::score::{Estimate, Row};
 use gx_galaxy::{extinction::Band, model::SUN};
-use gx_sky::{Request, V_ZERO_RADIANCE, bake, index};
+use gx_sky::{Request, bake, index, solid_angle, zero_radiance};
 use std::time::Instant;
 fn request(seed: u64, resolution: usize, observer_pc: [f64; 3]) -> Request {
     Request {
@@ -34,47 +34,158 @@ fn galactic(l: f64, b: f64) -> [f64; 3] {
     [-b.cos() * l.cos(), b.cos() * l.sin(), b.sin()]
 }
 
-pub fn rows() -> Vec<Row> {
-    let n = 48;
-    let map = bake(&request(42, n, SUN)).into_integrated_v();
-    // Equal solid angle samples (uniform in longitude and sin latitude).
-    let median = |l0: i32, width: i32, sin_min: f64, sin_max: f64| {
-        let mut values = Vec::new();
-        for l in l0..l0 + width {
-            for j in 0..100 {
-                let b = (sin_min + (sin_max - sin_min) * (j as f64 + 0.5) / 100.).asin();
-                for lat in [-b, b] {
-                    values.push(map[index(galactic((l as f64 + 0.5).to_radians(), lat), n)]);
-                }
+/// Integrated B and V from Sol (stars resolved by the bake added back), sampled in Galactic
+/// coordinates on equal solid angle (uniform in longitude and sin latitude).
+struct SolSky {
+    n: usize,
+    b: Vec<f32>,
+    v: Vec<f32>,
+}
+
+/// Leinert et al. 1998 Table 2 via Nawar et al. 2010: S10(V) = 10^(−0.4(μ_V − 27.78)).
+fn s10(mu_v: f64) -> f64 {
+    10f64.powf(-0.4 * (mu_v - 27.78))
+}
+
+impl SolSky {
+    fn new() -> Self {
+        // About Gaia's HEALPix level-5 pixels (1.8°) at the face centre.
+        let n = 64;
+        let mut r = request(42, n, SUN);
+        r.bands = vec![Band::LandoltB, Band::LandoltV];
+        let mut cubes = bake(&r).into_integrated().into_iter();
+        let (b, v) = (cubes.next().unwrap(), cubes.next().unwrap());
+        Self { n, b, v }
+    }
+    /// Texels sampled in longitude [l0, l1) and latitude [b0, b1] (degrees), each with its
+    /// V surface brightness (mag/arcsec²) and B − V.
+    fn region(&self, l0: f64, l1: f64, b0: f64, b1: f64) -> Vec<(f64, f64)> {
+        let (zero_b, zero_v) = (zero_radiance(Band::LandoltB).unwrap(), zero_radiance(Band::LandoltV).unwrap());
+        let (s0, s1) = (b0.to_radians().sin(), b1.to_radians().sin());
+        let steps = ((l1 - l0) * 2.).round() as usize;
+        let mut out = Vec::new();
+        for i in 0..steps {
+            let l = (l0 + (i as f64 + 0.5) * 0.5).to_radians();
+            for j in 0..40 {
+                let b = (s0 + (s1 - s0) * (j as f64 + 0.5) / 40.).asin();
+                let t = index(galactic(l, b), self.n);
+                let (fb, fv) = (self.b[t] as f64 / zero_b, self.v[t] as f64 / zero_v);
+                out.push((-2.5 * fv.log10(), -2.5 * (fb / fv).log10()));
             }
         }
-        values.sort_by(f32::total_cmp);
-        -2.5 * (values[values.len() / 2] as f64 / V_ZERO_RADIANCE).log10()
-    };
-    let plane = 5f64.to_radians().sin();
-    let brightest = (0..12)
-        .min_by(|a, b| {
-            median(a * 30 - 30, 60, 0., plane).total_cmp(&median(b * 30 - 30, 60, 0., plane))
-        })
-        .unwrap();
-    let row = |key, label, v| Row::new(key, label, Estimate::Value(v, 0.), 1);
-    vec![
-        row(
-            "sky_plane_v",
-            "Plane V (mag/arcsec²)",
-            median(0, 360, 0., plane),
-        ),
-        row(
-            "sky_poles_v",
-            "Polar V (mag/arcsec²)",
-            median(0, 360, 80f64.to_radians().sin(), 1.),
-        ),
-        row(
-            "sky_brightest_l",
-            "Brightest 60° sector centre (degrees)",
-            (brightest * 30) as f64,
-        ),
-    ]
+        out
+    }
+    /// Both hemispheres of |b| in [b0, b1].
+    fn band(&self, l0: f64, l1: f64, b0: f64, b1: f64) -> Vec<(f64, f64)> {
+        let mut out = self.region(l0, l1, b0, b1);
+        out.extend(self.region(l0, l1, -b1, -b0));
+        out
+    }
+    /// Integrated V of the whole sky.
+    fn total_v(&self) -> f64 {
+        let flux: f64 = self.v.iter().enumerate().map(|(i, &r)| r as f64 * solid_angle(i, self.n)).sum();
+        -2.5 * (flux / gx_sky::zero_flux_w_m2(Band::LandoltV).unwrap()).log10()
+    }
+}
+
+fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    values[values.len() / 2]
+}
+fn mu(samples: &[(f64, f64)]) -> f64 {
+    median(samples.iter().map(|s| s.0).collect())
+}
+fn colour(samples: &[(f64, f64)]) -> f64 {
+    median(samples.iter().map(|s| s.1).collect())
+}
+/// Surface brightness of the mean flux.
+fn mean_mu(samples: &[(f64, f64)]) -> f64 {
+    let flux = samples.iter().map(|s| 10f64.powf(-0.4 * s.0)).sum::<f64>() / samples.len() as f64;
+    -2.5 * flux.log10()
+}
+
+/// The |b| bins of the Gaia DR3 + Hipparcos latitude profile (#7 §3.1).
+pub const LATITUDE_BINS: [(u32, u32); 12] =
+    [(0, 2), (2, 5), (5, 10), (10, 15), (15, 20), (20, 30), (30, 40), (40, 50), (50, 60), (60, 70), (70, 80), (80, 90)];
+
+pub fn rows() -> Vec<Row> {
+    let sky = SolSky::new();
+    let row = |key: String, label: String, v: f64| Row::new(&key, &label, Estimate::Value(v, 0.), 1);
+    let mut rows = Vec::new();
+    let plane = sky.band(0., 360., 0., 5.);
+    let poles = sky.band(0., 360., 80., 90.);
+    rows.push(row("sky_plane_v".into(), "Median integrated V, |b| < 5° (mag/arcsec²)".into(), mu(&plane)));
+    rows.push(row("sky_poles_v".into(), "Median integrated V, |b| > 80° (mag/arcsec²)".into(), mu(&poles)));
+    rows.push(row(
+        "sky_plane_pole_ratio".into(),
+        "Plane/pole median V flux ratio".into(),
+        10f64.powf(0.4 * (mu(&poles) - mu(&plane))),
+    ));
+    // Mean-flux I·sin|b| in each bin from 15° up, averaged over the bins (Melchior et al. 2007).
+    let cosecant: Vec<f64> = LATITUDE_BINS[4..]
+        .iter()
+        .map(|&(lo, hi)| s10(mean_mu(&sky.band(0., 360., lo as f64, hi as f64))) * ((lo + hi) as f64 / 2.).to_radians().sin())
+        .collect();
+    rows.push(row(
+        "sky_cosecant_s10".into(),
+        "Cosecant law I·sin|b| at |b| > 15° (S10(V))".into(),
+        cosecant.iter().sum::<f64>() / cosecant.len() as f64,
+    ));
+    for (lo, hi) in LATITUDE_BINS {
+        rows.push(row(
+            format!("sky_latitude_{lo:02}_{hi:02}"),
+            format!("Median integrated V, |b| {lo}–{hi}° (mag/arcsec²)"),
+            mu(&sky.band(0., 360., lo as f64, hi as f64)),
+        ));
+    }
+    for l in (0..360).step_by(30) {
+        rows.push(row(
+            format!("sky_longitude_{l:03}"),
+            format!("Median integrated V, l {l}–{}°, |b| < 5° (mag/arcsec²)", l + 30),
+            mu(&sky.band(l as f64, l as f64 + 30., 0., 5.)),
+        ));
+    }
+    // 60° windows every 30°, labelled by their centre.
+    let window = |c: i32| mu(&sky.band((c - 30) as f64, (c + 30) as f64, 0., 5.));
+    let centres = || (0..12).map(|k| k * 30);
+    let brightest = centres().min_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
+    let faintest = centres().max_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
+    rows.push(row("sky_brightest_l".into(), "Centre of brightest 60° plane sector (deg)".into(), brightest as f64));
+    rows.push(row("sky_faintest_l".into(), "Centre of faintest 60° plane sector (deg)".into(), faintest as f64));
+    rows.push(row("sky_polar_bv".into(), "Median integrated B − V, |b| > 60°".into(), colour(&sky.band(0., 360., 60., 90.))));
+    rows.push(row("sky_plane_bv".into(), "Median integrated B − V, |b| < 5°".into(), colour(&plane)));
+    let inner = sky.band(-30., 30., 0., 5.);
+    let anticentre = sky.band(150., 210., 0., 5.);
+    rows.push(row(
+        "sky_inner_anticentre_bv".into(),
+        "Plane B − V, l 330–30° minus 150–210°".into(),
+        colour(&inner) - colour(&anticentre),
+    ));
+    let south = sky.region(0., 360., -10., -2.);
+    let north = sky.region(0., 360., 2., 10.);
+    rows.push(row("sky_south_minus_north".into(), "South minus north median V, |b| 2–10° (mag)".into(), mu(&south) - mu(&north)));
+    rows.push(row(
+        "sky_aquila_rift".into(),
+        "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)".into(),
+        mu(&sky.region(20., 40., 0., 5.)) - mu(&sky.region(20., 40., -6., -1.)),
+    ));
+    rows.push(row(
+        "sky_ophiuchus_split".into(),
+        "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)".into(),
+        mu(&sky.region(0., 10., 2., 8.)) - mu(&sky.region(-10., 10., -8., -2.)),
+    )
+    .pending("#48 catalogued clouds near Sol"));
+    let flanks = [sky.region(290., 297., -3., 3.), sky.region(308., 315., -3., 3.)].concat();
+    rows.push(row(
+        "sky_coalsack".into(),
+        "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)".into(),
+        mu(&sky.region(300., 305., -3., 3.)) - mu(&flanks),
+    )
+    .pending("#48 catalogued clouds near Sol"));
+    rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
+    // No scattered light yet: total galactic light equals the starlight.
+    rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), 0.).pending("#57 scattered starlight"));
+    rows
 }
 
 pub fn postcards() {
@@ -100,8 +211,8 @@ pub fn postcards() {
         };
         let sky = bake(&request(seed, n, o));
         let (map, stars) = match view {
-            View::Sol => (sky.diffuse_v_w_m2_sr, sky.resolved),
-            View::Exterior(_) => (sky.into_integrated_v(), Vec::new()),
+            View::Sol => (sky.diffuse_w_m2_sr.into_iter().next().unwrap(), sky.resolved),
+            View::Exterior(_) => (sky.into_integrated().into_iter().next().unwrap(), Vec::new()),
         };
         let mut pixels = Vec::new();
         for y in 0..h {
@@ -127,7 +238,7 @@ pub fn postcards() {
             let x = (((0.5 - l / std::f64::consts::TAU) * w as f64) as u32) % w;
             let y = (((0.5 - b / std::f64::consts::PI) * h as f64) as u32).min(h - 1);
             let area = std::f64::consts::TAU * std::f64::consts::PI * b.cos() / (w * h) as f64;
-            pixels[(y * w + x) as usize] += (star.flux_v_w_m2 / area) as f32;
+            pixels[(y * w + x) as usize] += (star.flux_w_m2[0] / area) as f32;
         }
         let pixels: Vec<_> = pixels
             .into_iter()
@@ -149,19 +260,18 @@ pub fn postcards() {
 }
 
 #[test]
-fn sol_brightness_matches_and_longitude_counts_toward_the_verdict() {
-    let targets =
-        serde_json::from_str(include_str!("../../../data/published_targets.json")).unwrap();
-    let (results, pass) = crate::score::compare(&rows(), &serde_json::json!({"rows":[]}), &targets);
-    for key in ["sky_plane_v", "sky_poles_v", "sky_brightest_l"] {
-        let measurement = results.iter().find(|row| row["key"] == key).unwrap();
-        assert!(measurement["citation"].is_string());
-        assert!(measurement["rust"].is_number());
-        assert!(measurement.get("pending").is_none());
-        if key == "sky_brightest_l" {
-            assert_eq!(pass, measurement["rust"].as_f64() == Some(300.));
-        } else {
-            assert_eq!(measurement["inside"], true);
-        }
+fn every_sky_row_is_judged_and_the_brightness_profile_matches_gaia() {
+    let targets = serde_json::from_str(include_str!("../../../data/published_targets.json")).unwrap();
+    let measured = rows();
+    let (results, _) = crate::score::compare(&measured, &serde_json::json!({"rows":[]}), &targets);
+    assert_eq!(results.len(), measured.len(), "every row has a published target");
+    let inside = |key: &str| results.iter().find(|row| row["key"] == key).unwrap()["inside"] == true;
+    let mut profile: Vec<String> = LATITUDE_BINS.iter().map(|(lo, hi)| format!("sky_latitude_{lo:02}_{hi:02}")).collect();
+    profile.extend(["sky_plane_v", "sky_poles_v", "sky_plane_pole_ratio", "sky_cosecant_s10", "sky_integrated_v"].map(String::from));
+    for key in profile {
+        assert!(inside(&key), "{key}");
+    }
+    for row in &results {
+        assert!(row["citation"].is_string() && row["rust"].is_number());
     }
 }
