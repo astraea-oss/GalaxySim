@@ -1,6 +1,6 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
-//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|outside_view|all] [--seeds N]
+//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|all] [--seeds N]
 //!     gx_stats sky-postcards | sky-budget
 //!     gx_stats prepare-colours [DIR]  # data/mist_colours.bin.gz from the MIST BC tables in DIR (default downloads/mist)
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
@@ -18,6 +18,7 @@
 //!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
 //!     gx_stats reduce-bubble              # by hand only: Edenhofer 2024 → data/local_bubble.json
 //!     gx_stats reduce-local               # by hand only: Linsky 2022, Launhardt 2010 → data/local_clouds.json
+//!     gx_stats reduce-radio               # by hand only: HI4PI, Dame, Haslam, WMAP, Fermi → region means for data/published_targets.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
@@ -32,6 +33,7 @@ mod fits;
 mod histories;
 mod hosts;
 mod medium;
+mod non_visible;
 mod sky;
 mod interest;
 mod outer;
@@ -40,6 +42,7 @@ mod planets;
 mod reduce;
 mod reduce_bubble;
 mod reduce_local;
+mod reduce_radio;
 mod score;
 mod segment;
 mod structure;
@@ -95,6 +98,7 @@ fn main() {
         "reduce-clouds" => reduce::run(root(), &args[1..]),
         "reduce-bubble" => reduce_bubble::run(root(), &args[1..]),
         "reduce-local" => reduce_local::run(root(), &args[1..]),
+        "reduce-radio" => reduce_radio::run(root(), &args[1..]),
         "prepare-colours" => colours::prepare(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist"))),
         "sky-postcards" => sky::postcards(),
         "scorecard" => {
@@ -260,7 +264,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|outside_view|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio");
             std::process::exit(2);
         }
     }
@@ -308,6 +312,10 @@ fn scorecard(group: &str, scale: u64) {
     if matches!(group, "sky" | "all") {
         rows.extend(sky::rows());
         eprintln!("sky measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "non_visible_bands" | "all") {
+        rows.extend(non_visible::rows());
+        eprintln!("non-visible bands measured in {:.1} s", started.elapsed().as_secs_f64());
     }
     if matches!(group, "outside_view" | "all") {
         rows.extend(outside::rows());

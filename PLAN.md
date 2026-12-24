@@ -237,6 +237,16 @@ you've signed off.
   local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
   densities; the Fermi and eROSITA bubbles add hot gas, shock heating and (Fermi) electrons and
   field. Their γ-ray and X-ray brightness is scored with the γ-ray (#60) and X-ray (#59) skies.
+- The radio and γ-ray sky (#60, `gx_sky::radio`) bakes 21 cm with cold-gas self-absorption, CO
+  J=1–0 through an outward-rising X_CO with the CMZ's lower one, 408 MHz / 1.42 GHz / 22.8 GHz
+  continuum (synchrotron from #53 as it is, free-free from ionised gas and H II regions, spinning
+  dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
+  bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
+  HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
+  enough in latitude for the plane. Nine plane rows are pending: the medium's atomic disc is 1.7–2.1×
+  HI4PI in the plane (21 cm, inner γ rays, 23 GHz), the outer molecular gas is low (CO), #53's
+  synchrotron is bright (408 MHz), and the γ-ray index waits on #56's radiation field. Supernova
+  remnants (Σ–D) and shock lines wait on #52.
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
   rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between

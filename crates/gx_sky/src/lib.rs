@@ -15,6 +15,7 @@ use std::sync::LazyLock;
 
 mod outside;
 mod photometry;
+pub mod radio;
 pub use outside::{FaceOn, face_on};
 pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
 use photometry::{N, V, absolute_magnitudes, slot};
