@@ -96,8 +96,8 @@ impl LuminosityFunction {
         lf.spectrum.get_or_init(|| {
             const HC_K: f64 = 14387.77; // µm K
             let mut out = vec![0.; BINS + 1];
-            for &[l, t] in &lf.bolometric {
-                let (l, t) = (f64::from(l), f64::from(t));
+            for (&[l, t], w) in lf.bolometric.iter().zip(&lf.weights) {
+                let (l, t) = (w * f64::from(l), f64::from(t));
                 let below = |lambda: f64| planck_above(HC_K / (lambda * t));
                 let mut previous = below(bin_edge(0));
                 for (k, o) in out.iter_mut().take(BINS).enumerate() {
@@ -107,7 +107,7 @@ impl LuminosityFunction {
                 }
                 out[BINS] += l;
             }
-            out.iter().map(|v| v / lf.draws as f64).collect()
+            out.iter().map(|v| v / lf.draws).collect()
         })
     }
 }

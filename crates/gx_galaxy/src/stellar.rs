@@ -229,9 +229,35 @@ fn blend_phase(left: Option<Properties>, right: Option<Properties>, weight: f64)
 struct Isochrone {
     masses: Vec<f64>,
     properties: Vec<Properties>,
+    /// Equivalent evolutionary points: (key, initial mass) for the first row, the first row of each
+    /// post-main-sequence MIST phase in phase order, and the last row. Pairs of isochrones add a
+    /// shared point below the turnoff ([`MAIN_SEQUENCE`]) under which masses stay as they are.
+    anchors: Vec<(i32, f64)>,
 }
 
+/// Anchor keys for the first and last rows; phases (−1 to 9) sit between.
+const FIRST_ROW: i32 = -10;
+const LAST_ROW: i32 = 100;
+
 impl Isochrone {
+    fn new(masses: Vec<f64>, properties: Vec<Properties>) -> Isochrone {
+        let mut anchors = vec![(FIRST_ROW, masses[0])];
+        for (&mass, p) in masses.iter().zip(&properties) {
+            let (key, last) = (p[6] as i32, *anchors.last().unwrap());
+            if key >= POST_MAIN_SEQUENCE && key > last.0 && mass > last.1 {
+                anchors.push((key, mass));
+            }
+        }
+        // The last row always closes the anchors, so any two isochrones share their whole span.
+        let terminal = *masses.last().unwrap();
+        while anchors.len() > 1 && anchors.last().unwrap().1 >= terminal {
+            anchors.pop();
+        }
+        anchors.push((LAST_ROW, terminal));
+        assert!(anchors.len() < MAX_POINTS, "isochrone anchors");
+        Isochrone { masses, properties, anchors }
+    }
+
     fn sample(&self, mass: f64) -> Option<Properties> {
         if mass > *self.masses.last()? {
             return None;
@@ -276,10 +302,135 @@ impl Tracks {
         self.end_ages[lower] + weight * (self.end_ages[upper] - self.end_ages[lower])
     }
 
-    fn sample(&self, mass: f64, log_age: f64) -> Option<Properties> {
+    /// The isochrone at a log age, between the grid's.
+    fn at(&self, log_age: f64) -> Between<'_> {
         let (lower, upper, weight) = bracket(&self.ages, log_age);
-        blend_phase(self.isochrones[lower].sample(mass), self.isochrones[upper].sample(mass), weight)
+        let (lower, upper) = (&self.isochrones[lower], &self.isochrones[upper]);
+        Between { lower, upper, weight, points: equivalent_points(&lower.anchors, &upper.anchors, weight) }
     }
+}
+
+/// An isochrone between two of the grid's, `weight` of the way from `lower` to `upper`.
+struct Between<'a> {
+    lower: &'a Isochrone,
+    upper: &'a Isochrone,
+    weight: f64,
+    points: Points,
+}
+
+impl Between<'_> {
+    /// Its anchors (the equivalent points the two isochrones share).
+    fn anchors(&self) -> Anchors {
+        let mut out = Anchors::default();
+        for e in self.points.iter().filter(|e| e.key != MAIN_SEQUENCE) {
+            out.push((e.key, e.mass));
+        }
+        out
+    }
+
+    /// A star of this initial mass takes the properties of the stars at the same evolutionary point
+    /// on both isochrones (same fractional position between the same equivalent points), blended.
+    /// Interpolating at fixed mass instead would let a star of a mass that is on the giant branch on
+    /// one isochrone and dead or still on the main sequence on the other drop its
+    /// post-main-sequence phases: they span a few per cent in mass, less than the turnoff moves
+    /// between grid ages.
+    fn sample(&self, mass: f64) -> Option<Properties> {
+        let (low_mass, high_mass) = equivalent_masses(&self.points, mass);
+        blend_phase(self.lower.sample(low_mass), self.upper.sample(high_mass), self.weight)
+    }
+}
+
+/// At most this many anchors per isochrone (first row, MIST phases 2–6 and 9, last row) plus the
+/// shared main-sequence point.
+const MAX_POINTS: usize = 10;
+
+/// A short list kept inline: `evolve` builds these for every star.
+#[derive(Clone, Copy)]
+struct Inline<T: Copy + Default> {
+    items: [T; MAX_POINTS],
+    len: usize,
+}
+impl<T: Copy + Default> Default for Inline<T> {
+    fn default() -> Self {
+        Inline { items: [T::default(); MAX_POINTS], len: 0 }
+    }
+}
+impl<T: Copy + Default> Inline<T> {
+    fn push(&mut self, item: T) {
+        self.items[self.len] = item;
+        self.len += 1;
+    }
+}
+impl<T: Copy + Default> std::ops::Deref for Inline<T> {
+    type Target = [T];
+    fn deref(&self) -> &[T] {
+        &self.items[..self.len]
+    }
+}
+type Anchors = Inline<(i32, f64)>;
+type Points = Inline<Equivalent>;
+
+/// An evolutionary point shared by two isochrones: its initial mass on each and in between.
+#[derive(Clone, Copy, Default)]
+struct Equivalent {
+    key: i32,
+    low: f64,
+    high: f64,
+    mass: f64,
+}
+
+/// Anchor key of the first post-main-sequence phase (MIST phase 2, the subgiant branch).
+const POST_MAIN_SEQUENCE: i32 = 2;
+/// Key of the shared point below which masses stay as they are, and its mass as a share of the
+/// lower turnoff mass: a star there has spent about 0.9^2.5 ≈ ¾ of its main-sequence life, so the
+/// state of lower masses hardly depends on age (and pre-main-sequence arrival, which does, keeps
+/// interpolating at fixed mass).
+const MAIN_SEQUENCE: i32 = 1;
+const UNCHANGED_SHARE: f64 = 0.9;
+
+/// The anchors two isochrones share, at `weight` of the way from the first to the second. None
+/// (fixed-mass interpolation) unless both mark where the main sequence ends: some young isochrones
+/// in the table label their evolved massive stars as main sequence, and on the main sequence mass
+/// is the right coordinate anyway.
+fn equivalent_points(low: &[(i32, f64)], high: &[(i32, f64)], weight: f64) -> Points {
+    let mut out = Points::default();
+    let marks_turnoff = |anchors: &[(i32, f64)]| anchors.iter().any(|a| a.0 == POST_MAIN_SEQUENCE);
+    if !marks_turnoff(low) || !marks_turnoff(high) {
+        return out;
+    }
+    let turnoff = |anchors: &[(i32, f64)]| anchors.iter().find(|a| a.0 == POST_MAIN_SEQUENCE).unwrap().1;
+    let unchanged = UNCHANGED_SHARE * turnoff(low).min(turnoff(high));
+    for &(key, a) in low {
+        let Some(&(_, b)) = high.iter().find(|h| h.0 == key) else { continue };
+        if key == POST_MAIN_SEQUENCE && unchanged > out.last().map_or(0.0, |last: &Equivalent| last.mass) {
+            out.push(Equivalent { key: MAIN_SEQUENCE, low: unchanged, high: unchanged, mass: unchanged });
+        }
+        let mass = a + weight * (b - a);
+        if out.last().is_none_or(|last| a > last.low && b > last.high && mass > last.mass) {
+            out.push(Equivalent { key, low: a, high: b, mass });
+        }
+    }
+    out
+}
+
+/// Initial masses on the two isochrones equivalent to `mass` in between: the same fractional
+/// position between neighbouring equivalent points, scaled below the first, and the last point
+/// beyond the last (stars the death clock keeps alive a little past the blended terminal mass).
+/// Without points, the mass itself.
+fn equivalent_masses(points: &[Equivalent], mass: f64) -> (f64, f64) {
+    let Some(first) = points.first() else { return (mass, mass) };
+    if mass <= first.mass {
+        return (mass * first.low / first.mass, mass * first.high / first.mass);
+    }
+    for pair in points.windows(2) {
+        let (a, b) = (&pair[0], &pair[1]);
+        if mass <= b.mass {
+            let x = (mass - a.mass) / (b.mass - a.mass);
+            return (a.low + x * (b.low - a.low), a.high + x * (b.high - a.high));
+        }
+    }
+    let last = points.last().unwrap();
+    (last.low, last.high)
 }
 
 /// The stellar evolution grid (MIST tracks by metallicity and white-dwarf cooling curves).
@@ -331,11 +482,12 @@ impl StellarGrid {
         let mut by_metal: Vec<(f64, Vec<(f64, Isochrone)>)> = Vec::new();
         for _ in 0..groups {
             let (feh, age, rows) = (r.f64(), r.f64(), r.u32());
-            let mut iso = Isochrone { masses: Vec::with_capacity(rows), properties: Vec::with_capacity(rows) };
+            let (mut masses, mut properties) = (Vec::with_capacity(rows), Vec::with_capacity(rows));
             for _ in 0..rows {
-                iso.masses.push(r.f64());
-                iso.properties.push([r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.i8()]);
+                masses.push(r.f64());
+                properties.push([r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.f32(), r.i8()]);
             }
+            let iso = Isochrone::new(masses, properties);
             match by_metal.iter_mut().find(|(m, _)| *m == feh) {
                 Some((_, list)) => list.push((age, iso)),
                 None => by_metal.push((feh, vec![(age, iso)])),
@@ -456,7 +608,11 @@ impl StellarGrid {
                 phase: None,
             };
         }
-        let properties = blend_phase(low_tracks.sample(mass, log_age), high_tracks.sample(mass, log_age), metal_weight)
+        // Between metallicities too, blend stars at the same evolutionary point.
+        let (low_iso, high_iso) = (low_tracks.at(log_age), high_tracks.at(log_age));
+        let points = equivalent_points(&low_iso.anchors(), &high_iso.anchors(), metal_weight);
+        let (low_mass, high_mass) = equivalent_masses(&points, mass);
+        let properties = blend_phase(low_iso.sample(low_mass), high_iso.sample(high_mass), metal_weight)
             .unwrap_or_else(|| panic!("missing pre-remnant track at mass {mass} and log age {log_age}"));
         let [current_mass, mut log_t, mut log_l, mut g, mut color, mut ks, phase] = properties;
         let mut temperature = pow(10.0, log_t);
