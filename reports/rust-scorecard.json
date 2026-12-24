@@ -26,7 +26,21 @@
       "key": "atomic_cold_fraction",
       "label": "Share of atomic mass in cold atomic gas",
       "published": 0.28,
-      "rust": 0.280000000000226,
+      "rust": 0.28000000000022335,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "atomic_corrugation_rms": {
+      "accepted": [
+        20.0,
+        60.0
+      ],
+      "citation": "Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); Spicker & Feitzinger 1986, A&A 163, 43; Malhotra 1994, ApJ 433, 687",
+      "inside": true,
+      "key": "atomic_corrugation_rms",
+      "label": "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)",
+      "published": 35.0,
+      "rust": 30.24683596476025,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -40,7 +54,7 @@
       "key": "atomic_extraplanar_fraction",
       "label": "Share of atomic mass in the extraplanar layer",
       "published": 0.1,
-      "rust": 0.10000000001528553,
+      "rust": 0.10202013400277724,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -54,7 +68,7 @@
       "key": "atomic_hwhm_15kpc",
       "label": "Atomic layer half width at half maximum at 15 kpc (pc)",
       "published": 300.9,
-      "rust": 252.05102759653033,
+      "rust": 314.9372515038359,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -68,7 +82,7 @@
       "key": "atomic_hwhm_25kpc",
       "label": "Atomic layer half width at half maximum at 25 kpc (pc)",
       "published": 834.8,
-      "rust": 698.2169729098632,
+      "rust": 872.4207027854386,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -82,7 +96,7 @@
       "key": "atomic_hwhm_solar",
       "label": "Atomic layer half width at half maximum at R₀ (pc)",
       "published": 150.0,
-      "rust": 126.00569612352474,
+      "rust": 157.44386374937233,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -96,7 +110,7 @@
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
       "published": 8000000000.0,
-      "rust": 6816694488.804009,
+      "rust": 6816694488.804164,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -110,7 +124,7 @@
       "key": "atomic_midplane_density_solar",
       "label": "Atomic mid-plane density at R₀ (H cm⁻³)",
       "published": 0.9,
-      "rust": 0.7016632968811285,
+      "rust": 0.6023636379954449,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -124,7 +138,35 @@
       "key": "atomic_outer_scale_length",
       "label": "Atomic surface-density scale length, 14–30 kpc (kpc)",
       "published": 3.75,
-      "rust": 3.752418860245276,
+      "rust": 3.7524188602455495,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "atomic_scalloping_m10_amplitude": {
+      "accepted": [
+        75.0,
+        300.0
+      ],
+      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, §3.1.2, Figs. 12–13 and §3.2 (arXiv:astro-ph/0601697)",
+      "inside": true,
+      "key": "atomic_scalloping_m10_amplitude",
+      "label": "Outer atomic gas scalloping m=10 amplitude at 25 kpc (pc)",
+      "published": 150.0,
+      "rust": 144.48503409950075,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "atomic_scalloping_m15_amplitude": {
+      "accepted": [
+        50.0,
+        200.0
+      ],
+      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, §3.1.2, Figs. 12–13 and §3.2 (arXiv:astro-ph/0601697)",
+      "inside": true,
+      "key": "atomic_scalloping_m15_amplitude",
+      "label": "Outer atomic gas scalloping m=15 amplitude at 25 kpc (pc)",
+      "published": 100.0,
+      "rust": 93.37090536596158,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -138,7 +180,49 @@
       "key": "atomic_surface_density_solar",
       "label": "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)",
       "published": 6.9,
-      "rust": 6.899999999873253,
+      "rust": 6.899999999873433,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "atomic_warp_m1_slope": {
+      "accepted": [
+        147.75,
+        246.25
+      ],
+      "citation": "Levine, Blitz & Heiles 2006, ApJ 643, 881, Table 1 (arXiv:astro-ph/0601697)",
+      "inside": true,
+      "key": "atomic_warp_m1_slope",
+      "label": "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)",
+      "published": 197.0,
+      "rust": 197.31980783190969,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "atomic_warp_north_max": {
+      "accepted": [
+        4000.0,
+        5000.0
+      ],
+      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031; Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.4; Levine, Blitz & Heiles 2006, ApJ 643, 881 (arXiv:astro-ph/0601697)",
+      "inside": true,
+      "key": "atomic_warp_north_max",
+      "label": "Atomic gas warp northern maximum at 25 kpc (pc)",
+      "published": 4500.0,
+      "rust": 4746.697915690753,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "atomic_warp_south_min": {
+      "accepted": [
+        -2000.0,
+        -850.0
+      ],
+      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031; Levine, Blitz & Heiles 2006, ApJ 643, 881, §1 and §3.1.1 (arXiv:astro-ph/0601697)",
+      "inside": true,
+      "key": "atomic_warp_south_min",
+      "label": "Atomic gas warp southern minimum, 14–28 kpc (pc)",
+      "published": -1500.0,
+      "rust": -971.5995367045768,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -265,7 +349,7 @@
       "key": "dust_gas_to_dust_gradient",
       "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
       "published": 0.087,
-      "rust": 0.09597436873994025,
+      "rust": 0.096588428724537,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -279,7 +363,7 @@
       "key": "dust_gas_to_dust_solar",
       "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
       "published": 136.0,
-      "rust": 137.02126738818308,
+      "rust": 136.0009970977839,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -294,7 +378,7 @@
       "label": "Ks extinction toward the Galactic centre (mag)",
       "pending": "#45 central molecular zone",
       "published": 2.42,
-      "rust": 5.241278892741263,
+      "rust": 3.491209949297902,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -304,12 +388,12 @@
         9.68e+21
       ],
       "citation": "Lenz, Hensley & Doré 2017, ApJ 846, 38 (arXiv:1706.00011)",
-      "inside": true,
+      "inside": false,
       "key": "dust_hydrogen_per_reddening_low_column",
       "label": "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)",
       "pending": "#49 Local Bubble",
       "published": 8.8e+21,
-      "rust": 9.42087522198911e+21,
+      "rust": null,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -322,9 +406,9 @@
       "inside": false,
       "key": "dust_hydrogen_per_reddening_reddened",
       "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
-      "pending": "#46 turbulent structure, #48 catalogued nearby molecular clouds, #49 Local Bubble",
+      "pending": "#46 turbulent structure, #49 Local Bubble",
       "published": 5.8e+21,
-      "rust": 8.908692059266367e+21,
+      "rust": 8.559277427299243e+21,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -352,7 +436,7 @@
       "key": "dust_midplane_extinction_solar",
       "label": "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)",
       "published": 1.41,
-      "rust": 0.8365726283458408,
+      "rust": 0.7428768970255861,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -591,7 +675,7 @@
       "key": "molecular_arm_contrast",
       "label": "Molecular arm-to-inter-arm mass ratio, 5–12 kpc",
       "published": 1.5,
-      "rust": 1.1063459513035743,
+      "rust": 1.1190729641489492,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -606,7 +690,7 @@
       "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
       "pending": "#41 gas warp",
       "published": 150.0,
-      "rust": 53.574286560451036,
+      "rust": 508.3648780582462,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -620,7 +704,7 @@
       "key": "molecular_cloud_count",
       "label": "Total seeded molecular cloud count",
       "published": 8107.0,
-      "rust": 8359.0,
+      "rust": 8277.0,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -634,7 +718,7 @@
       "key": "molecular_fwhm_outer",
       "label": "Molecular layer full width at half maximum, 12–15 kpc (pc)",
       "published": 180.0,
-      "rust": 193.42249303581053,
+      "rust": 188.05946892773827,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -648,7 +732,7 @@
       "key": "molecular_fwhm_solar",
       "label": "Molecular layer full width at half maximum at R₀ (pc)",
       "published": 120.0,
-      "rust": 131.52471526216604,
+      "rust": 135.20440183429798,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -662,7 +746,7 @@
       "key": "molecular_mass",
       "label": "Molecular hydrogen mass (M☉, hydrogen only)",
       "published": 1000000000.0,
-      "rust": 836218796.9230721,
+      "rust": 831485283.6807047,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -690,7 +774,7 @@
       "key": "molecular_mass_slope_inner",
       "label": "Inner-disc molecular cloud mass-function slope (R < R₀, 10⁵–5×10⁶ M☉)",
       "published": -1.6,
-      "rust": -1.6551429800314421,
+      "rust": -1.6535721170296172,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -704,7 +788,7 @@
       "key": "molecular_mass_slope_outer",
       "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)",
       "published": -2.2,
-      "rust": -2.0967139025230304,
+      "rust": -2.0947071131974533,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -732,7 +816,7 @@
       "key": "molecular_scale_length",
       "label": "Molecular surface-density scale length, 3–17 kpc (kpc)",
       "published": 2.0,
-      "rust": 2.093552538907757,
+      "rust": 2.094550215230212,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -746,7 +830,7 @@
       "key": "molecular_size_mass_exponent",
       "label": "Molecular cloud size–mass exponent β in M = A R^β",
       "published": 2.2,
-      "rust": 2.171979219181063,
+      "rust": 2.1718461846526362,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -760,7 +844,7 @@
       "key": "molecular_size_mass_norm",
       "label": "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)",
       "published": 36.7,
-      "rust": 39.7387326396592,
+      "rust": 39.76449270798404,
       "rust_seeds": 1,
       "standard_error": 0.0
     },

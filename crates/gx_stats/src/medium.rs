@@ -808,7 +808,10 @@ fn split_inner_outer_masses(clouds: &[MolecularCloud]) -> (Vec<f64>, Vec<f64>) {
 
 pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
-    let clouds: Vec<MolecularCloud> = medium.molecular_clouds().collect();
+    // The population statistics (count, mass function, size–mass) describe the seeded clouds; the
+    // catalogued clouds near Sol are real clouds measured in a dust map, with projected radii and
+    // molecular cores that can be empty, so they join only the mass and density rows.
+    let clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued).collect();
     let (inner_masses, outer_masses) = split_inner_outer_masses(&clouds);
     let molecular_cloud_count = clouds.len() as f64;
     let inner_max = inner_masses.iter().copied().fold(0.0_f64, f64::max);
@@ -852,7 +855,7 @@ pub fn rows() -> Vec<Row> {
         exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
             .pending("#49 Local Bubble"),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#46 turbulent structure, #48 catalogued nearby molecular clouds, #49 Local Bubble"),
+            .pending("#46 turbulent structure, #49 Local Bubble"),
         exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
         exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak()),
