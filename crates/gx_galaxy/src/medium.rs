@@ -139,7 +139,7 @@ use clouds::{CloudGas, CloudIndex, PointMolecular};
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
-use libm::{atan2, cos, erfc, exp, hypot, log1p, pow, sin, sqrt};
+use libm::{atan2, cos, erfc, exp, hypot, log, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
 use std::sync::{Arc, OnceLock};
@@ -764,39 +764,75 @@ fn ymw16_height(radius: f64) -> f64 {
 /// YMW16's spiral-arm ionised gas (Table 2 and eq. 8; arm tracks from Hou & Han 2014 in their
 /// Table 1): per arm n_a sech²(s/w_a) sech²((R − B₂ₛ)/A_a) sech²(z/(K_a H(R))) g_d(R), with B₂ₛ = 4 kpc,
 /// A_a = 11.68 kpc and K_a = 5.015. Pulsar dispersion measures see this gas between the H II regions
-/// (which stay discrete), so it is warm ionised gas. Around a ring, an arm of width w_a and pitch p
-/// averages n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays
-/// it on its own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]),
-/// rather than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
-/// YMW16's arms start at 3.4–3.7 kpc, inside the bar region of #45). YMW16 puts Sol between the
-/// Carina–Sagittarius and Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad
-/// spiral's trough lies 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of
-/// Sol (as the dust lanes fade; it removes ~10⁷ M☉). Norma–Outer and Perseus are traced
-/// over one turn from their start radius, Carina–Sagittarius and Crux–Scutum over two (YMW16's
-/// `spiral.cpp`); each ends logistically over a 500 pc scale. YMW16's Carina spur and gap are azimuthal detail of arms the
-/// medium does not carry. About 2.2×10⁸ M☉ of hydrogen.
-/// (n_a cm⁻³, w_a pc, pitch °, start radius pc, turns)
-const WIM_ARMS: [(f64, f64, f64, f64, f64); 4] =
-    [(0.135, 300.0, 11.43, 3350.0, 1.0), (0.129, 500.0, 9.84, 3710.0, 1.0), (0.103, 300.0, 10.38, 3560.0, 2.0), (0.116, 500.0, 10.54, 3670.0, 2.0)];
+/// (which stay discrete), so it is warm ionised gas. Each arm is a log spiral r = r_min e^{φ tan p}
+/// that crosses every ring once, and around a ring an arm of width w_a and pitch p averages
+/// n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays it on its
+/// own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]), rather
+/// than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
+/// YMW16's arms start at r_min = 3.35–3.71 kpc, inside the bar region of #45). YMW16 runs
+/// Norma–Outer and Perseus over φ ∈ [0, 4π − θ_min) and Carina–Sagittarius and Crux–Scutum over
+/// [0, 4π) (`spiral.cpp`), out to 23–38 kpc, so the arms are ended by g_d and the gas arms' own
+/// outer window (18.5 kpc), not by their tracks. YMW16 puts Sol between the Carina–Sagittarius and
+/// Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad spiral's trough lies
+/// 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of Sol (as the dust
+/// lanes fade; it removes ~10⁷ M☉). About 4×10⁸ M☉ of hydrogen.
+/// (n_a cm⁻³, w_a pc, pitch °, r_min pc)
+const WIM_ARMS: [(f64, f64, f64, f64); 4] =
+    [(0.135, 300.0, 11.43, 3350.0), (0.129, 500.0, 9.84, 3707.0), (0.103, 300.0, 10.38, 3560.0), (0.116, 500.0, 10.54, 3670.0)];
 const WIM_ARM_RADIUS_PC: f64 = 4000.0;
 const WIM_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
 const WIM_ARM_HEIGHT_FACTOR: f64 = 5.015;
-const WIM_ARM_END_TAPER_PC: f64 = 500.0;
 const WIM_ARM_SOLAR_FADE_PC: f64 = 1500.0;
+/// Carina–Sagittarius (`WIM_ARMS[2]`): YMW16's θ_min (radians, in its frame: Sol at θ = 90°) and
+/// tan p (`spiral.txt`).
+const WIM_CARINA_THETA_MIN: f64 = 3.81;
+const WIM_CARINA_TAN_PITCH: f64 = 0.183;
+/// YMW16's Carina enhancement (n_cn, θ_cn °, w_cn °, applied in full beyond R_cn pc) and
+/// Sagittarius gap (n_sg, θ_sg °, w_sg °) (Table 2; `ymw16par.txt`).
+const WIM_CARINA_ENHANCEMENT: (f64, f64, f64, f64) = (2.4, 109.0, 8.2, 6000.0);
+const WIM_SAGITTARIUS_GAP: (f64, f64, f64) = (0.626, 75.8, 20.0);
+/// YMW16's enhancement stops where its azimuth wraps through 0° (R = 17.6 kpc along the arm); the
+/// step is smoothed logistically over this scale (pc) so the profile suits quadrature (ADR 0004).
+const WIM_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
+/// Beyond R_cn YMW16 holds the Carina enhancement at its peak for θ > θ_cn, a join whose curvature
+/// jumps and stalls adaptive quadrature; the angular distance short of θ_cn is softened over this
+/// (degrees), which lowers the enhancement at the join by 0.7% (×3.38 for ×3.40).
+const WIM_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
 
-/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d. Every arm
-/// starts inside 5 kpc, where the gas arms are absent, so only the ends are tapered: logistically,
-/// as an analytic taper costs adaptive quadrature far less than a compact one.
+/// YMW16's Carina–Sagittarius density factor (`spiral.cpp` l.160–161) at azimuth θ (degrees, its
+/// frame) and radius R: the Sagittarius gap 1 − n_sg e^{−((θ − θ_sg)/w_sg)²} times the Carina
+/// enhancement, 1 + n_cn where R > R_cn and θ > θ_cn, else 1 + n_cn e^{−((θ − θ_cn)/w_cn)²} (the
+/// join softened by `WIM_CARINA_JOIN_SOFT_DEG`).
+fn carina_sagittarius_factor(theta_deg: f64, radius: f64) -> f64 {
+    let (n_cn, theta_cn, w_cn, radius_cn) = WIM_CARINA_ENHANCEMENT;
+    let (n_sg, theta_sg, w_sg) = WIM_SAGITTARIUS_GAP;
+    let gap = 1.0 - n_sg * exp(-((theta_deg - theta_sg) / w_sg) * ((theta_deg - theta_sg) / w_sg));
+    let short = if radius > radius_cn { softplus(theta_cn - theta_deg, WIM_CARINA_JOIN_SOFT_DEG) } else { theta_cn - theta_deg };
+    let enhancement = 1.0 + n_cn * exp(-(short / w_cn) * (short / w_cn));
+    gap * enhancement
+}
+
+/// The Carina–Sagittarius factor where that arm crosses the ring of radius R: at φ = ln(R/r_min)/tan p,
+/// YMW16 azimuth θ_min + φ. Folded into the ring mean, the gap and enhancement become radial bands of
+/// the medium's arm gas (gap at 7.2 kpc, ×3.4 from 8.0 to 17.6 kpc) spread around the ring, rather
+/// than lying at YMW16's azimuths on its own Carina–Sagittarius track: the medium carries one set of
+/// arms, and this keeps YMW16's mass at every radius. The first turn's azimuths (218°–360°, R < 5.6
+/// kpc) are continued as −142° to 0°, where YMW16's factor and this one are both 1 to within
+/// 4×10⁻⁷, so only the wrap at 4π needs smoothing.
+fn carina_sagittarius_ring_factor(radius: f64) -> f64 {
+    let (_, _, _, r_min) = WIM_ARMS[2];
+    let unwrapped = (WIM_CARINA_THETA_MIN + log(radius / r_min) / WIM_CARINA_TAN_PITCH).to_degrees();
+    let wrap_radius = r_min * exp((2.0 * TAU - WIM_CARINA_THETA_MIN) * WIM_CARINA_TAN_PITCH);
+    let after = logistic((radius - wrap_radius) / WIM_CARINA_WRAP_SMOOTH_PC);
+    (1.0 - after) * carina_sagittarius_factor(unwrapped - 360.0, radius) + after * carina_sagittarius_factor(unwrapped - 720.0, radius)
+}
+
+/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d.
 fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
-    // (end radius, n_a 2w_a / sin p) per arm, fixed by the constants above.
-    static ARMS: OnceLock<[(f64, f64); 4]> = OnceLock::new();
-    let arms = ARMS.get_or_init(|| {
-        WIM_ARMS.map(|(density, width, pitch_deg, start, turns)| {
-            let pitch = pitch_deg.to_radians();
-            (start * exp(TAU * turns * libm::tan(pitch)), density * 2.0 * width / sin(pitch))
-        })
-    });
-    let crossing: f64 = arms.iter().map(|&(end, crossing)| crossing / (1.0 + exp((radius - end) / WIM_ARM_END_TAPER_PC))).sum();
+    // n_a 2w_a / sin p per arm, fixed by the constants above.
+    static ARMS: OnceLock<[f64; 4]> = OnceLock::new();
+    let arms = ARMS.get_or_init(|| WIM_ARMS.map(|(density, width, pitch_deg, _)| density * 2.0 * width / sin(pitch_deg.to_radians())));
+    let crossing = arms[0] + arms[1] + arms[2] * carina_sagittarius_ring_factor(radius) + arms[3];
     crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
 }
 

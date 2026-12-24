@@ -690,13 +690,16 @@ fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean
     };
     // At 9 kpc the thick disc gives 0.01132 cm⁻³ everywhere; YMW16's four arms (Table 2: n_a, w_a,
     // pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc) average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a)
-    // = 0.0317 cm⁻³ around the ring, here carried on the medium's two-armed gas spiral.
+    // = 0.0439 cm⁻³ around the ring (Carina–Sagittarius ×3.4 there), here carried on the medium's
+    // two-armed gas spiral.
+    let arm_mean = ymw16_arm_ring_mean(9000.0);
+    assert!((arm_mean - 0.0439).abs() < 0.0001, "YMW16's ring mean at 9 kpc: {arm_mean}");
     let ring = midplane_ring(9000.0);
     let mean = ring.iter().sum::<f64>() / ring.len() as f64;
     let (low, high) = ring.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
-    assert!(((mean - 0.01132) / 0.0317 - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
+    assert!(((mean - 0.01132) / arm_mean - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
     assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
-    assert!(high > 0.01132 + 1.5 * 0.0317, "arm crest: {high}");
+    assert!(high > 0.01132 + 1.5 * arm_mean, "arm crest: {high}");
     // The crest sits on the broad two-armed spiral's crest.
     let crest = morphology::stellar_arm_phase(9000.0);
     let on = medium.sample([9000.0 * crest.cos(), 9000.0 * crest.sin(), medium.midplane_pc(9000.0 * crest.cos(), 9000.0 * crest.sin())], 0.0);
@@ -709,5 +712,65 @@ fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean
     let (cx, cy) = (9000.0 * crest.cos(), 9000.0 * crest.sin());
     let up = medium.sample([cx, cy, medium.midplane_pc(cx, cy) + 3000.0], 0.0).density[Phase::WarmIonised];
     let thick_up = 0.01132 / (3000.0f64 / 1673.0).cosh().powi(2);
-    assert!(up - thick_up < 0.01 * 0.0317, "arm gas 3 kpc up: {}", up - thick_up);
+    assert!(up - thick_up < 0.01 * arm_mean, "arm gas 3 kpc up: {}", up - thick_up);
+}
+
+/// YMW16's ring mean (cm⁻³) of its four major arms at radius R on the mid-plane, before g_d, straight
+/// from `spiral.cpp` and `ymw16par.txt`: each log-spiral arm r = r_min e^{φ tan p} crosses the ring
+/// once, at φ = ln(R/r_min)/tan p and azimuth θ = θ_min + φ, contributing n_a 2w_a / (2πR sin p);
+/// Norma–Outer and Perseus run over φ ∈ [0, 4π − θ_min), Carina–Sagittarius and Crux–Scutum over
+/// [0, 4π). Carina–Sagittarius carries (1 − n_sg e^{−((θ−θ_sg)/w_sg)²}) times 1 + n_cn e^{−((θ−θ_cn)/w_cn)²},
+/// or 1 + n_cn where R > 6 kpc and θ > θ_cn (degrees, θ in [0°, 360°)).
+fn ymw16_arm_ring_mean(radius: f64) -> f64 {
+    use std::f64::consts::{PI, TAU};
+    // (r_min pc, θ_min rad, tan p, n_a, w_a pc, φ_max)
+    let arms = [
+        (3350.0, 0.77, 0.202, 0.135, 300.0, 4.0 * PI - 0.77),
+        (3707.0, 2.093, 0.173, 0.129, 500.0, 4.0 * PI - 2.093),
+        (3560.0, 3.81, 0.183, 0.103, 300.0, 4.0 * PI),
+        (3670.0, 5.76, 0.186, 0.116, 500.0, 4.0 * PI),
+    ];
+    let mut sum = 0.0;
+    for (i, &(r_min, theta_min, tan_p, n, w, phi_max)) in arms.iter().enumerate() {
+        let phi = (radius / r_min).ln() / tan_p;
+        if !(0.0..phi_max).contains(&phi) {
+            continue;
+        }
+        let sin_p = tan_p / (1.0 + tan_p * tan_p).sqrt();
+        let mut f = 1.0;
+        if i == 2 {
+            let theta = ((theta_min + phi) % TAU).to_degrees();
+            let gap = 1.0 - 0.626 * (-((theta - 75.8) / 20.0).powi(2)).exp();
+            let spur = if radius > 6000.0 && theta > 109.0 { 3.4 } else { 1.0 + 2.4 * (-((theta - 109.0) / 8.2).powi(2)).exp() };
+            f = gap * spur;
+        }
+        sum += n * 2.0 * w / (TAU * radius * sin_p) * f;
+    }
+    sum / ((radius - 4000.0) / 11_680.0).cosh().powi(2)
+}
+
+#[test]
+fn warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() {
+    let medium = Medium::new(GOLDEN_SEED);
+    // The medium lays YMW16's ring mean on its own gas arms, so the ring mean of the arm gas is
+    // YMW16's times the ring mean of the medium's arm profile (its radial window).
+    let ring_arm_gas = |radius: f64| -> (f64, f64) {
+        let (mut gas, mut profile) = (0.0, 0.0);
+        let n = 1440;
+        for k in 0..n {
+            let azimuth = k as f64 * std::f64::consts::TAU / n as f64;
+            let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
+            let ring = 0.404 / ((radius.hypot(200.0) - 4000.0) / 1200.0).cosh().powi(2);
+            gas += smooth_warm_ionised(&medium, [x, y, medium.midplane_pc(x, y)]) - 0.01132 - ring;
+            profile += morphology::gas_arm_profile(radius, azimuth);
+        }
+        (gas / n as f64, profile / n as f64)
+    };
+    // 9 kpc: Carina–Sagittarius is beyond θ_cn there, ×3.4. 13 kpc: beyond where one turn of
+    // Norma–Outer (11.9 kpc) and Perseus (11.0 kpc) would end; YMW16 runs them on to 36 and 23 kpc.
+    for radius in [9000.0, 13_000.0] {
+        let (gas, profile) = ring_arm_gas(radius);
+        let expected = ymw16_arm_ring_mean(radius) * profile;
+        assert!((gas / expected - 1.0).abs() < 0.03, "ring-mean arm gas at {radius} pc: {gas} against YMW16's {expected}");
+    }
 }
