@@ -9,6 +9,11 @@
 //! Callers never see tiles or seeding; this module is private to `medium`. Every canonical value
 //! uses only basic `f64` arithmetic and `libm` (ADR 0005).
 
+mod complexes;
+mod hierarchy;
+
+pub(super) use complexes::Population;
+
 use super::catalogue::{Catalogue, heliocentric};
 use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale, soft_min_with_power};
 use crate::model::min_abs;
@@ -116,25 +121,30 @@ impl GasDust {
     }
 }
 
-/// The gas of molecular clouds: molecular hydrogen, and the cold atomic gas of catalogued clouds'
-/// envelopes, each with the interstellar dust it carries.
+/// The gas of clouds and complexes, phase by phase: molecular hydrogen, the cold atomic gas of
+/// catalogued clouds' envelopes, and the seeded complexes of the diffuse phases (#46), each with
+/// the interstellar dust it carries.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct CloudGas {
-    pub molecular: GasDust,
-    pub atomic: GasDust,
+    pub phase: [GasDust; super::PHASES],
 }
 
 impl CloudGas {
     #[inline]
     fn add_scaled(&mut self, phase: Phase, hydrogen: f64, dust_per_h: f64) {
-        match phase {
-            Phase::Molecular => self.molecular.add_scaled(hydrogen, dust_per_h),
-            _ => self.atomic.add_scaled(hydrogen, dust_per_h),
-        }
+        self.phase[phase as usize].add_scaled(hydrogen, dust_per_h);
     }
 
     pub(super) fn scaled(self, factor: f64) -> CloudGas {
-        CloudGas { molecular: self.molecular.scaled(factor), atomic: self.atomic.scaled(factor) }
+        CloudGas { phase: self.phase.map(|p| p.scaled(factor)) }
+    }
+
+    pub(super) fn add(mut self, other: CloudGas) -> CloudGas {
+        for (a, b) in self.phase.iter_mut().zip(other.phase) {
+            a.gas += b.gas;
+            a.dust += b.dust;
+        }
+        self
     }
 }
 
@@ -592,6 +602,8 @@ impl TileCell {
 /// Dense spatial index over every molecular cloud, seeded and catalogued, for one galaxy seed.
 #[derive(Debug)]
 pub(super) struct CloudIndex {
+    /// Galaxy seed, keying every cloud's sub-clumps.
+    seed: u64,
     clouds: Vec<CloudRecord>,
     /// Every cloud's summary in canonical order: tile by tile, seeded then catalogued.
     summaries: Vec<MolecularCloud>,
@@ -743,6 +755,7 @@ impl CloudIndex {
         }
 
         CloudIndex {
+            seed,
             clouds,
             summaries,
             catalogued,
@@ -815,7 +828,7 @@ impl CloudIndex {
                     continue;
                 }
                 for cloud in tile.slice(&self.clouds) {
-                    let n_h = cloud.density_at(p);
+                    let n_h = hierarchy::density(self.seed, cloud, p);
                     if n_h > 0.0 {
                         total.add_scaled(cloud.phase, n_h, cloud.dust_per_h);
                         let better = match best {
@@ -887,7 +900,7 @@ impl CloudIndex {
                     continue;
                 }
                 for cloud in tile.slice(&self.clouds) {
-                    let chord_column = cloud.chord_integral(from, dir, length);
+                    let chord_column = hierarchy::chord(self.seed, cloud, from, dir, length);
                     if chord_column > 0.0 {
                         total.add_scaled(cloud.phase, chord_column, cloud.dust_per_h);
                     }
@@ -948,7 +961,7 @@ impl CloudIndex {
                     {
                         continue;
                     }
-                    let cloud_integral = cloud.box_integral(bounds);
+                    let cloud_integral = hierarchy::box_integral(self.seed, cloud, bounds);
                     if cloud_integral > 0.0 {
                         total_vol.add_scaled(cloud.phase, cloud_integral, cloud.dust_per_h);
                     }

@@ -127,7 +127,7 @@ pub use clouds::{MolecularCloud, MolecularCloudId};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
-use clouds::{CloudGas, CloudIndex, PointMolecular};
+use clouds::{CloudGas, CloudIndex, PointMolecular, Population};
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
@@ -262,6 +262,7 @@ pub struct Medium {
     seed: u64,
     ripples: MidplaneRipples,
     clouds: Arc<OnceLock<CloudIndex>>,
+    complexes: Arc<OnceLock<Vec<CloudIndex>>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -622,10 +623,10 @@ fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) 
     let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare)
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
     PerPhase([
-        column * cold,
-        column * warm,
+        column * cold * (1.0 - complex_share(COLD_COMPLEX_SHARE, radius)),
+        column * warm * (1.0 - complex_share(WARM_COMPLEX_SHARE, radius)),
         0.0,
-        warm_ionised_mean(x, y, low, high),
+        warm_ionised_mean(x, y, low, high) * (1.0 - complex_share(WIM_COMPLEX_SHARE, radius)),
         hot_disc_mean(radius, low, high),
         hot_halo_mean(radius, low_abs, high_abs),
     ])
@@ -791,22 +792,133 @@ fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
     crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
 }
 
-/// Warm ionised density (H cm⁻³) at (x, y) averaged over heights [low, high] from the mid-plane.
-fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
+/// The warm ionised layers above (x, y): each one's mid-plane density (H cm⁻³) and sech² height
+/// (pc): YMW16's thick disc, thin ring and spiral-arm gas, with the radial cut-off.
+fn warm_ionised_layers(x: f64, y: f64) -> [(f64, f64); 3] {
     let soft = hypot(hypot(x, y), AXIS_CORE_PC);
     let cutoff = warm_ionised_cutoff(soft);
-    let thick = WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC);
-    let ring = WIM_RING_DENSITY
-        * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC)
-        * sech2_mean(low, high, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft));
+    let ring = WIM_RING_DENSITY * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC);
     let profile = morphology::gas_arm_profile(hypot(x, y), atan2(y, x))
         * morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC);
-    let arms = if profile > 0.0 {
-        profile * warm_ionised_arm_ring_mean(soft) * sech2_mean(low, high, WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft))
-    } else {
-        0.0
-    };
-    cutoff * (thick + ring + arms)
+    let arms = if profile > 0.0 { profile * warm_ionised_arm_ring_mean(soft) } else { 0.0 };
+    [
+        (cutoff * WIM_THICK_DENSITY, WIM_THICK_HEIGHT_PC),
+        (cutoff * ring, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft)),
+        (cutoff * arms, WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft)),
+    ]
+}
+
+/// Warm ionised density (H cm⁻³) at (x, y) averaged over heights [low, high] from the mid-plane.
+fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
+    let [thick, ring, arms] = warm_ionised_layers(x, y);
+    let layer = |(density, height): (f64, f64)| if density > 0.0 { density * sech2_mean(low, high, height) } else { 0.0 };
+    layer(thick) + layer(ring) + layer(arms)
+}
+
+/// **Complexes** (#46): the share of each diffuse phase that carries its turbulent structure, as
+/// seeded spheres splitting into sub-clumps down to the phase's floor (`clouds::hierarchy`); the
+/// smooth layers keep the rest. Half of each phase: complexes then hold the sightline scatter of
+/// mean atomic density and of the warm ionised emission measure near the published values (scored
+/// in `gx_stats`). The share fades to nothing between 22 and 24 kpc, inside the 25 kpc reach of the
+/// seeding grid.
+const COLD_COMPLEX_SHARE: f64 = 0.5;
+const WARM_COMPLEX_SHARE: f64 = 0.5;
+const WIM_COMPLEX_SHARE: f64 = 0.5;
+const COMPLEX_FADE_PC: (f64, f64) = (22_000.0, 24_000.0);
+/// Complex radii (pc): the outer scale of each phase's measured structure. Atomic: H I power
+/// spectra run to 130 pc (Dickey et al. 2001), cold complexes are 128 pc across; warm atomic and
+/// warm ionised gas reach ~100 pc between the arms (Haverkorn et al. 2008) and further in the
+/// extraplanar and thick layers, so their complexes are 512 pc across.
+const COLD_COMPLEX_RADIUS_PC: f64 = 64.0;
+const WARM_COMPLEX_RADIUS_PC: f64 = 256.0;
+const WIM_COMPLEX_RADIUS_PC: f64 = 256.0;
+/// Each complex's mean density is its phase's mid-plane density at R₀ (H cm⁻³): cold atomic 0.26,
+/// warm atomic 0.44 (the layers above) and warm ionised 0.0113 (YMW16's thick disc).
+const COLD_COMPLEX_DENSITY: f64 = 0.26;
+const WARM_COMPLEX_DENSITY: f64 = 0.44;
+const WIM_COMPLEX_DENSITY: f64 = 0.0113;
+
+fn complex_share(share: f64, radius: f64) -> f64 {
+    share * morphology::smooth_transition((COMPLEX_FADE_PC.1 - radius) / (COMPLEX_FADE_PC.1 - COMPLEX_FADE_PC.0))
+}
+
+/// Mean hydrogen mass (M☉) of a sphere of radius R (pc) at density n (H cm⁻³).
+fn sphere_mass(radius_pc: f64, density: f64) -> f64 {
+    density * (4.0 / 3.0) * std::f64::consts::PI * radius_pc * radius_pc * radius_pc * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2
+}
+
+/// A two-sided exponential deviate of scale `h` from two uniforms.
+fn laplace(h: f64, u: f64, v: f64) -> f64 {
+    let magnitude = -h * libm::log(1.0 - v);
+    if u < 0.5 { -magnitude } else { magnitude }
+}
+
+fn complex_populations() -> [Population; 3] {
+    [
+        Population {
+            phase: Phase::ColdAtomic,
+            stage: b"cold atomic complexes",
+            kind: 8,
+            radius_pc: COLD_COMPLEX_RADIUS_PC,
+            mean_mass_solar: sphere_mass(COLD_COMPLEX_RADIUS_PC, COLD_COMPLEX_DENSITY),
+            surface_density: |x, y| {
+                let radius = hypot(x, y);
+                complex_share(COLD_COMPLEX_SHARE, radius) * COLD_SHARE * atomic_surface_density(radius)
+            },
+            height: |x, y, u, v| laplace(COLD_SCALE_HEIGHT_PC * atomic_flare(hypot(x, y)), u, v),
+            catalogued_near_sol: true,
+        },
+        Population {
+            phase: Phase::WarmAtomic,
+            stage: b"warm atomic complexes",
+            kind: 9,
+            radius_pc: WARM_COMPLEX_RADIUS_PC,
+            mean_mass_solar: sphere_mass(WARM_COMPLEX_RADIUS_PC, WARM_COMPLEX_DENSITY),
+            surface_density: |x, y| {
+                let radius = hypot(x, y);
+                complex_share(WARM_COMPLEX_SHARE, radius) * (WARM_DISC_SHARE + EXTRAPLANAR_SHARE) * atomic_surface_density(radius)
+            },
+            height: |x, y, u, v| {
+                let flare = atomic_flare(hypot(x, y));
+                let disc = WARM_DISC_SHARE / (WARM_DISC_SHARE + EXTRAPLANAR_SHARE);
+                if u < disc {
+                    laplace(WARM_SCALE_HEIGHT_PC * flare, u / disc, v)
+                } else {
+                    laplace(EXTRAPLANAR_SCALE_HEIGHT_PC * flare, (u - disc) / (1.0 - disc), v)
+                }
+            },
+            catalogued_near_sol: false,
+        },
+        Population {
+            phase: Phase::WarmIonised,
+            stage: b"warm ionised complexes",
+            kind: 10,
+            radius_pc: WIM_COMPLEX_RADIUS_PC,
+            mean_mass_solar: sphere_mass(WIM_COMPLEX_RADIUS_PC, WIM_COMPLEX_DENSITY),
+            surface_density: |x, y| {
+                // A sech² layer of mid-plane density n and height h holds 2nh (cm⁻³ pc).
+                let column: f64 = warm_ionised_layers(x, y).iter().map(|&(n, h)| 2.0 * n * h).sum();
+                complex_share(WIM_COMPLEX_SHARE, hypot(x, y)) * column * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2
+            },
+            height: |x, y, u, v| {
+                // Pick a layer by its column, then a logistic deviate: sech²(z/h) is the logistic density of scale h/2.
+                let layers = warm_ionised_layers(x, y);
+                let columns = layers.map(|(n, h)| n * h);
+                let mut pick = u * columns.iter().sum::<f64>();
+                let mut height = layers[0].1;
+                for (k, c) in columns.iter().enumerate() {
+                    height = layers[k].1;
+                    if pick < *c {
+                        break;
+                    }
+                    pick -= c;
+                }
+                let v = v.clamp(1e-300, 1.0 - 1e-16);
+                0.5 * height * libm::log(v / (1.0 - v))
+            },
+            catalogued_near_sol: false,
+        },
+    ]
 }
 
 /// Radial metallicity factor for interstellar dust per H, relative to R₀ (Giannetti et al. 2017,
@@ -942,13 +1054,13 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
-    /// Molecular gas lives only in clouds (ADR 0001); catalogued clouds' atomic envelopes add cold
-    /// atomic gas on top of the smooth layer.
+    /// Molecular gas lives only in clouds (ADR 0001; the smooth layers hold none); catalogued
+    /// clouds' atomic envelopes and the diffuse phases' complexes add to the smooth layers.
     fn add_clouds(&mut self, clouds: CloudGas) {
-        self.gas.0[Phase::Molecular as usize] = clouds.molecular.gas;
-        self.dust.0[Phase::Molecular as usize] = clouds.molecular.dust;
-        self.gas.0[Phase::ColdAtomic as usize] += clouds.atomic.gas;
-        self.dust.0[Phase::ColdAtomic as usize] += clouds.atomic.dust;
+        for (k, p) in clouds.phase.iter().enumerate() {
+            self.gas.0[k] += p.gas;
+            self.dust.0[k] += p.dust;
+        }
     }
 
     fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State) -> Sample {
@@ -1004,6 +1116,7 @@ impl Medium {
             seed: galaxy_seed,
             ripples: MidplaneRipples::new(galaxy_seed),
             clouds: Arc::new(OnceLock::new()),
+            complexes: Arc::new(OnceLock::new()),
         }
     }
 
@@ -1034,6 +1147,17 @@ impl Medium {
         self.clouds.get_or_init(|| CloudIndex::build(self.seed, |x, y| self.midplane_pc(x, y)))
     }
 
+    fn complexes(&self) -> &[CloudIndex] {
+        self.complexes.get_or_init(|| {
+            complex_populations().iter().map(|population| CloudIndex::complexes(self.seed, population, |x, y| self.midplane_pc(x, y))).collect()
+        })
+    }
+
+    /// The gas of every population of complexes at a point.
+    fn complexes_point(&self, p: [f64; 3]) -> CloudGas {
+        self.complexes().iter().fold(CloudGas::default(), |sum, index| sum.add(index.point(p).total))
+    }
+
     /// Look up one **molecular cloud** by its [`MolecularCloudId`].
     pub fn molecular_cloud(&self, id: MolecularCloudId) -> Option<MolecularCloud> {
         self.cloud_index().molecular_cloud(id)
@@ -1054,6 +1178,7 @@ impl Medium {
         let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
         let mut point = self.point(centre_pc);
         point.add_clouds(mol_point);
+        point.add_clouds(self.complexes_point(centre_pc));
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
         // A catalogued cloud's atomic envelope reports the cloud but holds no molecular gas.
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
@@ -1075,6 +1200,9 @@ impl Medium {
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
         contents.add_clouds(self.cloud_index().cube_mean(centre_pc, scale_pc));
+        for index in self.complexes() {
+            contents.add_clouds(index.cube_mean(centre_pc, scale_pc));
+        }
         contents.sample(molecular_cloud, state)
     }
 
@@ -1136,6 +1264,9 @@ impl Medium {
                 }
             }
             column.add_clouds(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
+            for index in self.complexes() {
+                column.add_clouds(index.column(from_pc, to_pc, length).scaled(PC_CM));
+            }
         }
         let Contents { gas, dust } = column;
         Column {
@@ -1245,6 +1376,47 @@ mod tests {
             .iter()
             .map(|&(abundance, a, b, z, mass)| pow(10.0, abundance - 12.0) * mass * (1.0 - pow(10.0, b + a * (depletion - z))))
             .sum()
+    }
+
+    /// The mean warm ionised layer (before complexes take their share) at `dz` above the mid-plane.
+    fn wim(x: f64, y: f64, dz: f64) -> f64 {
+        warm_ionised_mean(x, y, dz, dz)
+    }
+
+    #[test]
+    fn the_mean_warm_ionised_layer_is_ymw16s_thick_sech2_disc_and_thin_ring() {
+        // YMW16 (Yao, Manchester & Wang 2017, Table 2): thick disc n₁₀ = 0.01132 cm⁻³, H₁ = 1673 pc,
+        // sech²; at the Sun the thin ring's tail adds a little, staying below Gaensler et al. 2008's
+        // 0.014 ± 0.001 cm⁻³.
+        let solar = wim(SOLAR_RADIUS_PC, 0.0, 0.0);
+        assert!((0.01132..0.015).contains(&solar), "mid-plane warm ionised density at R₀: {solar}");
+        let one_h = wim(SOLAR_RADIUS_PC, 0.0, 1673.0);
+        assert!((one_h / (0.01132 * sech2(1.0)) - 1.0).abs() < 0.01, "thick disc at one scale height: {one_h}");
+        let ring = wim(4000.0, 0.0, 0.0) - 0.01132;
+        assert!((ring - 0.404).abs() < 0.05, "thin ring peak at 4 kpc: {ring}");
+        assert!((wim(0.0, 22_000.0, 900.0) - wim(0.0, 22_000.0, -900.0)).abs() <= 1e-12 * wim(0.0, 22_000.0, 900.0));
+        // No warm ionised gas far beyond the YMW16 radial cut-off (15 kpc, sech² over 2.5 kpc).
+        assert!(wim(40_000.0, 0.0, 0.0) < 1e-9);
+    }
+
+    #[test]
+    fn the_mean_warm_ionised_arm_gas_lies_on_the_gas_arms_with_ymw16s_ring_mean() {
+        let ring = |radius: f64| -> Vec<f64> { (0..720).map(|k| { let a = k as f64 * TAU / 720.0; wim(radius * cos(a), radius * sin(a), 0.0) }).collect() };
+        // At 9 kpc YMW16's four arms average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a) = 0.0317 cm⁻³.
+        let at_9 = ring(9000.0);
+        let mean = at_9.iter().sum::<f64>() / at_9.len() as f64;
+        let (low, high) = at_9.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
+        assert!(((mean - 0.01132) / 0.0317 - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
+        assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
+        assert!(high > 0.01132 + 1.5 * 0.0317, "arm crest: {high}");
+        let crest = morphology::stellar_arm_phase(9000.0);
+        assert!((wim(9000.0 * cos(crest), 9000.0 * sin(crest), 0.0) - high).abs() < 0.002 * high, "crest at the arm phase");
+        // Inside the arms' start at the bar's end (5 kpc) the layer is axisymmetric.
+        let inner = ring(4000.0);
+        assert!(inner.iter().all(|&n| (n - inner[0]).abs() < 1e-12 * inner[0]), "no arm gas inside 5 kpc");
+        // Arm gas is thin (K_a H(R) = 395 pc at 9 kpc): 3 kpc up on the crest it has gone.
+        let up = wim(9000.0 * cos(crest), 9000.0 * sin(crest), 3000.0);
+        assert!(up - 0.01132 * sech2(3000.0 / 1673.0) < 0.01 * 0.0317, "arm gas 3 kpc up");
     }
 
     #[test]
