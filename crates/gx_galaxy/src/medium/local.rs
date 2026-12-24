@@ -26,7 +26,7 @@ use super::{Contents, DUST_PER_HYDROGEN, PHASES, PerPhase, Phase, dust_metallici
 use crate::model::SUN;
 use gx_core::healpix;
 use gx_core::quadrature::GAUSS_LEGENDRE_5;
-use libm::{ceil, cos, floor, hypot, sin, sqrt};
+use libm::{ceil, cos, floor, hypot, round, sin, sqrt};
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -113,6 +113,8 @@ struct Lattice {
     /// World bounds (pc) outside which the field is 0.
     low: [f64; 3],
     high: [f64; 3],
+    /// ∫ over all space (pc³ × value): each basis function integrates to spacing³.
+    total: Contents,
 }
 
 impl Lattice {
@@ -120,7 +122,7 @@ impl Lattice {
     fn new(spacing: f64, mut nodes: Vec<([i64; 3], Contents)>) -> Lattice {
         nodes.sort_by(|a, b| a.0.cmp(&b.0));
         if nodes.is_empty() {
-            return Lattice { spacing, i0: 0, j0: 0, nj: 0, ni: 0, spans: Vec::new(), values: Vec::new(), low: [0.0; 3], high: [0.0; 3] };
+            return Lattice { spacing, i0: 0, j0: 0, nj: 0, ni: 0, spans: Vec::new(), values: Vec::new(), low: [0.0; 3], high: [0.0; 3], total: Contents::default() };
         }
         let (mut lo, mut hi) = ([i64::MAX; 3], [i64::MIN; 3]);
         for (n, _) in &nodes {
@@ -150,7 +152,11 @@ impl Lattice {
         }
         let low = [0, 1, 2].map(|a| (lo[a] - 2) as f64 * spacing);
         let high = [0, 1, 2].map(|a| (hi[a] + 2) as f64 * spacing);
-        Lattice { spacing, i0: lo[0], j0: lo[1], nj, ni, spans, values, low, high }
+        let mut total = Contents::default();
+        for v in &values {
+            total.add_scaled(*v, spacing * spacing * spacing);
+        }
+        Lattice { spacing, i0: lo[0], j0: lo[1], nj, ni, spans, values, low, high, total }
     }
 
     #[inline]
@@ -195,11 +201,16 @@ impl Lattice {
         if (0..3).any(|a| high[a] <= self.low[a] || low[a] >= self.high[a] || high[a] <= low[a]) {
             return sum;
         }
+        if (0..3).all(|a| low[a] <= self.low[a] && high[a] >= self.high[a]) {
+            return self.total;
+        }
         let s = self.spacing;
-        // Per axis: the nodes whose support meets the box, with the integral of their basis over it.
+        // Per axis: the lattice's nodes whose support meets the box, with the integral of their basis
+        // over it (clipped to the lattice, so a box of any size costs at most the lattice's nodes).
         let axis = |a: usize| -> (i64, Vec<f64>) {
-            let first = floor(low[a] / s) as i64 - 1;
-            let last = ceil(high[a] / s) as i64 + 1;
+            let (node_lo, node_hi) = (round(self.low[a] / s) as i64 + 2, round(self.high[a] / s) as i64 - 2);
+            let first = (floor(low[a] / s) as i64 - 1).max(node_lo);
+            let last = (ceil(high[a] / s) as i64 + 1).min(node_hi);
             let w = (first..=last).map(|i| s * (spline_integral(high[a] / s - i as f64) - spline_integral(low[a] / s - i as f64))).collect();
             (first, w)
         };
