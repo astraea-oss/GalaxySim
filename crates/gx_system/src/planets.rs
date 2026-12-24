@@ -3214,11 +3214,13 @@ pub fn describe(planet: &Planet, snow_au: Option<f64>) -> String {
     format!("{climate} {size}")
 }
 
+/// Serialises tests that read or mutate the global calibration (`TRIAL` / `SWEEP_OVERRIDE`).
+#[cfg(test)]
+pub(crate) static TEST_CAL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    static TEST_CAL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     struct TrialGuard;
     impl Drop for TrialGuard {

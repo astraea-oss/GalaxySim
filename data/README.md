@@ -5,6 +5,7 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | File | Used by | What it is |
 |---|---|---|
 | `stellar_tracks.bin.gz` | `gx_galaxy::stellar` | MIST v1.2 isochrones (Gaia EDR3 photometry; 9 metallicities × 107 ages) and Montréal white-dwarf cooling curves, packed from the prototype's CSV tables. Format: `b"GXTRACK1"`, u32 groups; per group f64 [Fe/H], f64 log age, u32 rows; per row f64 initial mass, six f32 (current mass, log Teff, log L, G, BP−RP, Ks), i8 phase. Then `b"GXCOOL01"`, u32 masses; per mass f64 mass, u32 rows; per row f64 cooling age (Gyr) and four f32 (log Teff, log L, G, BP−RP). Little-endian, gzip. |
+| `mist_colours.bin.gz` | `gx_sky::photometry` | MIST v1.2 bolometric corrections at A_V = 0 (Choi et al. 2016, ApJ 823, 102; Dotter 2016, ApJS 222, 8), the same model family as the isochrones: [Fe/H] −2, −1.5, −1, −0.5, 0, +0.5 × 52 Teff (2500–100 000 K) × 26 log g (−4 to 9.5) × 13 bands (Bessell U B V R I, 2MASS J H Ks in Vega; SDSS u g r i z in AB). Format: `b"GXBC0001"`, u32 counts ([Fe/H], Teff, log g, bands), f64 Teff and log g axes, then per [Fe/H] an f64 value and f32 BCs ordered Teff, log g, band. Little-endian, gzip. Rebuild with `gx_stats prepare-colours downloads/mist` after extracting `UBVRIplus.txz` into `downloads/mist/ubv` and `SDSSugriz.txz` into `downloads/mist/sdss` from <https://mist.science/BC_tables/v1/> (SHA-256 524dc5d0…e622c4 and f2d6eb56…7d78 when fetched on 2026-12-24). |
 | `cool_dwarfs.json` | `gx_galaxy::stellar` | Low-mass and brown-dwarf tracks (incl. Sonora), faint-star photometry knots, subdwarf fit. |
 | `gaia_correction.json` | `gx_galaxy::stellar` | Local Gaia calibration of K/M dwarf G and BP−RP. |
 | `luminosity_reference.json` | (reference) | CNS5/Kirkpatrick luminosity-function bins used by the original fits. |
@@ -12,15 +13,21 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `published_targets.json` | `gx_stats scorecard` | Published value (null for a consistency check), accepted range and citation for scorecard rows judged against the literature rather than Python's card. A row listed here passes when it is inside its range, unless the scorecard marks it pending on later work (then it is reported but does not fail the card). |
 | `debris_reference.json` | `gx_stats` | DEBRIS 100 µm photometry (Sibthorpe et al. 2018, Table A1) for the debris forward model. |
 | `catalogued_clouds.json` | `gx_galaxy::medium` | Catalogued clouds near Sol (ADR 0002): our own segmentation of Edenhofer et al. 2024, written by `gx_stats reduce-clouds`. See [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003) below. |
+| `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
 
 ## Sky scorecard references (ADR 0003)
 
-The three V-band targets are the rounded project benchmarks in
-[#37](https://github.com/astraea-oss/GalaxySim/issues/37) and
-[#43](https://github.com/astraea-oss/GalaxySim/issues/43). The
+The `sky` targets are the rounded project benchmarks in
+[#37](https://github.com/astraea-oss/GalaxySim/issues/37),
+[#43](https://github.com/astraea-oss/GalaxySim/issues/43) and
+[#55](https://github.com/astraea-oss/GalaxySim/issues/55): S1–S13 of the
+study, and its latitude and longitude tables as per-bin rows. The
+`outside_view` targets cite their papers directly (Fielder et al. 2021,
+Licquia & Newman 2016, Melchior et al. 2007, Natale et al. 2022, Drimmel &
+Spergel 2001). The
 [#7 study](https://github.com/astraea-oss/GalaxySim/blob/research/sky-observables/research/sky-observables.md)
 compared integrated starlight offline, transforming Gaia photometry to V
 and adding unmatched Hipparcos stars. The scorecard reads the benchmarks
@@ -88,3 +95,80 @@ footprint and the conversions.
 * **Bayestar19** (Green et al. 2019, CC0, doi:10.7910/DVN/2EJ9TX) is to add 1.25–3 kpc at
   dec > −30°. That footprint is a per-pixel distance reach, and the medium already reads it. It is
   not reduced yet.
+
+## Sky bake constants
+
+* **Band zero points** (`gx_sky::zero_flux_w_m2`): pivot wavelength, effective
+  width and Vega zero point of the Generic/Bessell U B V R I, 2MASS J H Ks and
+  SLOAN/SDSS u g r i z filters from the SVO Filter Profile Service (Rodrigo &
+  Solano 2020, <https://svo2.cab.inta-csic.es/theory/fps/>). SDSS uses the AB
+  zero point, 3631 Jy. These are a few published numbers per filter, written
+  into the code.
+* **Dust albedo** (`gx_sky` outside view): 35 values read from Draine's
+  `kext_albedo_WD_MW_3.1_60_D03.all` (Draine 2003, ApJ 598, 1017; Weingartner &
+  Draine 2001 grains, R_V = 3.1), from
+  <https://www.astro.princeton.edu/~draine/dust/extcurvs/>. They are cited
+  results, written into the code.
+* **Downloads** for data preparation go to the git-ignored `downloads/` folder
+  at the workspace root.
+
+## Magnetic field, cosmic rays and bubbles (#53, ADR 0003)
+
+Nothing is bundled: every number is a published constant written into the code with its citation.
+
+* **UF23 coherent field** (Unger & Farrar 2024, ApJ 970, 95; arXiv:2311.12120): the eight
+  variants' parameters and field functions are ported from the reference C++ implementation
+  ([github.com/MichaelUnger/GalacticMagneticFieldUF23](https://github.com/MichaelUnger/GalacticMagneticFieldUF23); Zenodo doi:10.5281/zenodo.10627090, CC BY 4.0),
+  under its **BSD-2-Clause** licence, whose notice `gx_galaxy/src/medium/field.rs` reproduces. The
+  tests compare the port with the reference code's own test values (`Test/testUF23Field.cxx`) at
+  1e-6. UF26's random-field parameters (Unger & Farrar 2026, arXiv:2608.21293) are quoted from the
+  paper.
+* **Local cosmic-ray spectra**: the closed-form fits of Bisschoff, Potgieter & Aslam 2019 with the
+  AMS-02 and DAMPE breaks, all quoted from the papers (`cosmic_rays.rs`).
+* **Cosmic-ray density and index per Galactocentric ring** (Yang, Aharonian & Evoli 2016, PRD 93,
+  123007; arXiv:1602.04710 v1, Figs. 6 and 7): digitised from the figures' gnuplot sources. To
+  reproduce: download the e-print `https://arxiv.org/e-print/1602.04710v1` into the git-ignored
+  `downloads/yang2016/` folder and unpack it; `emiss_ring.eps` (Fig. 7, emissivity above 1 GeV) and
+  `index_ring.eps` (Fig. 6, photon index above 2 GeV) draw each point and error bar as PostScript
+  moves in plot coordinates; map them to data values with the tick marks the same files draw (the
+  emissivity axis is logarithmic). The points at the ring midpoints 1.5, 3, 5, 7, 10 and 18.5 kpc
+  are emissivities 4.33, 4.01, 6.33, 2.90, 2.30 and 1.27 ×10⁻²⁷ ph s⁻¹ sr⁻¹ H⁻¹ (error bars 0.033,
+  0.032, 0.022, 0.030, 0.040 and 0.030 dex) and indices 2.538, 2.458, 2.460, 2.507, 2.601 and 2.806
+  (±0.05; ±0.11 for the first). Only these numbers are used: as `published_targets.json` rows and
+  to fit the radial floor and the proton tilt (`cosmic_rays.rs`).
+* **Bubbles**: Predehl et al. 2020, Miller & Bregman 2016 and Ackermann et al. 2014, quoted
+  (`bubbles.rs`).
+
+## Local Group catalogue (ADR 0003)
+
+`local_group_mcconnachie2012.json` holds the numbers of McConnachie 2012, "The observed
+properties of dwarf galaxies in and around the Local Group" (AJ 144, 4), as served by VizieR
+(catalogue J/AJ/144/4, table `catalog`). Only numerical facts are kept, with names and
+morphological types to identify each galaxy; no comments, references or other text from the
+paper. RA and Dec are converted to decimal degrees, and masses from 10⁶ M☉ to M☉.
+
+To reproduce it, download the table as tab-separated values:
+
+```
+curl -o mcconnachie2012.tsv "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J/AJ/144/4&-out.max=unlimited&-out.all"
+```
+
+Then keep the rows whose `SubG` is `MW`, `M31` or `Rest`, less "The Galaxy". Map them as follows:
+
+| Field | Column |
+|---|---|
+| `name`, `type` | `Name`, `MType` |
+| `ra_deg`, `dec_deg` | `RAJ2000`, `DEJ2000` |
+| `l_deg`, `b_deg` | `GLON`, `GLAT` |
+| `distance_kpc`, `distance_err_kpc`, `distance_lg_kpc` | `D`, `E_D`, `D(LG)` |
+| `v_helio_km_s` | `HRV` |
+| `v0_mag`, `abs_v_mag` | `Vmag`, `VMag` |
+| `half_light_arcmin`, `half_light_pc` | `R1`, `R2` |
+| `ellipticity`, `pa_deg`, `mu_v0` | `Ell`, `PA`, `muV` |
+| `stellar_mass_msun`, `hi_mass_msun` | `Mass`, `M.HI` (× 10⁶) |
+| `fe_h` | `[Fe/H]` |
+
+`subgroup` is `milky_way`, `andromeda` or `rest`. Blank cells become `null`.
+
+The parameters of the four galaxies modelled in 3D and of the Magellanic Stream are published
+numbers cited in `crates/gx_galaxy/src/medium/local_group/`. They are not data files.

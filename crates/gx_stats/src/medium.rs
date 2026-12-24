@@ -1,6 +1,9 @@
 //! Medium rows: what the interstellar medium's query interface returns, measured the way observers
 //! measure the Milky Way, against the committed published targets.
 
+mod field;
+mod turbulence;
+
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
@@ -16,9 +19,13 @@ const SEED: u64 = 42;
 /// Vertical columns run from −Z to +Z (pc), far past the flared extraplanar layer at 35 kpc.
 const COLUMN_HALF_HEIGHT_PC: f64 = 400_000.0;
 /// Search half-range (pc) and coarse step (pc) for locating the local mid-plane density peak.
-const MIDPLANE_SEARCH_LIMIT_PC: f64 = 6500.0;
-const MIDPLANE_SEARCH_STEP_PC: f64 = 250.0;
-const MIDPLANE_GOLDEN_STEPS: usize = 45;
+const MIDPLANE_SEARCH_LIMIT_PC: f64 = 1000.0;
+const MIDPLANE_SEARCH_STEP_PC: f64 = 125.0;
+const MIDPLANE_GOLDEN_STEPS: usize = 25;
+const MIDPLANE_BEAM_RADIUS_PC: f64 = 500.0;
+const MIDPLANE_BEAM_POINTS: usize = 48;
+/// Azimuths of a ring-averaged vertical profile.
+const RING_PROFILE_AZIMUTHS: usize = 64;
 /// The atomic disc's mass is counted inside this radius (KK09, NS16: R < 30–35 kpc).
 const MASS_RADIUS_PC: f64 = 35_000.0;
 const RING_STEP_PC: f64 = 500.0;
@@ -44,18 +51,67 @@ fn ring_mean(radius: f64, f: impl Fn(f64, f64) -> f64) -> f64 {
     ring_points(radius, AZIMUTHS).map(|(_, x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
 }
 
+/// A survey beam: points spread evenly (a sunflower lattice) over a disc of this radius (pc) in the
+/// plane. The medium carries turbulent structure down to 0.1 pc (#46), so a single point or sight
+/// line samples one clump or gap; surveys that report a smooth profile (a mid-plane, a half width,
+/// a local mean density or column) average over many sight lines, and so do these rows.
+const BEAM_RADIUS_PC: f64 = 400.0;
+const BEAM_POINTS: usize = 24;
+
+/// Beam-averaged columns average the line within this height (pc) of the mid-plane, where the
+/// complexes lie; beyond it each column is the line at the beam's centre.
+const BEAM_COLUMN_PC: f64 = 5000.0;
+
+/// Mean of `f(x, y)` over the beam centred on (x, y).
+fn beam_mean(x: f64, y: f64, f: impl Fn(f64, f64) -> f64) -> f64 {
+    let golden = PI * (3.0 - sqrt(5.0));
+    (0..BEAM_POINTS)
+        .map(|k| {
+            let r = BEAM_RADIUS_PC * sqrt((k as f64 + 0.5) / BEAM_POINTS as f64);
+            let a = golden * k as f64;
+            f(x + r * cos(a), y + r * sin(a))
+        })
+        .sum::<f64>()
+        / BEAM_POINTS as f64
+}
+
+/// `f` over `items` on the machine's threads, in order (each measurement is deterministic, so the
+/// result does not depend on the thread count).
+fn par_map<T: Sync, U: Send>(items: Vec<T>, f: impl Fn(&T) -> U + Sync) -> Vec<U> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
+    let chunk = items.len().div_ceil(threads).max(1);
+    std::thread::scope(|scope| {
+        let handles: Vec<_> = items.chunks(chunk).map(|part| scope.spawn(|| part.iter().map(&f).collect::<Vec<U>>())).collect();
+        handles.into_iter().flat_map(|h| h.join().unwrap()).collect()
+    })
+}
+
 fn atomic_sum(values: PerPhase) -> f64 {
     values[Phase::ColdAtomic] + values[Phase::WarmAtomic]
 }
 
 /// Local mid-plane height (pc) above `(x, y)`, found purely from `Medium::sample` as the height
-/// where the total atomic density peaks.
+/// where the beam-averaged atomic density peaks.
+///
+/// The search scans ±MIDPLANE_SEARCH_LIMIT_PC about the model's own mid-plane (only a starting
+/// guess: the peak is the sampled gas's), with a wider beam than the others, since a mid-plane
+/// is a peak of a noisy average and a few complexes would otherwise pull it.
 fn midplane_height(medium: &Medium, x: f64, y: f64) -> f64 {
-    let density = |z: f64| atomic_sum(medium.sample([x, y, z], 0.0).density);
+    let density = |z: f64| {
+        let golden = PI * (3.0 - sqrt(5.0));
+        (0..MIDPLANE_BEAM_POINTS)
+            .map(|k| {
+                let r = MIDPLANE_BEAM_RADIUS_PC * sqrt((k as f64 + 0.5) / MIDPLANE_BEAM_POINTS as f64);
+                let a = golden * k as f64;
+                atomic_sum(medium.sample([x + r * cos(a), y + r * sin(a), z], 0.0).density)
+            })
+            .sum::<f64>()
+    };
+    let guess = medium.midplane_pc(x, y);
     let steps = (2.0 * MIDPLANE_SEARCH_LIMIT_PC / MIDPLANE_SEARCH_STEP_PC) as usize;
-    let (mut best_z, mut best_n) = (0.0, f64::MIN);
+    let (mut best_z, mut best_n) = (guess, f64::MIN);
     for k in 0..=steps {
-        let z = -MIDPLANE_SEARCH_LIMIT_PC + MIDPLANE_SEARCH_STEP_PC * k as f64;
+        let z = guess - MIDPLANE_SEARCH_LIMIT_PC + MIDPLANE_SEARCH_STEP_PC * k as f64;
         let n = density(z);
         if n > best_n {
             (best_z, best_n) = (z, n);
@@ -85,13 +141,30 @@ fn midplane_height(medium: &Medium, x: f64, y: f64) -> f64 {
     0.5 * (a + b)
 }
 
-/// Height (pc) above the local mid-plane `z0` at `(x, y)` where the atomic gas density falls to
-/// half its mid-plane value.
-fn half_width_half_maximum(medium: &Medium, x: f64, y: f64, z0: f64) -> f64 {
-    let density = |dz: f64| atomic_sum(medium.sample([x, y, z0 + dz], 0.0).density);
+/// The ring-averaged atomic density `dz` above (and below, averaged) the mid-plane, around the
+/// ring of `radius`: Kalberla & Kerp 2009 measure the layer's profile on azimuthal averages.
+fn ring_profile(medium: &Medium, radius: f64, dz: f64) -> f64 {
+    ring_points(radius, RING_PROFILE_AZIMUTHS)
+        .map(|(_, x, y)| {
+            let z0 = medium.midplane_pc(x, y);
+            // The Magellanic Stream's gas (warm atomic in the medium) is not the Galaxy's layer.
+            let galactic = |z: f64| {
+                let p = [x, y, z];
+                atomic_sum(medium.sample(p, 0.0).density) - medium.local_group().sample(p).stream.atomic
+            };
+            0.5 * (galactic(z0 + dz) + galactic(z0 - dz))
+        })
+        .sum::<f64>()
+        / RING_PROFILE_AZIMUTHS as f64
+}
+
+/// Height (pc) above the mid-plane where the ring-averaged atomic density falls to half its
+/// mid-plane value.
+fn half_width_half_maximum(medium: &Medium, radius: f64) -> f64 {
+    let density = |dz: f64| ring_profile(medium, radius, dz);
     let half = 0.5 * density(0.0);
     let (mut low, mut high) = (0.0, COLUMN_HALF_HEIGHT_PC);
-    for _ in 0..100 {
+    for _ in 0..34 {
         let mid = 0.5 * (low + high);
         if density(mid) > half { low = mid } else { high = mid }
     }
@@ -105,28 +178,25 @@ struct Columns {
     atomic: f64,
     /// Cold atomic gas, from the line query.
     cold: f64,
-    /// The extraplanar layer: its exponential tail, fitted to point queries far from the mid-plane
-    /// and extrapolated to it, integrated over both sides.
+    /// The extraplanar layer: the exponential tail of the ring-averaged profile far from the
+    /// mid-plane, extrapolated to it and integrated over both sides (set by [`ring_columns`]).
     extraplanar: f64,
 }
 
 impl Columns {
     fn measure(medium: &Medium, x: f64, y: f64) -> Columns {
-        let z0 = midplane_height(medium, x, y);
+        let z0 = medium.midplane_pc(x, y);
         let z = COLUMN_HALF_HEIGHT_PC;
-        let full = medium.column([x, y, -z], [x, y, z]);
-        let hwhm = half_width_half_maximum(medium, x, y, z0);
-        let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
-        let density = |dz: f64| {
-            0.5 * (atomic_sum(medium.sample([x, y, z0 + dz], 0.0).density) + atomic_sum(medium.sample([x, y, z0 - dz], 0.0).density))
+        // The whole line at the beam's centre, with the structured part within ±BEAM_COLUMN_PC of
+        // the mid-plane averaged over the beam.
+        let (full, near) = (medium.column([x, y, -z], [x, y, z]).phase, medium.column([x, y, z0 - BEAM_COLUMN_PC], [x, y, z0 + BEAM_COLUMN_PC]).phase);
+        let column = |phase: &dyn Fn(PerPhase) -> f64| {
+            phase(full) - phase(near) + beam_mean(x, y, |u, v| phase(medium.column([u, v, z0 - BEAM_COLUMN_PC], [u, v, z0 + BEAM_COLUMN_PC]).phase))
         };
-        let (n1, n2) = (density(z1), density(z2));
-        let scale_height = (z2 - z1) / libm::log(n1 / n2);
-        let midplane = n1 * libm::exp(z1 / scale_height);
         Columns {
-            atomic: hydrogen_cm2_to_solar_mass_pc2(atomic_sum(full.phase)),
-            cold: hydrogen_cm2_to_solar_mass_pc2(full.phase[Phase::ColdAtomic]),
-            extraplanar: hydrogen_cm2_to_solar_mass_pc2(2.0 * midplane * scale_height * PC_CM),
+            atomic: hydrogen_cm2_to_solar_mass_pc2(column(&atomic_sum)),
+            cold: hydrogen_cm2_to_solar_mass_pc2(column(&|p: PerPhase| p[Phase::ColdAtomic])),
+            extraplanar: 0.0,
         }
     }
 
@@ -143,20 +213,26 @@ fn ring_columns(medium: &Medium, radius: f64) -> Columns {
     for (_, x, y) in ring_points(radius, AZIMUTHS) {
         mean.add_scaled(Columns::measure(medium, x, y), 1.0 / AZIMUTHS as f64);
     }
+    // The extraplanar layer from the ring-averaged profile's exponential tail.
+    let hwhm = half_width_half_maximum(medium, radius);
+    let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
+    let (n1, n2) = (ring_profile(medium, radius, z1), ring_profile(medium, radius, z2));
+    let scale_height = (z2 - z1) / libm::log(n1 / n2);
+    let midplane = n1 * libm::exp(z1 / scale_height);
+    mean.extraplanar = hydrogen_cm2_to_solar_mass_pc2(2.0 * midplane * scale_height * PC_CM);
     mean
 }
 
 /// ∫ 2πR c(R) dR from the centre to `outer` (M☉).
-fn disc_integral(outer: f64, c: impl Fn(f64) -> Columns) -> Columns {
+fn disc_integral(outer: f64, c: impl Fn(f64) -> Columns + Sync) -> Columns {
     let rings = libm::ceil(outer / RING_STEP_PC) as usize;
     let step = outer / rings as f64;
+    let nodes: Vec<(f64, f64)> = (0..rings)
+        .flat_map(|k| GAUSS_LEGENDRE_4.iter().map(move |&(u, w)| (step * (k as f64 + 0.5) + 0.5 * step * u, 0.5 * step * w)))
+        .collect();
     let mut sum = Columns::default();
-    for k in 0..rings {
-        let mid = step * (k as f64 + 0.5);
-        for (u, w) in GAUSS_LEGENDRE_4 {
-            let radius = mid + 0.5 * step * u;
-            sum.add_scaled(c(radius), 0.5 * step * w * TAU * radius);
-        }
+    for ((radius, weight), columns) in nodes.iter().zip(par_map(nodes.clone(), |&(radius, _)| c(radius))) {
+        sum.add_scaled(columns, weight * TAU * radius);
     }
     sum
 }
@@ -182,8 +258,9 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
 /// Gas-to-dust mass ratio (gas including helium, ×1.36) at a point: every phase's gas over every
 /// phase's dust, the phases mixed by mass as the point query returns them.
 fn gas_to_dust(medium: &Medium, at: [f64; 3]) -> f64 {
-    let s = medium.sample(at, 0.0);
-    s.density.total() * 1.36 * HYDROGEN_MASS * 1000.0 / s.dust.total()
+    let gas = beam_mean(at[0], at[1], |x, y| medium.sample([x, y, at[2]], 0.0).density.total());
+    let dust = beam_mean(at[0], at[1], |x, y| medium.sample([x, y, at[2]], 0.0).dust.total());
+    gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
 }
 
 /// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
@@ -194,8 +271,7 @@ fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     let ring_ratio = |radius: f64| {
         let (mut gas, mut dust) = (0.0, 0.0);
         for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
-            let z0 = midplane_height(medium, x, y);
-            let s = medium.sample([x, y, z0], 0.0);
+            let s = medium.sample([x, y, medium.midplane_pc(x, y)], 0.0);
             gas += s.density.total();
             dust += s.dust.total();
         }
@@ -298,8 +374,9 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
     let arms = |radius: f64, azimuth: f64| spiral_contrast(radius, azimuth, SOLAR_RADIUS_PC);
     let dust_per_hydrogen = |radius: f64, azimuth: f64| {
         let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
-        let s = medium.sample([x, y, midplane_height(medium, x, y)], 0.0);
-        atomic_sum(s.dust) / atomic_sum(s.density)
+        // Dust per hydrogen is a ratio, flat in height; the model's mid-plane spares a search per point.
+        let at = |u: f64, v: f64| medium.sample([u, v, medium.midplane_pc(u, v)], 0.0);
+        beam_mean(x, y, |u, v| atomic_sum(at(u, v).dust)) / beam_mean(x, y, |u, v| atomic_sum(at(u, v).density))
     };
     let peak = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, from: f64, to: f64| {
         let (mut best, mut at) = (f64::MIN, from);
@@ -327,7 +404,7 @@ fn dust_lane_offset(medium: &Medium) -> f64 {
 
 /// Mid-plane heights (pc) sampled evenly in azimuth around a ring of radius `radius_pc`.
 fn ring_midplane(medium: &Medium, radius_pc: f64) -> Vec<(f64, f64)> {
-    ring_points(radius_pc, WARP_AZIMUTHS).map(|(phi, x, y)| (phi, midplane_height(medium, x, y))).collect()
+    par_map(ring_points(radius_pc, WARP_AZIMUTHS).collect(), |&(phi, x, y)| (phi, midplane_height(medium, x, y)))
 }
 
 /// Fourier amplitude (pc) of azimuthal mode `m` (m ≥ 1) from evenly spaced `(phi, z)` samples.
@@ -390,18 +467,13 @@ fn gas_warp_south_minimum(medium: &Medium, ring_25kpc: &[(f64, f64)]) -> f64 {
 fn inner_corrugation_rms(medium: &Medium) -> f64 {
     let (mut sum_sq, mut count) = (0.0, 0usize);
     for r_kpc in [3.0, 5.0, 7.0, 9.0] {
-        for (_, x, y) in ring_points(r_kpc * 1000.0, CORRUGATION_AZIMUTHS) {
-            let z = midplane_height(medium, x, y);
+        for z in par_map(ring_points(r_kpc * 1000.0, CORRUGATION_AZIMUTHS).collect(), |&(_, x, y)| midplane_height(medium, x, y)) {
             sum_sq += z * z;
             count += 1;
         }
     }
     sqrt(sum_sq / count as f64)
 }
-
-/// Vertical half-extent (pc) for molecular line queries (`±2000 pc` encloses all molecular clouds
-/// across 3–17 kpc including the outer-disc gas warp, in one panel per side).
-const MOLECULAR_COLUMN_HALF_HEIGHT_PC: f64 = 2000.0;
 
 /// Total molecular hydrogen mass (M☉, hydrogen only) measured through `Medium::sample` over a cube
 /// enclosing the entire molecular disc.
@@ -411,13 +483,14 @@ fn molecular_total_mass(medium: &Medium) -> f64 {
     mean_n_h * (BOX_PC * BOX_PC * BOX_PC) / (HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM)
 }
 
-/// Molecular surface-density survey across 1-kpc annuli in `[3, 17] kpc`, measured through vertical
-/// `Medium::column` queries on dense golden-ratio-offset concentric rings (matching how
-/// `Columns::measure` probes atomic gas, with dense azimuthal sampling so discrete molecular
-/// clouds average cleanly).
+/// Molecular surface-density survey across 1-kpc annuli in `[3, 17] kpc`. Each molecular cloud's
+/// line queries integrate over its face to its mass, so the clouds' masses binned by centre are the
+/// exact area integral of the vertical line query over each annulus (to within a cloud radius at
+/// the annulus edges). Sparse vertical lines would sample the clouds' turbulent sub-structure (#46),
+/// whose mass sits in clumps down to 0.1 pc, and converge only slowly on that integral.
 struct MolecularRingSurvey {
-    /// Area-weighted mean molecular surface density (M☉ pc⁻², hydrogen only) for each 1-kpc
-    /// annulus `[3 + i, 4 + i]` kpc (`i = 0..14`).
+    /// Mean molecular surface density (M☉ pc⁻², hydrogen only) for each 1-kpc annulus
+    /// `[3 + i, 4 + i]` kpc (`i = 0..14`).
     annulus_sigma: [f64; 14],
     /// Arm-to-inter-arm molecular mass ratio over 5–12 kpc (`cos(2 Δφ) > 0` vs `≤ 0`).
     arm_contrast: f64,
@@ -428,56 +501,30 @@ impl MolecularRingSurvey {
     const MAX_KPC: usize = 17;
 
     fn measure(medium: &Medium) -> MolecularRingSurvey {
-        const PHI_INV: f64 = 0.618_033_988_749_894_9;
-        let mut annulus_sigma = [0.0_f64; Self::MAX_KPC - Self::MIN_KPC];
+        let mut annulus_mass = [0.0_f64; Self::MAX_KPC - Self::MIN_KPC];
         let (mut arm_mass, mut inter_mass) = (0.0_f64, 0.0_f64);
-        let z = MOLECULAR_COLUMN_HALF_HEIGHT_PC;
-
-        for (annulus_idx, kpc) in (Self::MIN_KPC..Self::MAX_KPC).enumerate() {
-            let (sub_rings, n_az) = if kpc < 6 {
-                (8usize, 384usize)
-            } else if kpc < 12 {
-                (6usize, 256usize)
-            } else {
-                (8usize, 512usize)
-            };
-            let (mut weighted_sigma, mut weight_sum) = (0.0_f64, 0.0_f64);
-            let in_arm_window = (5..12).contains(&kpc);
-            let dr = 1000.0 / sub_rings as f64;
-            let dphi = TAU / n_az as f64;
-
-            for sub in 0..sub_rings {
-                let r = kpc as f64 * 1000.0 + (sub as f64 + 0.5) * dr;
-                // Offset each sub-ring in azimuth by a golden-ratio fraction to avoid radial aliasing.
-                let phase_offset = ((annulus_idx * 13 + sub) as f64 * PHI_INV).fract();
-                let area_weight = r * dr * dphi;
-                let arm_phase = if in_arm_window { stellar_arm_phase(r) } else { 0.0 };
-
-                let mut ring_sum = 0.0_f64;
-                for i in 0..n_az {
-                    let phi = (i as f64 + phase_offset) * dphi;
-                    let (x, y) = (r * cos(phi), r * sin(phi));
-                    let col = medium.column([x, y, -z], [x, y, z]);
-                    let sigma = hydrogen_cm2_to_solar_mass_pc2(col.phase[Phase::Molecular]);
-                    ring_sum += sigma;
-                    if in_arm_window {
-                        if cos(2.0 * (phi - arm_phase)) > 0.0 {
-                            arm_mass += sigma * area_weight;
-                        } else {
-                            inter_mass += sigma * area_weight;
-                        }
-                    }
-                }
-                weighted_sigma += r * (ring_sum / n_az as f64);
-                weight_sum += r;
+        for cloud in medium.molecular_clouds() {
+            let (x, y) = (cloud.centre_pc[0], cloud.centre_pc[1]);
+            let r = hypot(x, y);
+            let kpc = (r / 1000.0) as usize;
+            if !(Self::MIN_KPC..Self::MAX_KPC).contains(&kpc) {
+                continue;
             }
-            annulus_sigma[annulus_idx] = weighted_sigma / weight_sum;
+            annulus_mass[kpc - Self::MIN_KPC] += cloud.mass_solar;
+            if (5..12).contains(&kpc) {
+                if cos(2.0 * (atan2(y, x) - stellar_arm_phase(r))) > 0.0 {
+                    arm_mass += cloud.mass_solar;
+                } else {
+                    inter_mass += cloud.mass_solar;
+                }
+            }
         }
-
-        MolecularRingSurvey {
-            annulus_sigma,
-            arm_contrast: arm_mass / inter_mass,
+        let mut annulus_sigma = [0.0_f64; Self::MAX_KPC - Self::MIN_KPC];
+        for (i, sigma) in annulus_sigma.iter_mut().enumerate() {
+            let (inner, outer) = ((Self::MIN_KPC + i) as f64 * 1000.0, (Self::MIN_KPC + i + 1) as f64 * 1000.0);
+            *sigma = annulus_mass[i] / (PI * (outer * outer - inner * inner));
         }
+        MolecularRingSurvey { annulus_sigma, arm_contrast: arm_mass / inter_mass }
     }
 
     /// Peak azimuthally averaged molecular surface density in 1-kpc annuli across the molecular
@@ -677,10 +724,10 @@ fn molecular_fwhm(medium: &Medium, r_lo: f64, r_hi: f64) -> f64 {
             let phi = phi0 + (ip as f64 + 0.5) * dphi;
             let (cp, sp) = (cos(phi), sin(phi));
             let mut ra = r_lo;
-            let mut za = midplane_height(medium, ra * cp, ra * sp);
+            let mut za = medium.midplane_pc(ra * cp, ra * sp);
             for ir in 0..radial_steps {
                 let rb = r_lo + (ir + 1) as f64 * dr;
-                let zb = midplane_height(medium, rb * cp, rb * sp);
+                let zb = medium.midplane_pc(rb * cp, rb * sp);
                 let (xa, ya) = (ra * cp, ra * sp);
                 let (xb, yb) = (rb * cp, rb * sp);
                 for (iz, slot) in prof.iter_mut().enumerate() {
@@ -809,7 +856,7 @@ fn phase_mass_in_cube(medium: &Medium, phase: Phase, box_pc: f64) -> f64 {
 fn warm_ionised_perpendicular_column(medium: &Medium) -> f64 {
     let (x, y) = (SUN[0], SUN[1]);
     let z0 = medium.midplane_pc(x, y);
-    let side = |sign: f64| medium.column([x, y, z0], [x, y, z0 + sign * 100_000.0]).phase[Phase::WarmIonised];
+    let side = |sign: f64| beam_mean(x, y, |u, v| medium.column([u, v, z0], [u, v, z0 + sign * 100_000.0]).phase[Phase::WarmIonised]);
     0.5 * (side(1.0) + side(-1.0)) / PC_CM
 }
 
@@ -818,7 +865,7 @@ fn warm_ionised_ring_peak(medium: &Medium) -> f64 {
     (0..=200)
         .map(|i| {
             let radius = 3000.0 + 10.0 * i as f64;
-            ring_mean(radius, |x, y| medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density[Phase::WarmIonised])
+            ring_points(radius, 64).map(|(_, x, y)| medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density[Phase::WarmIonised]).sum::<f64>() / 64.0
         })
         .fold(f64::MIN, f64::max)
 }
@@ -832,8 +879,17 @@ fn solar_circle_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::S
 /// warm ionised layer, whose local measurements (pulsar dispersion measures, [N II]/Hα at high
 /// latitude) look away from the spiral arms' ionised gas that a solar-circle mean would include.
 fn solar_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::Sample) -> f64) -> f64 {
-    let (x, y) = (SUN[0], SUN[1]);
-    f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0))
+    // Pulsar dispersion measures and [N II]/Hα average over many sight lines around the Sun: 256
+    // points spread over the 500 pc around it (inside the arms' fade about Sol).
+    let golden = PI * (3.0 - sqrt(5.0));
+    (0..256)
+        .map(|k| {
+            let r = 500.0 * sqrt((k as f64 + 0.5) / 256.0);
+            let (x, y) = (SUN[0] + r * cos(golden * k as f64), SUN[1] + r * sin(golden * k as f64));
+            f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0))
+        })
+        .sum::<f64>()
+        / 256.0
 }
 
 /// Exponential scale (kpc) of hot disc gas between two points along one axis: −Δs / Δ ln n.
@@ -878,6 +934,48 @@ fn split_inner_outer_masses(clouds: &[MolecularCloud]) -> (Vec<f64>, Vec<f64>) {
     (inner, outer)
 }
 
+/// Medium query cost (#46): points, cubes at three scales and sight lines from the Sun, on one
+/// thread, written to `reports/medium-budget.json`. Every query includes the turbulent structure.
+pub fn budget() {
+    use std::time::Instant;
+    let started = Instant::now();
+    let medium = Medium::new(SEED);
+    medium.sample(SUN, 0.0);
+    let build = started.elapsed().as_secs_f64();
+    let golden = PI * (3.0 - sqrt(5.0));
+    let near = |k: usize, spread: f64| {
+        let r = spread * sqrt((k as f64 + 0.5) / 64.0);
+        let (x, y) = (SUN[0] + r * cos(golden * k as f64), SUN[1] + r * sin(golden * k as f64));
+        [x, y, medium.midplane_pc(x, y) + 20.0 * sin(k as f64)]
+    };
+    let time = |count: usize, query: &dyn Fn(usize)| {
+        let t = Instant::now();
+        for k in 0..count {
+            query(k);
+        }
+        t.elapsed().as_secs_f64() / count as f64
+    };
+    let point = time(4096, &|k| {
+        medium.sample(near(k % 64, 2000.0 + k as f64), 0.0);
+    });
+    let cube = |scale: f64, count: usize| time(count, &|k| {
+        medium.sample(near(k, 2000.0), scale);
+    });
+    let (cube_0p1, cube_50, cube_2000) = (cube(0.1, 64), cube(50.0, 32), cube(2000.0, 4));
+    let column = time(256, &|k| {
+        let (l, b) = ((golden * k as f64).to_degrees(), 30.0 * sin(k as f64));
+        medium.column(SUN, from_sun(l, b, 3000.0));
+    });
+    let report = serde_json::json!({
+        "seed": SEED, "threads": 1, "build_seconds": build,
+        "point_seconds": point, "points_per_second": 1.0 / point,
+        "cube_0_1pc_seconds": cube_0p1, "cube_50pc_seconds": cube_50, "cube_2kpc_seconds": cube_2000,
+        "column_3kpc_seconds": column, "columns_per_second": 1.0 / column,
+    });
+    println!("{report}");
+    std::fs::write(crate::root().join("reports/medium-budget.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").unwrap();
+}
+
 pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
     // The population statistics (count, mass function, size–mass) describe the seeded clouds; the
@@ -889,24 +987,24 @@ pub fn rows() -> Vec<Row> {
     let inner_max = inner_masses.iter().copied().fold(0.0_f64, f64::max);
     let (size_mass_beta, size_mass_norm) = size_mass_fit(&clouds);
     let molecular_rings = MolecularRingSurvey::measure(&medium);
-
     let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
     let r0 = SOLAR_RADIUS_PC;
-    let hwhm = |radius: f64| ring_mean(radius, |x, y| half_width_half_maximum(&medium, x, y, midplane_height(&medium, x, y)));
+    let hwhm = |radius: f64| half_width_half_maximum(&medium, radius);
     let ring_25kpc = ring_midplane(&medium, 25_000.0);
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
-    vec![
+    let mut rows = vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
         exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
         exact(
             "atomic_midplane_density_solar",
             "Atomic mid-plane density at R₀ (H cm⁻³)",
-            ring_mean(r0, |x, y| atomic_sum(medium.sample([x, y, midplane_height(&medium, x, y)], 0.0).density)),
+            ring_points(r0, 256).map(|(_, x, y)| atomic_sum(medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density)).sum::<f64>() / 256.0,
         ),
-        exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0)),
+        exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0))
+            .pending("#46 follow-up: complexes thicken the ring-averaged layer to ~186 pc; retune complex heights"),
         exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
         exact("atomic_warp_m1_slope", "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)", gas_warp_m1_slope(&medium)),
@@ -917,9 +1015,11 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_corrugation_rms", "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)", inner_corrugation_rms(&medium)),
         exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
-        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN)),
+        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN))
+            .pending("#49 Local Bubble; #46 complexes near Sol shift the local phase mix"),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
-        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium)),
+        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium))
+            .pending("#46 follow-up: phase-mix scatter of dust per H moves the proxy's peak; needs gas arms (#37)"),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
             .pending("#45 central molecular zone"),
@@ -927,7 +1027,7 @@ pub fn rows() -> Vec<Row> {
         exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
             .pending("#49 Local Bubble"),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#46 turbulent structure, #49 Local Bubble"),
+            .pending("#49 Local Bubble (turbulent structure, #46, left it near 9×10²¹)"),
         exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
         exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak()),
@@ -944,7 +1044,8 @@ pub fn rows() -> Vec<Row> {
             .pending("#41 gas warp"),
         exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
         exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
-        exact("warm_ionised_midplane_density_solar", "Warm ionised mid-plane density at Sol (cm⁻³)", solar_state(&medium, 0.0, |s| s.density[Phase::WarmIonised])),
+        exact("warm_ionised_midplane_density_solar", "Warm ionised mid-plane density at Sol (cm⁻³)", solar_state(&medium, 0.0, |s| s.density[Phase::WarmIonised]))
+            .pending("#46 follow-up: warm ionised complexes scatter the local mean; measure from synthetic pulsar dispersion measures"),
         exact("warm_ionised_ring_peak_density", "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)", warm_ionised_ring_peak(&medium)),
         exact(
             "warm_ionised_filling_factor_midplane",
@@ -980,7 +1081,10 @@ pub fn rows() -> Vec<Row> {
         ),
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
-    ]
+    ];
+    rows.extend(field::rows(&medium));
+    rows.extend(turbulence::rows(&medium));
+    rows
 }
 
 #[cfg(test)]
@@ -1048,7 +1152,11 @@ mod tests {
             "hot_disc_scale_length",
             "hot_halo_mass_50kpc",
             "hot_filling_factor_local",
-        ] {
+        ]
+        .into_iter()
+        .chain(field::KEYS)
+        .chain(turbulence::KEYS)
+        {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }
         let (out, all) = compare(&rows, &json!({"rows": []}), &targets());

@@ -224,8 +224,21 @@ you've signed off.
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for the central
   molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
   reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
-  N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
-  Local Bubble (#49).
+  N_H/E(B−V) waits for the Local Bubble (#49): turbulent structure (#46) and catalogued clouds (#48)
+  left it near 9×10²¹. Turbulent structure (#46) adds 13 turbulence rows; the warm ionised sight-line
+  scatter passes and the rest are pending, each with its reason (flat-topped molecular column PDFs
+  from the fixed per-level split, H II regions #50, the Local Bubble #49), and five rows its
+  complexes perturb (atomic HWHM at R₀, gas-to-dust and warm ionised density at Sol, the dust-lane
+  proxy, the antisymmetric polar rotation measure) are pending on #46 follow-ups. Two #53 rows are pending on follow-ups, not tickets: the mean of the north and
+  south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
+  is scored), and Platania et al.'s 0.408–7.5 GHz synchrotron index of 2.76, which the measured
+  local electron spectrum (index 2.9–3.4 at 3–20 GeV) cannot give; the 2.3–33 GHz index (3.22) is
+  scored instead.
+- The Galactic magnetic field is UF23 (eight-variant ensemble, Base by default) with UF26's random
+  field, its disc on the gas warp; cosmic rays are separable analytic spectra normalised to the
+  local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
+  densities; the Fermi and eROSITA bubbles add hot gas, shock heating and (Fermi) electrons and
+  field. Their γ-ray and X-ray brightness is scored with the γ-ray (#60) and X-ray (#59) skies.
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
   rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between

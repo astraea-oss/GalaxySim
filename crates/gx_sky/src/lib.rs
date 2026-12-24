@@ -1,5 +1,6 @@
-//! Visual-only integrated starlight (ADR 0005, 0007). Positions are Galactocentric pc.
-//! Canonical nearby stars and a world-space realization of the distant bright tail.
+//! Visual-only integrated starlight (ADR 0005, 0007) in the optical and near-IR bands of
+//! [`BANDS`]. Positions are Galactocentric pc. Canonical nearby stars and a world-space realization
+//! of the distant bright tail.
 use gx_core::rng::Rng;
 use gx_galaxy::{
     Birth, SystemId,
@@ -7,10 +8,16 @@ use gx_galaxy::{
     extinction::Band,
     medium::Medium,
     model::{self, POPULATIONS},
+    morphology::disc_structure,
     sampler::cell_births,
-    stellar::StellarGrid,
 };
 use std::sync::LazyLock;
+
+mod outside;
+mod photometry;
+pub use outside::{FaceOn, face_on};
+pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
+use photometry::{N, V, absolute_magnitudes, slot};
 
 type Vec3 = [f64; 3];
 pub const WORKERS: usize = 8;
@@ -18,37 +25,41 @@ const FIELD_RADIUS_PC: f64 = 64.;
 const GROUP_RADIUS: f64 = 1000.;
 const DISC_RADIUS_PC: f64 = 35000.;
 const HALF_HEIGHT_PC: f64 = 15000.;
-const OPAQUE_AV: f64 = 18.;
-// Sample a little farther to interpolate columns straddling the opacity cut.
-const COLUMN_LIMIT_AV: f64 = OPAQUE_AV + 2.;
+/// Extinction (mag) in the most transparent requested band beyond which a ray stops.
+const OPAQUE: f64 = 18.;
 // Always realize the naked-eye tail so shallower cuts just redistribute flux.
 const NAKED_EYE: f64 = 6.;
-/// Masana et al. 2021 Table 2, W m^-2 sr^-1 for V = 0 mag/arcsec².
-pub const V_ZERO_RADIANCE: f64 = 143.17;
-const ZERO_FLUX: f64 = V_ZERO_RADIANCE / (206264.806 * 206264.806);
 
 pub struct Request {
     pub seed: u64,
     pub observer_pc: Vec3,
     /// Also exclude this system when the observer is displaced from its centre.
     pub own_system: Option<SystemId>,
+    /// Any of [`BANDS`], each baked only when requested. Outputs follow this order.
     pub bands: Vec<Band>,
     pub resolution: usize,
+    /// Landolt V limit after extinction, whatever bands are requested: stars strictly brighter are
+    /// resolved in every band, the rest join every cube.
     pub magnitude_limit: f64,
 }
 
-/// Integrated V flux in W/m² and apparent magnitude, both after extinction.
+/// A resolved star after extinction, per requested band.
 pub struct ResolvedStar {
     /// Canonical system and component, absent for distant field samples.
     pub source: Option<(SystemId, u8)>,
     pub direction: Vec3,
-    pub flux_v_w_m2: f64,
+    /// Band-integrated flux (W/m²) in each requested band.
+    pub flux_w_m2: Vec<f64>,
+    /// Apparent magnitude in each requested band (Vega for U–Ks, AB for SDSS).
+    pub apparent: Vec<f64>,
+    /// Apparent Landolt V, which selects resolved stars.
     pub apparent_v: f64,
 }
 pub struct Bake {
     pub resolution: usize,
-    /// Row major, faces +X,-X,+Y,-Y,+Z,-Z. See direction and index.
-    pub diffuse_v_w_m2_sr: Vec<f32>,
+    /// One cube per requested band of band-integrated W m⁻² sr⁻¹. Row major, faces +X,-X,+Y,-Y,+Z,-Z.
+    /// See direction and index.
+    pub diffuse_w_m2_sr: Vec<Vec<f32>>,
     pub resolved: Vec<ResolvedStar>,
     /// Validity distance in pc, estimated from parallax.
     pub validity_pc: f64,
@@ -61,20 +72,23 @@ impl Request {
 }
 
 impl Bake {
-    /// Return total V radiance, including each resolved star once.
-    pub fn into_integrated_v(self) -> Vec<f32> {
-        let mut total: Vec<f64> = self.diffuse_v_w_m2_sr.into_iter().map(f64::from).collect();
+    /// Total radiance per requested band, including each resolved star once.
+    pub fn into_integrated(self) -> Vec<Vec<f32>> {
+        let mut total: Vec<Vec<f64>> =
+            self.diffuse_w_m2_sr.into_iter().map(|c| c.into_iter().map(f64::from).collect()).collect();
         for source in self.resolved {
-            source.add_to_cube(&mut total, self.resolution);
+            source.add_to_cubes(&mut total, self.resolution);
         }
-        total.into_iter().map(|v| v as f32).collect()
+        total.into_iter().map(|c| c.into_iter().map(|v| v as f32).collect()).collect()
     }
 }
 
 impl ResolvedStar {
-    fn add_to_cube(&self, cube: &mut [f64], n: usize) {
+    fn add_to_cubes(&self, cubes: &mut [Vec<f64>], n: usize) {
         let i = index(self.direction, n);
-        cube[i] += self.flux_v_w_m2 / solid_angle(i, n);
+        for (cube, flux) in cubes.iter_mut().zip(&self.flux_w_m2) {
+            cube[i] += flux / solid_angle(i, n);
+        }
     }
 }
 
@@ -124,15 +138,51 @@ pub fn index(d: Vec3, n: usize) -> usize {
     ((2 * axis + usize::from(d[axis] < 0.)) * n + pixel((axis + 2) % 3)) * n + pixel((axis + 1) % 3)
 }
 
-// Approximate Johnson V from the model's Gaia photometry (DR3 Table 5.9).
-fn absolute_v(b: &Birth) -> Option<f64> {
-    let star = StellarGrid::get().evolve(b);
-    let c = star.bp_rp?.clamp(-0.5, 5.);
-    Some(star.absolute_g? + 0.02704 + c * (-0.01424 + c * (0.2156 - 0.01426 * c)))
+static ZERO_FLUX: LazyLock<[f64; N]> = LazyLock::new(|| BANDS.map(|b| zero_flux_w_m2(b).unwrap()));
+
+fn flux(m: f64, slot: usize) -> f64 {
+    ZERO_FLUX[slot] * 10f64.powf(-0.4 * m)
 }
 
-fn flux(m: f64) -> f64 {
-    ZERO_FLUX * 10f64.powf(-0.4 * m)
+/// The requested bands: their table slots and extinction relative to V.
+struct Bands {
+    slots: Vec<usize>,
+    relative_extinction: Vec<f64>,
+    /// A_V at which the most transparent band reaches [`OPAQUE`].
+    opaque_av: f64,
+}
+impl Bands {
+    fn new(bands: &[Band]) -> Self {
+        let slots: Vec<usize> = bands
+            .iter()
+            .map(|&b| slot(b).unwrap_or_else(|| panic!("{b:?} has no colour table; use one of gx_sky::BANDS")))
+            .collect();
+        let relative_extinction: Vec<f64> = bands
+            .iter()
+            .map(|b| b.extinction_per_reddening() / Band::LandoltV.extinction_per_reddening())
+            .collect();
+        let clearest = relative_extinction.iter().copied().fold(1f64, f64::min);
+        Self {
+            slots,
+            relative_extinction,
+            opaque_av: OPAQUE / clearest,
+        }
+    }
+    fn star(&self, source: Option<(SystemId, u8)>, direction: Vec3, absolute: &[f64; N], modulus: f64, av: f64) -> ResolvedStar {
+        let apparent: Vec<f64> = self
+            .slots
+            .iter()
+            .zip(&self.relative_extinction)
+            .map(|(&k, r)| absolute[k] + modulus + av * r)
+            .collect();
+        ResolvedStar {
+            source,
+            direction,
+            flux_w_m2: self.slots.iter().zip(&apparent).map(|(&k, &m)| flux(m, k)).collect(),
+            apparent,
+            apparent_v: absolute[V] + modulus + av,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -158,67 +208,139 @@ impl Component {
 
 struct LuminosityFunction {
     component: Component,
-    // Sorted faint to bright. Prefix sums give the unresolved flux at 10 pc.
+    // Draws behind the samples (some draws give no visible star).
+    draws: usize,
+    // Absolute V sorted faint to bright, and each sample's magnitudes in every band.
     magnitudes: Vec<f64>,
-    prefix: Vec<f64>,
+    bands: Vec<[f32; N]>,
+    // Each sample's bolometric luminosity (L☉) and temperature (K), for the outside view's energy budget.
+    bolometric: Vec<[f32; 2]>,
+    // Per band, built on first use. Prefix sums give the unresolved flux at 10 pc.
+    prefix: [std::sync::OnceLock<Vec<f64>>; N],
+    spectrum: std::sync::OnceLock<Vec<f64>>,
+}
+impl LuminosityFunction {
+    fn absolute(&self, j: usize) -> [f64; N] {
+        std::array::from_fn(|k| if k == V { self.magnitudes[j] } else { f64::from(self.bands[j][k]) })
+    }
+    fn prefix(&self, slot: usize) -> &[f64] {
+        self.prefix[slot].get_or_init(|| {
+            let mut prefix = vec![0.];
+            for j in 0..self.magnitudes.len() {
+                let m = if slot == V { self.magnitudes[j] } else { f64::from(self.bands[j][slot]) };
+                prefix.push(prefix.last().unwrap() + flux(m, slot) / self.draws as f64);
+            }
+            prefix
+        })
+    }
 }
 const SAMPLES: usize = 131072;
+/// The thin disc's ages depend on height (older stars sit higher) and, through the generator's age
+/// tilt and iron gradient, on radius. Its luminosity functions are tabulated on this grid of
+/// Galactocentric radius and height above the warped mid-plane (pc), and interpolated between.
+const THIN_RADII: [f64; 6] = [5000., 6500., model::SUN[0], 10000., 12000., 15000.];
+const THIN_HEIGHTS: [f64; 5] = [0., 150., 400., 1000., 2500.];
+const THIN_SAMPLES: usize = 32768;
+
+/// Indices in [`LUMINOSITY_FUNCTIONS`]: thick disc, halo and bulge, then for each thin-disc node
+/// its old and young functions.
+fn thin_index(radius: usize, height: usize, young: bool) -> usize {
+    3 + 2 * (radius * THIN_HEIGHTS.len() + height) + usize::from(young)
+}
+
+fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64) -> LuminosityFunction {
+    let p = component.population();
+    let mut rng = Rng::keyed(721, b"sky luminosity", &[p as i64, key]);
+    let profile = POPULATIONS[p];
+    let draws = if node.is_some() { THIN_SAMPLES } else { SAMPLES };
+    let (height, tilt, iron) = node.map_or((0., 0., 0.), |(r, h)| {
+        (h, model::thin_disc_age_tilt(r), model::thin_disc_iron_offset(r))
+    });
+    let mut samples = Vec::new();
+    for i in 0..draws {
+        let age_gyr = model::sample_age(p, height, tilt, |_, _| rng.random());
+        let birth = Birth {
+            cell: [0; 3],
+            population: p as u8,
+            index: i as i64,
+            position_pc: model::SUN,
+            initial_mass: model::initial_mass((i as f64 + rng.random()) / draws as f64),
+            age_gyr,
+            feh: rng.gauss(profile.mean_feh, profile.sigma_feh) + iron,
+            group_id: None,
+            component: 0,
+            system_size: 1,
+            orbit: None,
+            evolution: Default::default(),
+        };
+        if (component == Component::YoungThin) == (age_gyr < model::YOUNG_GROUP_AGE_GYR)
+            && let Some(m) = absolute_magnitudes(&birth)
+        {
+            samples.push(m);
+        }
+    }
+    samples.sort_by(|a, b| b.0[V].total_cmp(&a.0[V]));
+    LuminosityFunction {
+        component,
+        draws,
+        magnitudes: samples.iter().map(|m| m.0[V]).collect(),
+        bands: samples.iter().map(|m| m.0.map(|v| v as f32)).collect(),
+        bolometric: samples.iter().map(|m| [m.1 as f32, m.2 as f32]).collect(),
+        prefix: Default::default(),
+        spectrum: Default::default(),
+    }
+}
+
 // Stratify the IMF as in gx_galaxy's sector light estimate. The thin disc
 // uses a separate young component where we can enumerate actual groups.
-static LUMINOSITY_FUNCTIONS: LazyLock<[LuminosityFunction; 5]> = LazyLock::new(|| {
+static LUMINOSITY_FUNCTIONS: LazyLock<Vec<LuminosityFunction>> = LazyLock::new(|| {
     use Component::*;
-    [Thin, Thick, Halo, Bulge, YoungThin].map(|component| {
-        let p = component.population();
-        let mut rng = Rng::keyed(721, b"sky luminosity", &[p as i64]);
-        let profile = POPULATIONS[p];
-        let mut magnitudes = Vec::new();
-        for i in 0..SAMPLES {
-            let height = rng.expovariate(1. / 300.);
-            let age_gyr = model::sample_age(p, height, 0., |_, _| rng.random());
-            let birth = Birth {
-                cell: [0; 3],
-                population: p as u8,
-                index: i as i64,
-                position_pc: model::SUN,
-                initial_mass: model::initial_mass((i as f64 + rng.random()) / SAMPLES as f64),
-                age_gyr,
-                feh: rng.gauss(profile.mean_feh, profile.sigma_feh),
-                group_id: None,
-                component: 0,
-                system_size: 1,
-                orbit: None,
-                evolution: Default::default(),
-            };
-            if (component == YoungThin) == (age_gyr < model::YOUNG_GROUP_AGE_GYR)
-                && let Some(m) = absolute_v(&birth)
-            {
-                magnitudes.push(m);
-            }
+    let mut specs: Vec<(Component, Option<(f64, f64)>, i64)> = vec![(Thick, None, 0), (Halo, None, 0), (Bulge, None, 0)];
+    for (i, &r) in THIN_RADII.iter().enumerate() {
+        for (j, &h) in THIN_HEIGHTS.iter().enumerate() {
+            let key = (i * THIN_HEIGHTS.len() + j) as i64;
+            specs.push((Thin, Some((r, h)), key));
+            specs.push((YoungThin, Some((r, h)), key));
         }
-        magnitudes.sort_by(|a, b| b.total_cmp(a));
-        let mut prefix = vec![0.];
-        for &m in &magnitudes {
-            prefix.push(prefix.last().unwrap() + flux(m) / SAMPLES as f64);
-        }
-        LuminosityFunction {
-            component,
-            magnitudes,
-            prefix,
-        }
-    })
+    }
+    let mut out: Vec<Option<LuminosityFunction>> = specs.iter().map(|_| None).collect();
+    parallel(&mut out, |i, lf| {
+        let (c, node, key) = specs[i];
+        *lf = Some(luminosity_function(c, node, key));
+    });
+    out.into_iter().map(Option::unwrap).collect()
 });
+
+fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
+    let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
+    (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
+}
+
+/// Indices of the luminosity functions and their weights at a position: one each for the thick disc, halo and bulge,
+/// and a bilinear blend of thin-disc nodes for the old and young thin disc.
+fn luminosity_functions_at(pos: Vec3) -> [(usize, f64); 11] {
+    let warp = disc_structure(
+        (pos[0] / model::CELL_PC).floor() as i64,
+        (pos[1] / model::CELL_PC).floor() as i64,
+        model::CELL_PC,
+        model::SUN[0],
+    )
+    .1;
+    let (i, u) = bracket(&THIN_RADII, pos[0].hypot(pos[1]));
+    let (j, v) = bracket(&THIN_HEIGHTS, (pos[2] - warp).abs());
+    let mut out = [(0, 1.); 11];
+    out[1] = (1, 1.);
+    out[2] = (2, 1.);
+    let corners = [(0, 0, (1. - u) * (1. - v)), (1, 0, u * (1. - v)), (0, 1, (1. - u) * v), (1, 1, u * v)];
+    for (k, (di, dj, w)) in corners.into_iter().enumerate() {
+        out[3 + 2 * k] = (thin_index(i + di, j + dj, false), w);
+        out[4 + 2 * k] = (thin_index(i + di, j + dj, true), w);
+    }
+    out
+}
 
 fn ray_position(o: Vec3, d: Vec3, s: f64) -> Vec3 {
     std::array::from_fn(|k| o[k] + s * d[k])
-}
-
-fn resolved_star(direction: Vec3, apparent_v: f64, source: Option<(SystemId, u8)>) -> ResolvedStar {
-    ResolvedStar {
-        source,
-        direction,
-        apparent_v,
-        flux_v_w_m2: flux(apparent_v),
-    }
 }
 
 fn extinction(m: &Medium, a: Vec3, b: Vec3) -> f64 {
@@ -279,7 +401,9 @@ struct ExtinctionGrid {
     columns: Vec<ExtinctionRay>,
 }
 impl ExtinctionGrid {
-    fn new(m: &Medium, o: Vec3, edges: &[f64]) -> Self {
+    fn new(m: &Medium, o: Vec3, edges: &[f64], opaque_av: f64) -> Self {
+        // Sample a little farther to interpolate columns straddling the opacity cut.
+        let column_limit = opaque_av + 2.;
         let mut columns: Vec<_> = (0..6 * (EXTINCTION_GRID_SIZE + 1).pow(2))
             .map(|_| ExtinctionRay {
                 direction: [0.; 3],
@@ -295,7 +419,7 @@ impl ExtinctionGrid {
             let mut av = 0.;
             for &s in edges {
                 let end = ray_position(o, d, s);
-                if av < COLUMN_LIMIT_AV {
+                if av < column_limit {
                     av += extinction(m, last, end);
                 }
                 col.av.push(av);
@@ -304,6 +428,7 @@ impl ExtinctionGrid {
         });
         Self { columns }
     }
+
     fn corners(&self, i: usize, n: usize) -> [(&ExtinctionRay, f64); 4] {
         let coord = |j| (uv(j, n) + 1.) * 0.5 * EXTINCTION_GRID_SIZE as f64;
         let (x, y) = (coord(i % n), coord(i / n % n));
@@ -353,7 +478,28 @@ impl RayColumns<'_> {
     }
 }
 
-fn march(r: &Request, extinction_grid: &ExtinctionGrid, shells: &Shells, i: usize) -> f32 {
+/// Per shell, luminosity function and requested band: the unresolved flux per star at 10 pc
+/// (the cut depends only on the shell's distance).
+fn unresolved_light(r: &Request, bands: &Bands, shells: &Shells) -> Vec<Vec<f64>> {
+    shells
+        .edges
+        .windows(2)
+        .map(|pair| {
+            let s = (pair[0] + pair[1]) * 0.5;
+            let modulus = distance_modulus(s);
+            LUMINOSITY_FUNCTIONS
+                .iter()
+                .flat_map(|lf| {
+                    let skip = lf.component == Component::YoungThin && s <= GROUP_RADIUS;
+                    let cut = lf.magnitudes.partition_point(|&v| v + modulus >= r.source_limit());
+                    bands.slots.iter().map(move |&k| if skip { 0. } else { lf.prefix(k)[cut] })
+                })
+                .collect()
+        })
+        .collect()
+}
+
+fn march(r: &Request, bands: &Bands, unresolved: &[Vec<f64>], extinction_grid: &ExtinctionGrid, shells: &Shells, i: usize) -> Vec<f64> {
     let n = r.resolution;
     let o = r.observer_pc;
     let d = direction(i, n);
@@ -363,7 +509,7 @@ fn march(r: &Request, extinction_grid: &ExtinctionGrid, shells: &Shells, i: usiz
         shells,
         dir_z: d[2],
     };
-    let mut light = 0.;
+    let mut light = vec![0.; bands.slots.len()];
     for (h, pair) in shells.edges.windows(2).enumerate() {
         let s = (pair[0] + pair[1]) * 0.5;
         let ds = pair[1] - pair[0];
@@ -374,65 +520,71 @@ fn march(r: &Request, extinction_grid: &ExtinctionGrid, shells: &Shells, i: usiz
             continue;
         }
         let av = columns.midpoint_extinction(h, s);
-        if av > OPAQUE_AV {
+        if av > bands.opaque_av {
             break;
         }
-        let modulus = distance_modulus(s);
-        let transmission = 10f64.powf(-0.4 * av);
+        // Each band stops where it alone turns opaque.
+        let transmission: Vec<f64> = bands
+            .relative_extinction
+            .iter()
+            .map(|k| if av * k > OPAQUE { 0. } else { 10f64.powf(-0.4 * av * k) })
+            .collect();
         let densities = model::densities(pos, true);
-        for lf in LUMINOSITY_FUNCTIONS.iter() {
-            let density = densities[lf.component.population()];
-            if lf.component == Component::YoungThin && s <= GROUP_RADIUS {
+        let nb = bands.slots.len();
+        for (j, weight) in luminosity_functions_at(pos) {
+            let density = weight * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
+            if density == 0. {
                 continue;
             }
-
-            let cut = lf
-                .magnitudes
-                .partition_point(|&v| v + modulus >= r.source_limit());
             // Inverse square cancels shell area. Fluxes are defined at 10 pc.
-            light += density * ds * 100. * transmission * lf.prefix[cut];
+            let per_star = &unresolved[h][j * nb..(j + 1) * nb];
+            for ((light, f), t) in light.iter_mut().zip(per_star).zip(&transmission) {
+                *light += density * ds * 100. * t * f;
+            }
         }
     }
-
-    light as f32
+    light
 }
 
-/// Bake Johnson V starlight. For now the band set must be exactly
-/// `[Band::LandoltV]`. Stars strictly brighter than the cut are resolved.
+/// Bake starlight in the requested bands. Stars strictly brighter than the V cut are resolved.
 /// The number of resolved stars grows rapidly for limits fainter than naked-eye V.
+/// Panics on a band outside [`BANDS`].
 pub fn bake(r: &Request) -> Bake {
-    assert!(
-        matches!(r.bands.as_slice(), [Band::LandoltV]),
-        "only Landolt V is supported"
-    );
+    let bands = Bands::new(&r.bands);
     let n = r.resolution;
     assert!(n > 0 && r.magnitude_limit.is_finite() && r.observer_pc.iter().all(|v| v.is_finite()));
     let o = r.observer_pc;
     let m = Medium::new(r.seed);
     let shells = shells(o);
-    let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges);
-    let mut diffuse = vec![0f64; 6 * n * n];
-    parallel(&mut diffuse, |i, pixel| {
-        *pixel = march(r, &extinction_grid, &shells, i) as f64
-    });
+    let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av);
+    let mut texels = vec![Vec::new(); 6 * n * n];
+    let unresolved = unresolved_light(r, &bands, &shells);
+    parallel(&mut texels, |i, pixel| *pixel = march(r, &bands, &unresolved, &extinction_grid, &shells, i));
+    let mut diffuse: Vec<Vec<f64>> = (0..bands.slots.len())
+        .map(|b| texels.iter().map(|t| f64::from(t[b] as f32)).collect())
+        .collect();
+    drop(texels);
     let mut resolved = Vec::new();
     // The diffuse march starts at the field radius inside the Galaxy.
     // Outside, no shell can contribute before reaching the bounding cylinder.
     let radial_gap = (o[0].hypot(o[1]) - DISC_RADIUS_PC).max(0.);
     let vertical_gap = (o[2].abs() - HALF_HEIGHT_PC).max(0.);
     let mut nearest = radial_gap.hypot(vertical_gap).max(FIELD_RADIUS_PC);
-    for (distance, star) in sources(r, &m) {
+    for (distance, star) in sources(r, &bands, &m) {
         nearest = nearest.min(distance);
         if star.apparent_v < r.magnitude_limit {
             resolved.push(star);
         } else {
-            star.add_to_cube(&mut diffuse, n);
+            star.add_to_cubes(&mut diffuse, n);
         }
     }
     // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
-        diffuse_v_w_m2_sr: diffuse.into_iter().map(|v| v as f32).collect(),
+        diffuse_w_m2_sr: diffuse
+            .into_iter()
+            .map(|c| c.into_iter().map(|v| v as f32).collect())
+            .collect(),
         resolved,
         validity_pc: nearest / n as f64,
     }
@@ -454,7 +606,7 @@ fn cells(o: Vec3, width: f64, radius: f64) -> Vec<[i64; 3]> {
 
 type StarAtDistance = (f64, ResolvedStar);
 
-fn sources(r: &Request, m: &Medium) -> Vec<StarAtDistance> {
+fn sources(r: &Request, bands: &Bands, m: &Medium) -> Vec<StarAtDistance> {
     let o = r.observer_pc;
     let mut output = vec![];
     let add_births = |births: Vec<Birth>, group_av: Option<f64>, out: &mut Vec<StarAtDistance>| {
@@ -463,18 +615,17 @@ fn sources(r: &Request, m: &Medium) -> Vec<StarAtDistance> {
             if s == 0. || s > GROUP_RADIUS || Some(b.system_id()) == r.own_system {
                 continue;
             }
-            if let Some(v) = absolute_v(&b) {
+            if let Some((absolute, ..)) = absolute_magnitudes(&b) {
                 let d = unit(std::array::from_fn(|k| b.position_pc[k] - o[k]));
-                let apparent = v + distance_modulus(s);
+                let modulus = distance_modulus(s);
+                let apparent = absolute[V] + modulus;
                 // Only share a column for group members too faint to resolve
                 // even through vacuum. Candidates always get their own ray.
                 let av = group_av
                     .filter(|_| apparent >= r.source_limit() && s > FIELD_RADIUS_PC)
                     .unwrap_or_else(|| extinction(m, o, b.position_pc));
-                out.push((
-                    s,
-                    resolved_star(d, apparent + av, Some((b.system_id(), b.component))),
-                ));
+                let source = Some((b.system_id(), b.component));
+                out.push((s, bands.star(source, d, &absolute, modulus, av)));
             }
         }
     };
@@ -511,7 +662,7 @@ fn sources(r: &Request, m: &Medium) -> Vec<StarAtDistance> {
 
     let brightest = LUMINOSITY_FUNCTIONS
         .iter()
-        .map(|lf| *lf.magnitudes.last().unwrap())
+        .filter_map(|lf| lf.magnitudes.last().copied())
         .fold(f64::INFINITY, f64::min);
     let reach = 10. * 10f64.powf((limit - brightest) / 5.);
     // Bound storage by a slab per X index even for deep requests.
@@ -525,7 +676,7 @@ fn sources(r: &Request, m: &Medium) -> Vec<StarAtDistance> {
         for y in range(o[1], DISC_RADIUS_PC) {
             for z in range(o[2], HALF_HEIGHT_PC) {
                 let cell = [xs.start + i as i64, y, z];
-                sample_cell(r, m, cell, limit, out);
+                sample_cell(r, bands, m, cell, limit, out);
             }
         }
     });
@@ -534,7 +685,7 @@ fn sources(r: &Request, m: &Medium) -> Vec<StarAtDistance> {
 }
 
 const SAMPLE_CELL_PC: f64 = 100.;
-fn sample_cell(r: &Request, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Vec<StarAtDistance>) {
+fn sample_cell(r: &Request, bands: &Bands, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Vec<StarAtDistance>) {
     let o = r.observer_pc;
     let center = cell.map(|v| (v as f64 + 0.5) * SAMPLE_CELL_PC);
     let closest = length(std::array::from_fn(|k| {
@@ -546,20 +697,28 @@ fn sample_cell(r: &Request, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Ve
     }
     let max_v = limit - distance_modulus(closest);
     let densities = model::densities(center, true);
-    for lf in LUMINOSITY_FUNCTIONS.iter() {
+    // The nearest thin-disc node supplies each draw, so a cell's stars never depend on its neighbours.
+    let mut nearest: Vec<_> = luminosity_functions_at(center).to_vec();
+    let pick = (0..4).max_by(|&a, &b| nearest[3 + 2 * a].1.total_cmp(&nearest[3 + 2 * b].1)).unwrap();
+    for k in 0..2 {
+        nearest[3 + k] = (nearest[3 + 2 * pick + k].0, 1.);
+    }
+    nearest.truncate(5);
+    for (lf, _) in nearest {
+        let lf = &LUMINOSITY_FUNCTIONS[lf];
         let density = densities[lf.component.population()];
         if density <= 0. {
             continue;
         }
 
-        if lf.magnitudes.last().unwrap() >= &max_v {
+        if lf.magnitudes.last().is_none_or(|&m| m >= max_v) {
             continue;
         }
         let [x, y, z] = cell;
         let mut rng = Rng::keyed(r.seed, b"sky field", &[x, y, z, lf.component as i64]);
         // Poisson arrivals in order of luminosity rank. Extending
         // the faint end never changes the preceding draws.
-        let rate = density * SAMPLE_CELL_PC.powi(3) / SAMPLES as f64;
+        let rate = density * SAMPLE_CELL_PC.powi(3) / lf.draws as f64;
         let mut rank = 0.;
         loop {
             rank += rng.expovariate(rate);
@@ -576,12 +735,10 @@ fn sample_cell(r: &Request, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Ve
             if s <= FIELD_RADIUS_PC || (lf.component == Component::YoungThin && s <= GROUP_RADIUS) {
                 continue;
             }
-            let apparent = v + distance_modulus(s);
-            if apparent < limit {
-                out.push((
-                    s,
-                    resolved_star(unit(delta), apparent + extinction(m, o, pos), None),
-                ));
+            let modulus = distance_modulus(s);
+            if v + modulus < limit {
+                let av = extinction(m, o, pos);
+                out.push((s, bands.star(None, unit(delta), &lf.absolute(j), modulus, av)));
             }
         }
     }
