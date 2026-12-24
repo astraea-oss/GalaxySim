@@ -118,48 +118,48 @@ cargo run --release -p gx_stats -- sky-budget
 **`sky`** compares Sol at seed 42 (64² faces, B and V, resolved stars added back)
 with the Gaia DR3 + Hipparcos targets of the #7 study. It samples on equal solid
 angle and takes median texels, as the study took median HEALPix pixels.
-These pass: plane and poles, plane/pole ratio, cosecant law, every latitude bin,
-11 of 12 longitude bins, the Aquila Rift and integrated V.
+These pass: plane and poles, plane/pole ratio, every latitude bin, every
+longitude bin, the faintest sector, north–south asymmetry, the Aquila Rift and
+integrated V.
 These fail:
 
-- The integrated colours are 0.15–0.3 too blue (polar B − V 0.63 against
-  0.78, plane 0.67 against 0.99). Single-age populations now match standard
+- The integrated colours are 0.2–0.3 too blue (polar B − V 0.60 against
+  0.78, plane 0.68 against 0.99). Single-age populations match standard
   population synthesis (10 Gyr solar: B − V 0.98, V − Ks 3.1). Two references
   disagree on the polar colour. The local disc column is B − V 0.58 (thin 0.53,
   thick 0.89; Flynn et al. 2006, MNRAS 372, 1149, Table 5), and the model sits
   close to that. The Gaia map's pixel median is 0.78. Discrete stars down to
   V = 9 do not move the model's pixel median, so pixel statistics do not
   explain the gap.
-- The inner Galaxy is only 0.09 redder than the anticentre, against 0.5. Along
-  the plane the model is about 0.17 bluer than the map towards the anticentre,
-  the same offset as at the poles. Towards l = 330–30° it is 0.6–0.8 bluer.
-  That is missing reddening from the nearby clouds (Ophiuchus, Pipe, Aquila
-  Rift, Lupus; #48), not the stars.
-- Brightest sector 330° (300° expected), faintest 180° (150°), and l 120–150°
-  0.4 mag too bright.
-- South minus north at |b| = 2–10° is −0.09 mag, against −0.25.
-- Ophiuchus split and Coalsack are pending until catalogued clouds near Sol (#48),
-  and the diffuse galactic light share until scattered starlight (#57).
+- The inner Galaxy is 0.20 redder than the anticentre, against 0.5. Along the
+  plane the model is about 0.2 bluer than the map towards l = 180–240°, the
+  same offset as at the poles. Towards l = 330–30° it is 0.4–0.75 bluer, so
+  about 0.5 mag of reddening towards the inner Galaxy is missing even with the
+  catalogued clouds. That is the dust columns, not the stars.
+- Brightest sector 330° (300° expected): l = 270° is 0.27 mag too faint and
+  l = 330° 0.13 too bright. This holds for every luminosity-function seed.
+- The cosecant law (pending a Local Bubble follow-up to #49), the Coalsack
+  (#48) and the diffuse galactic light share (#57) are pending.
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
 These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
 R₀, the Ks arm/interarm ratio and the bulge/bar light share.
-These fail. U − V is 0.67 against 1.11, B − V 0.64 against 0.80
-(Bland-Hawthorn & Gerhard 2016 give 0.73) and g − r 0.54 against 0.73
+These fail. U − V is 0.67 against 1.11, B − V 0.65 against 0.80
+(Bland-Hawthorn & Gerhard 2016 give 0.73) and g − r 0.55 against 0.73
 (Licquia et al. 2015: 0.68). Face-on, the model is close to the local
 column but only 0.6 at 3–6 kpc. The thin disc has one star-formation history
 everywhere, plus a weak age tilt, so the inner disc is about as young as the
-solar circle. The Ks scale length is 2.25 kpc against 2.51 (the range's edge).
-Face-on V dimming at R₀ is 0.17 against 0.02–0.15. The full-thickness A_V at
-the Sun is 0.31 with no Local Bubble yet (#49), and young light sits in the
-dust layer. The absorbed share, 0.13, is pending until #57.
+solar circle. The Ks scale length is 2.25 kpc against 2.51, at the range's
+edge: other luminosity-function seeds give 2.34 and 2.39, inside it.
+Face-on V dimming at R₀ is 0.18 against 0.02–0.15, because young light sits in
+the dust layer. The absorbed share, 0.14, is pending until #57.
 
 See [reference terms](../../data/README.md#sky-scorecard-references-adr-0003).
 
 The gallery in `reports/sky/index.html` uses fixed Sol seeds 42–61 and
 two exterior views at seed 42 (V band). The log stretch belongs only to the
 report. The timing in `reports/sky-budget.json` includes population synthesis
-and excludes file output. A V-only 6 × 1024² bake took 38.2 s on eight threads
-of an AMD Ryzen 9 7900X3D shared with other builds (load ≈ 7). It was not pinned.
+and excludes file output. A V-only 6 × 1024² bake took 42.5 s on eight threads
+of an AMD Ryzen 9 7900X3D shared with other builds (load ≈ 10). It was not pinned.
 Each extra band adds marcher work. A mid-range eight-core machine still needs
 a fresh timing.
