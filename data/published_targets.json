@@ -1796,6 +1796,94 @@
       ],
       "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract; Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
       "note": "The bubbles extend to 55° above and below the Galactic centre with an edge 3.4 (+3.7/−2.6)° wide (Ackermann et al.); Su et al. 2010 find ≈ 50°. Measured as the latitude toward ℓ = 0 (north) where the bubbles' 1–10 GeV intensity first falls below half its mean over 20–40°."
+    },
+    {
+      "key": "snr_rate_per_century",
+      "label": "Galactic supernova rate (per century)",
+      "value": 1.9,
+      "accepted": [
+        1.2,
+        3.4
+      ],
+      "citation": "Rozwadowska, Vissani & Cappellaro 2021, New Astron. 83, 101498 (arXiv:2009.03438); Diehl et al. 2006, Nature 439, 45; Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613)",
+      "note": "Rozwadowska et al. combine independent estimates to 1.63 ± 0.46 per century; Diehl et al.'s ²⁶Al gamma rays give 1.9 ± 1.1; Li et al.'s LOSS rates scaled to the Milky Way give 2.84 ± 0.60. Range: Rozwadowska's lower 1σ to Li's upper 1σ. Measured as the supernovae of the last 10⁵ yr: the sim's young groups' massive stars that collapsed in that time (time since death from age and lifetime), field collapses seeded by the star formation rate, and Type Ia seeded by rate across the old disc."
+    },
+    {
+      "key": "snr_collapse_to_thermonuclear",
+      "label": "Core-collapse to Type Ia supernova ratio",
+      "value": 3.0,
+      "accepted": [
+        2.5,
+        5.0
+      ],
+      "citation": "Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613); project target #37",
+      "note": "#37 and #52 take about a quarter of Galactic supernovae to be Type Ia (3:1); Li et al.'s Milky Way rates give 2.30 core-collapse to 0.54 Ia per century (4.3). Range spans both with margin. Measured from the same supernovae as snr_rate_per_century."
+    },
+    {
+      "key": "snr_count_total",
+      "label": "Supernova remnants in the Galaxy",
+      "value": 3500,
+      "accepted": [
+        2400,
+        5600
+      ],
+      "citation": "Ranasinghe & Leahy 2022, ApJ 940, 63 (arXiv:2209.04570)",
+      "note": "From the remnants within ~1 kpc, where the catalogue is taken to be complete, scaled to the Galaxy: ~3500 (their method 1) and 2400–5600 (method 2). Range: method 2. Measured as every supernova remnant the medium holds, derived or catalogued: a remnant lives until its shock slows to twice the fast magnetosonic speed of its surroundings (Cioffi et al. 1988) or reaches its superbubble's wall."
+    },
+    {
+      "key": "snr_count_catalogue",
+      "label": "Remnants with Σ₁GHz ≥ 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and ≥ 4′ from Sol",
+      "value": 56,
+      "accepted": [
+        28,
+        112
+      ],
+      "citation": "Green 2025, J. Astrophys. Astron. 46, 14 (catalogue of October 2024, https://www.mrao.cam.ac.uk/surveys/snrs/); Green 2015, MNRAS 454, 1517 (arXiv:1508.02931)",
+      "note": "Green 2015 finds the catalogue complete above a 1 GHz surface brightness of ~10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹, with remnants smaller than ~4′ under-represented. Of Green 2024's 310 remnants, 66 are above the limit and 56 of those are at least 4′ across (gx_stats reduce-remnants). Range: a factor of 2, for a radio emissivity uncertain by an order of magnitude per remnant. Measured over the model's own remnants, before the catalogue replaces those a survey would find: Σ from each remnant's synchrotron emission and the angular diameter seen from Sol."
+    },
+    {
+      "key": "snr_diameter_geomean",
+      "label": "Geometric mean diameter of remnants above Green's limits (pc)",
+      "value": 15.1,
+      "accepted": [
+        10.8,
+        21.1
+      ],
+      "citation": "Green 2024 (as snr_count_catalogue); Ranasinghe & Leahy 2022, ApJ 940, 63; Ranasinghe & Leahy 2023, ApJS 265, 53 (arXiv:2302.06593)",
+      "note": "The 57 remnants in data/catalogued_remnants.json (Green 2024 with Ranasinghe & Leahy 2022 distances) above 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and 4′ have a geometric mean diameter D = d·√(ab) of 15.1 pc; all 175 with fluxes 22.5 pc, near Ranasinghe & Leahy 2023's 21.9 pc (geometric σ ×2.4) for their distance sample. Range ×/÷1.4: about twice the standard error of the mean of two such samples. Measured over the same selection as snr_count_catalogue (the model's own remnants)."
+    },
+    {
+      "key": "snr_sigma_d_slope",
+      "label": "Σ–D slope β (Σ ∝ D^−β) of remnants above Green's limits",
+      "value": 3.5,
+      "accepted": [
+        2.4,
+        5.4
+      ],
+      "citation": "Case & Bhattacharya 1998, ApJ 504, 761 (arXiv:astro-ph/9807162); Pavlović et al. 2013, ApJS 204, 4 (arXiv:1301.2511)",
+      "note": "Published Galactic Σ–D slopes depend on the estimator as much as the sample: Case & Bhattacharya find β = 2.64 ± 0.26, Pavlović et al. ~5 by orthogonal regression. On the 175 remnants with fluxes in data/catalogued_remnants.json, least squares of log Σ on log D gives 1.4, the reduced major axis 2.8 and orthogonal regression 5.3 (r = −0.48: distance errors scatter D). Range: CB98's lower 1σ to above Pavlović et al. Measured as the reduced major axis slope over the model's own remnants (before the catalogue replaces them) above Green's limits; their Σ follows D tightly, so every estimator agrees."
+    },
+    {
+      "key": "snr_sii_halpha",
+      "label": "Optical [S II]/Hα of remnant shocks",
+      "value": 0.4,
+      "accepted": [
+        0.4,
+        2.0
+      ],
+      "citation": "Mathewson & Clarke 1973, ApJ 180, 725; project target #37",
+      "note": "Shock-excited remnant gas shows [S II] λλ6716,6731/Hα > 0.4, against < 0.4 in photoionised nebulae, the criterion optical remnant surveys use (#37). Range: the criterion to a generous upper bound. Measured once the shock-line table exists (#58)."
+    },
+    {
+      "key": "snr_hot_volume_share",
+      "label": "Mid-plane volume inside remnants and superbubbles, R 7–10 kpc",
+      "value": 0.2,
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "note": "Supernova remnants and superbubbles give hot gas ~20% of the local volume (Ferrière 1998), as hot_filling_factor_local. Range: a factor of 2† (research/gas-phases.md on branch research/gas-phases). Measured as the share of 20 000 mid-plane points, uniform in area at 7–10 kpc, inside a supernova remnant or superbubble."
     }
   ]
 }
