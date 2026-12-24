@@ -13,5 +13,5 @@ Thumbs.db
 # Rust
 /target/
 
-# Source downloads for the hand-run catalogue reduction (gx_stats reduce-clouds); never committed.
+# Source downloads for data preparation and the hand-run catalogue reduction (see data/README.md); never committed.
 /downloads/

@@ -19,7 +19,7 @@ fn resolution_and_limit_preserve_bright_sources() {
         s.resolved
             .iter()
             .filter(|p| p.apparent_v < 5.)
-            .map(|p| (p.direction, p.flux_v_w_m2))
+            .map(|p| (p.direction, p.flux_w_m2.clone()))
             .collect::<Vec<_>>()
     };
     assert!(bright.resolved.len() > 100);
@@ -72,12 +72,12 @@ fn changing_the_cut_transfers_flux_once() {
     let deep = bake(&r);
     r.magnitude_limit = 4.;
     let shallow = bake(&r);
-    let mut expected = deep.diffuse_v_w_m2_sr;
+    let mut expected = deep.diffuse_w_m2_sr[0].clone();
     for p in deep.resolved.into_iter().filter(|p| p.apparent_v >= 4.) {
         let i = gx_sky::index(p.direction, r.resolution);
-        expected[i] += (p.flux_v_w_m2 / gx_sky::solid_angle(i, r.resolution)) as f32;
+        expected[i] += (p.flux_w_m2[0] / gx_sky::solid_angle(i, r.resolution)) as f32;
     }
-    for (got, want) in shallow.diffuse_v_w_m2_sr.into_iter().zip(expected) {
+    for (got, want) in shallow.diffuse_w_m2_sr[0].iter().copied().zip(expected) {
         assert!((got - want).abs() < 1e-5 * want, "{got} vs {want}");
     }
 }
@@ -136,4 +136,51 @@ fn displaced_observer_excludes_the_whole_host_system() {
             .filter(outside_host)
             .map(|s| s.source))
     );
+}
+
+#[test]
+fn each_band_is_opt_in_and_leaves_the_others_unchanged() {
+    let mut r = Request {
+        seed: 42,
+        observer_pc: SUN,
+        own_system: None,
+        bands: vec![Band::LandoltV],
+        resolution: 8,
+        magnitude_limit: 4.,
+    };
+    let v = bake(&r);
+    r.bands = vec![Band::TwoMassKs, Band::LandoltB, Band::LandoltV];
+    let three = bake(&r);
+    assert_eq!(three.diffuse_w_m2_sr.len(), 3);
+    assert_eq!(three.diffuse_w_m2_sr[2], v.diffuse_w_m2_sr[0]);
+    // The V cut selects the same resolved stars whatever else is requested.
+    assert_eq!(three.resolved.len(), v.resolved.len());
+    for (a, b) in three.resolved.iter().zip(&v.resolved) {
+        assert_eq!(a.flux_w_m2[2], b.flux_w_m2[0]);
+        assert_eq!(a.apparent[2], a.apparent_v);
+    }
+    // Integrated light reddens towards the dusty Galactic centre: B − V there exceeds the poles'.
+    let n = r.resolution;
+    let colour = |d: [f64; 3]| {
+        let i = gx_sky::index(d, n);
+        let flux = |k: usize| three.diffuse_w_m2_sr[k][i] as f64 / gx_sky::zero_radiance(r.bands[k]).unwrap();
+        -2.5 * (flux(1) / flux(2)).log10()
+    };
+    let centre = colour([-1., 0., 0.02]);
+    let pole = colour([0., 0., 1.]);
+    assert!(centre > pole + 0.2, "B − V centre {centre} pole {pole}");
+    assert!((0.5..1.1).contains(&pole), "polar B − V {pole}");
+}
+
+#[test]
+#[should_panic(expected = "colour table")]
+fn bands_without_a_colour_table_are_refused() {
+    bake(&Request {
+        seed: 42,
+        observer_pc: SUN,
+        own_system: None,
+        bands: vec![Band::Ps1Y],
+        resolution: 4,
+        magnitude_limit: 4.,
+    });
 }
