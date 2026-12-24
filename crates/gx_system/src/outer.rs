@@ -1125,6 +1125,7 @@ mod tests {
 
     #[test]
     fn outer_trace_is_rng_neutral_and_matches_system_bodies() {
+        let _lock = crate::planets::TEST_CAL_LOCK.lock().unwrap();
         let grid = StellarGrid::get();
         let mut checked = 0usize;
         for members in group_systems(neighbourhood(42, 12.0, SUN)).into_iter().take(80) {
@@ -1174,6 +1175,7 @@ mod tests {
 
     #[test]
     fn circumbinary_planets_respect_p_type_limit_and_hill_spacing() {
+        let _lock = crate::planets::TEST_CAL_LOCK.lock().unwrap();
         let grid = StellarGrid::get();
         let mut cb_hosts = 0usize;
         let mut cb_planets = 0usize;
