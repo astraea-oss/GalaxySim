@@ -112,6 +112,33 @@ Each explicit source goes through one final cut after extinction. A source
 at or below the brightness threshold contributes its flux to the cubes.
 Moving a naked-eye cut therefore transfers the same light between outputs.
 
+## Other galaxies
+
+`bake` adds the other galaxies to its cubes, and `other_galaxies(seed, observer, bands,
+resolution)` returns them alone in three layers. Every layer is dimmed by the Milky Way's
+dust through the bake's extinction grid, at the distance its light comes from, so a galaxy
+between the observer and the Milky Way is not dimmed by dust behind it.
+
+- **Local Group galaxies.** The LMC, SMC, Andromeda and Triangulum come from the medium's
+  canonical Local Group line query, after their own dust. Directions are sampled on an
+  adaptive grid. A cell splits when bilinear interpolation errs by more than 10 % (above
+  27 V mag arcsec⁻²), when it could hold a galaxy and is coarser than a quarter of the
+  galaxy's angular size, or when it holds a galaxy's centre. Below a texel it keeps
+  splitting near a galaxy's core, so galaxies smaller than a texel keep their flux.
+  Their light is given in U, B and V. Other bands take the local B − V and the mix of the
+  bake's own young-disc, old-disc and bulge luminosity functions that has that colour.
+- **Dwarfs.** Every other McConnachie 2012 galaxy with an absolute magnitude is drawn as an
+  exponential of its half-light radius, ellipticity and position angle. The shape is a
+  prolate body whose long axis lies on the sky as seen from the Sun. A galaxy with no
+  radius takes one from its central surface brightness, or is drawn as a point. Colours
+  are adopted by type: B − V 0.7 for spheroidals, 0.45 for irregulars and 0.6 for spirals.
+- **Background galaxies and the extragalactic background light.** Galaxies are seeded on
+  fixed equal-area sky cells from the r-band counts Driver et al. 2016 compiled, brightest
+  first, down to about one galaxy per twenty texels (at most r = 20). A deeper request
+  extends the same draws. Each galaxy has the spectrum of the integrated galaxy light
+  (Driver et al. Table 2). The unseeded rest of that light is a uniform floor. Background
+  galaxies sit at fixed directions and are points in the cubes. Only stars are resolved.
+
 ## Outside view
 
 `gx_sky::face_on(seed, bands, pixel_pc, half_width_pc)` renders the galaxy
@@ -131,11 +158,14 @@ The statistical model cannot recover individual distant field stars.
 A moving observer can still see changes at the 64 pc and 1 kpc handoffs.
 Validity estimates parallax only. Deep cuts are expensive and change where
 the explicit sample gives way to expected radiance. Interpolation smooths
-small features in interstellar dust. Infrared dust light is sampled on the
-32-per-face extinction grid, so clouds smaller than ~3° blur. `face_on` has
-no infrared bands. PAH emission at 12 µm is about half DIRBE's per H, and the
-grains run ~1 K warm against Planck (see the `medium` scorecard's `ir_` rows). No scattered light, nebular lines or
-other galaxies yet (#57, #58, #61).
+small features in interstellar dust. No scattered light or nebular lines yet
+(#57, #58): the Local Group galaxies' Hα is not in R and r. Other galaxies are
+dimmed by the 32-cell extinction grid, so dust features smaller than about 3°
+do not show against them. Background galaxies are points without shapes. Infrared
+dust light is sampled on the same grid, so clouds smaller than ~3° blur, and
+`face_on` has no infrared bands, and other galaxies are dark in them. PAH emission at 12 µm is about half DIRBE's
+per H, and the grains run ~1 K warm against Planck (see the `medium`
+scorecard's `ir_` rows).
 
 ## Review
 
@@ -144,6 +174,7 @@ Run from the workspace root.
 ```sh
 cargo run --release -p gx_stats -- scorecard sky
 cargo run --release -p gx_stats -- scorecard outside_view
+cargo run --release -p gx_stats -- scorecard other_galaxies
 cargo run --release -p gx_stats -- sky-postcards
 cargo run --release -p gx_stats -- sky-budget
 ```
@@ -187,12 +218,21 @@ edge: other luminosity-function seeds give 2.34 and 2.39, inside it.
 Face-on V dimming at R₀ is 0.18 against 0.02–0.15, because young light sits in
 the dust layer. The absorbed share, 0.14, is pending until #57.
 
+**`other_galaxies`** measures Sol at seed 42 with 1024² faces. For the big four it
+measures integrated V, B − V and the 25 B mag arcsec⁻² isophote's radius against RC3. It
+compares rendered dwarf brightness with McConnachie V₀ plus the medium's A_V, and checks
+the Stream's H I and total mass and its columns along Fox et al. 2014's sightlines. It
+compares background counts at r = 14–26 and the high-latitude extragalactic light with
+Driver et al. 2016. Every row passes. Triangulum's isophote is the closest call: 28′
+against RC3's 35.4′, inside ±25 %.
+
 See [reference terms](../../data/README.md#sky-scorecard-references-adr-0003).
 
 The gallery in `reports/sky/index.html` uses fixed Sol seeds 42–61 and
 two exterior views at seed 42 (V band). The log stretch belongs only to the
 report. The timing in `reports/sky-budget.json` includes population synthesis
-and excludes file output. A V-only 6 × 1024² bake took 42.5 s on eight threads
-of an AMD Ryzen 9 7900X3D shared with other builds (load ≈ 10). It was not pinned.
+and excludes file output. A V-only 6 × 1024² bake took 51.9 s on eight threads
+of an AMD Ryzen 9 7900X3D shared with other builds (load ≈ 21). Other galaxies
+took 2.4 s of that, mostly the Local Group line queries (~10⁴ of them). It was not pinned.
 Each extra band adds marcher work. A mid-range eight-core machine still needs
 a fresh timing.

@@ -50,6 +50,16 @@ from that study ships with the renderer.
   of archive data or products. No separate commercial redistribution grant
   is assumed for the new reduction. Keep these sources offline.
 
+The `other_galaxies` targets cite their papers directly: RC3 (de Vaucouleurs et al.
+1991) for the big four's V_T, (B−V)_T and D25; McConnachie 2012 for the dwarfs;
+Brüns et al. 2005 and Fox et al. 2014 for the Magellanic Stream; and Driver et
+al. 2016 (ApJ 827, 108) for the galaxy counts (Table 3, its machine-readable
+compilation, `apjaa28a0_table3.tar.gz` on the article page) and the integrated
+galaxy light (Table 2). `gx_sky` seeds its background galaxies from a 18-node
+r-band count curve and colours them with the Table 2 spectrum; both are a
+handful of published numbers in `crates/gx_sky/src/galaxies.rs`, not a
+redistributed table.
+
 ## Catalogued clouds (ADR 0002, ADR 0003)
 
 `catalogued_clouds.json` lists the clouds within 1.25 kpc of Sol (1,340 rows, 68 kB). Each row

@@ -102,7 +102,8 @@ fn exterior_validity_tracks_distance_to_the_emitting_volume() {
     assert!(oblique.validity_pc > 0. && oblique.validity_pc <= 3000. / 8.);
     r.observer_pc = [0., 0., 500_000.];
     let distant = bake(&r);
-    assert!((distant.validity_pc - 485_000. / 8.).abs() < 1e-6);
+    // The Milky Way's volume is 485 kpc away; the light of other galaxies can be nearer.
+    assert!(distant.validity_pc > 0. && distant.validity_pc <= 485_000. / 8. + 1e-6);
 }
 
 #[test]
