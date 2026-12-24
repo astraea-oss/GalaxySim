@@ -9,9 +9,16 @@
 //!   straight line, and from the interstellar dust the **reddening** E(B−V) and the **extinction** in any
 //!   [`Band`].
 //!
+//! Two more point queries describe what threads the gas: [`Medium::magnetic_field`], the Galactic
+//! magnetic field (UF23's coherent field ensemble with UF26's random field, the disc on the gas
+//! warp; see `field`), and [`Medium::cosmic_rays`], the proton, electron and positron spectra
+//! (see `cosmic_rays`). The **Fermi bubbles** and **eROSITA bubbles** add their hot gas to hot halo
+//! gas, heating it as their shocks do, and the Fermi bubbles add their electrons and field
+//! (see `bubbles`).
+//!
 //! Callers never see how the medium is built. Today it holds all six gas phases: **cold atomic gas**,
 //! **warm atomic gas**, **warm ionised gas** and **hot disc gas** as smooth components centred on the
-//! warped and rippled **gas warp** mid-plane, **hot halo gas** as an unwarped sphere, **seeded**
+//! warped and rippled **gas warp** mid-plane, **hot halo gas** as an unwarped sphere with the bubbles' gas in it, **seeded**
 //! **molecular clouds** carrying all **molecular gas** (ADR 0001; there is no smooth molecular
 //! layer), the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
 //! of the arms, and the **Magellanic Stream**'s atomic gas as warm atomic gas and its ionised gas as
@@ -131,12 +138,17 @@
 //! reddening scale is set on hydrogen, not on dust mass, so the gas-to-dust scale above does not
 //! move it.
 
+mod bubbles;
 mod catalogue;
 mod clouds;
+mod cosmic_rays;
+mod field;
 mod local;
 mod local_group;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
+pub use cosmic_rays::{CosmicRays, lis};
+pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
 
@@ -284,6 +296,7 @@ pub struct Medium {
     seed: u64,
     ripples: MidplaneRipples,
     clouds: Arc<OnceLock<CloudIndex>>,
+    field_model: FieldModel,
     local_group: Arc<OnceLock<LocalGroup>>,
     local: Arc<OnceLock<LocalMedium>>,
 }
@@ -917,7 +930,9 @@ struct State {
 
 impl State {
     /// At radius R and height `z_rel` above the gas mid-plane, where each phase has density `gas`.
-    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool) -> State {
+    /// `gas` holds the smooth phases; the **Fermi** and **eROSITA bubbles**' hot gas, `bubble`,
+    /// joins hot halo gas at its own temperature.
+    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool, bubble: bubbles::Gas) -> State {
         let flare = atomic_flare(radius);
         let disc = WARM_DISC_SHARE * exponential_mean(z_rel, z_rel, WARM_SCALE_HEIGHT_PC * flare);
         let extraplanar = EXTRAPLANAR_SHARE * exponential_mean(z_rel, z_rel, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
@@ -931,8 +946,9 @@ impl State {
         let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
         let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
         let hot_filling = cavity / sqrt(sqrt(1.0 + cavity * cavity * cavity * cavity));
+        let hot_halo = bubbles::halo_temperature(gas[Phase::HotHalo], bubble, HOT_HALO_TEMPERATURE);
         State {
-            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, MOLECULAR_TEMPERATURE, wim, HOT_DISC_TEMPERATURE, HOT_HALO_TEMPERATURE]),
+            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, MOLECULAR_TEMPERATURE, wim, HOT_DISC_TEMPERATURE, hot_halo]),
             filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0]),
         }
     }
@@ -1039,9 +1055,35 @@ impl Medium {
             seed: galaxy_seed,
             ripples: MidplaneRipples::new(galaxy_seed),
             clouds: Arc::new(OnceLock::new()),
+            field_model: FieldModel::default(),
             local_group: Arc::new(OnceLock::new()),
             local: Arc::new(OnceLock::new()),
         }
+    }
+
+    /// The same medium with another member of the published **Galactic magnetic field** ensembles.
+    pub fn with_field_model(mut self, field_model: FieldModel) -> Medium {
+        self.field_model = field_model;
+        self
+    }
+
+    /// Which UF23 and UF26 models the **Galactic magnetic field** uses.
+    pub fn field_model(&self) -> FieldModel {
+        self.field_model
+    }
+
+    /// The **Galactic magnetic field** at `p` (galactocentric pc): the UF23 coherent field with its
+    /// striation and the UF26 random field, their discs following the **gas warp**, plus the
+    /// random field inside the **Fermi bubbles**.
+    pub fn magnetic_field(&self, p: [f64; 3]) -> MagneticField {
+        let bubble_field = bubbles::FERMI_FIELD_RMS * bubbles::fermi_template(p);
+        field::magnetic_field(self.field_model, p, self.midplane_pc(p[0], p[1]), bubble_field)
+    }
+
+    /// **Cosmic rays** at `p` (galactocentric pc): proton, electron and positron spectra.
+    pub fn cosmic_rays(&self, p: [f64; 3]) -> CosmicRays {
+        let sun = crate::model::SUN;
+        CosmicRays::new(p, self.midplane_pc(p[0], p[1]), sun, self.midplane_pc(sun[0], sun[1]))
     }
 
     /// Height (pc) of the full **gas warp** (`GLOSSARY.md`) at galactocentric `(x, y)` in parsecs:
@@ -1107,8 +1149,10 @@ impl Medium {
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
         // A catalogued cloud's atomic envelope reports the cloud but holds no molecular gas.
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
-        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas);
+        let bubble_gas = bubbles::point(centre_pc);
+        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, bubble_gas);
         if half == 0.0 {
+            point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
             return point.sample(molecular_cloud, state, centre_pc);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
@@ -1125,6 +1169,7 @@ impl Medium {
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
         contents.add_clouds(self.cloud_index().cube_mean(centre_pc, scale_pc));
+        contents.gas.0[Phase::HotHalo as usize] += bubbles::cube_mean(centre_pc, scale_pc);
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
         contents.sample(molecular_cloud, state, centre_pc)
@@ -1188,6 +1233,7 @@ impl Medium {
                 }
             }
             column.add_clouds(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
+            column.gas.0[Phase::HotHalo as usize] += bubbles::column(from_pc, to_pc);
             column.add_stream(local_group::magellanic_stream().column(from_pc, to_pc));
             column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }

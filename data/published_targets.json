@@ -651,6 +651,204 @@
       "note": "Supernova remnants and superbubbles give hot gas ~20% of the local volume (Ferrière 1998; McKee & Ostriker's ~70% is now thought too high). Range: a factor of 2† (research/gas-phases.md on branch research/gas-phases). Measured by the point query's filling factor of hot disc gas at the Sun: its density over the interior density of hot cavities, the Local Bubble's (Snowden et al. 2014, ApJ 791, L14)."
     },
     {
+      "key": "field_local_total",
+      "label": "Total magnetic field strength, rms over 1 kpc around the Sun (µG)",
+      "value": 6.0,
+      "accepted": [
+        4.0,
+        8.0
+      ],
+      "citation": "Beck 2001, Space Sci. Rev. 99, 243",
+      "note": "Equipartition total field near the Sun, 6 ± 2 µG (research/magnetic-field-cosmic-rays.md §4). Range ±1σ. Measured as the rms, over a 1 kpc-radius disc around the Sun sampled every 100 pc, of the field query's total rms: UF23's coherent field striated by 1 + ξ, UF26's random field and, inside the Fermi bubbles, their 8.4 µG (Unger & Farrar 2024, ApJ 970, 95 (UF23; arXiv:2311.12120); Unger & Farrar 2026 (UF26, arXiv:2608.21293))."
+    },
+    {
+      "key": "field_local_regular",
+      "label": "Regular (coherent) magnetic field, rms over 1 kpc around the Sun (µG)",
+      "value": 2.0,
+      "accepted": [
+        1.2,
+        5.0
+      ],
+      "citation": "Beck 2001, Space Sci. Rev. 99, 243; Han et al. 2006, ApJ 642, 868",
+      "note": "Han et al. 2006 find ≈ 2 µG locally from pulsar rotation measures; Beck 2001 brackets the regular field between 1.4 ± 0.2 µG (pulsar RMs, a lower limit) and 4 ± 1 µG (polarisation, an upper limit, which includes the striated field). Range: from the lower limit's −1σ to the upper limit's +1σ. The Sun sits near a sign change of UF23's azimuthal field (|B| = 0.29 µG at the Sun itself), so the field is scored as a kpc-scale rms (research note §1.4: UF23 base gives 1.26 µG). Measured like field_local_total, coherent field only."
+    },
+    {
+      "key": "field_rm_polar_antisymmetric",
+      "label": "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)",
+      "value": 3.15,
+      "accepted": [
+        2.72,
+        3.58
+      ],
+      "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
+      "note": "Mao et al. 2010: mean RM of extragalactic sources 0.0 ± 0.5 rad m⁻² over the north polar cap and +6.3 ± 0.7 over the south (|b| > 77°). A field mirror-symmetric in its disc and antisymmetric in its halo, as UF23's is, can produce only the antisymmetric half-difference, (6.3 − 0.0)/2 = 3.15 ± 0.43. Range ±1σ. Measured by 0.812 ∫ n_e B∥ dl from the Sun to 25 kpc at the pole and at b = ±80° on four longitudes, weighted by the solid angle they stand for, with the warm ionised gas's electrons: those UF23 fitted its field with (YMW16). Counting the hot phases' electrons as well gives 9.0, nearly three times as much: the medium's hot halo (Miller & Bregman 2015) and UF23's halo field are not a jointly fitted pair."
+    },
+    {
+      "key": "field_rm_polar_symmetric",
+      "label": "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)",
+      "value": 3.15,
+      "accepted": [
+        2.72,
+        3.58
+      ],
+      "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
+      "note": "The other half of Mao et al. 2010's caps: (0.0 + 6.3)/2 = 3.15 ± 0.43. Range ±1σ. No mirror-symmetric global field gives it (UF23 does not); Mao et al. read the caps as no coherent vertical field in the north and one in the south. Pending a north–south asymmetric local field (follow-up). Measured like field_rm_polar_antisymmetric."
+    },
+    {
+      "key": "field_synchrotron_index_high",
+      "label": "High-latitude synchrotron temperature spectral index, 2.3–33 GHz",
+      "value": 3.22,
+      "accepted": [
+        3.14,
+        3.3
+      ],
+      "citation": "Krachmalnicoff et al. 2018, A&A 618, A166 (arXiv:1802.01145)",
+      "note": "The polarised synchrotron SED of the southern intermediate- and high-latitude sky from S-PASS (2.3 GHz), WMAP and Planck (to 33 GHz) is a power law with β = 3.22 ± 0.08 (brightness temperature); Fuskeland et al. 2021 (A&A 646, A69) find 3.2–3.3 at high latitude; Planck 2016 XLII's effective 408 MHz–30 GHz index is 3.1. Polarised and total synchrotron share one index for one electron population. Range ±1σ. Measured from total-intensity emissivities ∫ n(E) B⊥ F(ν/ν_c) dE of the field query's B⊥ and the cosmic-ray query's electrons and positrons, integrated from the Sun to 25 kpc at |b| = 45°, 70° and 90°, weighted by the sky they stand for."
+    },
+    {
+      "key": "field_synchrotron_index",
+      "label": "High-latitude synchrotron temperature spectral index, 0.408–7.5 GHz",
+      "value": 2.76,
+      "accepted": [
+        2.65,
+        2.87
+      ],
+      "citation": "Platania et al. 1998, ApJ 505, 473 (arXiv:astro-ph/9707252)",
+      "note": "2.76 ± 0.11 over 0.408–7.5 GHz (Haslam and Reich & Reich maps with Platania et al.'s 1–10 GHz data); 408–1420 MHz values range over ~2.3–3.0 (Reich & Reich 1988). Range ±1σ. Pending (follow-up): synchrotron at these frequencies comes from 3–20 GeV electrons, where Bisschoff et al. 2019's local spectrum, fitted to Voyager 1 and PAMELA, has index 2.9–3.4 (AMS-02 measures 3.3 at 20–40 GeV); in the medium's fields that gives 3.1–3.2, as Planck XLII's and UF23's ~3.1–3.15 also assume. Reaching 2.76 would need a local electron spectrum near E^−2.5 there, which the direct measurements exclude; the tension is in the published data, not resolved here. Measured like field_synchrotron_index_high."
+    },
+    {
+      "key": "cr_local_protons_10gev",
+      "label": "Local proton intensity at 10 GeV (m⁻² s⁻¹ sr⁻¹ GeV⁻¹)",
+      "value": 26.12,
+      "accepted": [
+        23.5,
+        28.7
+      ],
+      "citation": "Bisschoff, Potgieter & Aslam 2019, ApJ 878, 59, eq. 14 (arXiv:1902.10438)",
+      "note": "Bisschoff et al.'s local interstellar spectrum at 10 GeV kinetic energy. Range ±10%, the spread between their fit and AMS-02's modulated data near 10 GeV. Measured by the cosmic-ray query at the Sun, which reproduces the local spectrum there by construction; the row guards the normalisation."
+    },
+    {
+      "key": "cr_local_electrons_10gev",
+      "label": "Local electron intensity at 10 GeV (m⁻² s⁻¹ sr⁻¹ GeV⁻¹)",
+      "value": 0.2736,
+      "accepted": [
+        0.246,
+        0.301
+      ],
+      "citation": "Bisschoff, Potgieter & Aslam 2019, ApJ 878, 59, eq. 12 (arXiv:1902.10438)",
+      "note": "Bisschoff et al.'s electron local interstellar spectrum at 10 GeV. Range ±10%, as for protons. Measured by the cosmic-ray query at the Sun."
+    },
+    {
+      "key": "cr_local_electron_index_high",
+      "label": "Local electron spectral index, 100–500 GeV",
+      "value": 3.18,
+      "accepted": [
+        3.1,
+        3.26
+      ],
+      "citation": "Aguilar et al. (AMS-02) 2019, PRL 122, 101101",
+      "note": "AMS-02's electron spectrum hardens from index 3.295 to 3.180 ± 0.008 above 42.1 GeV. Range ±0.08†, which takes in DAMPE's and Fermi-LAT's ~3.1 for electrons plus positrons. Measured from the cosmic-ray query's electron intensity at the Sun at 100 and 500 GeV."
+    },
+    {
+      "key": "cr_local_proton_index_tev",
+      "label": "Local proton spectral index, 1–5 TeV",
+      "value": 2.716,
+      "accepted": [
+        2.58,
+        2.78
+      ],
+      "citation": "Aguilar et al. (AMS-02) 2015, PRL 114, 171103; An et al. (DAMPE) 2019, Sci. Adv. 5, eaax3793",
+      "note": "AMS-02: index 2.849 hardening by 0.133 above 336 GV, 2.716 at TeV energies; DAMPE measures 2.60 between its ~0.5 TeV hardening and 14 TeV softening. Range: DAMPE −0.02 to AMS-02 +0.06. Measured from the cosmic-ray query's proton intensity at the Sun at 1 and 5 TeV."
+    },
+    {
+      "key": "cr_proton_ring_6_8kpc",
+      "label": "Cosmic-ray proton density in the 6–8 kpc ring over the 8–12 kpc ring (10 GeV, gas-weighted)",
+      "value": 1.26,
+      "accepted": [
+        1.12,
+        1.41
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "γ-ray emissivity per H atom above 1 GeV (Fig. 7): 2.90 × 10⁻²⁷ in the 6–8 kpc ring and 2.30 × 10⁻²⁷ in the 8–12 kpc ring, ratio 1.26; the error bars, 0.030 and 0.040 dex, combine to ±0.05 dex. Range ±1σ. Measured as the atomic-column-weighted mean proton intensity at 10 GeV on the gas mid-plane over each ring (0.5 kpc radii, 8 azimuths), as Fermi weights a ring by its gas."
+    },
+    {
+      "key": "cr_proton_ring_12_25kpc",
+      "label": "Cosmic-ray proton density in the 12–25 kpc ring over the 8–12 kpc ring (10 GeV, gas-weighted)",
+      "value": 0.55,
+      "accepted": [
+        0.49,
+        0.62
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "Fig. 7: 1.27 × 10⁻²⁷ over 2.30 × 10⁻²⁷, ratio 0.55 ± 0.05 dex (error bars 0.030 and 0.040 dex combined). Range ±1σ. Measured like cr_proton_ring_6_8kpc."
+    },
+    {
+      "key": "cr_proton_index_outer",
+      "label": "Proton index, 10–100 GeV, 12–25 kpc ring minus 8–12 kpc ring",
+      "value": 0.205,
+      "accepted": [
+        0.135,
+        0.275
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "Photon index above 2 GeV (Fig. 6), which tracks the proton index: 2.806 in the 12–25 kpc ring and 2.601 in the 8–12 kpc ring, each ±0.05. Range: the two combined, ±0.07. Measured from the gas-weighted ring proton intensities at 10 and 100 GeV."
+    },
+    {
+      "key": "cr_proton_index_inner",
+      "label": "Proton index, 10–100 GeV, 6–8 kpc ring minus 8–12 kpc ring",
+      "value": -0.094,
+      "accepted": [
+        -0.164,
+        -0.024
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "Fig. 6: 2.507 in the 6–8 kpc ring minus 2.601, each ±0.05. Range ±0.07. Measured like cr_proton_index_outer."
+    },
+    {
+      "key": "fermi_bubble_latitude",
+      "label": "Fermi bubbles' latitude extent toward ℓ = 0 (deg)",
+      "value": 52.0,
+      "accepted": [
+        48.0,
+        58.0
+      ],
+      "citation": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044; Ackermann et al. 2014, ApJ 793, 64",
+      "note": "The bubbles reach |b| ≈ 50° (Su et al. 2010) to 55° (Ackermann et al. 2014's template). Range: both, ±3°†. Measured as the latitude toward ℓ = 0 above which a sight line from the Sun no longer crosses the cosmic-ray query's bubble template at weight ≥ ½ (bisection)."
+    },
+    {
+      "key": "fermi_bubble_longitude",
+      "label": "Fermi bubbles' longitude half-width (deg)",
+      "value": 20.0,
+      "accepted": [
+        17.0,
+        23.0
+      ],
+      "citation": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
+      "note": "Each bubble is ~40° wide in longitude. Range ±3°†. Measured as the widest longitude, over b = 15–40° every 5°, at which sight lines still cross the template at weight ≥ ½. The bubbles' observed 5° tilt toward negative longitude is not modelled."
+    },
+    {
+      "key": "erosita_bubble_height",
+      "label": "eROSITA bubbles' height above the Galactic centre (kpc)",
+      "value": 14.0,
+      "accepted": [
+        12.0,
+        16.0
+      ],
+      "citation": "Predehl et al. 2020, Nature 588, 227",
+      "note": "The eROSITA bubbles extend ~14 kpc above and below the Galactic centre. Range ±2 kpc†, for the '~'. Measured on the axis as the height where the point query's hot halo gas temperature is midway between the undisturbed halo's (at 40 kpc) and its warmest."
+    },
+    {
+      "key": "erosita_shell_temperature",
+      "label": "eROSITA bubble shell temperature (keV)",
+      "value": 0.3,
+      "accepted": [
+        0.25,
+        0.35
+      ],
+      "citation": "Predehl et al. 2020, Nature 588, 227",
+      "note": "Shell kT ≈ 0.3 keV, a Mach 1.5 shock into 0.2 keV halo gas (Methods). Range ±0.05 keV†. Measured by the point query's hot halo temperature at the shell's density peak, 3.5 kpc from the northern bubble's centre."
+    },
+    {
       "key": "sky_plane_v",
       "label": "Median integrated V, |b| < 5° (mag/arcsec²)",
       "value": 22,

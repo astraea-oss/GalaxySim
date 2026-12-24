@@ -353,6 +353,118 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "cr_local_electron_index_high": {
+      "accepted": [
+        3.1,
+        3.26
+      ],
+      "citation": "Aguilar et al. (AMS-02) 2019, PRL 122, 101101",
+      "inside": true,
+      "key": "cr_local_electron_index_high",
+      "label": "Local electron spectral index, 100–500 GeV",
+      "published": 3.18,
+      "rust": 3.1833179453058715,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_local_electrons_10gev": {
+      "accepted": [
+        0.246,
+        0.301
+      ],
+      "citation": "Bisschoff, Potgieter & Aslam 2019, ApJ 878, 59, eq. 12 (arXiv:1902.10438)",
+      "inside": true,
+      "key": "cr_local_electrons_10gev",
+      "label": "Local electron intensity at 10 GeV (m⁻² s⁻¹ sr⁻¹ GeV⁻¹)",
+      "published": 0.2736,
+      "rust": 0.2735794242002973,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_local_proton_index_tev": {
+      "accepted": [
+        2.58,
+        2.78
+      ],
+      "citation": "Aguilar et al. (AMS-02) 2015, PRL 114, 171103; An et al. (DAMPE) 2019, Sci. Adv. 5, eaax3793",
+      "inside": true,
+      "key": "cr_local_proton_index_tev",
+      "label": "Local proton spectral index, 1–5 TeV",
+      "published": 2.716,
+      "rust": 2.685502138822022,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_local_protons_10gev": {
+      "accepted": [
+        23.5,
+        28.7
+      ],
+      "citation": "Bisschoff, Potgieter & Aslam 2019, ApJ 878, 59, eq. 14 (arXiv:1902.10438)",
+      "inside": true,
+      "key": "cr_local_protons_10gev",
+      "label": "Local proton intensity at 10 GeV (m⁻² s⁻¹ sr⁻¹ GeV⁻¹)",
+      "published": 26.12,
+      "rust": 26.12376542914219,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_proton_index_inner": {
+      "accepted": [
+        -0.164,
+        -0.024
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "inside": true,
+      "key": "cr_proton_index_inner",
+      "label": "Proton index, 10–100 GeV, 6–8 kpc ring minus 8–12 kpc ring",
+      "published": -0.094,
+      "rust": -0.11556166080006447,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_proton_index_outer": {
+      "accepted": [
+        0.135,
+        0.275
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "inside": true,
+      "key": "cr_proton_index_outer",
+      "label": "Proton index, 10–100 GeV, 12–25 kpc ring minus 8–12 kpc ring",
+      "published": 0.205,
+      "rust": 0.20206616467046468,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_proton_ring_12_25kpc": {
+      "accepted": [
+        0.49,
+        0.62
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "inside": true,
+      "key": "cr_proton_ring_12_25kpc",
+      "label": "Cosmic-ray proton density in the 12–25 kpc ring over the 8–12 kpc ring (10 GeV, gas-weighted)",
+      "published": 0.55,
+      "rust": 0.5823541105228831,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "cr_proton_ring_6_8kpc": {
+      "accepted": [
+        1.12,
+        1.41
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "inside": true,
+      "key": "cr_proton_ring_6_8kpc",
+      "label": "Cosmic-ray proton density in the 6–8 kpc ring over the 8–12 kpc ring (10 GeV, gas-weighted)",
+      "published": 1.26,
+      "rust": 1.3941373696323258,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "dust_gas_to_dust_gradient": {
       "accepted": [
         0.062,
@@ -363,7 +475,7 @@
       "key": "dust_gas_to_dust_gradient",
       "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
       "published": 0.087,
-      "rust": 0.09485198713396442,
+      "rust": 0.09484313482111435,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -377,7 +489,7 @@
       "key": "dust_gas_to_dust_solar",
       "label": "Gas-to-dust mass ratio at R₀, all phases mixed by mass",
       "published": 136.0,
-      "rust": 121.9888254569627,
+      "rust": 121.99331962314999,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -465,6 +577,148 @@
       "pending": "smooth layers above the Local Bubble (follow-up to #49)",
       "published": 0.012,
       "rust": 0.025993418550627822,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "erosita_bubble_height": {
+      "accepted": [
+        12.0,
+        16.0
+      ],
+      "citation": "Predehl et al. 2020, Nature 588, 227",
+      "inside": true,
+      "key": "erosita_bubble_height",
+      "label": "eROSITA bubbles' height above the Galactic centre (kpc)",
+      "published": 14.0,
+      "rust": 14.930009809929924,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "erosita_shell_temperature": {
+      "accepted": [
+        0.25,
+        0.35
+      ],
+      "citation": "Predehl et al. 2020, Nature 588, 227",
+      "inside": true,
+      "key": "erosita_shell_temperature",
+      "label": "eROSITA bubble shell temperature (keV)",
+      "published": 0.3,
+      "rust": 0.3073132442825874,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "fermi_bubble_latitude": {
+      "accepted": [
+        48.0,
+        58.0
+      ],
+      "citation": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044; Ackermann et al. 2014, ApJ 793, 64",
+      "inside": true,
+      "key": "fermi_bubble_latitude",
+      "label": "Fermi bubbles' latitude extent toward ℓ = 0 (deg)",
+      "published": 52.0,
+      "rust": 54.64959069620818,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "fermi_bubble_longitude": {
+      "accepted": [
+        17.0,
+        23.0
+      ],
+      "citation": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
+      "inside": true,
+      "key": "fermi_bubble_longitude",
+      "label": "Fermi bubbles' longitude half-width (deg)",
+      "published": 20.0,
+      "rust": 21.473962536547333,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "field_local_regular": {
+      "accepted": [
+        1.2,
+        5.0
+      ],
+      "citation": "Beck 2001, Space Sci. Rev. 99, 243; Han et al. 2006, ApJ 642, 868",
+      "inside": true,
+      "key": "field_local_regular",
+      "label": "Regular (coherent) magnetic field, rms over 1 kpc around the Sun (µG)",
+      "published": 2.0,
+      "rust": 1.2641894452113966,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "field_local_total": {
+      "accepted": [
+        4.0,
+        8.0
+      ],
+      "citation": "Beck 2001, Space Sci. Rev. 99, 243",
+      "inside": true,
+      "key": "field_local_total",
+      "label": "Total magnetic field strength, rms over 1 kpc around the Sun (µG)",
+      "published": 6.0,
+      "rust": 4.494724515431438,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "field_rm_polar_antisymmetric": {
+      "accepted": [
+        2.72,
+        3.58
+      ],
+      "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
+      "inside": true,
+      "key": "field_rm_polar_antisymmetric",
+      "label": "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)",
+      "published": 3.15,
+      "rust": 3.3923687106523346,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "field_rm_polar_symmetric": {
+      "accepted": [
+        2.72,
+        3.58
+      ],
+      "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
+      "inside": false,
+      "key": "field_rm_polar_symmetric",
+      "label": "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)",
+      "pending": "follow-up: north–south asymmetric local field",
+      "published": 3.15,
+      "rust": -0.05920057233598275,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "field_synchrotron_index": {
+      "accepted": [
+        2.65,
+        2.87
+      ],
+      "citation": "Platania et al. 1998, ApJ 505, 473 (arXiv:astro-ph/9707252)",
+      "inside": false,
+      "key": "field_synchrotron_index",
+      "label": "High-latitude synchrotron temperature spectral index, 0.408–7.5 GHz",
+      "pending": "follow-up: radio index vs local electron spectrum",
+      "published": 2.76,
+      "rust": 3.1748873846300643,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "field_synchrotron_index_high": {
+      "accepted": [
+        3.14,
+        3.3
+      ],
+      "citation": "Krachmalnicoff et al. 2018, A&A 618, A166 (arXiv:1802.01145)",
+      "inside": true,
+      "key": "field_synchrotron_index_high",
+      "label": "High-latitude synchrotron temperature spectral index, 2.3–33 GHz",
+      "published": 3.22,
+      "rust": 3.2211160063567554,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -714,7 +968,7 @@
       "key": "hot_halo_mass_50kpc",
       "label": "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)",
       "published": 2790000000.0,
-      "rust": 2794116803.7437625,
+      "rust": 2918413519.2279234,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -728,7 +982,7 @@
       "key": "local_bubble_shell_mass",
       "label": "Local Bubble shell gas mass (M☉, hydrogen ×1.37)",
       "published": 600000.0,
-      "rust": 654333.7460034547,
+      "rust": 654364.8560750909,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
