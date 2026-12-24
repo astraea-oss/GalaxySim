@@ -11,7 +11,7 @@
 //! arXiv:astro-ph/0702532; Dame & Thaddeus 2008) are rescaled to the model's R₀ = 8.178 kpc, and
 //! their masses by R₀² (F07 §1: distances scale as R₀, masses as R₀²).
 
-use super::{logistic, sech2_mean};
+use super::{COLD_SHARE, PerPhase, logistic, sech2_mean};
 use gx_core::quadrature::GAUSS_LEGENDRE_8;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, PC_CM};
 use crate::morphology::{BAR_ANGLE, SOLAR_RADIUS_PC};
@@ -309,10 +309,15 @@ struct Lane {
     end: [f64; 2],
 }
 
-fn lane(near: bool) -> Lane {
-    let s = if near { 1.0 } else { -1.0 };
-    let (sb, cb) = (sin(BAR_ANGLE), cos(BAR_ANGLE));
-    Lane { start: [s * BAR_LANE_START_PC * cb, s * BAR_LANE_START_PC * sb], end: [-s * BAR_LANE_END_PC * sb, s * BAR_LANE_END_PC * cb] }
+fn lane(near: bool) -> &'static Lane {
+    static LANES: OnceLock<[Lane; 2]> = OnceLock::new();
+    let lanes = LANES.get_or_init(|| {
+        [1.0, -1.0].map(|s| {
+            let (sb, cb) = (sin(BAR_ANGLE), cos(BAR_ANGLE));
+            Lane { start: [s * BAR_LANE_START_PC * cb, s * BAR_LANE_START_PC * sb], end: [-s * BAR_LANE_END_PC * sb, s * BAR_LANE_END_PC * cb] }
+        })
+    });
+    &lanes[usize::from(!near)]
 }
 
 impl Lane {
@@ -329,6 +334,11 @@ impl Lane {
         let across = -dx * uy + dy * ux;
         let ends = logistic(along / END_TAPER_PC) * logistic((length - along) / END_TAPER_PC);
         exp(-0.5 * (across / width) * (across / width)) / (sqrt(TAU) * width) * ends / length
+    }
+
+    /// The box the lane's gas lies in.
+    fn gas_bounds(&self) -> [f64; 4] {
+        self.bounds(5.0 * BAR_LANE_WIDTH_PC + 10.0 * END_TAPER_PC)
     }
 
     fn bounds(&self, margin: f64) -> [f64; 4] {
@@ -359,7 +369,8 @@ const ARM_FAR: (f64, f64, f64, f64) = (3.8e3 * LENGTH_SCALE, 0.9e3 * LENGTH_SCAL
 
 /// Azimuth span of the near arm: from its tangent point (y < 0) to the bar's near end.
 fn arm_span() -> (f64, f64) {
-    (-acos(ARM_RADIUS_PC / SOLAR_RADIUS_PC), BAR_ANGLE)
+    static TANGENT: OnceLock<f64> = OnceLock::new();
+    (-*TANGENT.get_or_init(|| acos(ARM_RADIUS_PC / SOLAR_RADIUS_PC)), BAR_ANGLE)
 }
 
 fn arm_parameters(near: bool) -> (f64, f64, f64, f64) {
@@ -459,7 +470,7 @@ impl Zone {
         match self {
             Zone::CentralMolecularZone => [-CMZ_EXTENT_PC, CMZ_EXTENT_PC, -CMZ_EXTENT_PC, CMZ_EXTENT_PC],
             Zone::X1Disc => [-X1_EXTENT_PC, X1_EXTENT_PC, -X1_EXTENT_PC, X1_EXTENT_PC],
-            Zone::NearBarLane | Zone::FarBarLane => lane(self == Zone::NearBarLane).bounds(5.0 * BAR_LANE_WIDTH_PC + 10.0 * END_TAPER_PC),
+            Zone::NearBarLane | Zone::FarBarLane => lane(self == Zone::NearBarLane).gas_bounds(),
             Zone::NearArm | Zone::FarArm => {
                 let r = ARM_RADIUS_PC + 300.0;
                 [-r, r, -r, r]
@@ -482,30 +493,126 @@ impl Zone {
 // ------------------------------------------------------------------------------------------------
 // Smooth gas of the zones
 
+/// A structure of the bar region's smooth gas: cube averages integrate each only where it lies.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum SmoothPart {
+    /// The central molecular zone's and x₁ disc's atomic gas and the Galactic-centre ionised disc.
+    Core,
+    NearLane,
+    FarLane,
+    /// The two 3-kpc arms.
+    Arms,
+}
+
+/// Where a [`SmoothPart`] lies: 0 outside `square` (`[x_min, x_max, y_min, y_max]`) or the galactocentric
+/// radii `radii`; radii at which its profile turns, and the length (pc) over which it varies.
+pub(super) struct Extent {
+    pub square: [f64; 4],
+    pub radii: [f64; 2],
+    pub breaks: &'static [f64],
+    pub scale_pc: f64,
+}
+
+impl SmoothPart {
+    pub(super) const ALL: [SmoothPart; 4] = [SmoothPart::Core, SmoothPart::NearLane, SmoothPart::FarLane, SmoothPart::Arms];
+
+    pub(super) fn extent(self) -> Extent {
+        match self {
+            SmoothPart::Core => {
+                let r = X1_EXTENT_PC;
+                Extent { square: [-r, r, -r, r], radii: [0.0, SQRT_2 * r], breaks: &[75.0, 150.0, 230.0, 320.0, 600.0, 1000.0, 1500.0, 2000.0], scale_pc: 200.0 }
+            }
+            SmoothPart::NearLane | SmoothPart::FarLane => {
+                Extent { square: lane(self == SmoothPart::NearLane).gas_bounds(), radii: [0.0, f64::INFINITY], breaks: &[200.0, 500.0, 1000.0, 1700.0, 2400.0, 3000.0], scale_pc: 100.0 }
+            }
+            SmoothPart::Arms => {
+                let reach = ARM_REACH_SIGMA * ARM_NEAR.3.max(ARM_FAR.3);
+                let r = ARM_RADIUS_PC + reach;
+                Extent { square: [-r, r, -r, r], radii: [ARM_RADIUS_PC - reach, r], breaks: &[3000.0, 3175.0, 3350.0], scale_pc: 500.0 }
+            }
+        }
+    }
+
+    /// Hydrogen density (cm⁻³) of the part's gas in each phase above (x, y), averaged over heights
+    /// [low, high] (pc above the Galactic plane).
+    pub(super) fn gas(self, x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> PerPhase {
+        let (atomic, ionised) = match self {
+            SmoothPart::Core => (
+                central_zone_atomic(x, y, low, high, midplane_pc) + x1_atomic(x, y, low, high),
+                warm_ionised_mean(x, y, low - midplane_pc, high - midplane_pc),
+            ),
+            SmoothPart::NearLane => (lane_atomic(true, x, y, low, high, midplane_pc), 0.0),
+            SmoothPart::FarLane => (lane_atomic(false, x, y, low, high, midplane_pc), 0.0),
+            SmoothPart::Arms => {
+                let r = hypot(x, y);
+                (arm_atomic(true, r, x, y, low, high, midplane_pc) + arm_atomic(false, r, x, y, low, high, midplane_pc), 0.0)
+            }
+        };
+        split_phases(atomic * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM, ionised)
+    }
+}
+
+/// The bar region's gas by phase, its atomic gas split like the disc's.
+fn split_phases(atomic: f64, ionised: f64) -> PerPhase {
+    PerPhase([COLD_SHARE * atomic, (1.0 - COLD_SHARE) * atomic, 0.0, ionised, 0.0, 0.0])
+}
+
+/// Density (H cm⁻³) of each phase of the bar region's own smooth gas above (x, y): every
+/// [`SmoothPart`]'s, averaged over heights [low, high] (pc above the Galactic plane).
+pub(super) fn smooth_gas(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> PerPhase {
+    split_phases(atomic_mean(x, y, low, high, midplane_pc), warm_ionised_mean(x, y, low - midplane_pc, high - midplane_pc))
+}
+
+/// A 3-kpc arm's atomic gas ends this many σ from its radius.
+const ARM_REACH_SIGMA: f64 = 8.0;
+
+// Each structure's atomic hydrogen (M☉ pc⁻³) above (x, y), averaged over heights [low, high].
+
+fn central_zone_atomic(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> f64 {
+    if x.abs() < CMZ_EXTENT_PC && y.abs() < CMZ_EXTENT_PC {
+        CMZ_ATOMIC_MASS / cmz_area() * cmz_shape(x, y) * gaussian_mean(low, high, midplane_pc, CMZ_ATOMIC_SIGMA_PC)
+    } else {
+        0.0
+    }
+}
+
+fn x1_atomic(x: f64, y: f64, low: f64, high: f64) -> f64 {
+    if x.abs() < X1_EXTENT_PC && y.abs() < X1_EXTENT_PC {
+        X1_ATOMIC_MASS / x1_area() * x1_shape(x, y) * gaussian_mean(low, high, x1_plane_height(x, y), x1_sigma_z(X1_ATOMIC_HEIGHT_PC))
+    } else {
+        0.0
+    }
+}
+
+fn lane_atomic(near: bool, x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> f64 {
+    let l = lane(near);
+    let b = l.gas_bounds();
+    if x > b[0] && x < b[1] && y > b[2] && y < b[3] {
+        BAR_LANE_ATOMIC_MASS * l.profile(x, y, BAR_LANE_WIDTH_PC) * gaussian_mean(low, high, midplane_pc, X1_ATOMIC_HEIGHT_PC / SQRT_2)
+    } else {
+        0.0
+    }
+}
+
+fn arm_atomic(near: bool, r: f64, x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> f64 {
+    let (_, line_mass, _, sigma) = arm_parameters(near);
+    if (r - ARM_RADIUS_PC).abs() < ARM_REACH_SIGMA * sigma {
+        line_mass * arm_profile(x, y, near, sigma) * gaussian_mean(low, high, midplane_pc, sigma)
+    } else {
+        0.0
+    }
+}
+
 /// Atomic hydrogen density (H cm⁻³) of the zones above (x, y), averaged over heights [low, high]
 /// (pc above the Galactic plane), the flat layers centred on the gas mid-plane.
-pub(super) fn atomic_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> f64 {
-    let mut surface = 0.0; // M☉ pc⁻² × mean over heights (pc⁻¹), i.e. M☉ pc⁻³
-    if x.abs() < CMZ_EXTENT_PC && y.abs() < CMZ_EXTENT_PC {
-        surface += CMZ_ATOMIC_MASS / cmz_area() * cmz_shape(x, y) * gaussian_mean(low, high, midplane_pc, CMZ_ATOMIC_SIGMA_PC);
-    }
-    if x.abs() < X1_EXTENT_PC && y.abs() < X1_EXTENT_PC {
-        surface += X1_ATOMIC_MASS / x1_area() * x1_shape(x, y) * gaussian_mean(low, high, x1_plane_height(x, y), x1_sigma_z(X1_ATOMIC_HEIGHT_PC));
-    }
-    let lane_sigma_z = X1_ATOMIC_HEIGHT_PC / SQRT_2;
+fn atomic_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> f64 {
+    let r = hypot(x, y);
+    let mut density = central_zone_atomic(x, y, low, high, midplane_pc) + x1_atomic(x, y, low, high); // M☉ pc⁻³
     for near in [true, false] {
-        let l = lane(near);
-        let b = l.bounds(5.0 * BAR_LANE_WIDTH_PC + 10.0 * END_TAPER_PC);
-        if x > b[0] && x < b[1] && y > b[2] && y < b[3] {
-            surface += BAR_LANE_ATOMIC_MASS * l.profile(x, y, BAR_LANE_WIDTH_PC) * gaussian_mean(low, high, midplane_pc, lane_sigma_z);
-        }
-        let r = hypot(x, y);
-        let (_, line_mass, _, sigma) = arm_parameters(near);
-        if (r - ARM_RADIUS_PC).abs() < 8.0 * sigma {
-            surface += line_mass * arm_profile(x, y, near, sigma) * gaussian_mean(low, high, midplane_pc, sigma);
-        }
+        density += lane_atomic(near, x, y, low, high, midplane_pc);
+        density += arm_atomic(near, r, x, y, low, high, midplane_pc);
     }
-    surface * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM
+    density * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM
 }
 
 /// YMW16's Galactic-centre disc of ionised gas (Yao, Manchester & Wang 2017, ApJ 835, 29, eqs.
@@ -517,7 +624,7 @@ const GC_IONISED_RADIUS_PC: f64 = 160.0;
 const GC_IONISED_HEIGHT_PC: f64 = 35.0;
 const GC_IONISED_CENTRE_PC: (f64, f64) = (50.0, -7.0);
 
-pub(super) fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
+fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
     let r = hypot(x, y - GC_IONISED_CENTRE_PC.0) / GC_IONISED_RADIUS_PC;
     if r > 8.0 {
         return 0.0;
