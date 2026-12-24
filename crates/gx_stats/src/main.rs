@@ -16,6 +16,7 @@
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
 //!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
+//!     gx_stats reduce-remnants  # by hand only: Green 2024 + distances → data/catalogued_remnants.json
 //!     gx_stats reduce-bubble              # by hand only: Edenhofer 2024 → data/local_bubble.json
 //!     gx_stats reduce-local               # by hand only: Linsky 2022, Launhardt 2010 → data/local_clouds.json
 //!
@@ -38,6 +39,7 @@ mod outer;
 mod outside;
 mod planets;
 mod reduce;
+mod reduce_remnants;
 mod reduce_bubble;
 mod reduce_local;
 mod score;
@@ -93,6 +95,7 @@ fn main() {
     match command {
         "sky-budget" => sky::budget(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
+        "reduce-remnants" => reduce_remnants::run(root()),
         "reduce-bubble" => reduce_bubble::run(root(), &args[1..]),
         "reduce-local" => reduce_local::run(root(), &args[1..]),
         "prepare-colours" => colours::prepare(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist"))),
@@ -260,7 +263,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|outside_view|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|outside_view|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local");
             std::process::exit(2);
         }
     }

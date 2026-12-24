@@ -231,12 +231,20 @@ you've signed off.
   tickets: the mean of the north and south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
   is scored), and Platania et al.'s 0.408–7.5 GHz synchrotron index of 2.76, which the measured
   local electron spectrum (index 2.9–3.4 at 3–20 GeV) cannot give; the 2.3–33 GHz index (3.22) is
-  scored instead.
+  scored instead. Remnants' optical [S II]/Hα waits for the shock-line table (#58).
 - The Galactic magnetic field is UF23 (eight-variant ensemble, Base by default) with UF26's random
   field, its disc on the gas warp; cosmic rays are separable analytic spectra normalised to the
   local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
   densities; the Fermi and eROSITA bubbles add hot gas, shock heating and (Fermi) electrons and
   field. Their γ-ray and X-ray brightness is scored with the γ-ray (#60) and X-ray (#59) skies.
+- Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
+  15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
+  McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice
+  the local fast magnetosonic speed; Weaver et al. 1977 bubbles grow around groups with two or more
+  supernovae until they stall against the gas and field pressure. Radio brightness is a synchrotron
+  estimate with ε_e = 10⁻³, scored as a population (Green's count above his completeness limit, sizes,
+  Σ–D), not remnant by remnant. Remnants do not yet move gas into shells or carry filaments from the
+  turbulent noise (#46).
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
   rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between

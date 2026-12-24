@@ -32,8 +32,13 @@
 //! its warm neighbours (Linsky et al. 2022) and known Bok globules are catalogued
 //! (`data/local_clouds.json`); see `local`. No seeded cloud lies inside either bubble.
 //! **H II regions** blow ionised bubbles into their parent clumps, and their leaking light
-//! reshapes the spiral-arm warm ionised gas around them (below). Turbulent structure and other
-//! catalogued objects join behind the same queries.
+//! reshapes the spiral-arm warm ionised gas around them (below).
+//! **Supernova remnants**, **superbubbles** and **pulsar wind nebulae** ([`Medium::remnants`],
+//! `medium/remnants.rs`) come from the sim's own recently dead massive stars, seeded field collapses
+//! and Type Ia supernovae, with Green's catalogued remnants replacing derived ones where that
+//! catalogue is complete; [`Medium::sample`] reports the remnant containing its centre and gives its
+//! hot disc gas the remnant's interior temperature. Turbulent structure and other catalogued objects
+//! join behind the same queries.
 //!
 //! Inside ~3.3 kpc the gas follows the bar ([`InnerZone`], `inner.rs`; Ferrière, Gillard & Jean
 //! 2007, A&A 467, 611): the **central molecular zone**, a lopsided ring at 100–200 pc holding
@@ -200,6 +205,7 @@ mod hii;
 mod inner;
 mod local;
 mod local_group;
+mod remnants;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
 pub use cosmic_rays::{CosmicRays, lis};
@@ -208,12 +214,14 @@ pub use hii::{HiiRegion, HiiRegionId, ionised_rim_density};
 pub use inner::Zone as InnerZone;
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
+pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, CloudIndex, PointMolecular};
 use hii::{HiiGas, HiiIndex, WarmIonisedAt};
 use local::LocalMedium;
+use remnants::RemnantIndex;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
@@ -317,11 +325,16 @@ pub struct Sample {
     /// Share of the volume each phase occupies at the query centre. Warm ionised gas is clumped into
     /// clouds (Gaensler et al. 2008) and hot disc gas into cavities; molecular gas fills its
     /// **molecular clouds** (1 inside one, 0 outside); the atomic phases and hot halo gas are smooth
-    /// at every scale until turbulent structure (#46) clumps them, and report 1.
+    /// at every scale until turbulent structure (#46) clumps them, and report 1. Inside a
+    /// **supernova remnant** or **superbubble** hot disc gas fills the volume at its interior
+    /// temperature.
     pub filling_factor: PerPhase,
     /// Identity of the **H II region** whose bubble (its ionised shell and the cavity inside it)
     /// holds the query centre, if any.
     pub hii_region: Option<HiiRegionId>,
+    /// Identity of the smallest **supernova remnant** or **superbubble** containing the query
+    /// centre, if any.
+    pub remnant: Option<RemnantId>,
 }
 
 /// What lies along a line.
@@ -363,6 +376,7 @@ pub struct Medium {
     local_group: Arc<OnceLock<LocalGroup>>,
     hii: Arc<OnceLock<HiiIndex>>,
     local: Arc<OnceLock<LocalMedium>>,
+    remnants: Arc<OnceLock<Arc<RemnantIndex>>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -1133,8 +1147,9 @@ impl Contents {
         self.dust.0[Phase::WarmIonised as usize] += hii.dust;
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3]) -> Sample {
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
         Sample {
+            remnant,
             density: self.gas,
             dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
             molecular_cloud,
@@ -1193,6 +1208,7 @@ impl Medium {
             local_group: Arc::new(OnceLock::new()),
             hii: hii_cache(galaxy_seed),
             local: Arc::new(OnceLock::new()),
+            remnants: Arc::new(OnceLock::new()),
         }
     }
 
@@ -1298,6 +1314,36 @@ impl Medium {
         self.cloud_index().molecular_clouds()
     }
 
+    fn remnant_index(&self) -> &RemnantIndex {
+        self.remnants.get_or_init(|| RemnantIndex::get(self))
+    }
+
+    /// Every **supernova remnant** and **superbubble** in the galaxy today, in canonical order:
+    /// remnants of young-group stars, of older field stars and of Type Ia supernovae, then
+    /// superbubbles, then catalogued remnants.
+    pub fn remnants(&self) -> impl Iterator<Item = Remnant> + '_ {
+        self.remnant_index().remnants().iter().copied()
+    }
+
+    /// The derived **supernova remnants** the catalogue replaced: those a radio survey from Sol
+    /// would have catalogued (above Green's surface-brightness limit, and within 1 kpc or at least
+    /// 4′ across). They are not in the medium; with its derived remnants they are the model's own
+    /// population, to compare with the catalogue.
+    pub fn replaced_remnants(&self) -> impl Iterator<Item = Remnant> + '_ {
+        self.remnant_index().replaced().iter().copied()
+    }
+
+    /// Look up one **supernova remnant** or **superbubble** by its [`RemnantId`].
+    pub fn remnant(&self, id: RemnantId) -> Option<Remnant> {
+        self.remnant_index().remnant(id)
+    }
+
+    /// Supernovae of each type in the last `within_yr` years (at most 10⁶), whether or not their
+    /// remnants survive.
+    pub fn supernova_counts(&self, within_yr: f64) -> SupernovaCounts {
+        self.remnant_index().supernova_counts(within_yr)
+    }
+
     /// Mean density of each phase, and of its interstellar dust, over the axis-aligned cube of side
     /// `scale_pc` centred on `centre_pc` (a point when the scale is 0). The mean over a cube equals
     /// the mean of the means over its eight half-size cubes at every scale: exactly in height, where
@@ -1316,10 +1362,16 @@ impl Medium {
         let bubble_gas = bubbles::point(centre_pc);
         let (hii_point, hii_region) = self.hii_index().point(centre_pc);
         point.add_hii(hii_point);
-        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
+        let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
+        let remnant = self.remnant_index().point(centre_pc);
+        if let Some(r) = remnant {
+            state.temperature.0[Phase::HotDisc as usize] = r.interior_temperature_k;
+            state.filling_factor.0[Phase::HotDisc as usize] = 1.0;
+        }
+        let remnant = remnant.map(|r| r.id);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
-            return point.sample(molecular_cloud, hii_region, state, centre_pc);
+            return point.sample(molecular_cloud, hii_region, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let arm_scale = self.hii_index().arm_scale;
@@ -1340,7 +1392,7 @@ impl Medium {
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
         contents.add_hii(self.hii_index().cube_mean(centre_pc, scale_pc));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
-        contents.sample(molecular_cloud, hii_region, state, centre_pc)
+        contents.sample(molecular_cloud, hii_region, state, centre_pc, remnant)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between

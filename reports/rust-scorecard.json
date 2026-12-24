@@ -2574,6 +2574,119 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "snr_collapse_to_thermonuclear": {
+      "accepted": [
+        2.5,
+        5.0
+      ],
+      "citation": "Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613); project target #37",
+      "inside": true,
+      "key": "snr_collapse_to_thermonuclear",
+      "label": "Core-collapse to Type Ia supernova ratio",
+      "published": 3.0,
+      "rust": 3.500934579439252,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_count_catalogue": {
+      "accepted": [
+        28.0,
+        112.0
+      ],
+      "citation": "Green 2025, J. Astrophys. Astron. 46, 14 (catalogue of October 2024, https://www.mrao.cam.ac.uk/surveys/snrs/); Green 2015, MNRAS 454, 1517 (arXiv:1508.02931)",
+      "inside": true,
+      "key": "snr_count_catalogue",
+      "label": "Remnants with Σ₁GHz ≥ 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and ≥ 4′ from Sol",
+      "published": 56.0,
+      "rust": 47.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_count_total": {
+      "accepted": [
+        2400.0,
+        5600.0
+      ],
+      "citation": "Ranasinghe & Leahy 2022, ApJ 940, 63 (arXiv:2209.04570)",
+      "inside": true,
+      "key": "snr_count_total",
+      "label": "Supernova remnants in the Galaxy",
+      "published": 3500.0,
+      "rust": 5428.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_diameter_geomean": {
+      "accepted": [
+        10.8,
+        21.1
+      ],
+      "citation": "Green 2024 (as snr_count_catalogue); Ranasinghe & Leahy 2022, ApJ 940, 63; Ranasinghe & Leahy 2023, ApJS 265, 53 (arXiv:2302.06593)",
+      "inside": true,
+      "key": "snr_diameter_geomean",
+      "label": "Geometric mean diameter of remnants above Green's limits (pc)",
+      "published": 15.1,
+      "rust": 13.849981219860867,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_hot_volume_share": {
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "inside": true,
+      "key": "snr_hot_volume_share",
+      "label": "Mid-plane volume inside remnants and superbubbles, R 7–10 kpc",
+      "published": 0.2,
+      "rust": 0.25095,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_rate_per_century": {
+      "accepted": [
+        1.2,
+        3.4
+      ],
+      "citation": "Rozwadowska, Vissani & Cappellaro 2021, New Astron. 83, 101498 (arXiv:2009.03438); Diehl et al. 2006, Nature 439, 45; Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613)",
+      "inside": true,
+      "key": "snr_rate_per_century",
+      "label": "Galactic supernova rate (per century)",
+      "published": 1.9,
+      "rust": 2.408,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_sigma_d_slope": {
+      "accepted": [
+        2.4,
+        5.4
+      ],
+      "citation": "Case & Bhattacharya 1998, ApJ 504, 761 (arXiv:astro-ph/9807162); Pavlović et al. 2013, ApJS 204, 4 (arXiv:1301.2511)",
+      "inside": true,
+      "key": "snr_sigma_d_slope",
+      "label": "Σ–D slope β (Σ ∝ D^−β) of remnants above Green's limits",
+      "published": 3.5,
+      "rust": 4.1024177408061435,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "snr_sii_halpha": {
+      "accepted": [
+        0.4,
+        2.0
+      ],
+      "citation": "Mathewson & Clarke 1973, ApJ 180, 725; project target #37",
+      "inside": false,
+      "key": "snr_sii_halpha",
+      "label": "Optical [S II]/Hα of remnant shocks",
+      "pending": "#58 shock lines",
+      "published": 0.4,
+      "rust": null,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "stars_25pc": {
       "accepted": [
         4707.0,
