@@ -921,56 +921,117 @@ fn every_phase_carries_a_derived_temperature_and_ionisation_state() {
 #[test]
 fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean() {
     let medium = Medium::new(GOLDEN_SEED);
-    // H II regions and the halos their leaked light carves out of the arm gas are left out of the
-    // ring; what is left of the smooth arms is the share the halos did not take.
-    let bodies: Vec<([f64; 3], f64)> = medium.hii_regions().map(|r| (r.centre_pc, r.radius_pc.max(r.halo_radius_pc))).collect();
+    // H II regions' gas, and the halos their leaked light gathers from the arm gas, are taken out of
+    // the ring; what is left of the smooth arms is the share the halos did not take.
     let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
     let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
-    // (azimuth, density) around a mid-plane ring, away from every bubble and halo.
-    let midplane_ring = |radius: f64| -> Vec<(f64, f64)> {
+    // Mid-plane densities around a ring, less H II regions' bubbles and halos.
+    let midplane_ring = |radius: f64| -> Vec<f64> {
         (0..720)
-            .filter_map(|k| {
+            .map(|k| {
                 let azimuth = k as f64 * std::f64::consts::TAU / 720.0;
                 let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
                 let p = [x, y, medium.midplane_pc(x, y)];
-                let near = bodies.iter().any(|(c, r)| (0..3).map(|i| (p[i] - c[i]) * (p[i] - c[i])).sum::<f64>() < r * r);
-                (!near).then(|| (azimuth, smooth_warm_ionised(&medium, p)))
+                smooth_warm_ionised(&medium, p) - medium.hii_density(p)
             })
             .collect()
     };
     // At 9 kpc the thick disc gives 0.01132 cm⁻³ everywhere; YMW16's four arms (Table 2: n_a, w_a,
     // pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc) average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a)
-    // = 0.0317 cm⁻³ around the ring, here carried on the medium's two-armed gas spiral with unit ring
-    // mean, of which the smooth arms keep `arm_scale`. Points within 2 kpc of Sol, where the arm gas
-    // fades, are left out.
+    // = 0.0439 cm⁻³ around the ring (Carina–Sagittarius ×3.4 there), here carried on the medium's
+    // two-armed gas spiral, of which the smooth arms keep `arm_scale`: the rest is the halos' gas.
     assert!(arm_scale > 0.5 && arm_scale < 1.0, "share of arm gas left smooth: {arm_scale}");
-    let ring: Vec<(f64, f64)> = midplane_ring(9000.0)
-        .into_iter()
-        .filter(|&(az, _)| (9000.0 * az.cos() - SUN[0]).hypot(9000.0 * az.sin()) > 2000.0)
-        .collect();
-    assert!(ring.len() > 300, "most of the ring lies outside H II regions and halos: {}", ring.len());
-    let mut crest_seen = false;
-    for &(az, n) in &ring {
-        let profile = morphology::gas_arm_profile(9000.0, az);
-        let expected = 0.01132 + arm_scale * 0.0317 * profile;
-        assert!((n - expected).abs() < 0.0015, "azimuth {az}: {n} vs {expected}");
-        crest_seen |= profile > 1.9;
-    }
-    assert!(crest_seen, "the ring samples an arm crest");
+    let arm_mean = ymw16_arm_ring_mean(9000.0);
+    assert!((arm_mean - 0.0439).abs() < 0.0001, "YMW16's ring mean at 9 kpc: {arm_mean}");
+    let ring = midplane_ring(9000.0);
+    let mean = ring.iter().sum::<f64>() / ring.len() as f64;
+    let (low, high) = ring.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
+    let kept = arm_scale * arm_mean;
+    assert!(((mean - 0.01132) / kept - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {} vs {kept}", mean - 0.01132);
+    assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
+    assert!(high > 0.01132 + 1.5 * kept, "arm crest: {high}");
+    // The crest sits on the broad two-armed spiral's crest.
     let crest = morphology::stellar_arm_phase(9000.0);
+    let on = [9000.0 * crest.cos(), 9000.0 * crest.sin(), medium.midplane_pc(9000.0 * crest.cos(), 9000.0 * crest.sin())];
+    let on = smooth_warm_ionised(&medium, on) - medium.hii_density(on);
+    assert!((on - high).abs() < 0.002 * high, "crest at the arm phase");
     // Inside the arms' start at the bar's end (5 kpc) the warm ionised gas is axisymmetric.
     let inner = midplane_ring(4000.0);
-    let spread = inner.iter().fold(0.0f64, |m, &(_, n)| m.max((n - inner[0].1).abs()));
-    assert!(spread < 1e-12 * inner[0].1, "no arm gas inside 5 kpc: {spread}");
+    let spread = inner.iter().fold(0.0f64, |m, &n| m.max((n - inner[0]).abs()));
+    assert!(spread < 1e-12 * inner[0], "no arm gas inside 5 kpc: {spread}");
     // Arm gas is thin (K_a H(R) = 5.015 × 78.8 = 395 pc at 9 kpc): 3 kpc up on the crest it has gone.
     let (cx, cy) = (9000.0 * crest.cos(), 9000.0 * crest.sin());
     let up = medium.sample([cx, cy, medium.midplane_pc(cx, cy) + 3000.0], 0.0).density[Phase::WarmIonised];
     let thick_up = 0.01132 / (3000.0f64 / 1673.0).cosh().powi(2);
-    assert!(up - thick_up < 0.01 * 0.0317, "arm gas 3 kpc up: {}", up - thick_up);
+    assert!(up - thick_up < 0.01 * arm_mean, "arm gas 3 kpc up: {}", up - thick_up);
+}
+
+/// YMW16's ring mean (cm⁻³) of its four major arms at radius R on the mid-plane, before g_d, straight
+/// from `spiral.cpp` and `ymw16par.txt`: each log-spiral arm r = r_min e^{φ tan p} crosses the ring
+/// once, at φ = ln(R/r_min)/tan p and azimuth θ = θ_min + φ, contributing n_a 2w_a / (2πR sin p);
+/// Norma–Outer and Perseus run over φ ∈ [0, 4π − θ_min), Carina–Sagittarius and Crux–Scutum over
+/// [0, 4π). Carina–Sagittarius carries (1 − n_sg e^{−((θ−θ_sg)/w_sg)²}) times 1 + n_cn e^{−((θ−θ_cn)/w_cn)²},
+/// or 1 + n_cn where R > 6 kpc and θ > θ_cn (degrees, θ in [0°, 360°)).
+fn ymw16_arm_ring_mean(radius: f64) -> f64 {
+    use std::f64::consts::{PI, TAU};
+    // (r_min pc, θ_min rad, tan p, n_a, w_a pc, φ_max)
+    let arms = [
+        (3350.0, 0.77, 0.202, 0.135, 300.0, 4.0 * PI - 0.77),
+        (3707.0, 2.093, 0.173, 0.129, 500.0, 4.0 * PI - 2.093),
+        (3560.0, 3.81, 0.183, 0.103, 300.0, 4.0 * PI),
+        (3670.0, 5.76, 0.186, 0.116, 500.0, 4.0 * PI),
+    ];
+    let mut sum = 0.0;
+    for (i, &(r_min, theta_min, tan_p, n, w, phi_max)) in arms.iter().enumerate() {
+        let phi = (radius / r_min).ln() / tan_p;
+        if !(0.0..phi_max).contains(&phi) {
+            continue;
+        }
+        let sin_p = tan_p / (1.0 + tan_p * tan_p).sqrt();
+        let mut f = 1.0;
+        if i == 2 {
+            let theta = ((theta_min + phi) % TAU).to_degrees();
+            let gap = 1.0 - 0.626 * (-((theta - 75.8) / 20.0).powi(2)).exp();
+            let spur = if radius > 6000.0 && theta > 109.0 { 3.4 } else { 1.0 + 2.4 * (-((theta - 109.0) / 8.2).powi(2)).exp() };
+            f = gap * spur;
+        }
+        sum += n * 2.0 * w / (TAU * radius * sin_p) * f;
+    }
+    sum / ((radius - 4000.0) / 11_680.0).cosh().powi(2)
+}
+
+#[test]
+fn warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() {
+    let medium = Medium::new(GOLDEN_SEED);
+    // The medium lays YMW16's ring mean on its own gas arms, so the ring mean of the arm gas is
+    // YMW16's times the ring mean of the medium's arm profile (its radial window), times the share
+    // `arm_scale` ionising leakage leaves smooth; H II regions' bubbles and halos are taken out.
+    let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
+    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    let ring_arm_gas = |radius: f64| -> (f64, f64) {
+        let (mut gas, mut profile) = (0.0, 0.0);
+        let n = 1440;
+        for k in 0..n {
+            let azimuth = k as f64 * std::f64::consts::TAU / n as f64;
+            let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
+            let ring = 0.404 / ((radius.hypot(200.0) - 4000.0) / 1200.0).cosh().powi(2);
+            let p = [x, y, medium.midplane_pc(x, y)];
+            gas += smooth_warm_ionised(&medium, p) - medium.hii_density(p) - 0.01132 - ring;
+            profile += morphology::gas_arm_profile(radius, azimuth);
+        }
+        (gas / n as f64, profile / n as f64)
+    };
+    // 9 kpc: Carina–Sagittarius is beyond θ_cn there, ×3.4. 13 kpc: beyond where one turn of
+    // Norma–Outer (11.9 kpc) and Perseus (11.0 kpc) would end; YMW16 runs them on to 36 and 23 kpc.
+    for radius in [9000.0, 13_000.0] {
+        let (gas, profile) = ring_arm_gas(radius);
+        let expected = arm_scale * ymw16_arm_ring_mean(radius) * profile;
+        assert!((gas / expected - 1.0).abs() < 0.03, "ring-mean arm gas at {radius} pc: {gas} against YMW16's {expected}");
+    }
 }
 
 /// Hydrogen mass (M☉) of YMW16's spiral-arm warm ionised gas as the medium lays it down.
-const WIM_ARM_HYDROGEN_SOLAR: f64 = 2.3075e8;
+const WIM_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
 
 #[test]
 fn h_ii_regions_are_the_young_groups_nebulae_and_point_queries_report_them() {
