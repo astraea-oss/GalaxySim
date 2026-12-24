@@ -67,6 +67,11 @@ impl View<'_> {
 
     /// The same through a known A_V.
     fn add_through(&self, i: usize, av: f64, radiance: &[f64; N], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
+        self.add_through_lines(i, av, radiance, &[0.; crate::lines::LINES], out, layer);
+    }
+
+    /// The same with line radiance per line (W m⁻² sr⁻¹) on top, each line at its own extinction.
+    fn add_through_lines(&self, i: usize, av: f64, radiance: &[f64; N], lines: &[f64; crate::lines::LINES], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
         let mut values = [0.; 2 * N];
         let mut spill = Vec::new();
         let values: &mut [f64] = if self.bands.slots.len() <= values.len() {
@@ -75,15 +80,21 @@ impl View<'_> {
             spill.resize(self.bands.slots.len(), 0.);
             &mut spill
         };
-        let mut any = false;
         for ((v, &k), r) in values.iter_mut().zip(&self.bands.slots).zip(&self.bands.relative_extinction) {
             // Other galaxies carry starlight in the optical and near-IR bands only: their dust
-            // emission is not modelled, so infrared slots (past N) stay dark.
-            if av * r <= crate::OPAQUE && k < N {
+            // emission is not modelled, so infrared slots (past N) stay dark, and line bands hold
+            // no starlight.
+            if let Some(k) = k
+                && av * r <= crate::OPAQUE
+                && k < N
+            {
                 *v = radiance[k] * 10f64.powf(-0.4 * av * r);
-                any |= *v > 0.;
             }
         }
+        if lines.iter().any(|&x| x > 0.) {
+            self.bands.fold_lines(lines, av, values);
+        }
+        let any = values.iter().any(|&v| v > 0.);
         if any {
             out(layer, i, values);
         }
@@ -128,7 +139,7 @@ fn angle(a: Vec3, b: Vec3) -> f64 {
 }
 
 /// Run `task` for every index on [`WORKERS`] threads taking tasks in turn, so uneven tasks balance.
-fn queue<R: Send>(tasks: usize, task: impl Fn(usize) -> R + Sync) -> Vec<R> {
+pub(crate) fn queue<R: Send>(tasks: usize, task: impl Fn(usize) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let done = Mutex::new(Vec::with_capacity(tasks));
     std::thread::scope(|scope| {
@@ -239,7 +250,7 @@ const CORE_PC: [f64; 4] = [250., 280., 300., 120.];
 /// Halvings below a texel at most.
 const SUBTEXEL_DEPTH: u32 = 5;
 
-type Memo = std::collections::HashMap<(usize, usize), [f64; 3]>;
+type Memo = std::collections::HashMap<(usize, usize), [f64; 4]>;
 
 struct Refiner<'a> {
     view: &'a View<'a>,
@@ -258,12 +269,18 @@ impl Refiner<'_> {
         self.lattice(face, i as f64, j as f64)
     }
 
-    /// U, B and V radiance (W m⁻² sr⁻¹) of the four galaxies along a direction, after their own dust.
-    fn sample(&self, d: Vec3) -> [f64; 3] {
+    /// U, B and V radiance (W m⁻² sr⁻¹) of the four galaxies along a direction, after their own
+    /// dust, and their Hα radiance.
+    fn sample(&self, d: Vec3) -> [f64; 4] {
         let o = self.view.observer;
         let column = self.view.local_group.column(o, std::array::from_fn(|k| o[k] + FAR_PC * d[k]));
         std::array::from_fn(|k| {
-            zero_radiance(STARLIGHT_BANDS[k]).unwrap() * column.attenuated_starlight[k] * 10f64.powf(-0.4 * MAG_PER_L0_PC2)
+            if k == 3 {
+                // erg s⁻¹ cm⁻² over 4π sr, to W m⁻² sr⁻¹.
+                column.attenuated_h_alpha / (4. * std::f64::consts::PI) * 1e-3
+            } else {
+                zero_radiance(STARLIGHT_BANDS[k]).unwrap() * column.attenuated_starlight[k] * 10f64.powf(-0.4 * MAG_PER_L0_PC2)
+            }
         })
     }
 
@@ -297,11 +314,11 @@ impl Refiner<'_> {
     /// galaxies smaller than a texel keep their flux.
     /// `allowed` is the error (W m⁻² sr⁻¹) the whole texel may carry, or None to set it from the
     /// texel's centre; a sub-cell may carry its share by area.
-    fn texel_mean(&self, face: usize, at: (f64, f64), size: f64, corners: [[f64; 3]; 4], depth: u32, allowed: Option<f64>) -> [f64; 3] {
+    fn texel_mean(&self, face: usize, at: (f64, f64), size: f64, corners: [[f64; 4]; 4], depth: u32, allowed: Option<f64>) -> [f64; 4] {
         let point = |x: f64, y: f64| self.lattice(face, x, y);
         let (x, y) = at;
         let mid = self.sample(point(x + 0.5 * size, y + 0.5 * size));
-        let mean: [f64; 3] = std::array::from_fn(|b| corners.iter().map(|c| c[b]).sum::<f64>() / 4.);
+        let mean: [f64; 4] = std::array::from_fn(|b| corners.iter().map(|c| c[b]).sum::<f64>() / 4.);
         let dirs = [point(x, y), point(x + size, y + size)];
         let diagonal = angle(dirs[0], dirs[1]);
         let centre = point(x + 0.5 * size, y + 0.5 * size);
@@ -326,7 +343,7 @@ impl Refiner<'_> {
 
     /// Refine the cell of texels [i0, i1) × [j0, j1) of a face whose lattice corners hold `corners`
     /// ((i0, j0), (i1, j0), (i0, j1), (i1, j1)), collecting nonzero texels.
-    fn cell(&self, face: usize, (i0, i1): (usize, usize), (j0, j1): (usize, usize), memo: &mut Memo, out: &mut Vec<(usize, [f64; 3])>) {
+    fn cell(&self, face: usize, (i0, i1): (usize, usize), (j0, j1): (usize, usize), memo: &mut Memo, out: &mut Vec<(usize, [f64; 4])>) {
         let corners = [(i0, j0), (i1, j0), (i0, j1), (i1, j1)].map(|(i, j)| self.at(face, i, j, memo));
         let n = self.view.n;
         if i1 - i0 == 1 && j1 - j0 == 1 {
@@ -343,7 +360,7 @@ impl Refiner<'_> {
         let diagonal = angle(dirs[0], dirs[3]);
         let mid = self.at(face, im, jm, memo);
         let (u, v) = ((im - i0) as f64 / (i1 - i0) as f64, (jm - j0) as f64 / (j1 - j0) as f64);
-        let bilinear = |c: &[[f64; 3]; 4], b: usize| {
+        let bilinear = |c: &[[f64; 4]; 4], b: usize| {
             (1. - u) * (1. - v) * c[0][b] + u * (1. - v) * c[1][b] + (1. - u) * v * c[2][b] + u * v * c[3][b]
         };
         let error = (mid[2] - bilinear(&corners, 2)).abs();
@@ -352,7 +369,7 @@ impl Refiner<'_> {
                 for i in i0..i1 {
                     let x = (i as f64 + 0.5 - i0 as f64) / (i1 - i0) as f64;
                     let y = (j as f64 + 0.5 - j0 as f64) / (j1 - j0) as f64;
-                    let value: [f64; 3] = std::array::from_fn(|b| {
+                    let value: [f64; 4] = std::array::from_fn(|b| {
                         (1. - x) * (1. - y) * corners[0][b] + x * (1. - y) * corners[1][b] + (1. - x) * y * corners[2][b] + x * y * corners[3][b]
                     });
                     if value[2] > 0. {
@@ -372,7 +389,7 @@ impl Refiner<'_> {
     }
 
     /// The sample at lattice point (i, j) of a face, computed once per refinement task.
-    fn at(&self, face: usize, i: usize, j: usize, memo: &mut Memo) -> [f64; 3] {
+    fn at(&self, face: usize, i: usize, j: usize, memo: &mut Memo) -> [f64; 4] {
         *memo.entry((i, j)).or_insert_with(|| self.sample(self.node(face, i, j)))
     }
 }
@@ -413,7 +430,10 @@ fn local_group(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map_or(FAR_PC, |(_, t)| t);
-        view.add(i, along, &full_spectrum(ubv), out, Layer::LocalGroup);
+        let mut h_alpha = [0.; crate::lines::LINES];
+        h_alpha[crate::lines::Line::HAlpha.index()] = ubv[3];
+        let av = view.grid.av_at(i, view.n, &view.shells.edges, along);
+        view.add_through_lines(i, av, &full_spectrum([ubv[0], ubv[1], ubv[2]]), &h_alpha, out, Layer::LocalGroup);
     }
 }
 
@@ -485,7 +505,7 @@ impl Dwarf {
 }
 
 /// Texels within `radius` (rad) of direction `d` on a cube of edge `n`.
-fn texels_near(d: Vec3, radius: f64, n: usize) -> Vec<usize> {
+pub(crate) fn texels_near(d: Vec3, radius: f64, n: usize) -> Vec<usize> {
     if radius > 1. {
         return (0..6 * n * n).collect();
     }

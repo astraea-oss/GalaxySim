@@ -7,9 +7,11 @@
 //!   bake's 100 µm sky (dust heated by the grid, plus stars and galaxies) stands in for IRAS/DIRBE.
 //! - The colour is b(R)/b(B), the same slopes' ratio.
 //! - The high-latitude share is the scattered light over the integrated starlight at |b| > 30°.
+//! - The scattered share of Hα is the scattered Hα over all Hα (the ionised gas's own lines plus
+//!   the scattered light) at |b| > 30°, as Brandt & Draine 2012 measured it in SDSS sky spectra.
 use crate::score::{Estimate, Row};
 use gx_galaxy::{extinction::Band, model::SUN};
-use gx_sky::{InfraredBand, Request, bake, direction, frequency_width_hz, solid_angle};
+use gx_sky::{InfraredBand, LineBand, Request, bake, direction, frequency_width_hz, solid_angle};
 
 const N: usize = 32;
 const BANDS: [Band; 3] = [Band::LandoltB, Band::LandoltV, Band::LandoltR];
@@ -24,6 +26,7 @@ fn slope(points: &[(f64, f64)]) -> f64 {
 pub fn rows(seed: u64) -> Vec<Row> {
     let mut bands: Vec<gx_sky::SkyBand> = BANDS.iter().map(|&b| b.into()).collect();
     bands.push(InfraredBand::Far100.into());
+    bands.push(LineBand::HAlpha.into());
     let sky = bake(&Request { seed, observer_pc: SUN, own_system: None, bands, resolution: N, magnitude_limit: 6. });
     let scattered = sky.scattered_w_m2_sr.clone();
     let integrated = sky.into_integrated();
@@ -33,7 +36,7 @@ pub fn rows(seed: u64) -> Vec<Row> {
     let i_nu = |k: usize, i: usize| f64::from(scattered[k][i]) / frequency_width_hz(BANDS[k]).unwrap();
     let i_100 = |i: usize| f64::from(integrated[3][i]) / far.log_width() / nu_100;
     let (mut blue, mut red) = (Vec::new(), Vec::new());
-    let (mut scattered_v, mut stars) = (0., 0.);
+    let (mut scattered_v, mut stars, mut scattered_ha, mut all_ha) = (0., 0., 0., 0.);
     for i in 0..6 * N * N {
         let sin_b = direction(i, N)[2].abs();
         if sin_b > 35f64.to_radians().sin() {
@@ -44,6 +47,8 @@ pub fn rows(seed: u64) -> Vec<Row> {
             let w = solid_angle(i, N);
             scattered_v += f64::from(scattered[1][i]) * w;
             stars += f64::from(integrated[1][i] - scattered[1][i]) * w;
+            scattered_ha += f64::from(scattered[4][i]) * w;
+            all_ha += f64::from(integrated[4][i]) * w;
         }
     }
     let (b_blue, b_red) = (slope(&blue), slope(&red));
@@ -59,6 +64,7 @@ pub fn rows(seed: u64) -> Vec<Row> {
         row("scattering_colour_rb", "Scattered light colour b(R)/b(B) at |b| > 35°", b_red / b_blue)
             .pending("follow-up to #57: red excess of scattered starlight (extended red emission or grains)"),
         row("scattering_share_high_latitude", "Scattered V light / starlight at |b| > 30°", scattered_v / stars),
+        row("scattering_h_alpha_share", "Scattered share of Hα at |b| > 30°", scattered_ha / all_ha),
     ]
 }
 
@@ -67,6 +73,9 @@ fn scattered_light_tracks_the_dust_and_starlight_as_observed() {
     let targets = serde_json::from_str(include_str!("../../../data/published_targets.json")).unwrap();
     let measured = rows(42);
     let (results, _) = crate::score::compare(&measured, &serde_json::json!({"rows":[]}), &targets);
+    for r in &results {
+        eprintln!("{} = {}", r["key"], r["rust"]);
+    }
     let outside: Vec<String> = results.iter().filter(|r| r["inside"] != true && r.get("pending").is_none()).map(|r| format!("{} = {} not in {}", r["key"], r["rust"], r["accepted"])).collect();
     assert!(outside.is_empty(), "{outside:?}");
 }

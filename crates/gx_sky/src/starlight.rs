@@ -53,8 +53,12 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 type Vec3 = [f64; 3];
 pub(crate) const BANDS: usize = 5;
-/// Central wavelengths (µm) of the five starlight bands, for extinction and albedo.
-pub(crate) const CENTRES_UM: [f64; BANDS] = [0.15, 0.27, 0.47, 0.84, 1.65];
+/// The grid's channels: the five starlight bands, then the Hα line light alone (also inside the
+/// fourth band), which the scattered light of the line bands needs.
+pub(crate) const CHANNELS: usize = BANDS + 1;
+pub(crate) const H_ALPHA: usize = BANDS;
+/// Central wavelengths (µm) of the channels, for extinction and albedo.
+pub(crate) const CENTRES_UM: [f64; CHANNELS] = [0.15, 0.27, 0.47, 0.84, 1.65, 0.6563];
 const L_SUN: f64 = 3.828e33; // erg s⁻¹
 const PC_CM: f64 = 3.085_677_581e18;
 const C_CM: f64 = 2.997_924_58e10;
@@ -110,22 +114,22 @@ impl Layout {
 
 /// Directional moments of the radiation per band, each times the energy density: the flux over c
 /// (x, y, z) and the vertical quadrupole u⟨P₂(Ω_z)⟩.
-pub(crate) type Moments = [[f64; 4]; BANDS];
+pub(crate) type Moments = [[f64; 4]; CHANNELS];
 
 /// Energy density per band (erg cm⁻³, normalised) and the directional moments over it per band
 /// (the anisotropy F/(cu) and ⟨P₂(Ω_z)⟩), on one grid.
 struct Field {
     layout: Layout,
-    u: Vec<[f32; BANDS]>,
-    moments: Vec<[[i8; 4]; BANDS]>,
+    u: Vec<[f32; CHANNELS]>,
+    moments: Vec<[[i8; 4]; CHANNELS]>,
 }
 impl Field {
     /// Energy density and its directional moments per band.
-    fn at(&self, p: Vec3) -> ([f64; BANDS], Moments) {
-        let mut u = [0.; BANDS];
-        let mut m = [[0.; 4]; BANDS];
+    fn at(&self, p: Vec3) -> ([f64; CHANNELS], Moments) {
+        let mut u = [0.; CHANNELS];
+        let mut m = [[0.; 4]; CHANNELS];
         for (i, w) in self.layout.corners(p) {
-            for b in 0..BANDS {
+            for b in 0..CHANNELS {
                 let v = w * f64::from(self.u[i][b]);
                 u[b] += v;
                 for k in 0..4 {
@@ -143,6 +147,8 @@ pub struct YoungSource {
     pub centre_pc: Vec3,
     /// Luminosity per starlight band (L☉), H II line light included.
     pub luminosity_lsun: [f64; BANDS],
+    /// Hα luminosity (L☉), Case B recombination of all its ionising light.
+    pub h_alpha_lsun: f64,
     /// Radius (pc) at which the group's own light alone gives U = 1.
     pub heating_radius_pc: f64,
     /// Infrared power radiated per sr by the dust it heats above the grid's level, per
@@ -212,7 +218,7 @@ pub fn point_heating_radius_pc(luminosity_lsun: f64) -> f64 {
     (luminosity_lsun * L_SUN / (4. * std::f64::consts::PI * C_CM * u)).sqrt() / PC_CM
 }
 
-fn heating(u: &[f64; BANDS]) -> f64 {
+fn heating(u: &[f64]) -> f64 {
     (0..BANDS).map(|b| C_CM * u[b] * TABLE.diffuse.absorption[b]).sum::<f64>() / TABLE.mmp_heating()
 }
 
@@ -231,12 +237,14 @@ fn mean_ionising_energy(x0: f64) -> f64 {
     energy / photons.max(1e-300)
 }
 
-/// A star's light (L☉) in the five starlight bands, its ionising light returned as H II lines.
-pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; BANDS] {
+/// A star's light (L☉) in the five starlight bands, its ionising light returned as H II lines, and
+/// the Hα among them: 0.45 Hα photons of 1.89 eV per recombination (Case B at 10⁴ K; Osterbrock &
+/// Ferland 2006 Table 4.4).
+pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; CHANNELS] {
     const HC_K: f64 = 14387.77; // µm K
     let above = |lambda: f64| planck_above(HC_K / (lambda * temperature));
     let edges = &TABLE.starlight_bands_um;
-    let mut out: [f64; BANDS] = std::array::from_fn(|b| luminosity * (above(edges[b].1) - above(edges[b].0)));
+    let mut out: [f64; CHANNELS] = std::array::from_fn(|b| if b < BANDS { luminosity * (above(edges[b].1) - above(edges[b].0)) } else { 0. });
     let ionising = luminosity * above(0.0912);
     if ionising > 0. {
         let kt_ev = 8.617_333e-5 * temperature;
@@ -248,17 +256,18 @@ pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; BANDS] {
         out[1] += per_ev * 0.45 * two;
         out[2] += per_ev * (0.10 * two + rest * 2. / 3.);
         out[3] += per_ev * rest / 3.;
+        out[H_ALPHA] = per_ev * 0.45 * 1.889;
     }
     out
 }
 
 /// Mean light per draw of a luminosity function in each starlight band (L☉), each sample counted
 /// with its importance weight.
-pub(crate) fn light_per_draw(lf: &LuminosityFunction) -> [f64; BANDS] {
-    let mut sum = [0.; BANDS];
+pub(crate) fn light_per_draw(lf: &LuminosityFunction) -> [f64; CHANNELS] {
+    let mut sum = [0.; CHANNELS];
     for (&[l, t], w) in lf.bolometric.iter().zip(&lf.weights) {
         let b = band_light(f64::from(l), f64::from(t));
-        for k in 0..BANDS {
+        for k in 0..CHANNELS {
             sum[k] += w * b[k];
         }
     }
@@ -266,21 +275,21 @@ pub(crate) fn light_per_draw(lf: &LuminosityFunction) -> [f64; BANDS] {
 }
 
 /// Mean band light per draw of each luminosity function (L☉), zero for the young thin disc.
-fn function_light() -> Vec<[f64; BANDS]> {
+fn function_light() -> Vec<[f64; CHANNELS]> {
     LUMINOSITY_FUNCTIONS
         .iter()
-        .map(|lf| if lf.component == Component::YoungThin { [0.; BANDS] } else { light_per_draw(lf) })
+        .map(|lf| if lf.component == Component::YoungThin { [0.; CHANNELS] } else { light_per_draw(lf) })
         .collect()
 }
 
 /// Stellar emissivity (L☉ pc⁻³ per band) at a point, without young stars.
-fn emissivity(p: Vec3, light: &[[f64; BANDS]]) -> [f64; BANDS] {
+fn emissivity(p: Vec3, light: &[[f64; CHANNELS]]) -> [f64; CHANNELS] {
     let densities = model::densities(p, true);
-    let mut out = [0.; BANDS];
+    let mut out = [0.; CHANNELS];
     for (j, w) in luminosity_functions_at(p) {
         let d = w * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
         if d > 0. {
-            for b in 0..BANDS {
+            for b in 0..CHANNELS {
                 out[b] += d * light[j][b];
             }
         }
@@ -289,7 +298,7 @@ fn emissivity(p: Vec3, light: &[[f64; BANDS]]) -> [f64; BANDS] {
 }
 
 /// Cell mean emissivity: Gauss–Legendre points per axis (`xy` across, `z` through).
-fn cell_emissivity(layout: &Layout, i: usize, xy: usize, z: usize, light: &[[f64; BANDS]]) -> [f64; BANDS] {
+fn cell_emissivity(layout: &Layout, i: usize, xy: usize, z: usize, light: &[[f64; CHANNELS]]) -> [f64; CHANNELS] {
     let c = layout.centre(i);
     let h = layout.cell_pc;
     let nodes = |n: usize| -> Vec<(f64, f64)> {
@@ -299,12 +308,12 @@ fn cell_emissivity(layout: &Layout, i: usize, xy: usize, z: usize, light: &[[f64
             _ => vec![(-0.5 * 0.6f64.sqrt(), 5. / 18.), (0., 8. / 18.), (0.5 * 0.6f64.sqrt(), 5. / 18.)],
         }
     };
-    let mut out = [0.; BANDS];
+    let mut out = [0.; CHANNELS];
     for &(ox, wx) in &nodes(xy) {
         for &(oy, wy) in &nodes(xy) {
             for &(oz, wz) in &nodes(z) {
                 let e = emissivity([c[0] + ox * h, c[1] + oy * h, c[2] + oz * h], light);
-                for b in 0..BANDS {
+                for b in 0..CHANNELS {
                     out[b] += wx * wy * wz * e[b];
                 }
             }
@@ -326,7 +335,7 @@ fn diffuse_av(c: &gx_galaxy::medium::Column) -> f64 {
 /// Attenuation per pc (optical depth) in each band at the mid-plane, the dust half-thickness
 /// H (pc), and the V-band extinction optical depth through the whole disc, all from the medium's
 /// diffuse dust at the solar circle.
-fn attenuation(m: &Medium) -> ([f64; BANDS], f64, f64) {
+fn attenuation(m: &Medium) -> ([f64; CHANNELS], f64, f64) {
     let (mut along, mut length, mut vertical) = (0., 0., 0.);
     let count = 12;
     for k in 0..count {
@@ -401,18 +410,18 @@ fn c64(v: Complex) -> (f64, f64) {
 /// Convolve each band's emissivity with its kernels, for each of several emissivities on the same
 /// layout (sharing the kernels' transforms): returns per emissivity, cell and band [S, F_x, F_y,
 /// F_z, P₂] (L☉ pc⁻²).
-fn propagate(layout: &Layout, sets: &[&[[f64; BANDS]]], kappa: &[f64; BANDS], thickness: f64) -> Vec<Vec<[[f32; KERNELS]; BANDS]>> {
+fn propagate(layout: &Layout, sets: &[&[[f64; CHANNELS]]], kappa: &[f64; CHANNELS], thickness: f64) -> Vec<Vec<[[f32; KERNELS]; CHANNELS]>> {
     let [nx, ny, nz] = layout.n;
     let p = [2 * nx, 2 * ny, 2 * nz];
     let total = p[0] * p[1] * p[2];
     let h = layout.cell_pc;
-    let mut outs = vec![vec![[[0f32; KERNELS]; BANDS]; layout.len()]; sets.len()];
+    let mut outs = vec![vec![[[0f32; KERNELS]; CHANNELS]; layout.len()]; sets.len()];
     let pad_index = |x: usize, y: usize, z: usize| (z * p[1] + y) * p[0] + x;
     let negative = |i: usize| {
         let (x, y, z) = (i % p[0], i / p[0] % p[1], i / p[0] / p[1]);
         pad_index((p[0] - x) % p[0], (p[1] - y) % p[1], (p[2] - z) % p[2])
     };
-    for pair in [(0, Some(1)), (2, Some(3)), (4, None)] {
+    for pair in [(0, Some(1)), (2, Some(3)), (4, Some(5))] {
         let xs: Vec<Vec<Complex>> = sets
             .iter()
             .map(|emissivity| {
@@ -497,7 +506,7 @@ fn propagate(layout: &Layout, sets: &[&[[f64; BANDS]]], kappa: &[f64; BANDS], th
     outs
 }
 
-fn field(layout: Layout, convolved: &[[[f32; KERNELS]; BANDS]], scale: f64) -> Field {
+fn field(layout: Layout, convolved: &[[[f32; KERNELS]; CHANNELS]], scale: f64) -> Field {
     let u = convolved.iter().map(|c| std::array::from_fn(|b| (f64::from(c[b][0]).max(0.) * ENERGY_DENSITY * scale) as f32)).collect();
     let moments = convolved
         .iter()
@@ -513,10 +522,10 @@ fn field(layout: Layout, convolved: &[[[f32; KERNELS]; BANDS]], scale: f64) -> F
 
 /// Light per M☉ of primaries (L☉ per band) from stars below [`EXPLICIT_MASS`], for a population
 /// of age (k + 0.5) Myr, k = 0..30: stratified IMF draws at solar iron, evolved on the stellar grid.
-fn light_per_mass(age_gyr: f64) -> [f64; BANDS] {
-    static TABLE_BY_AGE: LazyLock<Vec<[f64; BANDS]>> = LazyLock::new(|| {
+fn light_per_mass(age_gyr: f64) -> [f64; CHANNELS] {
+    static TABLE_BY_AGE: LazyLock<Vec<[f64; CHANNELS]>> = LazyLock::new(|| {
         let draws = 8192;
-        let mut rows = vec![[0.; BANDS]; 30];
+        let mut rows = vec![[0.; CHANNELS]; 30];
         parallel(&mut rows, |k, row| {
             let age = (k as f64 + 0.5) * 1e-3;
             let mut mass = 0.;
@@ -542,7 +551,7 @@ fn light_per_mass(age_gyr: f64) -> [f64; BANDS] {
                 };
                 if let Some((_, l, t)) = photometry::absolute_magnitudes(&birth) {
                     let b = band_light(l, t);
-                    for q in 0..BANDS {
+                    for q in 0..CHANNELS {
                         row[q] += b[q];
                     }
                 }
@@ -556,12 +565,12 @@ fn light_per_mass(age_gyr: f64) -> [f64; BANDS] {
 }
 
 /// Every young group within reach, with its members' light per band.
-fn young_groups(seed: u64) -> Vec<(YoungGroup, [f64; BANDS])> {
+fn young_groups(seed: u64) -> Vec<(YoungGroup, [f64; CHANNELS])> {
     let tiles = (GROUP_REACH_PC / GROUP_TILE_PC).ceil() as i64;
     // Interleaved, so every worker gets inner and outer rows alike.
     let mut rows: Vec<i64> = (-tiles..tiles).collect();
     rows.sort_by_key(|&r| (r.rem_euclid(WORKERS as i64 * 4), r));
-    let mut per_row: Vec<Vec<(YoungGroup, [f64; BANDS])>> = vec![Vec::new(); rows.len()];
+    let mut per_row: Vec<Vec<(YoungGroup, [f64; CHANNELS])>> = vec![Vec::new(); rows.len()];
     parallel(&mut per_row, |r, out| {
         let tx = rows[r];
         for ty in -tiles..tiles {
@@ -574,7 +583,7 @@ fn young_groups(seed: u64) -> Vec<(YoungGroup, [f64; BANDS])> {
                 for b in member_births(&g, EXPLICIT_MASS) {
                     if let Some((_, l, t)) = photometry::absolute_magnitudes(&b) {
                         let s = band_light(l, t);
-                        for k in 0..BANDS {
+                        for k in 0..CHANNELS {
                             light[k] += s[k];
                         }
                     }
@@ -601,9 +610,9 @@ impl Starlight {
         let light = function_light();
         let fine = fine_layout();
         let coarse = coarse_layout();
-        let mut fine_emissivity = vec![[0.; BANDS]; fine.len()];
+        let mut fine_emissivity = vec![[0.; CHANNELS]; fine.len()];
         parallel(&mut fine_emissivity, |i, e| *e = cell_emissivity(&fine, i, 1, 3, &light));
-        let mut coarse_outside = vec![[0.; BANDS]; coarse.len()];
+        let mut coarse_outside = vec![[0.; CHANNELS]; coarse.len()];
         parallel(&mut coarse_outside, |i, e| {
             if !fine.contains(coarse.centre(i)) {
                 *e = cell_emissivity(&coarse, i, 2, 3, &light);
@@ -613,11 +622,11 @@ impl Starlight {
         let (fine_volume, coarse_volume) = (FINE_PC.powi(3), COARSE_PC.powi(3));
         for (g, l) in &groups {
             if let Some(i) = fine.cell(g.center_pc) {
-                for b in 0..BANDS {
+                for b in 0..CHANNELS {
                     fine_emissivity[i][b] += l[b] / fine_volume;
                 }
             } else if let Some(i) = coarse.cell(g.center_pc) {
-                for b in 0..BANDS {
+                for b in 0..CHANNELS {
                     coarse_outside[i][b] += l[b] / coarse_volume;
                 }
             }
@@ -626,7 +635,7 @@ impl Starlight {
         let mut coarse_all = coarse_outside.clone();
         for (i, e) in fine_emissivity.iter().enumerate() {
             if let Some(j) = coarse.cell(fine.centre(i)) {
-                for b in 0..BANDS {
+                for b in 0..CHANNELS {
                     coarse_all[j][b] += e[b] * fine_volume / coarse_volume;
                 }
             }
@@ -661,14 +670,14 @@ impl Starlight {
         s
     }
 
-    fn add_young_sources(&mut self, medium: &Medium, groups: &[(YoungGroup, [f64; BANDS])]) {
+    fn add_young_sources(&mut self, medium: &Medium, groups: &[(YoungGroup, [f64; CHANNELS])]) {
         let h_mmp = TABLE.mmp_heating();
         let r_c = cell_radius_pc();
         let mut sources: Vec<YoungSource> = groups
             .iter()
             .map(|(g, l)| {
                 let a = (0..BANDS).map(|b| l[b] * L_SUN * TABLE.diffuse.absorption[b]).sum::<f64>() / (4. * std::f64::consts::PI * h_mmp);
-                YoungSource { centre_pc: g.center_pc, luminosity_lsun: *l, heating_radius_pc: a.sqrt() / PC_CM, warm_w_sr: [0.; 10], warm_radius_pc: 0., av_per_pc: 0. }
+                YoungSource { centre_pc: g.center_pc, luminosity_lsun: std::array::from_fn(|b| l[b]), h_alpha_lsun: l[H_ALPHA], heating_radius_pc: a.sqrt() / PC_CM, warm_w_sr: [0.; 10], warm_radius_pc: 0., av_per_pc: 0. }
             })
             .collect();
         let this = &*self;
@@ -752,10 +761,11 @@ impl Starlight {
 
     /// Energy density per starlight band (erg cm⁻³) of the diffuse field, without point heating.
     pub fn diffuse_energy_density(&self, p: Vec3) -> [f64; BANDS] {
-        self.diffuse(p).0
+        let u = self.diffuse(p).0;
+        std::array::from_fn(|b| u[b])
     }
 
-    fn diffuse(&self, p: Vec3) -> ([f64; BANDS], Moments) {
+    fn diffuse(&self, p: Vec3) -> ([f64; CHANNELS], Moments) {
         if self.fine.layout.contains(p) {
             let (a, fa) = self.fine.at(p);
             let (b, fb) = self.coarse_outside.at(p);
@@ -769,7 +779,7 @@ impl Starlight {
 
     /// The model's own diffuse starlight at a point, before normalisation: energy density per band
     /// (erg cm⁻³) and its directional moments (same units).
-    pub(crate) fn raw_field(&self, p: Vec3) -> ([f64; BANDS], Moments) {
+    pub(crate) fn raw_field(&self, p: Vec3) -> ([f64; CHANNELS], Moments) {
         let (u, f) = self.diffuse(p);
         (u.map(|v| v * self.raw_solar), f.map(|v| v.map(|x| x * self.raw_solar)))
     }

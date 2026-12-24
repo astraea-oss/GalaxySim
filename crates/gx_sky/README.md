@@ -9,7 +9,11 @@ co-located components are automatically skipped.
 
 Any of `gx_sky::BANDS` may be requested, each baked only when asked for:
 Johnson–Cousins U B V R I and 2MASS J H Ks (Vega), and SDSS u g r i z (AB).
-Outputs follow the request's order. Other bands panic.
+Requests take `SkyBand`s; every `Band` converts with `.into()`. **Line bands**
+(`LineBand`: Hα, [N II] λλ6548,6583, [O III] λλ4959,5007, [S II] λλ6716,6731)
+hold their lines alone, in W m⁻² sr⁻¹, as narrow-band filters see them. Stars
+are not in them (`apparent` is infinite, flux zero). Outputs follow the
+request's order. Other bands panic.
 
 - **Cubes** store linear, band-integrated W m⁻² sr⁻¹. A zero-magnitude source
   gives `zero_flux_w_m2(band)`: the SVO Filter Profile Service zero point times
@@ -112,6 +116,31 @@ Each explicit source goes through one final cut after extinction. A source
 at or below the brightness threshold contributes its flux to the cubes.
 Moving a naked-eye cut therefore transfers the same light between outputs.
 
+## Nebular lines
+
+Nineteen lines (Hα to Brγ) are visual only (#58; ADR 0005, 0007), from three
+emitters: the diffuse **warm ionised gas**, every **H II region**'s shell and
+the halo its leaked light ionises, and radiative **supernova remnants**. Each
+broad band carries the lines inside its passband at the filter's transmission
+there, so R and r hold Hα and V holds [O III] and Hβ. Each line is reddened at
+its own wavelength.
+
+- **Ratios to Hα** are PyNeb fits (A T₄^b e^(−c/T₄), with [S II], [O II] and
+  [N II] density factors) times abundance (Méndez-Delgado et al. 2022
+  gradients) times ion fraction. Ion fractions and temperatures come from our
+  own Cloudy grid (`data/nebular_lines.json`, see data/README.md). [O III] sits
+  inside H II regions; [S II] and [N II] peak at the rims of radiation-bounded
+  ones.
+- **Diffuse gas** is integrated along the extinction grid's rays (32 cells per
+  face, so its structure is that coarse). It uses the medium's warm ionised
+  density less the H II gas, clumped by the medium's filling factor but no
+  denser than thermal pressure balance allows (Wolfire et al. 2003). Its
+  ionisation is a Cloudy model at log U = −3.25, its light softening with
+  height (fitted to WHAM's [O III]).
+- **H II regions, halos and remnants** are splatted as spheres, with their
+  profiles across texels they resolve.
+- The **Local Group** galaxies add their Hα to R, r and the Hα band.
+
 ## Other galaxies
 
 `bake` adds the other galaxies to its cubes, and `other_galaxies(seed, observer, bands,
@@ -158,8 +187,10 @@ The statistical model cannot recover individual distant field stars.
 A moving observer can still see changes at the 64 pc and 1 kpc handoffs.
 Validity estimates parallax only. Deep cuts are expensive and change where
 the explicit sample gives way to expected radiance. Interpolation smooths
-small features in interstellar dust. No scattered light or nebular lines yet
-(#57, #58): the Local Group galaxies' Hα is not in R and r. Other galaxies are
+small features in interstellar dust. No scattered light yet (#57). Nebular
+lines are missing from the face-on outside view, from remnants still in free
+expansion or the Sedov phase (Balmer-dominated shocks), from the Magellanic
+Stream, and from other Local Group lines than Hα. Other galaxies are
 dimmed by the 32-cell extinction grid, so dust features smaller than about 3°
 do not show against them. Background galaxies are points without shapes. Infrared
 dust light is sampled on the same grid, so clouds smaller than ~3° blur, and

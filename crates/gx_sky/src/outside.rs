@@ -241,7 +241,8 @@ pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> 
                     if density <= 0. || lf.magnitudes.is_empty() {
                         continue;
                     }
-                    for (b, (&slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                    for (b, (slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                        let slot = slot.expect("the face-on view holds starlight only");
                         let light = 100. * density * ds * lf.prefix(slot).last().unwrap();
                         // Mean transmission of light emitted uniformly through the segment.
                         let (a, d) = (over * r, within * r);

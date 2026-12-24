@@ -73,3 +73,11 @@ fn a_bright_young_group_lights_a_reflection_nebula_above_the_diffuse_glow() {
     let (on, around) = (cap_mean(b, n, towards, 2.), cap_mean(b, n, towards, 12.));
     assert!(on > 1.5 * around, "{on} {around} for a group at {d:.0} pc");
 }
+
+#[test]
+fn line_light_is_scattered_too() {
+    let sky = bake(&request(SUN, vec![gx_sky::LineBand::HAlpha.into()]));
+    let (all, scattered) = (&sky.diffuse_w_m2_sr[0], &sky.scattered_w_m2_sr[0]);
+    assert!(scattered.iter().any(|&x| x > 0.));
+    assert!(all.iter().zip(scattered).all(|(&a, &s)| s >= 0. && s <= a));
+}

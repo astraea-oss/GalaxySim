@@ -16,7 +16,9 @@
 //!   central wavelengths bracket its own, interpolated in log wavelength, each converted by the
 //!   ratio of the band's light to the grid band's in the model's own starlight at the Sun (its
 //!   luminosity functions weighted by the local stellar densities). Line light from H II regions
-//!   is in the grid's bands, so it is scattered with the stars' light.
+//!   is in the grid's bands, so it is scattered with the stars' light. A line band ([`crate::LineBand`])
+//!   scatters the grid's own Hα channel times the ratio of its lines to Hα summed over the
+//!   galaxy's H II regions and their halos.
 //! - **Multiple scattering.** The grid carries direct starlight, attenuated by the full
 //!   extinction. Scattered light scatters again: light interacts with probability
 //!   p = 1 − E₂(τ⊥/2), the chance of meeting dust before escaping from the mid-plane of the disc
@@ -30,8 +32,10 @@
 //!   scatters ω L ∫₀^{r_c} (1 − r²/r_c²) x e^{−xr} dr of it, which, the dust being spread evenly
 //!   about the group, leaves equally in every direction; it is seen through the observer's column
 //!   to the group as a disc of the scattering-weighted mean radius in V.
-use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, cell_radius_pc, light_per_draw};
+use crate::lines::{self, ALL_LINES, Line};
+use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, CHANNELS, H_ALPHA, cell_radius_pc, light_per_draw};
 use crate::{LUMINOSITY_FUNCTIONS, SkyBand, Starlight, luminosity_functions_at, model, outside, photometry::sky_slot};
+use gx_galaxy::medium::Medium;
 
 type Vec3 = [f64; 3];
 const C_CM: f64 = 2.997_924_58e10;
@@ -53,8 +57,8 @@ struct Scatterer {
     /// A_V beyond which this band's scattered light is not followed: where it alone is opaque,
     /// as the starlight march stops, plus the margin the extinction grid samples beyond.
     limit_av: f64,
-    /// Watts in this band per watt in each grid band, times its interpolation weight.
-    weight: [f64; GRID_BANDS],
+    /// Watts in this band per watt in each grid channel, times its interpolation weight.
+    weight: [f64; CHANNELS],
 }
 
 pub(crate) struct Scattering {
@@ -97,9 +101,25 @@ fn nebula(y: f64) -> (f64, f64) {
     (share, if share > 0. { moment / share } else { 3. / 8. })
 }
 
+impl Scatterer {
+    fn new(out: usize, lambda: f64, relative: f64, weight: [f64; CHANNELS], tau_perpendicular: f64) -> Self {
+        let albedo = outside::albedo(lambda);
+        let interact = 1. - outside::e2(0.5 * tau_perpendicular * relative);
+        Scatterer {
+            out,
+            albedo,
+            asymmetry: outside::asymmetry(lambda),
+            boost: outside::multiple_scattering_boost(albedo, interact),
+            relative,
+            limit_av: crate::OPAQUE / relative + 2.,
+            weight,
+        }
+    }
+}
+
 impl Scattering {
     /// Scattering for every requested band short of [`LONGEST_UM`], or `None` if there is none.
-    pub(crate) fn new(bands: &[SkyBand], starlight: &Starlight) -> Option<Self> {
+    pub(crate) fn new(bands: &[SkyBand], seed: u64, medium: &Medium, starlight: &Starlight) -> Option<Self> {
         // The model's own light at the Sun, per requested slot (W at 10 pc, per pc³) and per grid band.
         let densities = model::densities(model::SUN, true);
         let mut grid_light = [0.; GRID_BANDS];
@@ -121,35 +141,37 @@ impl Scattering {
             let lambda = match band {
                 SkyBand::Optical(b) => b.wavelength_um(),
                 SkyBand::Infrared(b) => b.wavelength_um(),
+                SkyBand::Line(b) => b.wavelength_um(),
             };
             if lambda > LONGEST_UM {
                 continue;
             }
-            let slot = sky_slot(band).unwrap();
+            let relative = band.extinction_per_av();
+            let mut weight = [0.; CHANNELS];
+            let Some(slot) = sky_slot(band) else {
+                // A line band: the grid's Hα light times the galaxy's ratio of the band's lines to Hα.
+                let luminosity = crate::nebulae::galaxy_line_luminosity(seed, medium);
+                let in_band = lines::weights(band);
+                let h_alpha = luminosity[Line::HAlpha.index()];
+                if h_alpha > 0. {
+                    weight[H_ALPHA] = ALL_LINES.iter().map(|l| in_band[l.index()] * luminosity[l.index()]).sum::<f64>() / h_alpha;
+                }
+                out.push(Scatterer::new(k, lambda, relative, weight, tau_perpendicular));
+                continue;
+            };
             let slot_light: f64 = weighted
                 .iter()
                 .map(|&(j, d)| d * LUMINOSITY_FUNCTIONS[j].prefix(slot).last().unwrap() * 4. * std::f64::consts::PI * (10. * PC_M).powi(2))
                 .sum();
-            let hi = CENTRES_UM.partition_point(|&c| c <= lambda).clamp(1, GRID_BANDS - 1);
-            let t = ((lambda.ln() - CENTRES_UM[hi - 1].ln()) / (CENTRES_UM[hi].ln() - CENTRES_UM[hi - 1].ln())).clamp(0., 1.);
-            let mut weight = [0.; GRID_BANDS];
+            let centres = &CENTRES_UM[..GRID_BANDS];
+            let hi = centres.partition_point(|&c| c <= lambda).clamp(1, GRID_BANDS - 1);
+            let t = ((lambda.ln() - centres[hi - 1].ln()) / (centres[hi].ln() - centres[hi - 1].ln())).clamp(0., 1.);
             for (b, share) in [(hi - 1, 1. - t), (hi, t)] {
                 if grid_light[b] > 0. {
                     weight[b] = share * slot_light / grid_light[b];
                 }
             }
-            let relative = band.extinction_per_av();
-            let albedo = outside::albedo(lambda);
-            let interact = 1. - outside::e2(0.5 * tau_perpendicular * relative);
-            out.push(Scatterer {
-                out: k,
-                albedo,
-                asymmetry: outside::asymmetry(lambda),
-                boost: outside::multiple_scattering_boost(albedo, interact),
-                relative,
-                limit_av: crate::OPAQUE / relative + 2.,
-                weight,
-            });
+            out.push(Scatterer::new(k, lambda, relative, weight, tau_perpendicular));
         }
         (!out.is_empty()).then_some(Self { bands: out })
     }
@@ -177,7 +199,7 @@ impl Scattering {
                 continue;
             }
             let (mut j, mut toward, mut planar) = (0., 0., 0.);
-            for q in 0..GRID_BANDS {
+            for q in 0..CHANNELS {
                 j += b.weight[q] * u[q];
                 toward += b.weight[q] * (m[q][0] * d[0] + m[q][1] * d[1] + m[q][2] * d[2]);
                 planar += b.weight[q] * m[q][3];
@@ -209,7 +231,7 @@ impl Scattering {
             // One disc for every band, the size the nebula has in V.
             let radius = nebula(s.av_per_pc / MAG_PER_TAU * r_c).1 * r_c;
             for b in &self.bands {
-                let luminosity: f64 = (0..GRID_BANDS).map(|q| b.weight[q] * s.luminosity_lsun[q] * L_SUN_W).sum();
+                let luminosity = ((0..GRID_BANDS).map(|q| b.weight[q] * s.luminosity_lsun[q]).sum::<f64>() + b.weight[H_ALPHA] * s.h_alpha_lsun) * L_SUN_W;
                 let av = av_to(direction, distance, b.limit_av);
                 if av >= b.limit_av {
                     continue;

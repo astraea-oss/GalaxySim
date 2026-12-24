@@ -47,6 +47,7 @@ pub(crate) fn sky_slot(band: SkyBand) -> Option<usize> {
     match band {
         SkyBand::Optical(b) => slot(b),
         SkyBand::Infrared(b) => Some(N + b.index()),
+        SkyBand::Line(_) => None,
     }
 }
 
