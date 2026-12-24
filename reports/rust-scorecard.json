@@ -1194,7 +1194,7 @@
       "label": "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 0.61,
-      "rust": 0.45360794742809335,
+      "rust": 0.45239362611396533,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1209,7 +1209,7 @@
       "label": "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: PAH charge balance",
       "published": 0.029,
-      "rust": 0.014110833429962302,
+      "rust": 0.014079851613918197,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1224,7 +1224,7 @@
       "label": "250 µm (DIRBE 240 µm) emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 0.84,
-      "rust": 0.6318335643599948,
+      "rust": 0.6309199181273161,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1238,7 +1238,7 @@
       "key": "ir_dust_power_per_hydrogen",
       "label": "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)",
       "published": 3.4,
-      "rust": 3.5083188842055377,
+      "rust": 3.5006170344863468,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1252,7 +1252,7 @@
       "key": "ir_dust_temperature_inner",
       "label": "Dust colour temperature in H I, 1.5–4.2 kpc ring (β = 1.8, 100–500 µm; K)",
       "published": 24.0,
-      "rust": 22.908507205086302,
+      "rust": 22.909557183860016,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1267,7 +1267,7 @@
       "label": "Dust colour temperature in H I, 9.8–25 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 13.9,
-      "rust": 15.691459149834895,
+      "rust": 15.685632470388342,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1282,7 +1282,7 @@
       "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 17.6,
-      "rust": 19.022535775770073,
+      "rust": 19.01945783925639,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
