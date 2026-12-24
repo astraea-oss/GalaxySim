@@ -378,7 +378,7 @@
       "label": "Ks extinction toward the Galactic centre (mag)",
       "pending": "#45 central molecular zone",
       "published": 2.42,
-      "rust": 3.4903050335193018,
+      "rust": 3.491209949297902,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -406,9 +406,9 @@
       "inside": false,
       "key": "dust_hydrogen_per_reddening_reddened",
       "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
-      "pending": "#46 turbulent structure, #48 catalogued nearby molecular clouds, #49 Local Bubble",
+      "pending": "#46 turbulent structure, #49 Local Bubble",
       "published": 5.8e+21,
-      "rust": 8.81472146558889e+21,
+      "rust": 8.559277427299243e+21,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -675,7 +675,7 @@
       "key": "molecular_arm_contrast",
       "label": "Molecular arm-to-inter-arm mass ratio, 5–12 kpc",
       "published": 1.5,
-      "rust": 1.1063459513035743,
+      "rust": 1.1190729641489492,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -704,7 +704,7 @@
       "key": "molecular_cloud_count",
       "label": "Total seeded molecular cloud count",
       "published": 8107.0,
-      "rust": 8359.0,
+      "rust": 8277.0,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -732,7 +732,7 @@
       "key": "molecular_fwhm_solar",
       "label": "Molecular layer full width at half maximum at R₀ (pc)",
       "published": 120.0,
-      "rust": 131.8381393877777,
+      "rust": 135.20440183429798,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -746,7 +746,7 @@
       "key": "molecular_mass",
       "label": "Molecular hydrogen mass (M☉, hydrogen only)",
       "published": 1000000000.0,
-      "rust": 836218796.9230721,
+      "rust": 831485283.6807047,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -774,7 +774,7 @@
       "key": "molecular_mass_slope_inner",
       "label": "Inner-disc molecular cloud mass-function slope (R < R₀, 10⁵–5×10⁶ M☉)",
       "published": -1.6,
-      "rust": -1.6551429800314421,
+      "rust": -1.6535721170296172,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -788,7 +788,7 @@
       "key": "molecular_mass_slope_outer",
       "label": "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)",
       "published": -2.2,
-      "rust": -2.0967139025230304,
+      "rust": -2.0947071131974533,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -816,7 +816,7 @@
       "key": "molecular_scale_length",
       "label": "Molecular surface-density scale length, 3–17 kpc (kpc)",
       "published": 2.0,
-      "rust": 2.093552538907757,
+      "rust": 2.094550215230212,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -830,7 +830,7 @@
       "key": "molecular_size_mass_exponent",
       "label": "Molecular cloud size–mass exponent β in M = A R^β",
       "published": 2.2,
-      "rust": 2.171979219181063,
+      "rust": 2.1718461846526362,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -844,7 +844,7 @@
       "key": "molecular_size_mass_norm",
       "label": "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)",
       "published": 36.7,
-      "rust": 39.7387326396592,
+      "rust": 39.76449270798404,
       "rust_seeds": 1,
       "standard_error": 0.0
     },

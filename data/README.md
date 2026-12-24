@@ -11,6 +11,7 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `planet_calibration.json` | `gx_system::planets` | Small-planet period weights and the giant rate, calibrated on generated hosts. |
 | `published_targets.json` | `gx_stats scorecard` | Published value (null for a consistency check), accepted range and citation for scorecard rows judged against the literature rather than Python's card. A row listed here passes when it is inside its range, unless the scorecard marks it pending on later work (then it is reported but does not fail the card). |
 | `debris_reference.json` | `gx_stats` | DEBRIS 100 µm photometry (Sibthorpe et al. 2018, Table A1) for the debris forward model. |
+| `catalogued_clouds.json` | `gx_galaxy::medium` | Catalogued clouds near Sol (ADR 0002): our own segmentation of Edenhofer et al. 2024, written by `gx_stats reduce-clouds`. See [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003) below. |
 | `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
@@ -38,6 +39,56 @@ from that study ships with the renderer.
   cover both missions and require prior authorisation for commercial use
   of archive data or products. No separate commercial redistribution grant
   is assumed for the new reduction. Keep these sources offline.
+
+## Catalogued clouds (ADR 0002, ADR 0003)
+
+`catalogued_clouds.json` lists the clouds within 1.25 kpc of Sol (1,340 rows, 68 kB). Each row
+gives the catalogue, the heliocentric Galactic Cartesian centroid (pc), the hydrogen mass and
+projected radius of the whole cloud, and the mass and radius of its molecular core. The rest of the
+mass is the cloud's atomic envelope. The file's metadata records the segmentation thresholds, the
+footprint and the conversions.
+
+* **Source:** Edenhofer, G. et al. 2024, A&A 685, A82, "A parsec-scale Galactic 3D dust map out to
+  1.25 kpc from the Sun". Data: Zenodo [doi:10.5281/zenodo.10658339](https://doi.org/10.5281/zenodo.10658339)
+  (v1.0.2), file `mean_and_std_healpix.fits` (3,252,715,200 bytes, md5
+  `10c823a5fcf81b47b6e15530bcdf54dc`; HEALPix N_side 256 NESTED × 516 distance shells, 68.6–1248 pc).
+  Licence **CC BY 4.0**: the table is a reduced derivative of that map, and the citation above is
+  its attribution. Only the table is committed. The map itself is never bundled.
+* **Reproduce:** `cargo run --offline --release -p gx_stats -- reduce-clouds` (about a minute on 12
+  threads and 8 GB of memory). The command downloads the file with `curl` into the git-ignored
+  `downloads/edenhofer2024/` folder if it is missing, checks its size, and rewrites the table. The
+  output is deterministic. The command is run by hand and never in CI. `--explore` also prints the
+  excess-density histogram. `--boundary`, `--sigma-min` and `--molecular-av` override the thresholds
+  for exploration only. `GX_SEGMENT_DEBUG=1` lists the largest trunks.
+* **Conversion:** A_V = 2.8 × the map's E (Zhang, Green & Rix 2023 units; Edenhofer et al. 2024) and
+  E(B−V) = A_V / 3.1. Hydrogen comes from the medium's own N_H/E(B−V) of fully depleted gas
+  (`medium::cloud_hydrogen_per_reddening`, 5.1×10²¹ cm⁻² mag⁻¹ at R₀), so the medium gives the map's
+  reddening back. Each voxel keeps only the dust **in excess of the model's smooth atomic layers**
+  (`Medium::smooth_reddening_per_pc`, galaxy seed 42), so catalogued and smooth dust together
+  reproduce the map instead of double counting it. **Re-run the reduction whenever the smooth atomic
+  layers or the dust-to-gas scale change.**
+* **Segmentation:** voxels whose excess hydrogen density is at least 5 cm⁻³ form connected trunks.
+  Each trunk is split, dendrogram fashion, at densities ×2, ×4, … (8 levels) wherever two or more
+  sub-regions are detected clouds on their own. The remaining voxels go to the nearest sub-region.
+  A cloud is **detected** when its solid angle Ω ≥ Ω_min = 4 pixels (0.2098 deg², about four
+  beams of the map's 14′) and its mean surface density Σ ≥ Σ_min = 2 M☉ pc⁻² (hydrogen; the measured
+  Σ of clouds in the smoothed map is 1–10). The completeness limit is therefore
+  **M_min(d) = Σ_min Ω_min d² = 1.278×10⁻⁴ (d/pc)² M☉** across the footprint (all sky, 68.6–1248 pc),
+  and infinite outside it. Seeded molecular clouds are drawn only below M_min there.
+* **Molecular core and atomic envelope (ADR 0001):** the gas behind more than A_V = 0.5 of the map's
+  extinction through the cloud's whole complex is molecular. That is the column at which atomic gas
+  saturates, Σ_HI ≈ 9 M☉ pc⁻² with helium (Bigiel et al. 2008), at the model's N_H/E(B−V). At
+  A_V = 1 the map's smoothed columns would leave Taurus 11% molecular against more than half from
+  CO. The core's radius comes from the solid angle of its molecular sight lines. The rest of the
+  mass is cold atomic gas in the envelope.
+* **Checks:** total masses match dust-based masses of named clouds. For example, Orion A has
+  5.4×10⁴ M☉ against Lombardi et al. 2011's 7.5×10⁴ M☉ with helium (5.5×10⁴ hydrogen). The map's
+  columns are smoothed, so molecular masses are low: 6.5×10⁵ M☉ inside 1.25 kpc. Chen et al. 2020
+  and Planck are offline cross-checks only (no stated commercial licence, or CC BY-NC); neither is
+  bundled.
+* **Bayestar19** (Green et al. 2019, CC0, doi:10.7910/DVN/2EJ9TX) is to add 1.25–3 kpc at
+  dec > −30°. That footprint is a per-pixel distance reach, and the medium already reads it. It is
+  not reduced yet.
 
 ## Local Group catalogue (ADR 0003)
 

@@ -1,9 +1,15 @@
-//! Seeded **molecular clouds** (ADR 0001): discrete spheres of **molecular gas** and the
-//! **interstellar dust** they carry, seeded per planar tile from the molecular surface density.
+//! **Molecular clouds** (ADR 0001): discrete spheres of **molecular gas** and the **interstellar
+//! dust** they carry, seeded per planar tile from the molecular surface density, plus the
+//! **catalogued** clouds near Sol (ADR 0002, [`super::catalogue`]), each a molecular core inside an
+//! atomic envelope. Seeded candidates at least as massive as the catalogues' completeness limit at
+//! their position are dropped after their draws, so the rest of the galaxy keeps its clouds. Inside a
+//! footprint the seeding budget above the limit is thereby handed to the catalogue, which holds the
+//! real clouds there.
 //!
 //! Callers never see tiles or seeding; this module is private to `medium`. Every canonical value
 //! uses only basic `f64` arithmetic and `libm` (ADR 0005).
 
+use super::catalogue::{Catalogue, heliocentric};
 use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale, soft_min_with_power};
 use crate::model::min_abs;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
@@ -23,6 +29,7 @@ pub struct MolecularCloudId(u64);
 
 impl MolecularCloudId {
     const KIND_SEEDED: u64 = 1;
+    const KIND_CATALOGUED: u64 = 2;
     const TILE_BITS: u32 = 14;
     const TILE_MASK: u64 = (1 << Self::TILE_BITS) - 1;
     const TILE_BIAS: i32 = 1 << (Self::TILE_BITS - 1);
@@ -32,6 +39,14 @@ impl MolecularCloudId {
         let uy = (ty + Self::TILE_BIAS) as u64;
         debug_assert!(ux <= Self::TILE_MASK && uy <= Self::TILE_MASK, "tile ({tx}, {ty}) out of id range");
         MolecularCloudId((Self::KIND_SEEDED << 60) | (ux << 46) | (uy << 32) | (index as u64))
+    }
+
+    fn catalogued(index: usize) -> MolecularCloudId {
+        MolecularCloudId((Self::KIND_CATALOGUED << 60) | index as u64)
+    }
+
+    fn catalogued_index(self) -> Option<usize> {
+        ((self.0 >> 60) == Self::KIND_CATALOGUED).then_some((self.0 & ((1 << 60) - 1)) as usize)
     }
 
     fn seeded_parts(self) -> Option<(i32, i32, u32)> {
@@ -57,14 +72,24 @@ impl std::fmt::Display for MolecularCloudId {
 }
 
 /// Public summary of one **molecular cloud**.
+///
+/// A **catalogued** cloud (ADR 0002) also has an atomic envelope of cold atomic gas around its
+/// molecular core; a seeded one has none. A catalogued cloud whose whole column is too thin to
+/// shield molecular gas has no core (zero molecular mass) but keeps its identity.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct MolecularCloud {
     pub id: MolecularCloudId,
     pub centre_pc: [f64; 3],
+    /// Radius of the molecular gas (pc).
     pub radius_pc: f64,
     /// Molecular hydrogen mass (M☉, hydrogen only).
     pub mass_solar: f64,
+    /// Radius (pc) and atomic hydrogen mass (M☉) of the atomic envelope (zero when seeded).
+    pub envelope_radius_pc: f64,
+    pub envelope_mass_solar: f64,
+    /// Whether the cloud is **catalogued** near Sol rather than **seeded**.
+    pub catalogued: bool,
 }
 
 /// Molecular hydrogen and interstellar dust equivalent (depleted H at R₀) returned by internal
@@ -91,10 +116,32 @@ impl GasDust {
     }
 }
 
-/// Molecular hydrogen, interstellar dust equivalent, and containing molecular cloud identity at a point.
+/// The gas of molecular clouds: molecular hydrogen, and the cold atomic gas of catalogued clouds'
+/// envelopes, each with the interstellar dust it carries.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct CloudGas {
+    pub molecular: GasDust,
+    pub atomic: GasDust,
+}
+
+impl CloudGas {
+    #[inline]
+    fn add_scaled(&mut self, phase: Phase, hydrogen: f64, dust_per_h: f64) {
+        match phase {
+            Phase::Molecular => self.molecular.add_scaled(hydrogen, dust_per_h),
+            _ => self.atomic.add_scaled(hydrogen, dust_per_h),
+        }
+    }
+
+    pub(super) fn scaled(self, factor: f64) -> CloudGas {
+        CloudGas { molecular: self.molecular.scaled(factor), atomic: self.atomic.scaled(factor) }
+    }
+}
+
+/// Cloud gas and the containing molecular cloud identity at a point.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct PointMolecular {
-    pub total: GasDust,
+    pub total: CloudGas,
     pub molecular_cloud: Option<MolecularCloudId>,
 }
 
@@ -249,13 +296,16 @@ fn cloud_centre_sigma_z(radius: f64) -> f64 {
     CENTRE_SIGMA_Z_BASE_PC + CENTRE_SIGMA_Z_FLARE_PC * r2 * r2
 }
 
-/// Internal representation of one seeded molecular cloud.
+/// Internal representation of one sphere of cloud gas: a seeded molecular cloud, or a catalogued
+/// cloud's molecular core or atomic envelope (which share the cloud's id).
 ///
 /// Density profile: `ρ(r) = central_n_h · (1 − r²/R²)²` for `r < R`, `0` for `r ≥ R`, where
 /// `∫ ρ dV = (32/105) π R³ central_n_h = total_h_vol`.
 #[derive(Clone, Copy, Debug)]
 struct CloudRecord {
     id: MolecularCloudId,
+    /// [`Phase::Molecular`], or [`Phase::ColdAtomic`] for a catalogued envelope.
+    phase: Phase,
     centre_pc: [f64; 3],
     radius_pc: f64,
     inv_r2: f64,
@@ -269,12 +319,31 @@ struct CloudRecord {
 }
 
 impl CloudRecord {
-    fn summary(&self) -> MolecularCloud {
+    fn new(id: MolecularCloudId, phase: Phase, centre_pc: [f64; 3], radius_pc: f64, mass_solar: f64) -> CloudRecord {
+        let total_h_vol = mass_solar * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
+        let r3 = radius_pc * radius_pc * radius_pc;
+        CloudRecord {
+            id,
+            phase,
+            centre_pc,
+            radius_pc,
+            inv_r2: 1.0 / (radius_pc * radius_pc),
+            mass_solar,
+            central_n_h: total_h_vol * (105.0 / (32.0 * PI * r3)),
+            total_h_vol,
+            dust_per_h: DUST_PER_HYDROGEN[phase as usize] * dust_metallicity_scale(hypot(centre_pc[0], centre_pc[1])),
+        }
+    }
+
+    fn seeded_summary(&self) -> MolecularCloud {
         MolecularCloud {
             id: self.id,
             centre_pc: self.centre_pc,
             radius_pc: self.radius_pc,
             mass_solar: self.mass_solar,
+            envelope_radius_pc: 0.0,
+            envelope_mass_solar: 0.0,
+            catalogued: false,
         }
     }
 
@@ -520,10 +589,14 @@ impl TileCell {
     }
 }
 
-/// Dense spatial index over all seeded molecular clouds for one galaxy seed.
+/// Dense spatial index over every molecular cloud, seeded and catalogued, for one galaxy seed.
 #[derive(Debug)]
 pub(super) struct CloudIndex {
     clouds: Vec<CloudRecord>,
+    /// Every cloud's summary in canonical order: tile by tile, seeded then catalogued.
+    summaries: Vec<MolecularCloud>,
+    /// Catalogued clouds' summaries by catalogue index.
+    catalogued: Vec<MolecularCloud>,
     tiles: Vec<TileCell>,
     global_max_radius: f64,
     global_min_z: f64,
@@ -532,11 +605,30 @@ pub(super) struct CloudIndex {
 
 impl CloudIndex {
     pub fn build(seed: u64, midplane_pc: impl Fn(f64, f64) -> f64) -> CloudIndex {
+        let catalogue = Catalogue::get();
+        // Catalogued clouds by tile; their records follow the tile's seeded clouds.
+        let mut catalogued_by_tile: Vec<Vec<usize>> = vec![Vec::new(); GRID_SIDE * GRID_SIDE];
+        let mut catalogued = Vec::with_capacity(catalogue.clouds.len());
+        for (index, c) in catalogue.clouds.iter().enumerate() {
+            let (tx, ty) = (floor(c.centre_pc[0] / CLOUD_TILE_PC) as i32, floor(c.centre_pc[1] / CLOUD_TILE_PC) as i32);
+            assert!(in_grid(tx, ty), "catalogued cloud {index} outside the cloud grid");
+            catalogued_by_tile[tile_slot(tx, ty)].push(index);
+            catalogued.push(MolecularCloud {
+                id: MolecularCloudId::catalogued(index),
+                centre_pc: c.centre_pc,
+                radius_pc: c.molecular_radius_pc,
+                mass_solar: c.molecular_mass_solar,
+                envelope_radius_pc: c.radius_pc,
+                envelope_mass_solar: c.mass_solar - c.molecular_mass_solar,
+                catalogued: true,
+            });
+        }
         let inner_law = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
         let outer_law = MassLaw::new(MASS_OUTER_SLOPE, MASS_OUTER_MAX_SOLAR);
         let min_mean_mass = inner_law.mean_mass.min(outer_law.mean_mass);
 
         let mut clouds = Vec::with_capacity(10_000);
+        let mut summaries = Vec::with_capacity(10_000);
         let mut tiles = vec![TileCell::default(); GRID_SIDE * GRID_SIDE];
         let mut global_max_radius = 0.0_f64;
         let mut global_min_z = f64::INFINITY;
@@ -556,7 +648,7 @@ impl CloudIndex {
                 let sigma_max = molecular_surface_density_radial(r_min)
                     .max(molecular_surface_density_radial(r_max))
                     .max(molecular_surface_density_radial(r_peak));
-                if sigma_max <= 0.0 {
+                if sigma_max <= 0.0 && catalogued_by_tile[tile_slot(tx, ty)].is_empty() {
                     continue;
                 }
                 let arm_max = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC {
@@ -603,26 +695,35 @@ impl CloudIndex {
                         .gauss(0.0, sigma_z)
                         .clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
                     let z = midplane_pc(x, y) + dz;
-
-                    let total_h_vol = mass_solar * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
-                    let r3 = radius_pc * radius_pc * radius_pc;
-                    let central_n_h = total_h_vol * (105.0 / (32.0 * PI * r3));
-                    let dust_per_h = DUST_PER_HYDROGEN[Phase::Molecular as usize] * dust_metallicity_scale(radius);
+                    // Near Sol, clouds a catalogue would have found are catalogued, not seeded.
+                    if mass_solar >= catalogue.completeness_mass(heliocentric([x, y, z])) {
+                        continue;
+                    }
 
                     tile_max_radius = tile_max_radius.max(radius_pc);
                     tile_min_z = tile_min_z.min(z - radius_pc);
                     tile_max_z = tile_max_z.max(z + radius_pc);
 
-                    clouds.push(CloudRecord {
-                        id: MolecularCloudId::seeded(tx, ty, index as u32),
-                        centre_pc: [x, y, z],
-                        radius_pc,
-                        inv_r2: 1.0 / (radius_pc * radius_pc),
-                        mass_solar,
-                        central_n_h,
-                        total_h_vol,
-                        dust_per_h,
-                    });
+                    let record = CloudRecord::new(MolecularCloudId::seeded(tx, ty, index as u32), Phase::Molecular, [x, y, z], radius_pc, mass_solar);
+                    summaries.push(record.seeded_summary());
+                    clouds.push(record);
+                }
+
+                for &index in &catalogued_by_tile[tile_slot(tx, ty)] {
+                    let c = catalogue.clouds[index];
+                    let id = MolecularCloudId::catalogued(index);
+                    let core = c.molecular_mass_solar;
+                    let parts = [(Phase::Molecular, c.molecular_radius_pc, core), (Phase::ColdAtomic, c.radius_pc, c.mass_solar - core)];
+                    for (phase, radius_pc, mass_solar) in parts {
+                        if mass_solar <= 0.0 || radius_pc <= 0.0 {
+                            continue;
+                        }
+                        tile_max_radius = tile_max_radius.max(radius_pc);
+                        tile_min_z = tile_min_z.min(c.centre_pc[2] - radius_pc);
+                        tile_max_z = tile_max_z.max(c.centre_pc[2] + radius_pc);
+                        clouds.push(CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar));
+                    }
+                    summaries.push(catalogued[index]);
                 }
 
                 let len = clouds.len() as u32 - start;
@@ -643,6 +744,8 @@ impl CloudIndex {
 
         CloudIndex {
             clouds,
+            summaries,
+            catalogued,
             tiles,
             global_max_radius,
             global_min_z,
@@ -652,6 +755,9 @@ impl CloudIndex {
 
     /// Look up one **molecular cloud** by its [`MolecularCloudId`].
     pub fn molecular_cloud(&self, id: MolecularCloudId) -> Option<MolecularCloud> {
+        if let Some(index) = id.catalogued_index() {
+            return self.catalogued.get(index).copied();
+        }
         let (tx, ty, _) = id.seeded_parts()?;
         if !in_grid(tx, ty) {
             return None;
@@ -660,12 +766,12 @@ impl CloudIndex {
         slice
             .binary_search_by_key(&id, |c| c.id)
             .ok()
-            .map(|pos| slice[pos].summary())
+            .map(|pos| slice[pos].seeded_summary())
     }
 
     /// Every seeded **molecular cloud** in canonical order.
     pub fn molecular_clouds(&self) -> impl Iterator<Item = MolecularCloud> + '_ {
-        self.clouds.iter().map(CloudRecord::summary)
+        self.summaries.iter().copied()
     }
 
     /// Tile indices overlapping `[lo - global_max_radius, hi + global_max_radius]`, clamped to the grid.
@@ -691,7 +797,7 @@ impl CloudIndex {
             return PointMolecular::default();
         }
 
-        let mut total = GasDust::default();
+        let mut total = CloudGas::default();
         let mut best: Option<(f64, MolecularCloudId)> = None;
 
         for tx in tx_span {
@@ -711,7 +817,7 @@ impl CloudIndex {
                 for cloud in tile.slice(&self.clouds) {
                     let n_h = cloud.density_at(p);
                     if n_h > 0.0 {
-                        total.add_scaled(n_h, cloud.dust_per_h);
+                        total.add_scaled(cloud.phase, n_h, cloud.dust_per_h);
                         let better = match best {
                             None => true,
                             Some((best_n, best_id)) => n_h > best_n || (n_h == best_n && cloud.id < best_id),
@@ -731,14 +837,14 @@ impl CloudIndex {
 
     /// Molecular hydrogen and interstellar dust equivalent line integral (cm⁻³ pc) along `from → to`,
     /// summed in canonical order.
-    pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> GasDust {
+    pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> CloudGas {
         if self.clouds.is_empty() || length <= 0.0 {
-            return GasDust::default();
+            return CloudGas::default();
         }
         let z_min = from[2].min(to[2]);
         let z_max = from[2].max(to[2]);
         if z_min > self.global_max_z || z_max < self.global_min_z {
-            return GasDust::default();
+            return CloudGas::default();
         }
 
         let (x0, y0, z0) = (from[0], from[1], from[2]);
@@ -748,10 +854,10 @@ impl CloudIndex {
 
         let tx_span = self.tile_span(x0.min(to[0]), x0.max(to[0]));
         if tx_span.is_empty() {
-            return GasDust::default();
+            return CloudGas::default();
         }
 
-        let mut total = GasDust::default();
+        let mut total = CloudGas::default();
 
         for tx in tx_span {
             let col_x0 = tx as f64 * CLOUD_TILE_PC;
@@ -783,7 +889,7 @@ impl CloudIndex {
                 for cloud in tile.slice(&self.clouds) {
                     let chord_column = cloud.chord_integral(from, dir, length);
                     if chord_column > 0.0 {
-                        total.add_scaled(chord_column, cloud.dust_per_h);
+                        total.add_scaled(cloud.phase, chord_column, cloud.dust_per_h);
                     }
                 }
             }
@@ -793,9 +899,9 @@ impl CloudIndex {
 
     /// Mean molecular hydrogen density (cm⁻³) and interstellar dust equivalent (depleted H cm⁻³ at R₀)
     /// over the axis-aligned cube of side `scale_pc` centred on `centre_pc`, summed in canonical order.
-    pub fn cube_mean(&self, centre_pc: [f64; 3], scale_pc: f64) -> GasDust {
+    pub fn cube_mean(&self, centre_pc: [f64; 3], scale_pc: f64) -> CloudGas {
         if self.clouds.is_empty() || scale_pc <= 0.0 {
-            return GasDust::default();
+            return CloudGas::default();
         }
         let half = 0.5 * scale_pc;
         let bounds = Bounds3 {
@@ -804,16 +910,16 @@ impl CloudIndex {
             z: [centre_pc[2] - half, centre_pc[2] + half],
         };
         if bounds.z[1] <= self.global_min_z || bounds.z[0] >= self.global_max_z {
-            return GasDust::default();
+            return CloudGas::default();
         }
 
         let tx_span = self.tile_span(bounds.x[0], bounds.x[1]);
         let ty_span = self.tile_span(bounds.y[0], bounds.y[1]);
         if tx_span.is_empty() || ty_span.is_empty() {
-            return GasDust::default();
+            return CloudGas::default();
         }
 
-        let mut total_vol = GasDust::default();
+        let mut total_vol = CloudGas::default();
         for tx in tx_span {
             let col_x0 = tx as f64 * CLOUD_TILE_PC;
             let col_x1 = col_x0 + CLOUD_TILE_PC;
@@ -844,7 +950,7 @@ impl CloudIndex {
                     }
                     let cloud_integral = cloud.box_integral(bounds);
                     if cloud_integral > 0.0 {
-                        total_vol.add_scaled(cloud_integral, cloud.dust_per_h);
+                        total_vol.add_scaled(cloud.phase, cloud_integral, cloud.dust_per_h);
                     }
                 }
             }
