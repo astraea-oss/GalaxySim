@@ -222,10 +222,11 @@ you've signed off.
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for the central
-  molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
-  reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
-  N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
-  Local Bubble (#49).
+  molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), and the
+  reddened-sight-line N_H/E(B−V) waits for turbulent structure (#46). The Local Bubble (#49) brought
+  the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
+  excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
+  its range (a follow-up to #49).
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
   rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between
