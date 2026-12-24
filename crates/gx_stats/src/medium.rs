@@ -801,15 +801,16 @@ fn phase_mass_in_cube(medium: &Medium, phase: Phase, box_pc: f64) -> f64 {
     mean_n_h * box_pc * box_pc * box_pc / (HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM)
 }
 
-/// One side's perpendicular warm ionised column (pc cm⁻³) at R₀, from the mid-plane to 100 kpc up and
-/// down, averaged over both sides and the solar circle: YMW16's n₁₀H₁ and Gaensler et al. 2008's
-/// n₀H, the dispersion measure of a pulsar far above the plane times sin|b|.
+/// One side's perpendicular warm ionised column (pc cm⁻³) above and below Sol, from the gas mid-plane
+/// to 100 kpc, both sides averaged: YMW16's n₁₀H₁ and Gaensler et al. 2008's n₀H, the dispersion
+/// measure of a pulsar far above the plane times sin|b|. Both come from pulsars around the Sun, and
+/// Gaensler et al. drop sight lines through spiral arms, so the row is measured at Sol (between the
+/// gas arms) rather than around the solar circle, whose ring mean carries the arms' ionised gas too.
 fn warm_ionised_perpendicular_column(medium: &Medium) -> f64 {
-    ring_mean(SOLAR_RADIUS_PC, |x, y| {
-        let z0 = medium.midplane_pc(x, y);
-        let side = |sign: f64| medium.column([x, y, z0], [x, y, z0 + sign * 100_000.0]).phase[Phase::WarmIonised];
-        0.5 * (side(1.0) + side(-1.0)) / PC_CM
-    })
+    let (x, y) = (SUN[0], SUN[1]);
+    let z0 = medium.midplane_pc(x, y);
+    let side = |sign: f64| medium.column([x, y, z0], [x, y, z0 + sign * 100_000.0]).phase[Phase::WarmIonised];
+    0.5 * (side(1.0) + side(-1.0)) / PC_CM
 }
 
 /// Peak warm ionised mid-plane density (cm⁻³) between 3 and 5 kpc, around the thin ring.
@@ -825,6 +826,14 @@ fn warm_ionised_ring_peak(medium: &Medium) -> f64 {
 /// A derived quantity of one phase at height `dz` above the gas mid-plane, averaged over the solar circle.
 fn solar_circle_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::Sample) -> f64) -> f64 {
     ring_mean(SOLAR_RADIUS_PC, |x, y| f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0)))
+}
+
+/// A derived quantity of one phase at height `dz` above the gas mid-plane over Sol: for the diffuse
+/// warm ionised layer, whose local measurements (pulsar dispersion measures, [N II]/Hα at high
+/// latitude) look away from the spiral arms' ionised gas that a solar-circle mean would include.
+fn solar_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::Sample) -> f64) -> f64 {
+    let (x, y) = (SUN[0], SUN[1]);
+    f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0))
 }
 
 /// Exponential scale (kpc) of hot disc gas between two points along one axis: −Δs / Δ ln n.
@@ -930,14 +939,9 @@ pub fn rows() -> Vec<Row> {
         exact("molecular_size_mass_norm", "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)", size_mass_norm),
         exact("molecular_centroid_14kpc", "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)", molecular_centroid_14kpc(&medium))
             .pending("#41 gas warp"),
-        exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0))
-            .pending("#50 ionising leakage (YMW16 spiral-arm ionised gas)"),
-        exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at R₀, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
-        exact(
-            "warm_ionised_midplane_density_solar",
-            "Warm ionised mid-plane density at R₀ (cm⁻³)",
-            solar_circle_state(&medium, 0.0, |s| s.density[Phase::WarmIonised]),
-        ),
+        exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
+        exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
+        exact("warm_ionised_midplane_density_solar", "Warm ionised mid-plane density at Sol (cm⁻³)", solar_state(&medium, 0.0, |s| s.density[Phase::WarmIonised])),
         exact("warm_ionised_ring_peak_density", "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)", warm_ionised_ring_peak(&medium)),
         exact(
             "warm_ionised_filling_factor_midplane",
@@ -951,13 +955,13 @@ pub fn rows() -> Vec<Row> {
         ),
         exact(
             "warm_ionised_temperature_midplane",
-            "Warm ionised temperature at the mid-plane, R₀ (K)",
-            solar_circle_state(&medium, 0.0, |s| s.temperature[Phase::WarmIonised]),
+            "Warm ionised temperature at the mid-plane, Sol (K)",
+            solar_state(&medium, 0.0, |s| s.temperature[Phase::WarmIonised]),
         ),
         exact(
             "warm_ionised_temperature_1kpc",
-            "Warm ionised temperature 1 kpc above the mid-plane, R₀ (K)",
-            solar_circle_state(&medium, 1000.0, |s| s.temperature[Phase::WarmIonised]),
+            "Warm ionised temperature 1 kpc above the mid-plane, Sol (K)",
+            solar_state(&medium, 1000.0, |s| s.temperature[Phase::WarmIonised]),
         ),
         exact("cold_atomic_temperature", "Cold atomic temperature at the mid-plane, R₀ (K)", solar_circle_state(&medium, 0.0, |s| s.temperature[Phase::ColdAtomic])),
         exact("hot_disc_mass", "Hot disc hydrogen mass, both sides (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::HotDisc, 60_000.0)),

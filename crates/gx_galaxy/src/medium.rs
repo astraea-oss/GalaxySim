@@ -606,9 +606,10 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
     mass / width
 }
 
-/// Density of each phase (cm⁻³) at radius R averaged over heights [low, high] (pc above the Galactic
+/// Density of each phase (cm⁻³) above (x, y) averaged over heights [low, high] (pc above the Galactic
 /// plane z = 0), the disc phases centred on the gas mid-plane at `midplane_pc`.
-fn vertical_mean(radius: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> PerPhase {
+fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> PerPhase {
+    let radius = hypot(x, y);
     let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
     let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
     let flare = atomic_flare(radius);
@@ -619,7 +620,7 @@ fn vertical_mean(radius: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> 
         column * cold,
         column * warm,
         0.0,
-        warm_ionised_mean(radius, low, high),
+        warm_ionised_mean(x, y, low, high),
         hot_disc_mean(radius, low, high),
         hot_halo_mean(radius, low_abs, high_abs),
     ])
@@ -746,15 +747,61 @@ fn ymw16_height(radius: f64) -> f64 {
     32.0 + 1.6e-3 * radius + 4.0e-7 * radius * radius
 }
 
-/// Warm ionised density (H cm⁻³) at radius R averaged over heights [low, high] from the mid-plane.
-fn warm_ionised_mean(radius: f64, low: f64, high: f64) -> f64 {
-    let soft = hypot(radius, AXIS_CORE_PC);
+/// YMW16's spiral-arm ionised gas (Table 2 and eq. 8; arm tracks from Hou & Han 2014 in their
+/// Table 1): per arm n_a sech²(s/w_a) sech²((R − B₂ₛ)/A_a) sech²(z/(K_a H(R))) g_d(R), with B₂ₛ = 4 kpc,
+/// A_a = 11.68 kpc and K_a = 5.015. Pulsar dispersion measures see this gas between the H II regions
+/// (which stay discrete), so it is warm ionised gas. Around a ring, an arm of width w_a and pitch p
+/// averages n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays
+/// it on its own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]),
+/// rather than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
+/// YMW16's arms start at 3.4–3.7 kpc, inside the bar region of #45). YMW16 puts Sol between the
+/// Carina–Sagittarius and Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad
+/// spiral's trough lies 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of
+/// Sol (as the dust lanes fade; it removes ~10⁷ M☉). Norma–Outer and Perseus are traced
+/// over one turn from their start radius, Carina–Sagittarius and Crux–Scutum over two (YMW16's
+/// `spiral.cpp`); each ends logistically over a 500 pc scale. YMW16's Carina spur and gap are azimuthal detail of arms the
+/// medium does not carry. About 2.2×10⁸ M☉ of hydrogen.
+/// (n_a cm⁻³, w_a pc, pitch °, start radius pc, turns)
+const WIM_ARMS: [(f64, f64, f64, f64, f64); 4] =
+    [(0.135, 300.0, 11.43, 3350.0, 1.0), (0.129, 500.0, 9.84, 3710.0, 1.0), (0.103, 300.0, 10.38, 3560.0, 2.0), (0.116, 500.0, 10.54, 3670.0, 2.0)];
+const WIM_ARM_RADIUS_PC: f64 = 4000.0;
+const WIM_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
+const WIM_ARM_HEIGHT_FACTOR: f64 = 5.015;
+const WIM_ARM_END_TAPER_PC: f64 = 500.0;
+const WIM_ARM_SOLAR_FADE_PC: f64 = 1500.0;
+
+/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d. Every arm
+/// starts inside 5 kpc, where the gas arms are absent, so only the ends are tapered: logistically,
+/// as an analytic taper costs adaptive quadrature far less than a compact one.
+fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
+    // (end radius, n_a 2w_a / sin p) per arm, fixed by the constants above.
+    static ARMS: OnceLock<[(f64, f64); 4]> = OnceLock::new();
+    let arms = ARMS.get_or_init(|| {
+        WIM_ARMS.map(|(density, width, pitch_deg, start, turns)| {
+            let pitch = pitch_deg.to_radians();
+            (start * exp(TAU * turns * libm::tan(pitch)), density * 2.0 * width / sin(pitch))
+        })
+    });
+    let crossing: f64 = arms.iter().map(|&(end, crossing)| crossing / (1.0 + exp((radius - end) / WIM_ARM_END_TAPER_PC))).sum();
+    crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
+}
+
+/// Warm ionised density (H cm⁻³) at (x, y) averaged over heights [low, high] from the mid-plane.
+fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
+    let soft = hypot(hypot(x, y), AXIS_CORE_PC);
     let cutoff = warm_ionised_cutoff(soft);
     let thick = WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC);
     let ring = WIM_RING_DENSITY
         * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC)
         * sech2_mean(low, high, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft));
-    cutoff * (thick + ring)
+    let profile = morphology::gas_arm_profile(hypot(x, y), atan2(y, x))
+        * morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC);
+    let arms = if profile > 0.0 {
+        profile * warm_ionised_arm_ring_mean(soft) * sech2_mean(low, high, WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft))
+    } else {
+        0.0
+    };
+    cutoff * (thick + ring + arms)
 }
 
 /// Radial metallicity factor for interstellar dust per H, relative to R₀ (Giannetti et al. 2017,
@@ -855,7 +902,7 @@ impl Contents {
     /// The mean contents over heights [low, high] above (x, y), with the vertical profile centred
     /// on the warped and rippled gas mid-plane `midplane_pc`.
     fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> Contents {
-        let gas = vertical_mean(hypot(x, y), low, high, midplane_pc);
+        let gas = vertical_mean(x, y, low, high, midplane_pc);
         let scale = dust_scale(x, y);
         let dust = PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale));
         Contents { gas, dust }

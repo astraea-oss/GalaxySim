@@ -2,6 +2,7 @@
 //! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
 use gx_galaxy::extinction::Band;
+use gx_galaxy::morphology;
 use gx_galaxy::medium::{Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase};
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
@@ -514,4 +515,40 @@ fn every_phase_carries_a_derived_temperature_and_ionisation_state() {
     assert!((0.1..=0.4).contains(&f[Phase::HotDisc]), "local hot filling factor: {}", f[Phase::HotDisc]);
     // Deterministic: the same query twice gives the same state.
     assert_eq!(plane, medium.sample([SUN[0], 0.0, z0], 0.0));
+}
+
+#[test]
+fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let midplane_ring = |radius: f64| -> Vec<f64> {
+        (0..720)
+            .map(|k| {
+                let azimuth = k as f64 * std::f64::consts::TAU / 720.0;
+                let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
+                medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density[Phase::WarmIonised]
+            })
+            .collect()
+    };
+    // At 9 kpc the thick disc gives 0.01132 cm⁻³ everywhere; YMW16's four arms (Table 2: n_a, w_a,
+    // pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc) average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a)
+    // = 0.0317 cm⁻³ around the ring, here carried on the medium's two-armed gas spiral.
+    let ring = midplane_ring(9000.0);
+    let mean = ring.iter().sum::<f64>() / ring.len() as f64;
+    let (low, high) = ring.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
+    assert!(((mean - 0.01132) / 0.0317 - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
+    assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
+    assert!(high > 0.01132 + 1.5 * 0.0317, "arm crest: {high}");
+    // The crest sits on the broad two-armed spiral's crest.
+    let crest = morphology::stellar_arm_phase(9000.0);
+    let on = medium.sample([9000.0 * crest.cos(), 9000.0 * crest.sin(), medium.midplane_pc(9000.0 * crest.cos(), 9000.0 * crest.sin())], 0.0);
+    assert!((on.density[Phase::WarmIonised] - high).abs() < 0.002 * high, "crest at the arm phase");
+    // Inside the arms' start at the bar's end (5 kpc) the warm ionised gas is axisymmetric.
+    let inner = midplane_ring(4000.0);
+    let spread = inner.iter().fold(0.0f64, |m, &n| m.max((n - inner[0]).abs()));
+    assert!(spread < 1e-12 * inner[0], "no arm gas inside 5 kpc: {spread}");
+    // Arm gas is thin (K_a H(R) = 5.015 × 78.8 = 395 pc at 9 kpc): 3 kpc up on the crest it has gone.
+    let (cx, cy) = (9000.0 * crest.cos(), 9000.0 * crest.sin());
+    let up = medium.sample([cx, cy, medium.midplane_pc(cx, cy) + 3000.0], 0.0).density[Phase::WarmIonised];
+    let thick_up = 0.01132 / (3000.0f64 / 1673.0).cosh().powi(2);
+    assert!(up - thick_up < 0.01 * 0.0317, "arm gas 3 kpc up: {}", up - thick_up);
 }

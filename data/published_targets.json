@@ -479,33 +479,33 @@
       "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
       "value": 2.0e+9,
       "accepted": [
-        1.4e+9,
+        1.13e+9,
         2.6e+9
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3 (the Kalberla et al. 2007 mass model); Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359)",
-      "note": "KK09 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium (≳ 1.2×10⁹ hydrogen only). Range ±30%† (research/gas-phases.md on branch research/gas-phases). Pending: YMW16's thick and thin discs, which the model takes whole, integrate to only 1.0×10⁹ M☉ of hydrogen; YMW16's spiral-arm ionised gas (n_a ≈ 0.1 cm⁻³, ~300–500 pc wide, 5 H(R) thick; about 3×10⁸ M☉) is the warm ionised gas lit by light leaking from the arms' H II regions, which #50 (ionising leakage) adds. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
+      "note": "KK09 §3 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); it is an output of the Kalberla et al. 2007 dynamical mass model, which integrates to R ≤ 60 kpc and fixes its diffuse ionised gas from pre-2008 constraints (Kalberla 2003), not a measurement. Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium with her Σ = 1.42 m_p N (≳ 1.13×10⁹ M☉ hydrogen only). Range†: the spread of the two sources (research/gas-phases.md: † spans the sources' spread), from Ferrière's hydrogen-only lower bound to KK09 + 30%. (An earlier ±30% about KK09 alone left Ferrière's value outside.) Every pulsar-fitted electron component the medium takes (YMW16's thick disc, thin ring and spiral-arm gas, the last on the medium's two-armed gas spiral) integrates to ~1.2×10⁹ M☉ of hydrogen; KK09's 2×10⁹ would need a perpendicular column near NE2001's ~32 pc cm⁻³, above the 19–26 #37 scores. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
     },
     {
       "key": "warm_ionised_perpendicular_column",
-      "label": "Warm ionised perpendicular column n₀H at R₀, one side (pc cm⁻³)",
+      "label": "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)",
       "value": 18.9,
       "accepted": [
         18.0,
         26.0
       ],
       "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
-      "note": "The perpendicular dispersion measure of the diffuse warm ionised gas: YMW16's thick disc n₁₀H₁ = 18.9 ± 0.9 pc cm⁻³ (sech²), Gaensler et al. 2008's n₀H = 25.6 pc cm⁻³ (exponential, from high-latitude pulsars avoiding H II regions and arms); #37 scores 19–26. Range: YMW16's lower 1σ to Gaensler's value. Measured by the line query from the gas mid-plane to 100 kpc up and down, both sides averaged, around the solar circle; warm ionised gas only (the hot phases add free electrons a dispersion measure would also count)."
+      "note": "The perpendicular dispersion measure of the diffuse warm ionised gas: YMW16's thick disc n₁₀H₁ = 18.9 ± 0.9 pc cm⁻³ (sech²), Gaensler et al. 2008's n₀H = 25.6 pc cm⁻³ (exponential, from high-latitude pulsars avoiding H II regions and arms); #37 scores 19–26. Range: YMW16's lower 1σ to Gaensler's value. Measured by the line query from the gas mid-plane to 100 kpc up and down, both sides averaged, above and below Sol (the pulsars are local, and Gaensler et al. drop arm sight lines; a solar-circle mean would add the spiral-arm ionised gas); warm ionised gas only (the hot phases add free electrons a dispersion measure would also count)."
     },
     {
       "key": "warm_ionised_midplane_density_solar",
-      "label": "Warm ionised mid-plane density at R₀ (cm⁻³)",
+      "label": "Warm ionised mid-plane density at Sol (cm⁻³)",
       "value": 0.0113,
       "accepted": [
         0.0109,
         0.015
       ],
       "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
-      "note": "YMW16's thick disc n₁₀ = 0.01132 ± 0.00043 cm⁻³; Gaensler et al. 2008's ⟨n_e⟩₀ = 0.014 ± 0.001 cm⁻³ (the robust quantity is the product with the height, warm_ionised_perpendicular_column). Range: YMW16's lower 1σ to Gaensler's upper 1σ. Measured by the point query at the gas mid-plane around the solar circle; YMW16's thin disc adds its tail there (~0.0015 cm⁻³)."
+      "note": "YMW16's thick disc n₁₀ = 0.01132 ± 0.00043 cm⁻³; Gaensler et al. 2008's ⟨n_e⟩₀ = 0.014 ± 0.001 cm⁻³ (the robust quantity is the product with the height, warm_ionised_perpendicular_column). Range: YMW16's lower 1σ to Gaensler's upper 1σ. Measured by the point query at the gas mid-plane at Sol, between the gas arms, as the local pulsars measure it; YMW16's thin disc adds its tail there (~0.0015 cm⁻³)."
     },
     {
       "key": "warm_ionised_ring_peak_density",
@@ -542,25 +542,25 @@
     },
     {
       "key": "warm_ionised_temperature_midplane",
-      "label": "Warm ionised temperature at the mid-plane, R₀ (K)",
+      "label": "Warm ionised temperature at the mid-plane, Sol (K)",
       "value": 7000.0,
       "accepted": [
         6000.0,
         8000.0
       ],
       "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Madsen, Reynolds & Haffner 2006, ApJ 652, 401",
-      "note": "Temperatures from [N II]/Hα and [S II]/Hα with WHAM: ~7000 K near the plane (#37's example), the ratios and so the temperature rising with height. Range ±1000 K†. Measured by the point query's derived temperature at the gas mid-plane around the solar circle."
+      "note": "Temperatures from [N II]/Hα and [S II]/Hα with WHAM: ~7000 K near the plane (#37's example), the ratios and so the temperature rising with height. Range ±1000 K†. Measured by the point query's derived temperature at the gas mid-plane at Sol (WHAM's high-latitude sight lines; the derived temperature depends on the local density, which a solar-circle mean would raise with the arms' ionised gas)."
     },
     {
       "key": "warm_ionised_temperature_1kpc",
-      "label": "Warm ionised temperature 1 kpc above the mid-plane, R₀ (K)",
+      "label": "Warm ionised temperature 1 kpc above the mid-plane, Sol (K)",
       "value": null,
       "accepted": [
         9000.0,
         12000.0
       ],
       "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Reynolds, Haffner & Tufte 1999, ApJ 525, L21",
-      "note": "[N II]/Hα rises with |z| so that the warm ionised gas exceeds 9000 K by |z| ≈ 1 kpc (#37: '> 9000 K by 1 kpc'); Reynolds, Haffner & Tufte 1999 explain the rise by a supplemental heating ∝ n_e, which keeps the gas near 10⁴ K where it is thinnest, so the range stops at 12 000 K. Measured by the point query's derived temperature 1 kpc above the gas mid-plane around the solar circle."
+      "note": "[N II]/Hα rises with |z| so that the warm ionised gas exceeds 9000 K by |z| ≈ 1 kpc (#37: '> 9000 K by 1 kpc'); Reynolds, Haffner & Tufte 1999 explain the rise by a supplemental heating ∝ n_e, which keeps the gas near 10⁴ K where it is thinnest, so the range stops at 12 000 K. Measured by the point query's derived temperature 1 kpc above the gas mid-plane at Sol."
     },
     {
       "key": "cold_atomic_temperature",
