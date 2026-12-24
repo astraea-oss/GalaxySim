@@ -208,13 +208,18 @@ impl Component {
 
 struct LuminosityFunction {
     component: Component,
-    // Draws behind the samples (some draws give no visible star).
-    draws: usize,
+    // Draws behind the samples (some draws give no visible star), counting for the thin disc the draws
+    // its age window stands for: light per star is a sample's light over this.
+    draws: f64,
     // Absolute V sorted faint to bright, and each sample's magnitudes in every band.
     magnitudes: Vec<f64>,
     bands: Vec<[f32; N]>,
     // Each sample's bolometric luminosity (L☉) and temperature (K), for the outside view's energy budget.
     bolometric: Vec<[f32; 2]>,
+    // Stars each sample stands for, in draws (importance weights of the mass draws).
+    weights: Vec<f64>,
+    // Total weight of the samples from the brightest down to each.
+    from_bright: Vec<f64>,
     // Per band, built on first use. Prefix sums give the unresolved flux at 10 pc.
     prefix: [std::sync::OnceLock<Vec<f64>>; N],
     spectrum: std::sync::OnceLock<Vec<f64>>,
@@ -228,7 +233,7 @@ impl LuminosityFunction {
             let mut prefix = vec![0.];
             for j in 0..self.magnitudes.len() {
                 let m = if slot == V { self.magnitudes[j] } else { f64::from(self.bands[j][slot]) };
-                prefix.push(prefix.last().unwrap() + flux(m, slot) / self.draws as f64);
+                prefix.push(prefix.last().unwrap() + self.weights[j] * flux(m, slot) / self.draws);
             }
             prefix
         })
@@ -240,7 +245,7 @@ const SAMPLES: usize = 131072;
 /// Galactocentric radius and height above the warped mid-plane (pc), and interpolated between.
 const THIN_RADII: [f64; 6] = [5000., 6500., model::SUN[0], 10000., 12000., 15000.];
 const THIN_HEIGHTS: [f64; 5] = [0., 150., 400., 1000., 2500.];
-const THIN_SAMPLES: usize = 32768;
+const THIN_SAMPLES: usize = 65536;
 
 /// Indices in [`LUMINOSITY_FUNCTIONS`]: thick disc, halo and bulge, then for each thin-disc node
 /// its old and young functions.
@@ -248,23 +253,104 @@ fn thin_index(radius: usize, height: usize, young: bool) -> usize {
     3 + 2 * (radius * THIN_HEIGHTS.len() + height) + usize::from(young)
 }
 
+/// The thin disc's ages at a node within one age window (young: below the young-group age; old:
+/// the rest): the window's share of all stars there, and its inverse cumulative distribution
+/// tabulated from the generator's age density ([`model::thin_disc_age_weight`]).
+struct AgeWindow {
+    share: f64,
+    ages: Vec<f64>,
+    cumulative: Vec<f64>,
+}
+impl AgeWindow {
+    fn new((radius, height): (f64, f64), young: bool) -> Self {
+        const STEPS: usize = 8192;
+        let profile = POPULATIONS[0];
+        let tilt = model::thin_disc_age_tilt(radius);
+        let integrate = |low: f64, high: f64| -> (Vec<f64>, Vec<f64>) {
+            let ages: Vec<f64> = (0..=STEPS).map(|k| low + (high - low) * k as f64 / STEPS as f64).collect();
+            let mut cumulative = vec![0.];
+            for pair in ages.windows(2) {
+                let w = |a: f64| model::thin_disc_age_weight(a, height, tilt);
+                cumulative.push(cumulative.last().unwrap() + 0.5 * (w(pair[0]) + w(pair[1])) * (pair[1] - pair[0]));
+            }
+            (ages, cumulative)
+        };
+        let split = model::YOUNG_GROUP_AGE_GYR;
+        let (younger, older) = (integrate(profile.low_age, split), integrate(split, profile.high_age));
+        let (in_young, in_old) = (*younger.1.last().unwrap(), *older.1.last().unwrap());
+        let (ages, cumulative) = if young { younger } else { older };
+        let total = *cumulative.last().unwrap();
+        Self {
+            share: total / (in_young + in_old),
+            ages,
+            cumulative: cumulative.into_iter().map(|c| c / total).collect(),
+        }
+    }
+    fn age(&self, u: f64) -> f64 {
+        let i = self.cumulative.partition_point(|&c| c <= u).clamp(1, self.ages.len() - 1) - 1;
+        let span = self.cumulative[i + 1] - self.cumulative[i];
+        let t = if span > 0. { (u - self.cumulative[i]) / span } else { 0. };
+        self.ages[i] + t * (self.ages[i + 1] - self.ages[i])
+    }
+}
+
+/// Share of mass draws that follow the IMF; the rest are log-uniform over [`BRIGHT_MASSES`].
+const IMF_DRAWS: f64 = 0.2;
+/// Masses (M☉) the remaining draws cover: the turnoff, giants and massive stars, whose short
+/// bright phases carry most of the light but too few IMF draws to sample them.
+const BRIGHT_MASSES: (f64, f64) = (0.5, 120.);
+
+fn imf_density(mass: f64) -> f64 {
+    let h = mass * 1e-6;
+    (model::imf_cdf(mass + h) - model::imf_cdf(mass - h)) / (2. * h)
+}
+
+/// Mass and importance weight (stars it stands for, in draws) of stratified draw i of n: a share
+/// [`IMF_DRAWS`] stratified in the IMF and the rest stratified in log mass over [`BRIGHT_MASSES`],
+/// each weighted by the IMF over the mixture's density, so weighted sums are IMF averages.
+fn mass_draw(i: usize, n: usize, jitter: f64) -> (f64, f64) {
+    let imf_draws = (IMF_DRAWS * n as f64) as usize;
+    let (low, high) = BRIGHT_MASSES;
+    let mass = if i < imf_draws {
+        model::initial_mass((i as f64 + jitter) / imf_draws as f64)
+    } else {
+        low * (high / low).powf((i - imf_draws) as f64 / (n - imf_draws) as f64 + jitter / (n - imf_draws) as f64)
+    };
+    let a = imf_draws as f64 / n as f64;
+    let bright = if (low..=high).contains(&mass) { 1. / (mass * (high / low).ln()) } else { 0. };
+    let imf = imf_density(mass);
+    (mass, imf / (a * imf + (1. - a) * bright))
+}
+
+/// A component's luminosity function. Masses are importance-sampled ([`mass_draw`]). Thin-disc nodes draw ages
+/// from their own window only, stratified too (in shuffled order), and count each draw as 1/share
+/// of a star: drawing ages from the whole history instead left the young function's light, and
+/// much of the old one's blue light, to whether a handful of massive draws happened to come out
+/// young, so it varied tens of times between nodes.
 fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64) -> LuminosityFunction {
     let p = component.population();
     let mut rng = Rng::keyed(721, b"sky luminosity", &[p as i64, key]);
     let profile = POPULATIONS[p];
     let draws = if node.is_some() { THIN_SAMPLES } else { SAMPLES };
-    let (height, tilt, iron) = node.map_or((0., 0., 0.), |(r, h)| {
-        (h, model::thin_disc_age_tilt(r), model::thin_disc_iron_offset(r))
-    });
+    let iron = node.map_or(0., |(r, _)| model::thin_disc_iron_offset(r));
+    let window = node.map(|n| AgeWindow::new(n, component == Component::YoungThin));
+    let mut order: Vec<usize> = (0..draws).collect();
+    for i in (1..draws).rev().filter(|_| window.is_some()) {
+        order.swap(i, (rng.random() * (i + 1) as f64) as usize);
+    }
     let mut samples = Vec::new();
     for i in 0..draws {
-        let age_gyr = model::sample_age(p, height, tilt, |_, _| rng.random());
+        let (mass, weight) = mass_draw(i, draws, rng.random());
+        let age_gyr = match &window {
+            Some(w) => w.age((order[i] as f64 + rng.random()) / draws as f64),
+            None => model::sample_age(p, 0., 0., |_, _| rng.random()),
+        };
         let birth = Birth {
             cell: [0; 3],
             population: p as u8,
             index: i as i64,
             position_pc: model::SUN,
-            initial_mass: model::initial_mass((i as f64 + rng.random()) / draws as f64),
+            initial_mass: mass,
             age_gyr,
             feh: rng.gauss(profile.mean_feh, profile.sigma_feh) + iron,
             group_id: None,
@@ -273,19 +359,23 @@ fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64)
             orbit: None,
             evolution: Default::default(),
         };
-        if (component == Component::YoungThin) == (age_gyr < model::YOUNG_GROUP_AGE_GYR)
-            && let Some(m) = absolute_magnitudes(&birth)
-        {
-            samples.push(m);
+        if let Some(m) = absolute_magnitudes(&birth) {
+            samples.push((m, weight));
         }
     }
-    samples.sort_by(|a, b| b.0[V].total_cmp(&a.0[V]));
+    samples.sort_by(|a, b| b.0.0[V].total_cmp(&a.0.0[V]));
+    let weights: Vec<f64> = samples.iter().map(|s| s.1).collect();
+    let samples: Vec<_> = samples.into_iter().map(|s| s.0).collect();
+    let mut from_bright: Vec<f64> = weights.iter().rev().scan(0., |c, w| { *c += w; Some(*c) }).collect();
+    from_bright.reverse();
     LuminosityFunction {
         component,
-        draws,
+        draws: draws as f64 / window.map_or(1., |w| w.share),
         magnitudes: samples.iter().map(|m| m.0[V]).collect(),
         bands: samples.iter().map(|m| m.0.map(|v| v as f32)).collect(),
         bolometric: samples.iter().map(|m| [m.1 as f32, m.2 as f32]).collect(),
+        weights,
+        from_bright,
         prefix: Default::default(),
         spectrum: Default::default(),
     }
@@ -718,11 +808,12 @@ fn sample_cell(r: &Request, bands: &Bands, m: &Medium, cell: [i64; 3], limit: f6
         let mut rng = Rng::keyed(r.seed, b"sky field", &[x, y, z, lf.component as i64]);
         // Poisson arrivals in order of luminosity rank. Extending
         // the faint end never changes the preceding draws.
-        let rate = density * SAMPLE_CELL_PC.powi(3) / lf.draws as f64;
+        let rate = density * SAMPLE_CELL_PC.powi(3) / lf.draws;
         let mut rank = 0.;
         loop {
             rank += rng.expovariate(rate);
-            let Some(j) = lf.magnitudes.len().checked_sub(rank as usize + 1) else {
+            // The sample whose weight, counted from the brightest, covers this arrival.
+            let Some(j) = lf.from_bright.partition_point(|&c| c > rank).checked_sub(1) else {
                 break;
             };
             let v = lf.magnitudes[j];
@@ -739,6 +830,29 @@ fn sample_cell(r: &Request, bands: &Bands, m: &Medium, cell: [i64; 3], limit: f6
             if v + modulus < limit {
                 let av = extinction(m, o, pos);
                 out.push((s, bands.star(None, unit(delta), &lf.absolute(j), modulus, av)));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A thin-disc luminosity function stands for every star around its node, so its light per star
+    /// must not hinge on which few massive or evolved stars its draws happen to hit: two independent
+    /// samplings of a node agree, to 10 % in U, B and V and 30 % in Ks (a few TP-AGB stars carry it).
+    #[test]
+    fn thin_disc_light_per_star_does_not_depend_on_the_sampling_seed() {
+        let bands = [(0, "U", 0.1), (1, "B", 0.1), (2, "V", 0.1), (7, "Ks", 0.3)];
+        for node in [(model::SUN[0], 0.), (6500., 150.), (15000., 150.), (10000., 400.)] {
+            for component in [Component::Thin, Component::YoungThin] {
+                let (a, b) = (luminosity_function(component, Some(node), 1), luminosity_function(component, Some(node), 2));
+                for (slot, name, tolerance) in bands {
+                    let (la, lb) = (*a.prefix(slot).last().unwrap(), *b.prefix(slot).last().unwrap());
+                    let young = component == Component::YoungThin;
+                    assert!((la / lb - 1.).abs() < tolerance, "young {young} at {node:?}: {name} light per star {la:.3e} vs {lb:.3e}");
+                }
             }
         }
     }

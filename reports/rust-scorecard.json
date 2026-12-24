@@ -11,9 +11,9 @@
       "label": "Density along ÷ across the bar at 12 kpc",
       "matched": true,
       "python": 1.3918437406191944,
-      "rust": 1.3927384146074562,
+      "rust": 1.3927297343169653,
       "rust_seeds": 1,
-      "standard_error": 0.0027854768292149123,
+      "standard_error": 0.002785459468633931,
       "tolerance": 0.027836874812383887
     },
     "atomic_cold_fraction": {
@@ -250,7 +250,7 @@
       "key": "bar_corotation_ratio",
       "label": "Corotation radius ÷ bar half-length",
       "published": null,
-      "rust": 1.237550281584741,
+      "rust": 1.237537665760308,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -264,7 +264,7 @@
       "key": "bar_half_length",
       "label": "Bar half-length from the face-on density (kpc)",
       "published": 5.0,
-      "rust": 5.090702247614986,
+      "rust": 5.090754143737079,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -306,9 +306,9 @@
       "key": "bar_mass",
       "label": "Long-bar stellar mass (M☉)",
       "published": 5400000000.0,
-      "rust": 5377135462.42738,
+      "rust": 5376298339.2270775,
       "rust_seeds": 1,
-      "standard_error": 53771354.6242738
+      "standard_error": 53762983.39227077
     },
     "bar_profile_inner_3kpc": {
       "accepted": [
@@ -320,7 +320,7 @@
       "key": "bar_profile_inner_3kpc",
       "label": "Surface density along ÷ across the bar at 3 kpc",
       "published": 3.545,
-      "rust": 3.36891276618524,
+      "rust": 3.3687691690505193,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -334,7 +334,7 @@
       "key": "bar_profile_inner_4kpc",
       "label": "Surface density along ÷ across the bar at 4 kpc",
       "published": 2.263,
-      "rust": 2.1004586615662655,
+      "rust": 2.100632586177077,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -348,7 +348,7 @@
       "key": "bar_profile_inner_5kpc",
       "label": "Surface density along ÷ across the bar at 5 kpc",
       "published": 1.319,
-      "rust": 1.3886768889185757,
+      "rust": 1.3887371640841855,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -830,9 +830,9 @@
       "label": "Planet systems with a belt and a separate outer object",
       "matched": false,
       "python": 0.5185667981961668,
-      "rust": 0.7904614539918641,
+      "rust": 0.7911027078353143,
       "rust_seeds": 32,
-      "standard_error": 0.002347749732069662,
+      "standard_error": 0.0023489470114711,
       "tolerance": 0.010371335963923336
     },
     "gameplay_game_belt": {
@@ -845,9 +845,9 @@
       "label": "Planet systems with an asteroid belt of any kind",
       "matched": true,
       "python": 0.8229284103720406,
-      "rust": 0.8295523555200612,
+      "rust": 0.829508824827793,
       "rust_seeds": 32,
-      "standard_error": 0.0020526041948699487,
+      "standard_error": 0.0020678294999125217,
       "tolerance": 0.01645856820744081
     },
     "gameplay_outer": {
@@ -860,9 +860,9 @@
       "label": "Planet systems with a planet or belt beyond the snow line",
       "matched": false,
       "python": 0.9112880496054115,
-      "rust": 0.9504937316462435,
+      "rust": 0.9511323599230378,
       "rust_seeds": 32,
-      "standard_error": 0.0015367175271946145,
+      "standard_error": 0.0015049404477390446,
       "tolerance": 0.018225760992108233
     },
     "history_hot_jupiter_neighbours": {
@@ -890,10 +890,10 @@
       "label": "Hosts of a cold giant with an inner small planet",
       "matched": true,
       "python": 0.3905325443786982,
-      "rust": 0.3534441805225653,
+      "rust": 0.35135135135135137,
       "rust_seeds": 16,
-      "standard_error": 0.029151974398732586,
-      "tolerance": 0.08745592319619776
+      "standard_error": 0.029276953626729305,
+      "tolerance": 0.08783086088018792
     },
     "history_inner_overall": {
       "accepted": [
@@ -905,10 +905,10 @@
       "label": "Sun-like hosts with an inner small planet",
       "matched": true,
       "python": 0.30704225352112674,
-      "rust": 0.2956361401352182,
+      "rust": 0.29566392335093966,
       "rust_seeds": 16,
-      "standard_error": 0.013277336970213483,
-      "tolerance": 0.03983201091064045
+      "standard_error": 0.013221491119510792,
+      "tolerance": 0.039664473358532376
     },
     "history_multi_rayleigh": {
       "accepted": [
@@ -920,10 +920,10 @@
       "label": "Rayleigh scale of small planets in detected multis",
       "matched": true,
       "python": 0.047350260057573305,
-      "rust": 0.045188304956154876,
+      "rust": 0.044838913207018355,
       "rust_seeds": 16,
-      "standard_error": 0.002905255528869163,
-      "tolerance": 0.00871576658660749
+      "standard_error": 0.0022937363724585638,
+      "tolerance": 0.006881209117375692
     },
     "history_rogue_slope": {
       "accepted": [
@@ -965,10 +965,10 @@
       "label": "Rayleigh scale of detected single small planets",
       "matched": false,
       "python": 0.0795013329717201,
-      "rust": 0.16947067858638537,
+      "rust": 0.17036521766486135,
       "rust_seeds": 16,
-      "standard_error": 0.004379611275849727,
-      "tolerance": 0.013138833827549181
+      "standard_error": 0.004581950020028075,
+      "tolerance": 0.013745850060084226
     },
     "history_single_share": {
       "accepted": [
@@ -980,10 +980,10 @@
       "label": "Detected systems with one detected small planet",
       "matched": false,
       "python": 0.691888557623111,
-      "rust": 0.7863145258103241,
+      "rust": 0.785845441481718,
       "rust_seeds": 16,
-      "standard_error": 0.00822327364977232,
-      "tolerance": 0.02466982094931696
+      "standard_error": 0.008423078113805684,
+      "tolerance": 0.025269234341417052
     },
     "history_warm_jupiter_neighbours": {
       "accepted": [
@@ -995,10 +995,10 @@
       "label": "Warm Jupiters with a close companion",
       "matched": true,
       "python": 0.19727891156462585,
-      "rust": 0.26707317073170733,
+      "rust": 0.27023661270236615,
       "rust_seeds": 16,
-      "standard_error": 0.026895104882018277,
-      "tolerance": 0.08068531464605483
+      "standard_error": 0.02455187764017525,
+      "tolerance": 0.07365563292052575
     },
     "hot_disc_mass": {
       "accepted": [
@@ -1422,10 +1422,10 @@
       "label": "Binaries 25–135 au apart with a detectable disc",
       "matched": false,
       "python": 0.0653133496518919,
-      "rust": 0.0476844974589698,
+      "rust": 0.047857580214726386,
       "rust_seeds": 32,
-      "standard_error": 0.0054970970876676625,
-      "tolerance": 0.016491291263002986
+      "standard_error": 0.005519303732738604,
+      "tolerance": 0.016557911198215813
     },
     "outer_cassan_jupiters": {
       "accepted": [
@@ -1437,10 +1437,10 @@
       "label": "Giants of 0.3–10 Jupiter masses at 0.5–10 au, per star",
       "matched": false,
       "python": 0.05551502288253631,
-      "rust": 0.08092568152587823,
+      "rust": 0.08093520643648011,
       "rust_seeds": 32,
-      "standard_error": 0.002319387740925338,
-      "tolerance": 0.0069581632227760145
+      "standard_error": 0.0023189659292523804,
+      "tolerance": 0.006956897787757141
     },
     "outer_circumbinary": {
       "accepted": [
@@ -1452,10 +1452,10 @@
       "label": "Binaries under 100 days with a 6–10 R⊕ circumbinary planet",
       "matched": false,
       "python": 0.010086455331412104,
-      "rust": 0.05873925501432665,
+      "rust": 0.059222261862290404,
       "rust_seeds": 32,
-      "standard_error": 0.009410026810191457,
-      "tolerance": 0.028230080430574372
+      "standard_error": 0.009243642780638455,
+      "tolerance": 0.027730928341915366
     },
     "outer_debris_m": {
       "accepted": [
@@ -1469,8 +1469,8 @@
       "python": 0.08318163358863215,
       "rust": 0.04007683341069006,
       "rust_seeds": 32,
-      "standard_error": 0.0074675353807507885,
-      "tolerance": 0.022402606142252365
+      "standard_error": 0.007467535380750787,
+      "tolerance": 0.02240260614225236
     },
     "outer_debris_total": {
       "accepted": [
@@ -1482,10 +1482,10 @@
       "label": "DEBRIS F, G, K stars with a 100 µm excess",
       "matched": false,
       "python": 0.15405498554254338,
-      "rust": 0.1311172495114284,
+      "rust": 0.13114156460794898,
       "rust_seeds": 32,
-      "standard_error": 0.004202725030902677,
-      "tolerance": 0.012608175092708031
+      "standard_error": 0.004183154709943995,
+      "tolerance": 0.012549464129831985
     },
     "outer_gpies": {
       "accepted": [
@@ -1497,10 +1497,10 @@
       "label": "Stars below 1.5 M☉ with a 2–13 Jupiter-mass planet at 3–100 au",
       "matched": true,
       "python": 0.014203776851901953,
-      "rust": 0.016216030743892395,
+      "rust": 0.016227973870560467,
       "rust_seeds": 32,
-      "standard_error": 0.000755248902459389,
-      "tolerance": 0.0022657467073781672
+      "standard_error": 0.0007577359324495177,
+      "tolerance": 0.0022732077973485532
     },
     "outer_kuiper_percentile": {
       "accepted": [
@@ -1527,10 +1527,10 @@
       "label": "Wide-orbit planets, 2–6 Einstein radii, per star",
       "matched": false,
       "python": 0.08443324268753731,
-      "rust": 0.802884979110801,
+      "rust": 0.8035175330189076,
       "rust_seeds": 32,
-      "standard_error": 0.006233574380494927,
-      "tolerance": 0.01870072314148478
+      "standard_error": 0.005391120598722341,
+      "tolerance": 0.016173361796167022
     },
     "outer_seam_ratio": {
       "accepted": [
@@ -1542,10 +1542,10 @@
       "label": "Planets just above vs below 30 M⊕, relative to Suzuki's law",
       "matched": false,
       "python": 0.7799201735751607,
-      "rust": 0.9372961115373386,
+      "rust": 0.9375732335476566,
       "rust_seeds": 32,
-      "standard_error": 0.02475207174285034,
-      "tolerance": 0.07425621522855103
+      "standard_error": 0.024736729562340107,
+      "tolerance": 0.07421018868702033
     },
     "outer_shine": {
       "accepted": [
@@ -1557,10 +1557,10 @@
       "label": "F, G, K stars with a 2–13 Jupiter-mass planet at 10–100 au",
       "matched": true,
       "python": 0.013613159387407828,
-      "rust": 0.016150152771715408,
+      "rust": 0.01619001454192923,
       "rust_seeds": 32,
-      "standard_error": 0.0015809328172205457,
-      "tolerance": 0.004742798451661637
+      "standard_error": 0.0015846968936432076,
+      "tolerance": 0.0047540906809296225
     },
     "outer_white_dwarf_reservoir": {
       "accepted": [
@@ -1572,10 +1572,10 @@
       "label": "White dwarfs keeping a belt or planet",
       "matched": true,
       "python": 0.7144754316069057,
-      "rust": 0.7183594637582368,
+      "rust": 0.7129061576914337,
       "rust_seeds": 32,
-      "standard_error": 0.012193478902733887,
-      "tolerance": 0.03658043670820166
+      "standard_error": 0.012429431216838564,
+      "tolerance": 0.03728829365051569
     },
     "outside_abs_mag_b": {
       "accepted": [
@@ -1587,7 +1587,7 @@
       "key": "outside_abs_mag_b",
       "label": "Face-on M_B (Vega)",
       "published": -20.36,
-      "rust": -20.612566466711662,
+      "rust": -20.54373339272572,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1597,11 +1597,11 @@
         -22.08
       ],
       "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−21.56 ± 0.20 − 5 log h), at h = 0.7",
-      "inside": false,
+      "inside": true,
       "key": "outside_abs_mag_ks",
       "label": "Face-on M_Ks (AB)",
       "published": -22.33,
-      "rust": -21.53999781733788,
+      "rust": -22.13373591979586,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1615,7 +1615,7 @@
       "key": "outside_abs_mag_v",
       "label": "Face-on M_V (Vega)",
       "published": -21.25,
-      "rust": -21.134122440497297,
+      "rust": -21.187720873997,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1625,12 +1625,12 @@
         0.22
       ],
       "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
-      "inside": false,
+      "inside": true,
       "key": "outside_absorbed_fraction",
       "label": "Share of stellar luminosity absorbed by dust",
       "pending": "#57 scattered starlight",
       "published": 0.16,
-      "rust": 0.10354103684388072,
+      "rust": 0.14271271854290976,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1644,7 +1644,7 @@
       "key": "outside_arm_interarm_ks",
       "label": "Face-on Ks arm/interarm ratio, R 5–9 kpc",
       "published": 1.32,
-      "rust": 1.284602014013213,
+      "rust": 1.2678304942059604,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1658,7 +1658,7 @@
       "key": "outside_bulge_bar_share_ks",
       "label": "Face-on Ks light share within R 2.2 kpc",
       "published": 0.16,
-      "rust": 0.21200038048184452,
+      "rust": 0.27483273229265337,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1672,7 +1672,7 @@
       "key": "outside_color_bv",
       "label": "Integrated B − V (Vega)",
       "published": 0.8,
-      "rust": 0.5215559737856346,
+      "rust": 0.6439874812712816,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1686,7 +1686,7 @@
       "key": "outside_color_gr",
       "label": "Integrated g − r (AB)",
       "published": 0.73,
-      "rust": 0.42218822152496926,
+      "rust": 0.5438853936732038,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1700,7 +1700,7 @@
       "key": "outside_color_uv",
       "label": "Integrated U − V (Vega)",
       "published": 1.11,
-      "rust": 0.27838025888722484,
+      "rust": 0.6675457726368847,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1714,7 +1714,7 @@
       "key": "outside_faceon_dimming_v",
       "label": "Face-on V dimming at R 7.5–8.9 kpc (mag)",
       "published": 0.06,
-      "rust": 0.18153411217860171,
+      "rust": 0.18067742125102595,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1728,7 +1728,7 @@
       "key": "outside_sb_r0_b",
       "label": "Face-on μ_B at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 23.5,
-      "rust": 23.447869278676844,
+      "rust": 23.376292654621412,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1742,7 +1742,7 @@
       "key": "outside_sb_r0_i",
       "label": "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 22.3,
-      "rust": 22.006346938631776,
+      "rust": 21.929954833058023,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1756,7 +1756,7 @@
       "key": "outside_sb_r0_v",
       "label": "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 23.0,
-      "rust": 22.8799462234897,
+      "rust": 22.817449953241017,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1766,11 +1766,11 @@
         2.8
       ],
       "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): IR 2.51 +0.15/−0.13 kpc",
-      "inside": true,
+      "inside": false,
       "key": "outside_scale_length_ks",
       "label": "Face-on Ks disc scale length, 5–11 kpc (kpc)",
       "published": 2.51,
-      "rust": 2.4275004803542486,
+      "rust": 2.247788770312754,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1784,7 +1784,7 @@
       "key": "outside_scale_length_ratio_bk",
       "label": "Face-on scale length ratio h_B / h_Ks",
       "published": 1.45,
-      "rust": 1.2279720372334018,
+      "rust": 1.319704242944443,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1798,7 +1798,7 @@
       "key": "outside_scale_length_v",
       "label": "Face-on V disc scale length, 5–11 kpc (kpc)",
       "published": 2.71,
-      "rust": 2.8336685265475454,
+      "rust": 2.7966523789477944,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1812,10 +1812,10 @@
       "label": "Sun-like primaries whose close planets a companion suppresses",
       "matched": true,
       "python": 0.1960049787739182,
-      "rust": 0.21475606733316746,
+      "rust": 0.21508005863917243,
       "rust_seeds": 48,
-      "standard_error": 0.006469417764318654,
-      "tolerance": 0.019408253292955962
+      "standard_error": 0.00642247210779343,
+      "tolerance": 0.01926741632338029
     },
     "planet_giant_metallicity_slope": {
       "accepted": [
@@ -1827,10 +1827,10 @@
       "label": "Giant-host fraction vs [Fe/H] (log slope)",
       "matched": true,
       "python": 0.969135672116696,
-      "rust": 1.106146350618422,
+      "rust": 1.1004017981214602,
       "rust_seeds": 48,
-      "standard_error": 0.10801259368359711,
-      "tolerance": 0.32403778105079134
+      "standard_error": 0.10685352799446031,
+      "tolerance": 0.32056058398338094
     },
     "planet_giants_2_8": {
       "accepted": [
@@ -1842,10 +1842,10 @@
       "label": "Giants per 100 Sun-like stars, 2–8 au",
       "matched": true,
       "python": 13.854573885848321,
-      "rust": 13.127097143792454,
+      "rust": 13.104096819036716,
       "rust_seeds": 48,
-      "standard_error": 0.5680073506689025,
-      "tolerance": 1.7040220520067075
+      "standard_error": 0.5718609631599268,
+      "tolerance": 1.7155828894797804
     },
     "planet_giants_8_32": {
       "accepted": [
@@ -1857,10 +1857,10 @@
       "label": "Giants per 100 Sun-like stars, 8–32 au",
       "matched": true,
       "python": 6.051602814698984,
-      "rust": 6.5758245355593745,
+      "rust": 6.566358655654591,
       "rust_seeds": 48,
-      "standard_error": 0.32539011993933686,
-      "tolerance": 0.9761703598180106
+      "standard_error": 0.3270483667446012,
+      "tolerance": 0.9811451002338036
     },
     "planet_hill_median": {
       "accepted": [
@@ -1872,10 +1872,10 @@
       "label": "Median spacing of adjacent small planets (mutual Hill radii)",
       "matched": false,
       "python": 14.453290349786602,
-      "rust": 16.59354430219423,
+      "rust": 16.596052791462956,
       "rust_seeds": 48,
-      "standard_error": 0.10916403149403642,
-      "tolerance": 0.32749209448210925
+      "standard_error": 0.10927533716217688,
+      "tolerance": 0.3278260114865307
     },
     "planet_hot_jupiters": {
       "accepted": [
@@ -1887,10 +1887,10 @@
       "label": "Hot Jupiters around FGK stars",
       "matched": true,
       "python": 0.00506425270621004,
-      "rust": 0.006167529579796472,
+      "rust": 0.006148006358887843,
       "rust_seeds": 48,
-      "standard_error": 0.0006911610354566304,
-      "tolerance": 0.0020734831063698913
+      "standard_error": 0.0006877064791189257,
+      "tolerance": 0.002063119437356777
     },
     "planet_m_dwarf_giants": {
       "accepted": [
@@ -1932,9 +1932,9 @@
       "label": "Adjacent pairs where the outer planet is larger",
       "matched": false,
       "python": 0.5615072659682325,
-      "rust": 0.5862406751563559,
+      "rust": 0.5861271094791378,
       "rust_seeds": 48,
-      "standard_error": 0.0033193981149890485,
+      "standard_error": 0.0032919977374731377,
       "tolerance": 0.011230145319364651
     },
     "planet_radius_valley": {
@@ -1947,10 +1947,10 @@
       "label": "Occurrence at 1.5–2.0 R⊕ relative to neighbours",
       "matched": false,
       "python": 0.3857525810218225,
-      "rust": 0.4274215985681018,
+      "rust": 0.42738141430548565,
       "rust_seeds": 48,
-      "standard_error": 0.011872797483786193,
-      "tolerance": 0.035618392451358574
+      "standard_error": 0.012083852357367456,
+      "tolerance": 0.03625155707210237
     },
     "planet_small_per_m_dwarf": {
       "accepted": [
@@ -1992,7 +1992,7 @@
       "key": "sky_aquila_rift",
       "label": "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)",
       "published": 0.95,
-      "rust": 0.8507285713811896,
+      "rust": 0.895282055394425,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2021,7 +2021,7 @@
       "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
       "pending": "#48 catalogued clouds near Sol",
       "published": 0.46,
-      "rust": 0.8844173635838608,
+      "rust": 0.8907061159485856,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2031,12 +2031,12 @@
         50.0
       ],
       "citation": "GalaxySim #7 S4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Method: Melchior, Combes & Gould 2007, A&A 462, 965.",
-      "inside": false,
+      "inside": true,
       "key": "sky_cosecant_s10",
       "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
       "pending": "high-latitude starlight once the Local Bubble clears its dust (follow-up to #49)",
       "published": 40.0,
-      "rust": 50.261405633455986,
+      "rust": 48.69210404776974,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2079,7 +2079,7 @@
       "key": "sky_inner_anticentre_bv",
       "label": "Plane B − V, l 330–30° minus 150–210°",
       "published": 0.5,
-      "rust": 0.19971440894178105,
+      "rust": 0.20110284133708778,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2093,7 +2093,7 @@
       "key": "sky_integrated_v",
       "label": "Integrated V of all starlight (mag)",
       "published": -6.64,
-      "rust": -6.760440941006301,
+      "rust": -6.753846482758145,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2107,7 +2107,7 @@
       "key": "sky_latitude_00_02",
       "label": "Median integrated V, |b| 0–2° (mag/arcsec²)",
       "published": 22.0,
-      "rust": 21.965741447177123,
+      "rust": 21.972604037270415,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2121,7 +2121,7 @@
       "key": "sky_latitude_02_05",
       "label": "Median integrated V, |b| 2–5° (mag/arcsec²)",
       "published": 21.96,
-      "rust": 21.91372892862599,
+      "rust": 21.9402815341005,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2135,7 +2135,7 @@
       "key": "sky_latitude_05_10",
       "label": "Median integrated V, |b| 5–10° (mag/arcsec²)",
       "published": 22.09,
-      "rust": 22.04096746337202,
+      "rust": 22.025337995821822,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2149,7 +2149,7 @@
       "key": "sky_latitude_10_15",
       "label": "Median integrated V, |b| 10–15° (mag/arcsec²)",
       "published": 22.42,
-      "rust": 22.338184680658806,
+      "rust": 22.332068275908426,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2163,7 +2163,7 @@
       "key": "sky_latitude_15_20",
       "label": "Median integrated V, |b| 15–20° (mag/arcsec²)",
       "published": 22.69,
-      "rust": 22.629102893181997,
+      "rust": 22.613968832929096,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2177,7 +2177,7 @@
       "key": "sky_latitude_20_30",
       "label": "Median integrated V, |b| 20–30° (mag/arcsec²)",
       "published": 23.04,
-      "rust": 22.911136517775876,
+      "rust": 22.883163069756588,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2191,7 +2191,7 @@
       "key": "sky_latitude_30_40",
       "label": "Median integrated V, |b| 30–40° (mag/arcsec²)",
       "published": 23.39,
-      "rust": 23.32761873890369,
+      "rust": 23.24352048584242,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2205,7 +2205,7 @@
       "key": "sky_latitude_40_50",
       "label": "Median integrated V, |b| 40–50° (mag/arcsec²)",
       "published": 23.64,
-      "rust": 23.609147265377413,
+      "rust": 23.503300077048518,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2219,7 +2219,7 @@
       "key": "sky_latitude_50_60",
       "label": "Median integrated V, |b| 50–60° (mag/arcsec²)",
       "published": 23.8,
-      "rust": 23.778680689352285,
+      "rust": 23.671505110666594,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2233,7 +2233,7 @@
       "key": "sky_latitude_60_70",
       "label": "Median integrated V, |b| 60–70° (mag/arcsec²)",
       "published": 23.92,
-      "rust": 23.86372327814302,
+      "rust": 23.756393573172122,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2247,7 +2247,7 @@
       "key": "sky_latitude_70_80",
       "label": "Median integrated V, |b| 70–80° (mag/arcsec²)",
       "published": 24.0,
-      "rust": 23.956684484840956,
+      "rust": 23.840058313922047,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2261,7 +2261,7 @@
       "key": "sky_latitude_80_90",
       "label": "Median integrated V, |b| 80–90° (mag/arcsec²)",
       "published": 24.12,
-      "rust": 23.99766392671421,
+      "rust": 23.878316063046455,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2275,7 +2275,7 @@
       "key": "sky_longitude_000",
       "label": "Median integrated V, l 0–30°, |b| < 5° (mag/arcsec²)",
       "published": 21.94,
-      "rust": 22.11558911217856,
+      "rust": 22.111691438659488,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2289,7 +2289,7 @@
       "key": "sky_longitude_030",
       "label": "Median integrated V, l 30–60°, |b| < 5° (mag/arcsec²)",
       "published": 22.25,
-      "rust": 21.915988919477645,
+      "rust": 21.92390742633608,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2303,7 +2303,7 @@
       "key": "sky_longitude_060",
       "label": "Median integrated V, l 60–90°, |b| < 5° (mag/arcsec²)",
       "published": 21.82,
-      "rust": 21.908197522790477,
+      "rust": 21.892848899295316,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2317,7 +2317,7 @@
       "key": "sky_longitude_090",
       "label": "Median integrated V, l 90–120°, |b| < 5° (mag/arcsec²)",
       "published": 22.08,
-      "rust": 22.005538122208584,
+      "rust": 22.004391739040074,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2331,7 +2331,7 @@
       "key": "sky_longitude_120",
       "label": "Median integrated V, l 120–150°, |b| < 5° (mag/arcsec²)",
       "published": 22.51,
-      "rust": 22.13339834183348,
+      "rust": 22.167039048806686,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2345,7 +2345,7 @@
       "key": "sky_longitude_150",
       "label": "Median integrated V, l 150–180°, |b| < 5° (mag/arcsec²)",
       "published": 22.41,
-      "rust": 22.19966956393519,
+      "rust": 22.208160785712764,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2359,7 +2359,7 @@
       "key": "sky_longitude_180",
       "label": "Median integrated V, l 180–210°, |b| < 5° (mag/arcsec²)",
       "published": 22.15,
-      "rust": 22.043408492723184,
+      "rust": 22.117871221685164,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2373,7 +2373,7 @@
       "key": "sky_longitude_210",
       "label": "Median integrated V, l 210–240°, |b| < 5° (mag/arcsec²)",
       "published": 21.95,
-      "rust": 22.02698817900259,
+      "rust": 22.02793100491946,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2387,7 +2387,7 @@
       "key": "sky_longitude_240",
       "label": "Median integrated V, l 240–270°, |b| < 5° (mag/arcsec²)",
       "published": 21.88,
-      "rust": 21.870505592700894,
+      "rust": 21.897604990634207,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2401,7 +2401,7 @@
       "key": "sky_longitude_270",
       "label": "Median integrated V, l 270–300°, |b| < 5° (mag/arcsec²)",
       "published": 21.53,
-      "rust": 21.801267684999925,
+      "rust": 21.80101948214648,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2415,7 +2415,7 @@
       "key": "sky_longitude_300",
       "label": "Median integrated V, l 300–330°, |b| < 5° (mag/arcsec²)",
       "published": 21.56,
-      "rust": 21.52753696549268,
+      "rust": 21.49913735857583,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2429,7 +2429,7 @@
       "key": "sky_longitude_330",
       "label": "Median integrated V, l 330–360°, |b| < 5° (mag/arcsec²)",
       "published": 21.74,
-      "rust": 21.643941470859446,
+      "rust": 21.606349621069853,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2444,7 +2444,7 @@
       "label": "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)",
       "pending": "#48 catalogued clouds near Sol",
       "published": 1.2,
-      "rust": 1.2818949935900044,
+      "rust": 1.3679095755454789,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2458,7 +2458,7 @@
       "key": "sky_plane_bv",
       "label": "Median integrated B − V, |b| < 5°",
       "published": 0.99,
-      "rust": 0.6396679906163367,
+      "rust": 0.6770974318194568,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2472,7 +2472,7 @@
       "key": "sky_plane_pole_ratio",
       "label": "Plane/pole median V flux ratio",
       "published": 7.2,
-      "rust": 6.686645333805226,
+      "rust": 5.895113534464943,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2486,7 +2486,7 @@
       "key": "sky_plane_v",
       "label": "Median integrated V, |b| < 5° (mag/arcsec²)",
       "published": 22.0,
-      "rust": 21.934643205695235,
+      "rust": 21.952085628986573,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2500,7 +2500,7 @@
       "key": "sky_polar_bv",
       "label": "Median integrated B − V, |b| > 60°",
       "published": 0.78,
-      "rust": 0.5469514178614819,
+      "rust": 0.6022049736328243,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2514,7 +2514,7 @@
       "key": "sky_poles_v",
       "label": "Median integrated V, |b| > 80° (mag/arcsec²)",
       "published": 24.1,
-      "rust": 23.99766392671421,
+      "rust": 23.878316063046455,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2528,7 +2528,7 @@
       "key": "sky_south_minus_north",
       "label": "South minus north median V, |b| 2–10° (mag)",
       "published": -0.25,
-      "rust": -0.2723416359697346,
+      "rust": -0.21725038329163837,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2557,10 +2557,10 @@
       "label": "Living-star density lost from 13.5 to 14.5 kpc",
       "matched": true,
       "python": 0.2920066967275925,
-      "rust": 0.29616994935486396,
+      "rust": 0.2960614784077833,
       "rust_seeds": 1,
-      "standard_error": 0.00296169949354864,
-      "tolerance": 0.00888509848064592
+      "standard_error": 0.002960614784077833,
+      "tolerance": 0.0088818443522335
     },
     "total_mass_12kpc": {
       "accepted": [
@@ -2572,10 +2572,10 @@
       "label": "Stellar mass per area at 12 kpc, including remnants",
       "matched": true,
       "python": 7.120552562715283,
-      "rust": 7.128991068217308,
+      "rust": 7.1280812001569105,
       "rust_seeds": 1,
-      "standard_error": 0.07128991068217308,
-      "tolerance": 0.21386973204651924
+      "standard_error": 0.0712808120015691,
+      "tolerance": 0.21384243600470731
     },
     "warm_ionised_filling_factor_1_25kpc": {
       "accepted": [
@@ -2729,10 +2729,10 @@
       "label": "Rocky planets 0.5–1.5 R⊕ in the conservative zone per Sun-like star",
       "matched": false,
       "python": 0.24846770391324846,
-      "rust": 0.1745277269957343,
+      "rust": 0.17496947496947496,
       "rust_seeds": 16,
-      "standard_error": 0.012498609999788145,
-      "tolerance": 0.03749582999936443
+      "standard_error": 0.012520019486388966,
+      "tolerance": 0.0375600584591669
     },
     "world_dc_conservative": {
       "accepted": [
@@ -2759,10 +2759,10 @@
       "label": "Median hydrogen envelope of gas dwarfs",
       "matched": false,
       "python": 0.010542090125283263,
-      "rust": 0.013214220424968224,
+      "rust": 0.013139539886352969,
       "rust_seeds": 16,
-      "standard_error": 0.00012012725216522888,
-      "tolerance": 0.00036038175649568663
+      "standard_error": 0.00011712924964785281,
+      "tolerance": 0.0003513877489435584
     },
     "world_galilean": {
       "accepted": [
@@ -2774,10 +2774,10 @@
       "label": "Planets above 2 R⊕ at 0.1–1 au keeping Galilean-like moons",
       "matched": false,
       "python": 0.0418851556936622,
-      "rust": 0.05891690579400452,
+      "rust": 0.058312593943276744,
       "rust_seeds": 16,
-      "standard_error": 0.001912016613076132,
-      "tolerance": 0.005736049839228396
+      "standard_error": 0.0019972157453595368,
+      "tolerance": 0.005991647236078611
     },
     "world_rings": {
       "accepted": [
@@ -2804,10 +2804,10 @@
       "label": "Planets of 1.75–3 R⊕ that come out rocky",
       "matched": false,
       "python": 0.003915586066615815,
-      "rust": 0.022603317402305312,
+      "rust": 0.022525410624375342,
       "rust_seeds": 16,
-      "standard_error": 0.0010500109879488847,
-      "tolerance": 0.003150032963846654
+      "standard_error": 0.0010503703224709982,
+      "tolerance": 0.0031511109674129947
     },
     "world_rocky_small": {
       "accepted": [
@@ -2819,9 +2819,9 @@
       "label": "Planets of 1–1.5 R⊕ that come out rocky",
       "matched": false,
       "python": 0.8649770399152243,
-      "rust": 0.88343734652564,
+      "rust": 0.8834253743940965,
       "rust_seeds": 16,
-      "standard_error": 0.0018926793661300167,
+      "standard_error": 0.001972001961867434,
       "tolerance": 0.017299540798304487
     },
     "world_shoreline_fixtures": {
