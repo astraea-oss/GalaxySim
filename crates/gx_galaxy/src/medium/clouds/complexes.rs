@@ -95,6 +95,10 @@ impl CloudIndex {
                     if population.catalogued_near_sol && mass_solar >= catalogue.completeness_mass(heliocentric([x, y, z])) {
                         continue;
                     }
+                    // The Local Bubble and Loop I hold no seeded gas, as for molecular clouds.
+                    if super::super::local::bubble_at([x, y, z]).is_some() {
+                        continue;
+                    }
                     min_z = min_z.min(z - radius_pc);
                     max_z = max_z.max(z + radius_pc);
                     max_radius = max_radius.max(radius_pc);
@@ -114,6 +118,7 @@ impl CloudIndex {
             clouds,
             summaries: Vec::new(),
             catalogued: Vec::new(),
+            named: Vec::new(),
             tiles,
             global_max_radius: largest,
             global_min_z,

@@ -1,14 +1,16 @@
 //! Medium rows: what the interstellar medium's query interface returns, measured the way observers
 //! measure the Milky Way, against the committed published targets.
 
+mod inner;
 mod field;
+mod local;
 mod turbulence;
 
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Medium, MolecularCloud, PerPhase, Phase};
+use gx_galaxy::medium::{InnerZone, Medium, MolecularCloud, PerPhase, Phase};
 use gx_galaxy::model::SUN;
 use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast, stellar_arm_phase};
 use libm::{asin, atan2, cos, exp, hypot, log, log10, sin, sqrt};
@@ -255,28 +257,28 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     -1.0 / least_squares_slope(&points)
 }
 
-/// Gas-to-dust mass ratio (gas including helium, ×1.36) at a point: every phase's gas over every
-/// phase's dust, the phases mixed by mass as the point query returns them.
-fn gas_to_dust(medium: &Medium, at: [f64; 3]) -> f64 {
-    let gas = beam_mean(at[0], at[1], |x, y| medium.sample([x, y, at[2]], 0.0).density.total());
-    let dust = beam_mean(at[0], at[1], |x, y| medium.sample([x, y, at[2]], 0.0).dust.total());
+/// Mid-plane azimuths per ring for the gas-to-dust ratio: dense enough that discrete molecular
+/// clouds do not bias a ring.
+const RING_AZIMUTHS: usize = 64;
+
+/// Gas-to-dust mass ratio (gas including helium, ×1.36) of the mid-plane ring at `radius`: the
+/// ring's mean gas over its mean interstellar dust, every phase mixed by mass as the point query
+/// returns them. At R₀ this is the local ISM as a whole rather than whichever cloud the Sun is in.
+fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
+    let (mut gas, mut dust) = (0.0, 0.0);
+    for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
+        // The model's mid-plane: a ratio is flat in height, and a search per azimuth is costly.
+        let s = medium.sample([x, y, medium.midplane_pc(x, y)], 0.0);
+        gas += s.density.total();
+        dust += s.dust.total();
+    }
     gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
 }
 
 /// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
-/// radius the ratio of the ring's mean gas to its mean interstellar dust over 64 azimuths (dense
-/// enough that discrete molecular clouds do not bias a ring).
+/// radius the [`ring_gas_to_dust`] ratio.
 fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
-    const RING_AZIMUTHS: usize = 64;
-    let ring_ratio = |radius: f64| {
-        let (mut gas, mut dust) = (0.0, 0.0);
-        for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
-            let s = medium.sample([x, y, medium.midplane_pc(x, y)], 0.0);
-            gas += s.density.total();
-            dust += s.dust.total();
-        }
-        gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
-    };
+    let ring_ratio = |radius: f64| ring_gas_to_dust(medium, radius);
     let points: Vec<(f64, f64)> = (0..=20)
         .map(|i| {
             let radius = from_pc + (to_pc - from_pc) * i as f64 / 20.0;
@@ -875,21 +877,23 @@ fn solar_circle_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::S
     ring_mean(SOLAR_RADIUS_PC, |x, y| f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0)))
 }
 
-/// A derived quantity of one phase at height `dz` above the gas mid-plane over Sol: for the diffuse
-/// warm ionised layer, whose local measurements (pulsar dispersion measures, [N II]/Hα at high
-/// latitude) look away from the spiral arms' ionised gas that a solar-circle mean would include.
+/// Distance (pc) along the solar circle either side of Sol at which [`solar_state`] measures: just
+/// beyond the Local Bubble's wall (≤ ~400 pc in the plane), still between the gas arms.
+const BESIDE_SOL_PC: f64 = 500.0;
+
+/// A derived quantity of one phase at height `dz` above the gas mid-plane beside Sol, the mean of
+/// the points [`BESIDE_SOL_PC`] either way along the solar circle: for the diffuse warm ionised
+/// layer, whose local measurements (pulsar dispersion measures, [N II]/Hα at high latitude) look
+/// away from the spiral arms' ionised gas that a solar-circle mean would include, and describe the
+/// disc outside the Local Bubble (#49), whose cavity holds less of it (YMW16's J_LB).
 fn solar_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::Sample) -> f64) -> f64 {
-    // Pulsar dispersion measures and [N II]/Hα average over many sight lines around the Sun: 256
-    // points spread over the 500 pc around it (inside the arms' fade about Sol).
-    let golden = PI * (3.0 - sqrt(5.0));
-    (0..256)
-        .map(|k| {
-            let r = 500.0 * sqrt((k as f64 + 0.5) / 256.0);
-            let (x, y) = (SUN[0] + r * cos(golden * k as f64), SUN[1] + r * sin(golden * k as f64));
-            f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0))
-        })
-        .sum::<f64>()
-        / 256.0
+    let (radius, phi) = (hypot(SUN[0], SUN[1]), atan2(SUN[1], SUN[0]));
+    let at = |sign: f64| {
+        let a = phi + sign * BESIDE_SOL_PC / radius;
+        let (x, y) = (radius * cos(a), radius * sin(a));
+        f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0))
+    };
+    0.5 * (at(1.0) + at(-1.0))
 }
 
 /// Exponential scale (kpc) of hot disc gas between two points along one axis: −Δs / Δ ln n.
@@ -980,8 +984,10 @@ pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
     // The population statistics (count, mass function, size–mass) describe the seeded clouds; the
     // catalogued clouds near Sol are real clouds measured in a dust map, with projected radii and
-    // molecular cores that can be empty, so they join only the mass and density rows.
-    let clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued).collect();
+    // molecular cores that can be empty, so they join only the mass and density rows. The central
+    // molecular zone's clouds follow their own size–mass relation and mass limit, and the CO surveys
+    // behind these rows blend them in their beam, so they are scored in the inner-zone rows instead.
+    let clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued && !c.zone.is_some_and(InnerZone::central)).collect();
     let (inner_masses, outer_masses) = split_inner_outer_masses(&clouds);
     let molecular_cloud_count = clouds.len() as f64;
     let inner_max = inner_masses.iter().copied().fold(0.0_f64, f64::max);
@@ -1015,19 +1021,24 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_corrugation_rms", "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)", inner_corrugation_rms(&medium)),
         exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
-        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN))
-            .pending("#49 Local Bubble; #46 complexes near Sol shift the local phase mix"),
+        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at R₀, all phases mixed by mass", ring_gas_to_dust(&medium, SOLAR_RADIUS_PC)),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
         exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium))
             .pending("#46 follow-up: phase-mix scatter of dust per H moves the proxy's peak; needs gas arms (#37)"),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
-            .pending("#45 central molecular zone"),
-        exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium)).pending("#49 Local Bubble"),
-        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
-            .pending("#49 Local Bubble"),
+            .pending("an inner-Galaxy extinction law: at R_V = 3.1 the smooth disc in front of the bar region alone gives A_Ks ≈ 2.7, and this exact sightline also crosses two seeded clouds of the 1.3–3 kpc depression"),
+        exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium))
+            .pending("smooth layers above the Local Bubble (follow-up to #49)"),
+        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium)),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#49 Local Bubble (turbulent structure, #46, left it near 9×10²¹)"),
+            .pending("#46 follow-up: turbulent structure left it near 9×10²¹ on its own"),
+        exact("local_bubble_shell_mass", "Local Bubble shell gas mass (M☉, hydrogen ×1.37)", local::shell_mass(&medium)),
+        exact(
+            "local_neutral_column_offset",
+            "Median log₁₀ of model over measured neutral hydrogen column to stars within 10 pc (dex)",
+            local::neutral_column_offset(&medium),
+        ),
         exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
         exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak()),
@@ -1044,8 +1055,7 @@ pub fn rows() -> Vec<Row> {
             .pending("#41 gas warp"),
         exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
         exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
-        exact("warm_ionised_midplane_density_solar", "Warm ionised mid-plane density at Sol (cm⁻³)", solar_state(&medium, 0.0, |s| s.density[Phase::WarmIonised]))
-            .pending("#46 follow-up: warm ionised complexes scatter the local mean; measure from synthetic pulsar dispersion measures"),
+        exact("warm_ionised_midplane_density_solar", "Warm ionised mid-plane density at Sol (cm⁻³)", solar_state(&medium, 0.0, |s| s.density[Phase::WarmIonised])),
         exact("warm_ionised_ring_peak_density", "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)", warm_ionised_ring_peak(&medium)),
         exact(
             "warm_ionised_filling_factor_midplane",
@@ -1082,6 +1092,7 @@ pub fn rows() -> Vec<Row> {
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
     ];
+    rows.extend(inner::rows(&medium));
     rows.extend(field::rows(&medium));
     rows.extend(turbulence::rows(&medium));
     rows
@@ -1125,6 +1136,8 @@ mod tests {
             "dust_polar_reddening",
             "dust_hydrogen_per_reddening_low_column",
             "dust_hydrogen_per_reddening_reddened",
+            "local_bubble_shell_mass",
+            "local_neutral_column_offset",
             "molecular_mass",
             "molecular_scale_length",
             "molecular_ring_peak_surface_density",
@@ -1154,6 +1167,7 @@ mod tests {
             "hot_filling_factor_local",
         ]
         .into_iter()
+        .chain(inner::KEYS)
         .chain(field::KEYS)
         .chain(turbulence::KEYS)
         {

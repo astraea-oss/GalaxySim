@@ -26,7 +26,11 @@
 //! above the completeness limit [`catalogue_completeness_mass`] comes from our own segmentation of the
 //! Edenhofer et al. 2024 dust map (`data/catalogued_clouds.json`, `data/README.md`), each a molecular
 //! core inside an envelope of cold atomic gas, and seeded molecular clouds are drawn only below that
-//! limit.
+//! limit. Around the Sun the **Local Bubble** empties the smooth layers out to a shell re-derived
+//! from the same map with O'Neill et al. 2024's method (`data/local_bubble.json`), Loop I empties
+//! its interior beyond the bubble's wall toward Sco–Cen, and the **Local Interstellar Cloud** and
+//! its warm neighbours (Linsky et al. 2022) and known Bok globules are catalogued
+//! (`data/local_clouds.json`); see `local`. No seeded cloud lies inside either bubble.
 //!
 //! **Turbulent structure** (#46, ADR 0004) is carried by discrete objects with exact integrals, so
 //! every query stays scale-consistent: each molecular cloud, and each **complex** of cold atomic,
@@ -34,9 +38,22 @@
 //! layers keep the rest), splits into five sub-clumps of half its radius, recursively down to its
 //! phase's floor (0.1 pc for molecular gas, the sonic scale for the diffuse phases), each level
 //! handing on the share of mass that gives the phase's measured power spectrum and fractal dimension
-//! (`clouds::hierarchy`). Hot gas is subsonic and stays smooth. Near Sol, cold complexes above the
-//! catalogue's completeness mass are left to the catalogued clouds' envelopes, which holds the
-//! cold atomic mass to what the catalogue measured instead of adding the envelopes on top of it.
+//! (`clouds::hierarchy`). Hot gas is subsonic and stays smooth. Within the catalogue's 1.25 kpc
+//! reach of Sol the catalogued clouds are the atomic gas's structure: they hold the dust map's excess
+//! over the whole smooth layers, so there the layers keep their whole mass and no atomic complexes
+//! are seeded, and the two together reproduce the map with no gas counted twice.
+//!
+//! Inside ~3.3 kpc the gas follows the bar ([`InnerZone`], `inner.rs`; Ferrière, Gillard & Jean
+//! 2007, A&A 467, 611): the **central molecular zone**, a lopsided ring at 100–200 pc holding
+//! 3.5×10⁷ M☉ of molecular hydrogen, ¾ at positive longitude, with its named clouds (Sgr B2, Sgr C,
+//! the Brick, the 20 and 50 km/s clouds) catalogued from published numbers (ADR 0002) and its seeded
+//! clouds denser, more turbulent and warmer than the disc's; the tilted, holed **x₁ disc** out to
+//! ~1.6 kpc; two **bar lanes** on the bar's leading edges carrying ~1.2 M☉ yr⁻¹ inward as static mass;
+//! and the near and far **3-kpc arms** as atomic and molecular arcs. Each zone's molecular gas is
+//! seeded clouds (ADR 0001), its atomic gas a smooth component; the axisymmetric atomic and
+//! molecular discs are cleared inside ~1.2 kpc, and the molecular disc keeps only a low floor in the
+//! 1.3–3 kpc depression. A dense warm ionised disc (YMW16's Galactic-centre component) sits on the
+//! central molecular zone.
 //! Temperatures, ionisation state and filling factors are derived from phase, density and height
 //! at query time (see `State`), never stored.
 //!
@@ -52,7 +69,8 @@
 //! Atomic gas (Kalberla & Kerp 2009, ARA&A 47, 27, "KK09"; the sources are gathered in
 //! `research/gas-phases.md` on branch `research/gas-phases`). Formulas KK09 quote with R₀ = 8.5 kpc
 //! are evaluated at the model's R₀ = 8.178 kpc.
-//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻²: about 1 at the centre, rising to a
+//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻² (before the inner clearing above,
+//!   which hands the centre to the bar region's own atomic gas): about 1 at the centre, rising to a
 //!   plateau by 3.5 kpc (the flat-topped profile of Ferrière 2001, Rev. Mod. Phys. 73, 1031, Fig. 1;
 //!   ~1 at the centre rising outward in Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1;
 //!   saturation for R ≲ 12.5 kpc in KK09 §3.1.3), then 30·e^{−(R−R₀)/3.75 kpc} where that is smaller
@@ -148,16 +166,21 @@ mod catalogue;
 mod clouds;
 mod cosmic_rays;
 mod field;
+mod inner;
+mod local;
 mod local_group;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
 pub use cosmic_rays::{CosmicRays, lis};
 pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
+pub use inner::Zone as InnerZone;
+pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, CloudIndex, PointMolecular, Population};
+use local::LocalMedium;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
@@ -245,6 +268,12 @@ pub struct Sample {
     pub dust: PerPhase,
     /// Identity of the **molecular cloud** containing the query centre, if any.
     pub molecular_cloud: Option<MolecularCloudId>,
+    /// The bubble whose emptied interior holds the query centre: the **Local Bubble**'s cavity or
+    /// Loop I's interior.
+    pub bubble: Option<Bubble>,
+    /// The warm cloud of the **Local Interstellar Cloud**'s family holding the query centre, by
+    /// name ("LIC", "G", "Blue", …).
+    pub warm_cloud: Option<&'static str>,
     /// Kinetic temperature (K) of each phase at the query centre, derived from the phase, its
     /// density there and the centre's height above the gas mid-plane; never stored.
     pub temperature: PerPhase,
@@ -295,6 +324,7 @@ pub struct Medium {
     complexes: Arc<OnceLock<Vec<CloudIndex>>>,
     field_model: FieldModel,
     local_group: Arc<OnceLock<LocalGroup>>,
+    local: Arc<OnceLock<LocalMedium>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -649,19 +679,20 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
 fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> PerPhase {
     let radius = hypot(x, y);
     let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
-    let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
+    let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
     let flare = atomic_flare(radius);
     let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
     // Complexes take their share of the disc layers; the extraplanar layer and the thin warm
     // ionised ring, thinner or more diffuse than any complex, stay whole.
-    let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare) * (1.0 - complex_share(WARM_COMPLEX_SHARE, radius))
+    let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare) * (1.0 - atomic_complex_share(WARM_COMPLEX_SHARE, x, y))
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
+    let inner_atomic = inner::atomic_mean(x, y, low_abs, high_abs, midplane_pc);
     let wim_share = complex_share(WIM_COMPLEX_SHARE, radius);
     PerPhase([
-        column * cold * (1.0 - complex_share(COLD_COMPLEX_SHARE, radius)),
-        column * warm,
+        column * cold * (1.0 - atomic_complex_share(COLD_COMPLEX_SHARE, x, y)) + COLD_SHARE * inner_atomic,
+        column * warm + (1.0 - COLD_SHARE) * inner_atomic,
         0.0,
-        warm_ionised_mean(x, y, low, high, [wim_share, 0.0, wim_share]),
+        warm_ionised_mean(x, y, low, high, [wim_share, 0.0, wim_share]) + inner::warm_ionised_mean(x, y, low, high),
         hot_disc_mean(radius, low, high),
         hot_halo_mean(radius, low_abs, high_abs),
     ])
@@ -877,6 +908,20 @@ const COLD_COMPLEX_DENSITY: f64 = 0.26;
 const WARM_COMPLEX_DENSITY: f64 = 0.44;
 const WIM_COMPLEX_DENSITY: f64 = 0.0113;
 
+/// Inside the catalogue's reach of Sol the dust map is the atomic gas's structure: the catalogued
+/// clouds hold the dust in excess of the whole smooth atomic layers (`gx_stats reduce-clouds`
+/// subtracts [`Medium::smooth_reddening_per_pc`]), so there the layers keep their whole mass and no
+/// atomic complexes are seeded, and the smooth layers plus the catalogue reproduce the map. The
+/// share returns over the 250 pc beyond the 1.25 kpc reach (horizontal distance from the Sun).
+const CATALOGUE_REACH_PC: f64 = 1250.0;
+const CATALOGUE_REACH_FADE_PC: f64 = 250.0;
+
+/// An atomic phase's complex share at (x, y): [`complex_share`], absent inside the catalogue's reach.
+fn atomic_complex_share(share: f64, x: f64, y: f64) -> f64 {
+    let from_sun = hypot(x - crate::model::SUN[0], y - crate::model::SUN[1]);
+    complex_share(share, hypot(x, y)) * morphology::smooth_transition((from_sun - CATALOGUE_REACH_PC) / CATALOGUE_REACH_FADE_PC)
+}
+
 fn complex_share(share: f64, radius: f64) -> f64 {
     share * morphology::smooth_transition((COMPLEX_FADE_PC.1 - radius) / (COMPLEX_FADE_PC.1 - COMPLEX_FADE_PC.0))
 }
@@ -902,12 +947,12 @@ fn complex_populations() -> [Population; 3] {
             mean_mass_solar: sphere_mass(COLD_COMPLEX_RADIUS_PC, COLD_COMPLEX_DENSITY),
             surface_density: |x, y| {
                 let radius = hypot(x, y);
-                complex_share(COLD_COMPLEX_SHARE, radius) * COLD_SHARE * atomic_surface_density(radius)
+                atomic_complex_share(COLD_COMPLEX_SHARE, x, y) * COLD_SHARE * atomic_surface_density(radius) * inner::clearing(radius)
             },
             height: |x, y, u, v| laplace(COLD_SCALE_HEIGHT_PC * atomic_flare(hypot(x, y)), u, v),
             local_density: |x, y, dz| {
                 let radius = hypot(x, y);
-                let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
+                let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
                 column * COLD_SHARE * exponential_mean(dz, dz, COLD_SCALE_HEIGHT_PC * atomic_flare(radius))
             },
             catalogued_near_sol: true,
@@ -920,12 +965,12 @@ fn complex_populations() -> [Population; 3] {
             mean_mass_solar: sphere_mass(WARM_COMPLEX_RADIUS_PC, WARM_COMPLEX_DENSITY),
             surface_density: |x, y| {
                 let radius = hypot(x, y);
-                complex_share(WARM_COMPLEX_SHARE, radius) * WARM_DISC_SHARE * atomic_surface_density(radius)
+                atomic_complex_share(WARM_COMPLEX_SHARE, x, y) * WARM_DISC_SHARE * atomic_surface_density(radius) * inner::clearing(radius)
             },
             height: |x, y, u, v| laplace(WARM_SCALE_HEIGHT_PC * atomic_flare(hypot(x, y)), u, v),
             local_density: |x, y, dz| {
                 let radius = hypot(x, y);
-                let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
+                let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
                 column * WARM_DISC_SHARE * exponential_mean(dz, dz, WARM_SCALE_HEIGHT_PC * atomic_flare(radius))
             },
             catalogued_near_sol: false,
@@ -1049,9 +1094,11 @@ struct State {
 
 impl State {
     /// At radius R and height `z_rel` above the gas mid-plane, where each phase has density `gas`.
-    /// `gas` holds the smooth phases; the **Fermi** and **eROSITA bubbles**' hot gas, `bubble`,
-    /// joins hot halo gas at its own temperature.
-    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool, bubble: bubbles::Gas) -> State {
+    /// `in_molecular_cloud` says whether the centre is in a molecular cloud's molecular gas, and
+    /// `central` whether that cloud is in the **central molecular zone**. `gas` holds the smooth
+    /// phases; the **Fermi** and **eROSITA bubbles**' hot gas, `bubble`, joins hot halo gas at its
+    /// own temperature.
+    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool, central: bool, bubble: bubbles::Gas) -> State {
         let flare = atomic_flare(radius);
         let disc = WARM_DISC_SHARE * exponential_mean(z_rel, z_rel, WARM_SCALE_HEIGHT_PC * flare);
         let extraplanar = EXTRAPLANAR_SHARE * exponential_mean(z_rel, z_rel, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
@@ -1065,9 +1112,10 @@ impl State {
         let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
         let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
         let hot_filling = cavity / sqrt(sqrt(1.0 + cavity * cavity * cavity * cavity));
+        let molecular = if central { inner::CMZ_MOLECULAR_TEMPERATURE } else { MOLECULAR_TEMPERATURE };
         let hot_halo = bubbles::halo_temperature(gas[Phase::HotHalo], bubble, HOT_HALO_TEMPERATURE);
         State {
-            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, MOLECULAR_TEMPERATURE, wim, HOT_DISC_TEMPERATURE, hot_halo]),
+            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, molecular, wim, HOT_DISC_TEMPERATURE, hot_halo]),
             filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0]),
         }
     }
@@ -1119,11 +1167,13 @@ impl Contents {
         }
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State) -> Sample {
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State, centre: [f64; 3]) -> Sample {
         Sample {
             density: self.gas,
             dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
             molecular_cloud,
+            bubble: local::bubble_at(centre),
+            warm_cloud: local::warm_cloud_at(centre),
             temperature: state.temperature,
             ionised_fraction: IONISED_FRACTION,
             filling_factor: state.filling_factor,
@@ -1175,6 +1225,7 @@ impl Medium {
             complexes: Arc::new(OnceLock::new()),
             field_model: FieldModel::default(),
             local_group: Arc::new(OnceLock::new()),
+            local: Arc::new(OnceLock::new()),
         }
     }
 
@@ -1226,6 +1277,12 @@ impl Medium {
         self.point(p).dust.total() * PC_CM / DEPLETED_HYDROGEN_PER_REDDENING
     }
 
+    /// The catalogued medium nearest Sol: the bubbles carving this seed's smooth layers, their
+    /// shells and the warm clouds.
+    fn local(&self) -> &LocalMedium {
+        self.local.get_or_init(|| LocalMedium::build(|p| self.point(p)))
+    }
+
     fn cloud_index(&self) -> &CloudIndex {
         self.clouds.get_or_init(|| CloudIndex::build(self.seed, |x, y| self.midplane_pc(x, y)))
     }
@@ -1265,18 +1322,19 @@ impl Medium {
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
         let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
-        let mut point = self.point(centre_pc);
+        let mut point = self.point(centre_pc) + self.local().point(centre_pc);
         point.add_clouds(mol_point);
         point.add_clouds(self.complexes_point(centre_pc));
         point.add_stream(local_group::magellanic_stream().point(centre_pc));
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
         // A catalogued cloud's atomic envelope reports the cloud but holds no molecular gas.
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
+        let central = in_molecular_gas && molecular_cloud.is_some_and(MolecularCloudId::is_central);
         let bubble_gas = bubbles::point(centre_pc);
-        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, bubble_gas);
+        let state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
-            return point.sample(molecular_cloud, state);
+            return point.sample(molecular_cloud, state, centre_pc);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
@@ -1297,7 +1355,8 @@ impl Medium {
         }
         contents.gas.0[Phase::HotHalo as usize] += bubbles::cube_mean(centre_pc, scale_pc);
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
-        contents.sample(molecular_cloud, state)
+        contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
+        contents.sample(molecular_cloud, state, centre_pc)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -1363,6 +1422,7 @@ impl Medium {
             }
             column.gas.0[Phase::HotHalo as usize] += bubbles::column(from_pc, to_pc);
             column.add_stream(local_group::magellanic_stream().column(from_pc, to_pc));
+            column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }
         let Contents { gas, dust } = column;
         Column {
@@ -1646,15 +1706,15 @@ mod tests {
 
     #[test]
     fn atomic_phases_and_interstellar_dust_peak_symmetrically_on_the_warped_midplane() {
+        // The smooth layers (the complexes' turbulent structure, #46, scatters single points).
         let medium = Medium::new(42);
         for (x, y) in [(5000.0, 3000.0), (0.0, 25_000.0), (0.0, -25_000.0)] {
             let z0 = medium.midplane_pc(x, y);
-            let peak = medium.sample([x, y, z0], 0.0);
-            let above = medium.sample([x, y, z0 + 200.0], 0.0);
-            let below = medium.sample([x, y, z0 - 200.0], 0.0);
+            let smooth = |z: f64| Contents::vertical_mean(x, y, z, z, z0);
+            let (peak, above, below) = (smooth(z0), smooth(z0 + 200.0), smooth(z0 - 200.0));
             for phase in [Phase::ColdAtomic, Phase::WarmAtomic] {
-                assert!(peak.density[phase] > above.density[phase], "{phase:?} at ({x}, {y})");
-                assert!((above.density[phase] - below.density[phase]).abs() <= 1e-12 * peak.density[phase]);
+                assert!(peak.gas[phase] > above.gas[phase], "{phase:?} at ({x}, {y})");
+                assert!((above.gas[phase] - below.gas[phase]).abs() <= 1e-12 * peak.gas[phase]);
                 assert!(peak.dust[phase] > above.dust[phase], "{phase:?} interstellar dust at ({x}, {y})");
                 assert!((above.dust[phase] - below.dust[phase]).abs() <= 1e-12 * peak.dust[phase]);
             }

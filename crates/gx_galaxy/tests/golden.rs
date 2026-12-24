@@ -112,6 +112,8 @@ fn radial_profiles_match_python() {
     }
 }
 
+/// Python's stellar evolution, except 41 rows near or past the turnoff that now interpolate between
+/// isochrones at equivalent evolutionary points (re-baselined from Rust when that landed).
 #[test]
 fn stellar_evolution_matches_python() {
     use gx_galaxy::Birth;

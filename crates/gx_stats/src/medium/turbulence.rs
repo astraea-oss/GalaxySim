@@ -377,8 +377,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
             "turb_atomic_sightline_scatter_high",
             "σ of log₁₀ sight-line mean atomic density to stars at |b| ≥ 5°",
             sightline_scatter(medium, (5.0, 60.0), (100.0, 1500.0), |c| atomic_sum(c.phase), 2),
-        )
-        .pending("#49 Local Bubble: the local cavity sets short high-latitude sight lines"),
+        ),
         exact(
             "turb_warm_ionised_sightline_scatter",
             "σ of log₁₀ sight-line mean warm ionised density to pulsars",

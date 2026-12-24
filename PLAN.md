@@ -221,16 +221,17 @@ you've signed off.
   0.087 dex/kpc outward). Extinction comes from Gordon 2023 in every band (SF11 is
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
-  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for the central
-  molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
-  reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
-  N_H/E(B−V) waits for the Local Bubble (#49): turbulent structure (#46) and catalogued clouds (#48)
-  left it near 9×10²¹. Turbulent structure (#46) adds 13 turbulence rows; the warm ionised sight-line
-  scatter passes and the rest are pending, each with its reason (flat-topped molecular column PDFs
-  from the fixed per-level split, H II regions #50, the Local Bubble #49), and five rows its
-  complexes perturb (atomic HWHM at R₀, gas-to-dust and warm ionised density at Sol, the dust-lane
-  proxy, the antisymmetric polar rotation measure) are pending on #46 follow-ups. Two #53 rows are pending on follow-ups, not tickets: the mean of the north and
-  south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
+  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
+  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
+  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) stays pending: turbulent
+  structure (#46) left it near 9×10²¹. Turbulent structure (#46) adds 13 turbulence rows; the warm
+  ionised and high-latitude atomic sight-line scatter pass and the rest are pending, each with its reason (flat-topped
+  molecular column PDFs from the fixed per-level split, H II regions #50, the Local Bubble's smooth
+  foreground), and rows its complexes perturb are pending on #46 follow-ups. The Local Bubble (#49) brought
+  the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
+  excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
+  its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not
+  tickets: the mean of the north and south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
   is scored), and Platania et al.'s 0.408–7.5 GHz synchrotron index of 2.76, which the measured
   local electron spectrum (index 2.9–3.4 at 3–20 GeV) cannot give; the 2.3–33 GHz index (3.22) is
   scored instead.

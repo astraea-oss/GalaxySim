@@ -98,6 +98,14 @@ _Avoid_: bar length (unqualified, when the orbit length is meant), corotation ra
 One of the two narrow lanes of gas and **interstellar dust** along the bar's leading edges, running from the bar's ends toward the **central molecular zone**.
 _Avoid_: dust lane (unqualified, when the bar's is meant)
 
+**x₁ disc**:
+The tilted, elongated disc of gas around the **central molecular zone**, out to about 1.6 kpc along the bar, with a hole in its middle.
+_Avoid_: bulge disc, nuclear disc
+
+**3-kpc arms**:
+The near and far arcs of gas about 3 kpc from the centre, on either side of the bar, each holding **atomic gas** and **molecular clouds**.
+_Avoid_: expanding arm, 3 kpc ring
+
 **Molecular ring**:
 The ring of **molecular clouds** about 4 to 6 kpc from the centre, near the bar's ends.
 _Avoid_: 5 kpc ring
@@ -123,7 +131,7 @@ The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from 
 _Avoid_: X-ray bubbles, eRosita (spelling)
 
 **Local Bubble**:
-The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+The low-density cavity around the Sun, its wall typically ~150 pc away and open toward the poles, which carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
 
 **Local Interstellar Cloud**:

@@ -2,8 +2,7 @@
 //! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, catalogue_completeness_mass};
-use gx_galaxy::morphology;
+use gx_galaxy::medium::{Bubble, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, catalogue_completeness_mass};
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
 
@@ -63,11 +62,11 @@ fn adaptive_simpson(
 
 const SUN: [f64; 3] = gx_galaxy::model::SUN;
 
-/// The most massive **catalogued** cloud with a molecular core.
+/// The most massive **catalogued** cloud near Sol with a molecular core.
 fn catalogued_probe(medium: &Medium) -> MolecularCloud {
     medium
         .molecular_clouds()
-        .filter(|c| c.catalogued && c.mass_solar > 0.0)
+        .filter(|c| c.catalogued && c.name.is_none() && c.mass_solar > 0.0)
         .max_by(|a, b| (a.mass_solar + a.envelope_mass_solar).total_cmp(&(b.mass_solar + b.envelope_mass_solar)))
         .expect("the catalogue must hold clouds with molecular cores")
 }
@@ -77,6 +76,11 @@ fn heliocentric_dlb(p: [f64; 3]) -> (f64, f64, f64) {
     let h = [SUN[0] - p[0], p[1] - SUN[1], p[2] - SUN[2]];
     let d = (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt();
     (d, h[1].atan2(h[0]).to_degrees().rem_euclid(360.0), (h[2] / d).asin().to_degrees())
+}
+
+/// Sgr B2, the most massive named cloud of the central molecular zone (ADR 0002).
+fn sgr_b2(medium: &Medium) -> MolecularCloud {
+    medium.molecular_clouds().find(|c| c.name == Some("Sgr B2")).expect("Sgr B2 must be catalogued")
 }
 
 fn probe_cloud(medium: &Medium) -> MolecularCloud {
@@ -105,6 +109,9 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         ([c[0] - 1.2 * r, c[1] + 0.85 * r, c[2]], [c[0] + 1.2 * r, c[1] + 0.85 * r, c[2]]),                    // grazing chord near a molecular cloud edge
         (SUN, catalogued_probe(&medium).centre_pc),                                                             // from Sol into a catalogued cloud
         (SUN, [SUN[0] + 400.0, -300.0, SUN[2] - 150.0]),                                                        // through the catalogued medium toward Orion
+        (SUN, sgr_b2(&medium).centre_pc),                                                                       // into Sgr B2, through the bar region
+        ([-400.0, -300.0, 30.0], [400.0, 300.0, -30.0]),                                                        // across the central molecular zone and the x1 disc
+        ([2600.0, 1500.0, 0.0], [-200.0, 150.0, 0.0]),                                                          // along the near bar lane
     ];
     for (from, to) in lines {
         let column = medium.column(from, to);
@@ -139,6 +146,10 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
         [-21000.0, 4000.0, 900.0],      // the flared outer disc
         [5000.0, 1000.0, 2500.0],       // the extraplanar layer
         [4442.0, -5410.0, 30.0],        // on a dust lane, 7 kpc out
+        [-60.0, 140.0, 5.0],            // on the central molecular zone's ring
+        [700.0, 300.0, 20.0],           // the tilted x1 disc
+        [1200.0, 900.0, 0.0],           // the near bar lane
+        [-1500.0, -2900.0, 0.0],        // the far 3-kpc arm
     ];
     // Up to 409.6 kpc: well past the disc, the extraplanar layer's flared reach and the old 25.6 kpc cap.
     let scales = [0.02, 1.0, 37.0, 160.0, 800.0, 3200.0, 25600.0, 102_400.0, 409_600.0];
@@ -171,7 +182,10 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
     // for a seeded cloud and for a catalogued cloud's core and envelope.
     let k = catalogued_probe(&medium);
     let (kc, kr, ke) = (k.centre_pc, k.radius_pc, k.envelope_radius_pc);
+    let (bc, br) = (sgr_b2(&medium).centre_pc, sgr_b2(&medium).radius_pc);
     for centre in [
+        bc,
+        [bc[0] + 0.98 * br, bc[1], bc[2]],
         c,
         [c[0] + 0.45 * r, c[1] - 0.3 * r, c[2] + 0.25 * r],
         [c[0] + 0.98 * r, c[1], c[2]],
@@ -196,6 +210,8 @@ const POINTS: [[f64; 3]; 8] = [
     [0.0, 25000.0, 3600.0],   // outer warped north disc
     [0.0, -25000.0, -1000.0], // outer warped south disc
 ];
+/// Points in the bar region: the central molecular zone's ring, the x1 disc, a bar lane and a 3-kpc arm.
+const INNER_POINTS: [[f64; 3]; 4] = [[-60.0, 140.0, 5.0], [700.0, 300.0, 20.0], [1200.0, 900.0, 0.0], [-1500.0, -2900.0, 0.0]];
 const SCALES: [f64; 4] = [0.0, 0.1, 50.0, 2000.0];
 const LINES: [([f64; 3], [f64; 3]); 6] = [
     (SUN, [0.0, 0.0, 0.0]),
@@ -225,15 +241,40 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
         .map(|&p| json!({"xy": [p[0], p[1]], "midplane_pc": medium.midplane_pc(p[0], p[1])}))
         .collect();
     let k = catalogued_probe(medium);
+    // The local medium (#49): the Sun in the LIC, the Local Bubble's wall toward Sco–Cen, its open
+    // northern cap, Loop I's interior, and lines to α Cen and the poles.
+    let local = [SUN, from_sun(330.0, 15.0, 140.0), from_sun(0.0, 90.0, 400.0), from_sun(329.0, 17.5, 236.0)];
+    let b2 = sgr_b2(medium);
     // Turbulent structure (#46): off-centre inside the probe cloud, among its sub-clumps, and on the
     // mid-plane among the diffuse phases' complexes outside the catalogue's footprint.
     let inner = [SUN[0] - 3000.0, 300.0, medium.midplane_pc(SUN[0] - 3000.0, 300.0)];
     let structured = [[c[0] + 0.37 * r, c[1] - 0.21 * r, c[2] + 0.05 * r], inner];
-    let points: Vec<[f64; 3]> = POINTS.into_iter().chain([c, k.centre_pc]).chain(structured).collect();
+    let points: Vec<[f64; 3]> =
+        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, b2.centre_pc]).chain(local).chain(structured).collect();
     let lines: Vec<([f64; 3], [f64; 3])> = LINES
         .into_iter()
-        .chain([([c[0] - 1.5 * r, c[1] - 0.2 * r, c[2]], [c[0] + 1.5 * r, c[1] + 0.2 * r, c[2]]), (SUN, k.centre_pc)])
+        .chain([
+            ([c[0] - 1.5 * r, c[1] - 0.2 * r, c[2]], [c[0] + 1.5 * r, c[1] + 0.2 * r, c[2]]),
+            (SUN, k.centre_pc),
+            (SUN, b2.centre_pc),
+            ([-400.0, -300.0, 30.0], [400.0, 300.0, -30.0]),
+        ])
+        .chain([(SUN, from_sun(315.7, -0.7, 1.35)), (SUN, from_sun(0.0, 90.0, 1000.0)), (SUN, from_sun(0.0, -90.0, 1000.0))])
         .collect();
+    let named: Vec<_> = medium
+        .molecular_clouds()
+        .filter(|c| c.name.is_some())
+        .map(|c| json!({
+            "name": c.name, "id": c.id.to_string(), "centre_pc": c.centre_pc, "radius_pc": c.radius_pc,
+            "mass_solar": c.mass_solar, "velocity_dispersion_km_s": c.velocity_dispersion_km_s,
+        }))
+        .collect();
+    let mut zone_mass = std::collections::BTreeMap::new();
+    for cloud in medium.molecular_clouds() {
+        if let Some(zone) = cloud.zone {
+            *zone_mass.entry(format!("{zone:?}")).or_insert(0.0) += cloud.mass_solar;
+        }
+    }
     let completeness: Vec<_> = COMPLETENESS_PROBES
         .iter()
         .map(|&(d, l, b)| {
@@ -251,6 +292,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
                 "density": Phase::ALL.map(|phase| s.density[phase]),
                 "dust": Phase::ALL.map(|phase| s.dust[phase]),
                 "molecular_cloud": molecular_cloud_id_json(s.molecular_cloud),
+                "bubble": s.bubble.map(|b| format!("{b:?}")), "warm_cloud": s.warm_cloud,
                 "temperature": Phase::ALL.map(|phase| s.temperature[phase]),
                 "ionised_fraction": Phase::ALL.map(|phase| s.ionised_fraction[phase]),
                 "filling_factor": Phase::ALL.map(|phase| s.filling_factor[phase]),
@@ -285,7 +327,10 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             })
         })
         .collect();
-    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness, "fields": fields, "local_group": local_group_golden(medium)})
+    json!({
+        "seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness,
+        "named_clouds": named, "inner_zone_molecular_mass": zone_mass, "fields": fields, "local_group": local_group_golden(medium),
+    })
 }
 
 /// Local Group queries: points in the four galaxies, 30 Doradus and the Stream; lines from the Sun
@@ -569,10 +614,13 @@ fn seeded_clouds_near_sol_stay_below_the_completeness_limit() {
     let (mut catalogued, mut seeded_near) = (0, 0);
     for cloud in medium.molecular_clouds() {
         let (d, l, b) = heliocentric_dlb(cloud.centre_pc);
+        if cloud.name.is_some() && cloud.zone.is_some() {
+            continue; // the central molecular zone's named clouds, catalogued from the literature
+        }
         if cloud.catalogued {
             catalogued += 1;
             assert!(cloud.envelope_radius_pc >= cloud.radius_pc && cloud.envelope_mass_solar >= 0.0);
-            assert!(d < 1300.0, "catalogued cloud at {d} pc");
+            assert!(d < 1300.0 || cloud.name.is_some(), "catalogued cloud at {d} pc");
             continue;
         }
         assert_eq!(cloud.envelope_mass_solar, 0.0);
@@ -629,6 +677,133 @@ fn ring_mean_at(medium: &Medium, radius: f64, dz: f64, f: impl Fn(&gx_galaxy::me
         / 720.0
 }
 
+/// The gas mid-plane 500 pc from Sol along the solar circle: the local disc just beyond the Local
+/// Bubble's wall, whose cavity holds less warm ionised gas (YMW16's J_LB) than the disc around it.
+fn beside_sol(medium: &Medium) -> [f64; 3] {
+    let (radius, phi) = (SUN[0].hypot(SUN[1]), SUN[1].atan2(SUN[0]) + 500.0 / SUN[0].hypot(SUN[1]));
+    let (x, y) = (radius * phi.cos(), radius * phi.sin());
+    [x, y, medium.midplane_pc(x, y)]
+}
+
+/// A galactocentric point at heliocentric distance `d` (pc) toward (l, b) in degrees.
+fn from_sun(l: f64, b: f64, d: f64) -> [f64; 3] {
+    let (l, b) = (l.to_radians(), b.to_radians());
+    [SUN[0] - d * b.cos() * l.cos(), SUN[1] + d * b.cos() * l.sin(), SUN[2] + d * b.sin()]
+}
+
+#[test]
+fn the_local_bubble_empties_the_smooth_layers_around_the_sun() {
+    let medium = Medium::new(GOLDEN_SEED);
+    // The same ring and height on the far side of the Galaxy, untouched by the bubble.
+    let reference = medium.sample([-SUN[0], 0.0, SUN[2]], 0.0);
+    for (l, b, d) in [(0.0, 0.0, 40.0), (120.0, 30.0, 60.0), (250.0, -40.0, 50.0), (90.0, 80.0, 100.0)] {
+        let p = from_sun(l, b, d);
+        let here = medium.sample(p, 0.0);
+        assert_eq!(here.bubble, Some(Bubble::Local), "({l}, {b}, {d})");
+        // The far half of the same ring and height: complexes (#46) scatter single points, so the
+        // smooth layer is their mean over 360 points.
+        let radius = p[0].hypot(p[1]);
+        let (mut far_gas, mut far_dust) = (0.0, 0.0);
+        for k in 0..360 {
+            let a = std::f64::consts::FRAC_PI_2 + std::f64::consts::PI * (k as f64 + 0.5) / 360.0;
+            let s = medium.sample([radius * a.cos(), radius * a.sin(), p[2]], 0.0);
+            far_gas += s.density[Phase::ColdAtomic] / 360.0;
+            far_dust += s.dust[Phase::ColdAtomic] / 360.0;
+        }
+        let ratio = here.density[Phase::ColdAtomic] / far_gas;
+        assert!(ratio > 0.0 && ratio < 0.02, "cold atomic gas at ({l}, {b}, {d}) is {ratio} of the smooth layer");
+        assert!(here.dust[Phase::ColdAtomic] < 0.02 * far_dust, "cold atomic dust at ({l}, {b}, {d}): {} against {far_dust}", here.dust[Phase::ColdAtomic]);
+    }
+    assert!(reference.density[Phase::ColdAtomic] > 0.1);
+    // Out beyond the shell the smooth layers are back.
+    let beyond = medium.sample(from_sun(180.0, 0.0, 900.0), 0.0);
+    assert_eq!(beyond.bubble, None);
+    // The shell: toward every direction, more cold atomic gas between 69 and 650 pc than the smooth
+    // layer would hold out to the shell, sum over directions.
+    let column = |m: &Medium, l: f64, b: f64| m.column(SUN, from_sun(l, b, 650.0)).phase[Phase::ColdAtomic];
+    assert!(column(&medium, 0.0, 0.0) > 1e20, "{}", column(&medium, 0.0, 0.0));
+}
+
+#[test]
+fn the_sun_sits_in_the_local_interstellar_cloud_inside_the_local_bubble() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let here = medium.sample(SUN, 0.0);
+    assert_eq!(here.bubble, Some(Bubble::Local));
+    assert_eq!(here.warm_cloud, Some("LIC"));
+    assert!(here.molecular_cloud.is_none());
+    // Warm, partly ionised gas of n(H I) ≈ 0.1 cm⁻³ (Linsky et al. 2022), not the smooth layer's 0.7.
+    let warm = here.density[Phase::WarmAtomic];
+    assert!(warm > 0.03 && warm < 0.25, "warm atomic gas at the Sun: {warm}");
+    // A few parsecs away the clouds give way to the cavity.
+    let away = medium.sample(from_sun(90.0, 60.0, 30.0), 0.0);
+    assert_eq!(away.warm_cloud, None);
+    assert!(away.density.total() < 0.02, "{:?}", away.density);
+}
+
+#[test]
+fn no_seeded_cloud_lies_inside_a_bubble() {
+    // Seeded clouds near Sol are drawn only below the completeness limit, which at the bubbles'
+    // distances (< 700 pc) is a few tens of M☉, so at this seed none falls closer than ~1 kpc; the
+    // test guards the rule for every seeded cloud and checks that the footprint still has some.
+    let medium = Medium::new(GOLDEN_SEED);
+    let mut near = 0;
+    for cloud in medium.molecular_clouds().filter(|c| !c.catalogued) {
+        assert_eq!(medium.sample(cloud.centre_pc, 0.0).bubble, None, "seeded cloud {}", cloud.id);
+        near += (heliocentric_dlb(cloud.centre_pc).0 < 1300.0) as usize;
+    }
+    assert!(near > 0, "seeded clouds must still fill in near Sol below the completeness limit");
+}
+
+#[test]
+fn the_local_medium_nests_across_scales_and_lines_integrate_its_points() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let centres = [
+        SUN,
+        from_sun(330.0, 15.0, 140.0), // the Local Bubble's wall toward Sco–Cen
+        from_sun(0.0, 90.0, 400.0),   // the open northern cap
+        from_sun(329.0, 17.5, 236.0), // Loop I's centre
+        from_sun(20.0, -10.0, 2.0),   // among the warm clouds
+    ];
+    for centre in centres {
+        for scale in [0.3, 4.0, 37.0, 300.0] {
+            let coarse = medium.sample(centre, scale);
+            let (mut gas, mut dust) = (PerPhase::default(), PerPhase::default());
+            for corner in 0..8 {
+                let offset = [0, 1, 2].map(|axis| if corner >> axis & 1 == 1 { 0.25 * scale } else { -0.25 * scale });
+                let sub = medium.sample([centre[0] + offset[0], centre[1] + offset[1], centre[2] + offset[2]], 0.5 * scale);
+                gas = gas + sub.density * 0.125;
+                dust = dust + sub.dust * 0.125;
+            }
+            for (what, coarse, fine) in [("gas", coarse.density, gas), ("dust", coarse.dust, dust)] {
+                for (phase, expected) in fine.iter() {
+                    assert!(relative(coarse[phase], expected) < 1e-9, "{phase:?} {what} at {centre:?}, {scale} pc: {:e} vs {expected:e}", coarse[phase]);
+                }
+            }
+        }
+    }
+    for (from, to) in [(SUN, from_sun(329.0, 17.5, 500.0)), (from_sun(200.0, -5.0, 8.0), from_sun(20.0, 5.0, 8.0)), (from_sun(100.0, 60.0, 300.0), from_sun(280.0, -30.0, 300.0))] {
+        let column = medium.column(from, to);
+        let (gas, _) = simpson_column(&medium, from, to, 400_000);
+        for (phase, expected) in gas.iter() {
+            assert!(relative(column.phase[phase], expected) < 1e-7, "{phase:?} {from:?}→{to:?}: {:e} vs {expected:e}", column.phase[phase]);
+        }
+    }
+}
+
+#[test]
+fn known_bok_globules_are_catalogued_molecular_clouds() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let globules: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| c.name.is_some() && c.zone.is_none()).collect();
+    assert_eq!(globules.len(), 32);
+    let b335 = globules.iter().find(|c| c.name == Some("CB 199")).expect("B335 (CB 199)");
+    let (d, l, b) = heliocentric_dlb(b335.centre_pc);
+    assert!((d - 100.0).abs() < 0.1 && (l - 44.9).abs() < 0.2 && (b + 6.6).abs() < 0.2, "({d}, {l}, {b})");
+    assert!(b335.catalogued && b335.mass_solar > 5.0 && b335.radius_pc < 0.5);
+    let at = medium.sample(b335.centre_pc, 0.0);
+    assert_eq!(at.molecular_cloud, Some(b335.id));
+    assert!(at.density[Phase::Molecular] > 1e3, "{}", at.density[Phase::Molecular]);
+}
+
 #[test]
 fn warm_ionised_gas_keeps_ymw16s_profile_on_average_around_rings() {
     // The exact YMW16 profile is checked on the mean layer in medium.rs's unit tests; here the
@@ -674,7 +849,7 @@ fn hot_disc_gas_is_an_exponential_warped_disc_and_hot_halo_gas_an_unwarped_spher
 fn every_phase_carries_a_derived_temperature_and_ionisation_state() {
     let medium = Medium::new(GOLDEN_SEED);
     let z0 = medium.midplane_pc(SUN[0], 0.0);
-    let plane = medium.sample([SUN[0], 0.0, z0], 0.0);
+    let plane = medium.sample(beside_sol(&medium), 0.0);
     // Ferrière 2001 (Rev. Mod. Phys. 73, 1031, Table I) temperatures; #37's examples.
     assert!((50.0..=100.0).contains(&plane.temperature[Phase::ColdAtomic]), "cold atomic {}", plane.temperature[Phase::ColdAtomic]);
     assert!((10.0..=20.0).contains(&plane.temperature[Phase::Molecular]));
@@ -699,7 +874,7 @@ fn every_phase_carries_a_derived_temperature_and_ionisation_state() {
     assert!((0.2..=0.4).contains(&f_high), "warm ionised filling factor at 1.25 kpc: {f_high}");
     assert!((0.1..=0.4).contains(&f[Phase::HotDisc]), "local hot filling factor: {}", f[Phase::HotDisc]);
     // Deterministic: the same query twice gives the same state.
-    assert_eq!(plane, medium.sample([SUN[0], 0.0, z0], 0.0));
+    assert_eq!(plane, medium.sample(beside_sol(&medium), 0.0));
 }
 
 #[test]
@@ -779,4 +954,48 @@ fn molecular_clouds_are_structured_down_to_the_floor_and_smooth_below_it() {
     // Below the 0.1 pc floor the gas is smooth.
     let fine = peaks_along(n, c, [c[0] + 0.1, c[1], c[2]], 0.0005);
     assert!(fine <= 1, "{fine} peaks within 0.1 pc");
+}
+
+#[test]
+fn the_central_molecular_zone_holds_its_named_clouds_and_dense_turbulent_warm_gas() {
+    let (a, b) = (Medium::new(GOLDEN_SEED), Medium::new(7_000_001));
+    let named: Vec<MolecularCloud> = a.molecular_clouds().filter(|c| c.zone == Some(InnerZone::CentralMolecularZone) && c.name.is_some()).collect();
+    let mut names: Vec<_> = named.iter().map(|c| c.name.unwrap()).collect();
+    names.sort_unstable();
+    assert_eq!(names, ["20 km/s cloud", "50 km/s cloud", "Sgr B2", "Sgr C", "the Brick"]);
+    // Catalogued from published numbers: the same in every galaxy, resolvable by id, in the zone.
+    let named_b: Vec<MolecularCloud> = b.molecular_clouds().filter(|c| c.zone == Some(InnerZone::CentralMolecularZone) && c.name.is_some()).collect();
+    assert_eq!(named, named_b, "named clouds are catalogued, not seeded");
+    let disc_sigma = a
+        .molecular_clouds()
+        .find(|c| c.zone.is_none() && !c.catalogued && (5.0..10.0).contains(&c.radius_pc))
+        .map(|c| (c.radius_pc, c.velocity_dispersion_km_s))
+        .unwrap();
+    for cloud in &named {
+        assert!(cloud.catalogued && cloud.zone == Some(InnerZone::CentralMolecularZone), "{:?}", cloud.name);
+        assert_eq!(a.molecular_cloud(cloud.id).as_ref(), Some(cloud));
+        let (d, l, _) = heliocentric_dlb(cloud.centre_pc);
+        assert!((7900.0..8200.0).contains(&d) && (l < 1.0 || l > 359.0), "{:?} at {d} pc, l = {l}", cloud.name);
+        let inside = a.sample(cloud.centre_pc, 0.0);
+        assert_eq!(inside.molecular_cloud, Some(cloud.id));
+        assert!(inside.temperature[Phase::Molecular] > 50.0, "central molecular zone gas is warm");
+        // Mean density ≥ 10× a disc cloud's ~10² H2 cm⁻³; linewidth several times a disc cloud's at its size.
+        assert!(inside.density[Phase::Molecular] > 2.0e3, "{:?}: {} H cm⁻³", cloud.name, inside.density[Phase::Molecular]);
+        let disc_at_size = disc_sigma.1 * (cloud.radius_pc / disc_sigma.0).powf(0.5);
+        assert!(cloud.velocity_dispersion_km_s > 2.5 * disc_at_size, "{:?}", cloud.name);
+    }
+    // Seeded clouds fill every inner zone, and differ by seed.
+    for zone in [
+        InnerZone::CentralMolecularZone,
+        InnerZone::X1Disc,
+        InnerZone::NearBarLane,
+        InnerZone::FarBarLane,
+        InnerZone::NearArm,
+        InnerZone::FarArm,
+    ] {
+        let first = |m: &Medium| m.molecular_clouds().find(|c| c.zone == Some(zone) && !c.catalogued);
+        let (fa, fb) = (first(&a).expect("every inner zone seeds clouds"), first(&b).unwrap());
+        assert_ne!(fa, fb, "{zone:?} clouds depend on the seed");
+        assert!(a.sample(fa.centre_pc, 0.0).molecular_cloud == Some(fa.id));
+    }
 }

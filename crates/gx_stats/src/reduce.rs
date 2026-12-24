@@ -13,15 +13,15 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// One downloadable source file.
-struct Source {
+pub(crate) struct Source {
     dir: &'static str,
-    file: &'static str,
+    pub(crate) file: &'static str,
     url: &'static str,
     bytes: u64,
-    md5: &'static str,
+    pub(crate) md5: &'static str,
 }
 
-const EDENHOFER: Source = Source {
+pub(crate) const EDENHOFER: Source = Source {
     dir: "edenhofer2024",
     file: "mean_and_std_healpix.fits",
     url: "https://zenodo.org/api/records/10658339/files/mean_and_std_healpix.fits/content",
@@ -31,11 +31,11 @@ const EDENHOFER: Source = Source {
 
 /// The galaxy seed whose smooth medium is subtracted. The smooth atomic layers do not depend on the
 /// seed except through the mid-plane ripples, which are confined to the inner and outer disc.
-const SMOOTH_SEED: u64 = 42;
+pub(crate) const SMOOTH_SEED: u64 = 42;
 
 /// A_V per unit of Zhang, Green & Rix 2023's E (Edenhofer et al. 2024's display conversion).
-const EDENHOFER_AV_PER_E: f64 = 2.8;
-const RV: f64 = 3.1;
+pub(crate) const EDENHOFER_AV_PER_E: f64 = 2.8;
+pub(crate) const RV: f64 = 3.1;
 
 /// Edenhofer 2024 segmentation thresholds.
 pub const EDENHOFER_THRESHOLDS: Thresholds = Thresholds {
@@ -53,7 +53,7 @@ pub const EDENHOFER_THRESHOLDS: Thresholds = Thresholds {
     rv: RV,
 };
 
-fn download(root: &Path, source: &Source) -> PathBuf {
+pub(crate) fn download(root: &Path, source: &Source) -> PathBuf {
     let dir = root.join("downloads").join(source.dir);
     std::fs::create_dir_all(&dir).expect("create downloads folder");
     let path = dir.join(source.file);
@@ -104,7 +104,7 @@ fn edenhofer_grid(path: &Path, medium: &Medium) -> Grid {
 }
 
 /// Hydrogen density (cm⁻³) of the dust in excess of the smooth medium, voxel by voxel.
-fn subtract_smooth(nside: u32, edges: &[f64], raw: &[f32], medium: &Medium) -> Vec<f32> {
+pub(crate) fn subtract_smooth(nside: u32, edges: &[f64], raw: &[f32], medium: &Medium) -> Vec<f32> {
     let npix = healpix::pixel_count(nside) as usize;
     let dirs: Vec<[f64; 3]> = (0..npix).map(|p| healpix::pix2vec_nest(nside, p as u64)).collect();
     let mut excess = vec![0.0f32; raw.len()];
@@ -137,13 +137,13 @@ fn subtract_smooth(nside: u32, edges: &[f64], raw: &[f32], medium: &Medium) -> V
     excess
 }
 
-fn round(x: f64, digits: i32) -> f64 {
+pub(crate) fn round(x: f64, digits: i32) -> f64 {
     let s = 10f64.powi(digits);
     (x * s).round() / s
 }
 
 /// Mass to three significant figures.
-fn round_sig(x: f64) -> f64 {
+pub(crate) fn round_sig(x: f64) -> f64 {
     if x <= 0.0 {
         return 0.0;
     }
