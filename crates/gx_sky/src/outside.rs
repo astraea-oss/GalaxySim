@@ -48,22 +48,45 @@ impl FaceOn {
     }
 }
 
-/// Draine 2003 (ApJ 598, 1017) albedo of Milky Way R_V = 3.1 dust (Weingartner & Draine 2001
-/// grains), from `kext_albedo_WD_MW_3.1_60_D03.all`: (wavelength µm, albedo).
-const ALBEDO: [(f64, f64); 35] = [
-    (0.0933, 0.246), (0.1023, 0.285), (0.110, 0.323), (0.1202, 0.349), (0.1288, 0.369), (0.1413, 0.386),
-    (0.1549, 0.416), (0.1698, 0.464), (0.1862, 0.515), (0.2042, 0.516), (0.215, 0.503), (0.2225, 0.512),
-    (0.2399, 0.557), (0.2630, 0.589), (0.2884, 0.604), (0.3162, 0.620), (0.3631, 0.643), (0.4169, 0.660),
-    (0.470, 0.672), (0.547, 0.677), (0.6166, 0.676), (0.6918, 0.669), (0.802, 0.654), (0.912, 0.636),
-    (1.0, 0.615), (1.2023, 0.581), (1.38, 0.555), (1.65, 0.515), (1.9055, 0.478), (2.2387, 0.430),
-    (2.630, 0.378), (3.162, 0.312), (3.890, 0.234), (4.75, 0.161), (5.623, 0.106),
+/// Draine 2003 (ApJ 598, 1017) albedo and scattering asymmetry g = ⟨cos θ⟩ of Milky Way R_V = 3.1
+/// dust (Weingartner & Draine 2001 grains), from `kext_albedo_WD_MW_3.1_60_D03.all`:
+/// (wavelength µm, albedo, g).
+const OPTICS: [(f64, f64, f64); 35] = [
+    (0.0933, 0.246, 0.656), (0.1023, 0.285, 0.649), (0.110, 0.323, 0.659), (0.1202, 0.349, 0.675),
+    (0.1288, 0.369, 0.680), (0.1413, 0.386, 0.677), (0.1549, 0.416, 0.659), (0.1698, 0.464, 0.636),
+    (0.1862, 0.515, 0.601), (0.2042, 0.516, 0.571), (0.215, 0.503, 0.557), (0.2225, 0.512, 0.550),
+    (0.2399, 0.557, 0.542), (0.2630, 0.589, 0.545), (0.2884, 0.604, 0.553), (0.3162, 0.620, 0.561),
+    (0.3631, 0.643, 0.570), (0.4169, 0.660, 0.569), (0.470, 0.672, 0.560), (0.547, 0.677, 0.538),
+    (0.6166, 0.676, 0.513), (0.6918, 0.669, 0.482), (0.802, 0.654, 0.438), (0.912, 0.636, 0.396),
+    (1.0, 0.615, 0.363), (1.2023, 0.581, 0.294), (1.38, 0.555, 0.251), (1.65, 0.515, 0.205),
+    (1.9055, 0.478, 0.169), (2.2387, 0.430, 0.124), (2.630, 0.378, 0.076), (3.162, 0.312, 0.025),
+    (3.890, 0.234, -0.018), (4.75, 0.161, -0.042), (5.623, 0.106, -0.052),
 ];
 
+/// Interpolate one column of [`OPTICS`] in log wavelength, clamped to the table's ends.
+fn optics(lambda: f64, column: impl Fn(&(f64, f64, f64)) -> f64) -> f64 {
+    let i = OPTICS.partition_point(|a| a.0 <= lambda).clamp(1, OPTICS.len() - 1) - 1;
+    let (a, b) = (&OPTICS[i], &OPTICS[i + 1]);
+    let t = ((lambda.ln() - a.0.ln()) / (b.0.ln() - a.0.ln())).clamp(0., 1.);
+    column(a) + t * (column(b) - column(a))
+}
+
+/// Dust albedo at a wavelength (µm).
 pub(crate) fn albedo(lambda: f64) -> f64 {
-    let i = ALBEDO.partition_point(|a| a.0 <= lambda).clamp(1, ALBEDO.len() - 1) - 1;
-    let ((l0, a0), (l1, a1)) = (ALBEDO[i], ALBEDO[i + 1]);
-    let t = (lambda.ln() - l0.ln()) / (l1.ln() - l0.ln());
-    (a0 + t * (a1 - a0)).clamp(0., 1.)
+    optics(lambda, |r| r.1).clamp(0., 1.)
+}
+
+/// Scattering asymmetry g = ⟨cos θ⟩ at a wavelength (µm).
+pub(crate) fn asymmetry(lambda: f64) -> f64 {
+    optics(lambda, |r| r.2)
+}
+
+/// Analytic boost of light by every order of dust scattering: light that interacts with dust
+/// (with probability p before escaping) is scattered with probability ω, and the scattered light,
+/// taken as isotropic, interacts again with the same probability, so the orders sum to
+/// 1/(1 − ωp).
+pub(crate) fn multiple_scattering_boost(albedo: f64, interact: f64) -> f64 {
+    1. / (1. - albedo * interact.clamp(0., 1.))
 }
 
 /// Wavelength bins (µm) for the energy budget: the Lyman limit to 10 µm, log-spaced.
@@ -113,7 +136,7 @@ impl LuminosityFunction {
 }
 
 /// E₂(x) = ∫₁^∞ e^(−xt)/t² dt, the escape probability of isotropic light from depth x in a slab.
-fn e2(x: f64) -> f64 {
+pub(crate) fn e2(x: f64) -> f64 {
     if x <= 0. {
         return 1.;
     }
@@ -156,9 +179,11 @@ fn e2(x: f64) -> f64 {
 /// ±`half_width_pc`. Light comes from the model's densities and luminosity functions (no resolved
 /// stars: every star counts), dimmed by the medium's columns.
 ///
-/// The absorbed share treats each column as a plane-parallel slab: a star's light at each
-/// wavelength escapes with probability ½[E₂(τ_up) + E₂(τ_down)], and dust absorbs the fraction
-/// 1 − albedo of what it removes (scattered light is assumed to escape). Stellar spectra are
+/// The absorbed share treats each column as a plane-parallel slab and follows the scattered light:
+/// a star's light at each wavelength interacts with dust with probability
+/// p = 1 − ½[E₂(τ_up) + E₂(τ_down)], dust absorbs the share 1 − ω of each interaction, and the
+/// scattered rest, taken as isotropic, interacts again with the same probability
+/// ([`multiple_scattering_boost`]). Stellar spectra are
 /// blackbodies at each star's temperature; light shortward of the Lyman limit counts towards the
 /// total but is not absorbed by dust.
 pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
@@ -168,7 +193,7 @@ pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> 
     let offsets = offsets();
     let lambdas: Vec<f64> = (0..BINS).map(|k| (bin_edge(k) * bin_edge(k + 1)).sqrt()).collect();
     let extinction: Vec<f64> = lambdas.iter().map(|&l| relative_extinction(l, R_V)).collect();
-    let absorbing: Vec<f64> = lambdas.iter().map(|&l| 1. - albedo(l)).collect();
+    let albedos: Vec<f64> = lambdas.iter().map(|&l| albedo(l)).collect();
     let mut warm: Vec<()> = vec![(); crate::LUMINOSITY_FUNCTIONS.len()];
     parallel(&mut warm, |i, _| {
         crate::LUMINOSITY_FUNCTIONS[i].spectrum();
@@ -228,8 +253,9 @@ pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> 
                     total += density * ds * spectrum[BINS];
                     for j in 0..BINS {
                         let tau = |av: f64| (av + 0.5 * within) * extinction[j] / 1.085_736;
-                        let escape = 0.5 * (e2(tau(over)) + e2(tau(under)));
-                        absorbed += density * ds * spectrum[j] * absorbing[j] * (1. - escape);
+                        let interact = 1. - 0.5 * (e2(tau(over)) + e2(tau(under)));
+                        let boost = multiple_scattering_boost(albedos[j], interact);
+                        absorbed += density * ds * spectrum[j] * (1. - albedos[j]) * interact * boost;
                     }
                 }
             }

@@ -20,10 +20,14 @@
 //!   ±32 kpc and ±8 kpc for light from outside the fine box and for points beyond it. The kernel's
 //!   optical depth is that of a dust slab: τ = κ_b min(r, H r/|Δz|), with the medium's own mid-plane
 //!   extinction per pc and its effective dust half-thickness H measured at the solar circle, each
-//!   band's G23 extinction at its central wavelength, and half of the scattered light counted as
-//!   removed (forward-peaked scattering, g ≈ 0.5; Draine 2003, ApJ 598, 1017, albedos).
-//! - **Directional terms.** Three more kernels, r̂ e^{−τ}/(4πr²), give the net flux; each cell
-//!   stores the anisotropy F/(cu), the dipole of the local radiation, per band.
+//!   band's G23 extinction at its central wavelength: the grid carries direct starlight, which
+//!   Mathis, Mezger & Panagia 1983's field matches to ≲4% in the optical (Bianchi 2024, A&A 691,
+//!   A330, against Gaia DR3 and Hipparcos). The scattered-light bake adds every order of dust
+//!   scattering back as its multiple-scattering boost.
+//! - **Directional terms.** Three more kernels, r̂ e^{−τ}/(4πr²), give the net flux, and a fourth,
+//!   P₂(ẑ·r̂) e^{−τ}/(4πr²), how much the light crowds toward the plane; each cell stores the
+//!   anisotropy F/(cu), the dipole of the local radiation, and ⟨P₂(Ω_z)⟩, its vertical
+//!   quadrupole (−½ for light all in the plane), per band.
 //! - **Normalisation.** U is the dust heating rate Σ c u_b κ_b (κ_b the dust's MMP83-weighted
 //!   absorption per H in each band, from the emission table) relative to that of Mathis, Mezger &
 //!   Panagia 1983's field. One global factor sets U = 1 at the Sun; [`Starlight::raw_solar_intensity`]
@@ -37,7 +41,7 @@
 //!   radius, the medium's N_H/E(B−V) of depleted gas), applies to its molecular gas.
 use crate::dust::{DustState, InfraredBand, TABLE, emission_per_hydrogen};
 use crate::fft::{Complex, fft3};
-use crate::{Component, LUMINOSITY_FUNCTIONS, WORKERS, luminosity_functions_at, outside::planck_above, parallel, photometry};
+use crate::{Component, LUMINOSITY_FUNCTIONS, LuminosityFunction, WORKERS, luminosity_functions_at, outside::planck_above, parallel, photometry};
 use gx_galaxy::{
     clusters::{GROUP_TILE_PC, YoungGroup, groups_in_tile, member_births},
     extinction::{R_V, relative_extinction},
@@ -50,7 +54,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 type Vec3 = [f64; 3];
 pub(crate) const BANDS: usize = 5;
 /// Central wavelengths (µm) of the five starlight bands, for extinction and albedo.
-const CENTRES_UM: [f64; BANDS] = [0.15, 0.27, 0.47, 0.84, 1.65];
+pub(crate) const CENTRES_UM: [f64; BANDS] = [0.15, 0.27, 0.47, 0.84, 1.65];
 const L_SUN: f64 = 3.828e33; // erg s⁻¹
 const PC_CM: f64 = 3.085_677_581e18;
 const C_CM: f64 = 2.997_924_58e10;
@@ -104,27 +108,32 @@ impl Layout {
     }
 }
 
-/// Energy density per band (erg cm⁻³, normalised) and anisotropy per band, on one grid.
+/// Directional moments of the radiation per band, each times the energy density: the flux over c
+/// (x, y, z) and the vertical quadrupole u⟨P₂(Ω_z)⟩.
+pub(crate) type Moments = [[f64; 4]; BANDS];
+
+/// Energy density per band (erg cm⁻³, normalised) and the directional moments over it per band
+/// (the anisotropy F/(cu) and ⟨P₂(Ω_z)⟩), on one grid.
 struct Field {
     layout: Layout,
     u: Vec<[f32; BANDS]>,
-    anisotropy: Vec<[[i8; 3]; BANDS]>,
+    moments: Vec<[[i8; 4]; BANDS]>,
 }
 impl Field {
-    /// Energy density and flux (as c × u × anisotropy, in energy-density units) per band.
-    fn at(&self, p: Vec3) -> ([f64; BANDS], [[f64; 3]; BANDS]) {
+    /// Energy density and its directional moments per band.
+    fn at(&self, p: Vec3) -> ([f64; BANDS], Moments) {
         let mut u = [0.; BANDS];
-        let mut f = [[0.; 3]; BANDS];
+        let mut m = [[0.; 4]; BANDS];
         for (i, w) in self.layout.corners(p) {
             for b in 0..BANDS {
                 let v = w * f64::from(self.u[i][b]);
                 u[b] += v;
-                for k in 0..3 {
-                    f[b][k] += v * f64::from(self.anisotropy[i][b][k]) / 127.;
+                for k in 0..4 {
+                    m[b][k] += v * f64::from(self.moments[i][b][k]) / 127.;
                 }
             }
         }
-        (u, f)
+        (u, m)
     }
 }
 
@@ -140,6 +149,8 @@ pub struct YoungSource {
     /// [`InfraredBand`] (W sr⁻¹, ⟨νL_ν⟩), and the emission-weighted radius (pc) of that dust.
     pub warm_w_sr: [f64; 10],
     pub warm_radius_pc: f64,
+    /// Mean V extinction per pc (mag) of the medium within the point-heating radius around it.
+    pub av_per_pc: f64,
 }
 
 /// The starlight grid of one galaxy seed. Build with [`Starlight::of`], which caches.
@@ -148,6 +159,8 @@ pub struct Starlight {
     coarse_outside: Field,
     coarse_all: Field,
     raw_solar: f64,
+    /// V-band extinction optical depth through the disc at the solar circle (diffuse dust).
+    vertical_tau_v: f64,
     sources: Vec<YoungSource>,
     /// Young sources by 64 pc hash cell, for point heating.
     hash: HashMap<[i64; 3], Vec<usize>>,
@@ -159,7 +172,7 @@ pub struct Starlight {
 const HASH_PC: f64 = 64.;
 /// Radius (pc) inside which a 125 pc cell's mean 1/r² underestimates a point source:
 /// 1/r_c² = ⟨1/r²⟩ over the cell (computed in `self_term`).
-fn cell_radius_pc() -> f64 {
+pub(crate) fn cell_radius_pc() -> f64 {
     static R: LazyLock<f64> = LazyLock::new(|| FINE_PC / (4. * std::f64::consts::PI * self_term()).sqrt());
     *R
 }
@@ -179,6 +192,8 @@ fn self_term() -> f64 {
 }
 
 const FINE_PC: f64 = 125.;
+/// Kernels per band: the energy density, the three flux components and the vertical quadrupole.
+const KERNELS: usize = 5;
 const COARSE_PC: f64 = 500.;
 fn fine_layout() -> Layout {
     Layout { cell_pc: FINE_PC, n: [256, 256, 32], origin: [-16000., -16000., -2000.] }
@@ -237,23 +252,24 @@ pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; BANDS] {
     out
 }
 
+/// Mean light per draw of a luminosity function in each starlight band (L☉), each sample counted
+/// with its importance weight.
+pub(crate) fn light_per_draw(lf: &LuminosityFunction) -> [f64; BANDS] {
+    let mut sum = [0.; BANDS];
+    for (&[l, t], w) in lf.bolometric.iter().zip(&lf.weights) {
+        let b = band_light(f64::from(l), f64::from(t));
+        for k in 0..BANDS {
+            sum[k] += w * b[k];
+        }
+    }
+    sum.map(|v| v / lf.draws)
+}
+
 /// Mean band light per draw of each luminosity function (L☉), zero for the young thin disc.
 fn function_light() -> Vec<[f64; BANDS]> {
     LUMINOSITY_FUNCTIONS
         .iter()
-        .map(|lf| {
-            if lf.component == Component::YoungThin {
-                return [0.; BANDS];
-            }
-            let mut sum = [0.; BANDS];
-            for &[l, t] in &lf.bolometric {
-                let b = band_light(f64::from(l), f64::from(t));
-                for k in 0..BANDS {
-                    sum[k] += b[k];
-                }
-            }
-            sum.map(|v| v / lf.draws as f64)
-        })
+        .map(|lf| if lf.component == Component::YoungThin { [0.; BANDS] } else { light_per_draw(lf) })
         .collect()
 }
 
@@ -307,9 +323,10 @@ fn diffuse_av(c: &gx_galaxy::medium::Column) -> f64 {
     c.extinction(gx_galaxy::extinction::Band::LandoltV) * (total - c.dust[gx_galaxy::medium::Phase::Molecular]) / total
 }
 
-/// Attenuation per pc (optical depth) in each band at the mid-plane, and the dust half-thickness
-/// H (pc), both from the medium's diffuse dust at the solar circle.
-fn attenuation(m: &Medium) -> ([f64; BANDS], f64) {
+/// Attenuation per pc (optical depth) in each band at the mid-plane, the dust half-thickness
+/// H (pc), and the V-band extinction optical depth through the whole disc, all from the medium's
+/// diffuse dust at the solar circle.
+fn attenuation(m: &Medium) -> ([f64; BANDS], f64, f64) {
     let (mut along, mut length, mut vertical) = (0., 0., 0.);
     let count = 12;
     for k in 0..count {
@@ -327,20 +344,21 @@ fn attenuation(m: &Medium) -> ([f64; BANDS], f64) {
     let tau_v = av_per_pc / 1.085_736;
     let kappa = std::array::from_fn(|b| {
         let l = CENTRES_UM[b];
-        tau_v * relative_extinction(l, R_V) * (1. - 0.5 * crate::outside::albedo(l))
+        tau_v * relative_extinction(l, R_V)
     });
-    (kappa, thickness)
+    (kappa, thickness, vertical / count as f64 / 1.085_736)
 }
 
 /// Kernel values for a displacement (pc) from source to target, cell-averaged over the source
-/// cell near the origin: [isotropic, flux x, y, z] × cell volume.
-fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; 4] {
-    let point = |s: Vec3| -> [f64; 4] {
+/// cell near the origin: [isotropic, flux x, y, z, vertical quadrupole P₂] × cell volume.
+fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; KERNELS] {
+    let point = |s: Vec3| -> [f64; KERNELS] {
         let r2 = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
         let r = r2.sqrt();
         let path = if s[2].abs() * r > 0. { r.min(thickness * r / s[2].abs()) } else { r };
         let v = (-kappa * path).exp() / (4. * std::f64::consts::PI * r2);
-        [v, v * s[0] / r, v * s[1] / r, v * s[2] / r]
+        let mu = s[2] / r;
+        [v, v * s[0] / r, v * s[1] / r, v * mu, v * 0.5 * (3. * mu * mu - 1.)]
     };
     let reach = d.iter().map(|v| (v / h).abs().round() as i64).max().unwrap();
     let n = match reach {
@@ -349,13 +367,13 @@ fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; 4] {
         2 => 4,
         _ => 1,
     };
-    let mut out = [0.; 4];
+    let mut out = [0.; KERNELS];
     for i in 0..n {
         for j in 0..n {
             for k in 0..n {
                 let o = [i, j, k].map(|v| ((v as f64 + 0.5) / n as f64 - 0.5) * h);
                 let v = point([d[0] - o[0], d[1] - o[1], d[2] - o[2]]);
-                for q in 0..4 {
+                for q in 0..KERNELS {
                     out[q] += v[q];
                 }
             }
@@ -380,29 +398,36 @@ fn c64(v: Complex) -> (f64, f64) {
     (f64::from(v[0]), f64::from(v[1]))
 }
 
-/// Convolve each band's emissivity with its kernels: returns per band [S, F_x, F_y, F_z] on the
-/// layout (L☉ pc⁻²).
-fn propagate(layout: &Layout, emissivity: &[[f64; BANDS]], kappa: &[f64; BANDS], thickness: f64) -> Vec<[[f32; 4]; BANDS]> {
+/// Convolve each band's emissivity with its kernels, for each of several emissivities on the same
+/// layout (sharing the kernels' transforms): returns per emissivity, cell and band [S, F_x, F_y,
+/// F_z, P₂] (L☉ pc⁻²).
+fn propagate(layout: &Layout, sets: &[&[[f64; BANDS]]], kappa: &[f64; BANDS], thickness: f64) -> Vec<Vec<[[f32; KERNELS]; BANDS]>> {
     let [nx, ny, nz] = layout.n;
     let p = [2 * nx, 2 * ny, 2 * nz];
     let total = p[0] * p[1] * p[2];
     let h = layout.cell_pc;
-    let mut out = vec![[[0f32; 4]; BANDS]; layout.len()];
+    let mut outs = vec![vec![[[0f32; KERNELS]; BANDS]; layout.len()]; sets.len()];
     let pad_index = |x: usize, y: usize, z: usize| (z * p[1] + y) * p[0] + x;
     let negative = |i: usize| {
         let (x, y, z) = (i % p[0], i / p[0] % p[1], i / p[0] / p[1]);
         pad_index((p[0] - x) % p[0], (p[1] - y) % p[1], (p[2] - z) % p[2])
     };
     for pair in [(0, Some(1)), (2, Some(3)), (4, None)] {
-        let mut x = vec![[0f32; 2]; total];
-        for i in 0..layout.len() {
-            let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
-            let a = emissivity[i][pair.0];
-            let b = pair.1.map_or(0., |k| emissivity[i][k]);
-            x[pad_index(cx, cy, cz)] = [a as f32, b as f32];
-        }
-        fft3(&mut x, p, false);
-        for t in 0..4 {
+        let xs: Vec<Vec<Complex>> = sets
+            .iter()
+            .map(|emissivity| {
+                let mut x = vec![[0f32; 2]; total];
+                for i in 0..layout.len() {
+                    let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
+                    let a = emissivity[i][pair.0];
+                    let b = pair.1.map_or(0., |k| emissivity[i][k]);
+                    x[pad_index(cx, cy, cz)] = [a as f32, b as f32];
+                }
+                fft3(&mut x, p, false);
+                x
+            })
+            .collect();
+        for t in 0..KERNELS {
             let mut y = vec![[0f32; 2]; total];
             let ka = kappa[pair.0];
             let kb = pair.1.map_or(ka, |k| kappa[k]);
@@ -419,23 +444,23 @@ fn propagate(layout: &Layout, emissivity: &[[f64; BANDS]], kappa: &[f64; BANDS],
                 *v = [a as f32, b as f32];
             });
             fft3(&mut y, p, false);
-            // Combine: Y(k) = Â K̂a + i B̂ K̂b, unpacking both packed transforms by symmetry.
-            let ys = Shared(y.as_mut_ptr());
-            let xs = &x;
-            let chunk = total.div_ceil(WORKERS);
-            std::thread::scope(|scope| {
-                for w in 0..WORKERS {
-                    scope.spawn(move || {
-                        let ys = ys;
-                        for k in w * chunk..((w + 1) * chunk).min(total) {
-                            let nk = negative(k);
-                            if nk < k {
-                                continue;
-                            }
-                            // SAFETY: each pair (k, −k) is written only by the thread owning min(k, −k).
-                            unsafe {
+            for (x, out) in xs.iter().zip(outs.iter_mut()) {
+                // Combine: Z(k) = Â K̂a + i B̂ K̂b, unpacking both packed transforms by symmetry.
+                let mut z = vec![[0f32; 2]; total];
+                let zs = Shared(z.as_mut_ptr());
+                let (xs, ys) = (x, &y);
+                let chunk = total.div_ceil(WORKERS);
+                std::thread::scope(|scope| {
+                    for w in 0..WORKERS {
+                        scope.spawn(move || {
+                            let zs = zs;
+                            for k in w * chunk..((w + 1) * chunk).min(total) {
+                                let nk = negative(k);
+                                if nk < k {
+                                    continue;
+                                }
                                 let (xk, xn) = (c64(xs[k]), c64(xs[nk]));
-                                let (kk, kn) = (c64(*ys.0.add(k)), c64(*ys.0.add(nk)));
+                                let (kk, kn) = (c64(ys[k]), c64(ys[nk]));
                                 let half = |a: (f64, f64)| (0.5 * a.0, 0.5 * a.1);
                                 let a_hat = half((xk.0 + conj(xn).0, xk.1 + conj(xn).1));
                                 let b_hat = { let d = (xk.0 - conj(xn).0, xk.1 - conj(xn).1); (0.5 * d.1, -0.5 * d.0) };
@@ -446,32 +471,35 @@ fn propagate(layout: &Layout, emissivity: &[[f64; BANDS]], kappa: &[f64; BANDS],
                                     let second = cmul(b, kb);
                                     [(first.0 - second.1) as f32, (first.1 + second.0) as f32]
                                 };
-                                *ys.0.add(k) = combine(a_hat, ka_hat, b_hat, kb_hat);
-                                if nk != k {
-                                    *ys.0.add(nk) = combine(conj(a_hat), conj(ka_hat), conj(b_hat), conj(kb_hat));
+                                // SAFETY: each pair (k, −k) is written only by the thread owning min(k, −k).
+                                unsafe {
+                                    *zs.0.add(k) = combine(a_hat, ka_hat, b_hat, kb_hat);
+                                    if nk != k {
+                                        *zs.0.add(nk) = combine(conj(a_hat), conj(ka_hat), conj(b_hat), conj(kb_hat));
+                                    }
                                 }
                             }
-                        }
-                    });
-                }
-            });
-            fft3(&mut y, p, true);
-            for (i, o) in out.iter_mut().enumerate() {
-                let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
-                let v = y[pad_index(cx, cy, cz)];
-                o[pair.0][t] = v[0];
-                if let Some(k) = pair.1 {
-                    o[k][t] = v[1];
+                        });
+                    }
+                });
+                fft3(&mut z, p, true);
+                for (i, o) in out.iter_mut().enumerate() {
+                    let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
+                    let v = z[pad_index(cx, cy, cz)];
+                    o[pair.0][t] = v[0];
+                    if let Some(k) = pair.1 {
+                        o[k][t] = v[1];
+                    }
                 }
             }
         }
     }
-    out
+    outs
 }
 
-fn field(layout: Layout, convolved: &[[[f32; 4]; BANDS]], scale: f64) -> Field {
+fn field(layout: Layout, convolved: &[[[f32; KERNELS]; BANDS]], scale: f64) -> Field {
     let u = convolved.iter().map(|c| std::array::from_fn(|b| (f64::from(c[b][0]).max(0.) * ENERGY_DENSITY * scale) as f32)).collect();
-    let anisotropy = convolved
+    let moments = convolved
         .iter()
         .map(|c| {
             std::array::from_fn(|b| {
@@ -480,7 +508,7 @@ fn field(layout: Layout, convolved: &[[[f32; 4]; BANDS]], scale: f64) -> Field {
             })
         })
         .collect();
-    Field { layout, u, anisotropy }
+    Field { layout, u, moments }
 }
 
 /// Light per M☉ of primaries (L☉ per band) from stars below [`EXPLICIT_MASS`], for a population
@@ -603,16 +631,17 @@ impl Starlight {
                 }
             }
         }
-        let (kappa, thickness) = attenuation(&medium);
-        let fine_field = propagate(&fine, &fine_emissivity, &kappa, thickness);
+        let (kappa, thickness, vertical_tau_v) = attenuation(&medium);
+        let fine_field = propagate(&fine, &[&fine_emissivity], &kappa, thickness).pop().unwrap();
         drop(fine_emissivity);
-        let outside_field = propagate(&coarse, &coarse_outside, &kappa, thickness);
-        let all_field = propagate(&coarse, &coarse_all, &kappa, thickness);
+        let mut coarse_fields = propagate(&coarse, &[&coarse_outside, &coarse_all], &kappa, thickness);
+        let (all_field, outside_field) = (coarse_fields.pop().unwrap(), coarse_fields.pop().unwrap());
         let mut s = Starlight {
             fine: field(fine, &fine_field, 1.),
             coarse_outside: field(coarse_layout(), &outside_field, 1.),
             coarse_all: field(coarse_layout(), &all_field, 1.),
             raw_solar: 1.,
+            vertical_tau_v,
             sources: Vec::new(),
             hash: HashMap::new(),
             shielding: HashMap::new(),
@@ -639,20 +668,23 @@ impl Starlight {
             .iter()
             .map(|(g, l)| {
                 let a = (0..BANDS).map(|b| l[b] * L_SUN * TABLE.diffuse.absorption[b]).sum::<f64>() / (4. * std::f64::consts::PI * h_mmp);
-                YoungSource { centre_pc: g.center_pc, luminosity_lsun: *l, heating_radius_pc: a.sqrt() / PC_CM, warm_w_sr: [0.; 10], warm_radius_pc: 0. }
+                YoungSource { centre_pc: g.center_pc, luminosity_lsun: *l, heating_radius_pc: a.sqrt() / PC_CM, warm_w_sr: [0.; 10], warm_radius_pc: 0., av_per_pc: 0. }
             })
             .collect();
         let this = &*self;
         parallel(&mut sources, |_, s| {
             let c = s.centre_pc;
             // Dust around the group, as hydrogen at the local dust-to-gas ratio, from three chords.
-            let mut dust = 0.;
+            let (mut dust, mut av) = (0., 0.);
             for k in 0..3 {
                 let (mut a, mut b) = (c, c);
                 a[k] -= r_c;
                 b[k] += r_c;
-                dust += medium.column(a, b).dust.total();
+                let column = medium.column(a, b);
+                dust += column.dust.total();
+                av += column.extinction(gx_galaxy::extinction::Band::LandoltV);
             }
+            s.av_per_pc = av / 3. / (2. * r_c);
             let n_h = dust / 3. / (2. * r_c * PC_CM) / (TABLE.diffuse.dust_mass_per_hydrogen_mass * H_MASS);
             let background = heating(&this.diffuse_energy_density(c));
             let total: f64 = s.luminosity_lsun.iter().sum();
@@ -689,10 +721,10 @@ impl Starlight {
     }
 
     fn add_cloud_shielding(&mut self, medium: &Medium) {
-        // Optical depth per magnitude of A_V in each band, as the kernel attenuates.
+        // Optical depth per magnitude of A_V in each band.
         let tau_per_av: [f64; BANDS] = std::array::from_fn(|b| {
             let l = CENTRES_UM[b];
-            relative_extinction(l, R_V) * (1. - 0.5 * crate::outside::albedo(l)) / 1.085_736
+            relative_extinction(l, R_V) / 1.085_736
         });
         let mut by_cell: HashMap<usize, (f64, f64)> = HashMap::new();
         for cloud in medium.molecular_clouds() {
@@ -723,7 +755,7 @@ impl Starlight {
         self.diffuse(p).0
     }
 
-    fn diffuse(&self, p: Vec3) -> ([f64; BANDS], [[f64; 3]; BANDS]) {
+    fn diffuse(&self, p: Vec3) -> ([f64; BANDS], Moments) {
         if self.fine.layout.contains(p) {
             let (a, fa) = self.fine.at(p);
             let (b, fb) = self.coarse_outside.at(p);
@@ -733,6 +765,18 @@ impl Starlight {
             let clamped = std::array::from_fn(|k| p[k].clamp(l.origin[k], l.origin[k] + l.n[k] as f64 * l.cell_pc - 1e-6));
             self.coarse_all.at(clamped)
         }
+    }
+
+    /// The model's own diffuse starlight at a point, before normalisation: energy density per band
+    /// (erg cm⁻³) and its directional moments (same units).
+    pub(crate) fn raw_field(&self, p: Vec3) -> ([f64; BANDS], Moments) {
+        let (u, f) = self.diffuse(p);
+        (u.map(|v| v * self.raw_solar), f.map(|v| v.map(|x| x * self.raw_solar)))
+    }
+
+    /// V-band extinction optical depth through the disc at the solar circle (diffuse dust).
+    pub(crate) fn vertical_tau_v(&self) -> f64 {
+        self.vertical_tau_v
     }
 
     /// The model's own starlight heating at the Sun relative to MMP83's, before normalisation.
@@ -777,7 +821,7 @@ impl Starlight {
     /// the radiation, pointing where the net flux goes.
     pub fn anisotropy(&self, p: Vec3, band: usize) -> [f64; 3] {
         let (u, f) = self.diffuse(p);
-        if u[band] > 0. { f[band].map(|v| v / u[band]) } else { [0.; 3] }
+        if u[band] > 0. { std::array::from_fn(|k| f[band][k] / u[band]) } else { [0.; 3] }
     }
 
     /// Factor on U for molecular gas at a point: the mass-weighted volume-mean heating inside the

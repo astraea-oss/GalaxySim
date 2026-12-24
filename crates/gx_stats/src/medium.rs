@@ -1024,6 +1024,7 @@ pub fn rows() -> Vec<Row> {
     rows.extend(hii::rows(&medium));
     rows.extend(remnants::rows(&medium));
     rows.extend(crate::medium_dust::rows(&medium, &starlight.join().expect("starlight grid")));
+    rows.extend(crate::medium_scattering::rows(42));
     rows
 }
 
@@ -1101,6 +1102,9 @@ mod tests {
             "ir_dirbe_12um_per_hydrogen",
             "ir_dirbe_100um_per_hydrogen",
             "ir_dirbe_240um_per_hydrogen",
+            "scattering_100um_b",
+            "scattering_colour_rb",
+            "scattering_share_high_latitude",
             "snr_rate_per_century",
             "snr_collapse_to_thermonuclear",
             "snr_count_total",

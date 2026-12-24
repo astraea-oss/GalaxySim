@@ -1,7 +1,8 @@
 //! Visual-only sky bake (ADR 0005, 0007): integrated starlight in the optical and near-IR bands of
 //! [`BANDS`], and starlight plus interstellar dust emission in the [`InfraredBand`]s, heated by
-//! the [`Starlight`] grid. Positions are Galactocentric pc. Canonical nearby stars and a
-//! world-space realization of the distant bright tail.
+//! the [`Starlight`] grid, which also lights the dust-scattered starlight of every band short of
+//! 5 µm (across the sky and in reflection nebulae, `scatter.rs`). Positions are Galactocentric pc.
+//! Canonical nearby stars and a world-space realization of the distant bright tail.
 use gx_core::rng::Rng;
 use gx_galaxy::{
     Birth, SystemId,
@@ -13,19 +14,21 @@ use gx_galaxy::{
     sampler::cell_births,
 };
 use std::sync::LazyLock;
+use scatter::Scattering;
 
 mod dust;
 mod fft;
 mod galaxies;
 mod outside;
 mod photometry;
+mod scatter;
 mod starlight;
 pub use dust::{DustState, InfraredBand, dust_to_hydrogen_mass_ratio, emission_per_hydrogen, power_per_hydrogen};
 pub mod radio;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use outside::{FaceOn, face_on};
 pub use starlight::{Starlight, YoungSource, point_heating_radius_pc};
-pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
+pub use photometry::{BANDS, absolute_magnitude, frequency_width_hz, zero_flux_w_m2, zero_radiance};
 use photometry::{SLOTS, V, absolute_magnitudes, sky_slot, slot_zero_flux};
 
 type Vec3 = [f64; 3];
@@ -108,6 +111,9 @@ pub struct Bake {
     /// One cube per requested band of band-integrated W m⁻² sr⁻¹. Row major, faces +X,-X,+Y,-Y,+Z,-Z.
     /// See direction and index.
     pub diffuse_w_m2_sr: Vec<Vec<f32>>,
+    /// The dust-scattered starlight in each cube of `diffuse_w_m2_sr` (already included there):
+    /// across the sky and in reflection nebulae. Zero in bands beyond 5 µm.
+    pub scattered_w_m2_sr: Vec<Vec<f32>>,
     pub resolved: Vec<ResolvedStar>,
     /// Validity distance in pc, estimated from parallax.
     pub validity_pc: f64,
@@ -540,6 +546,8 @@ struct ExtinctionRay {
     av: Vec<f64>,
     /// Dust emission along the whole ray in each requested infrared band (W m⁻² sr⁻¹).
     dust: Vec<f64>,
+    /// Scattered starlight along the ray in each scattered band (W m⁻² sr⁻¹).
+    scattered: Vec<f64>,
 }
 
 /// What the rays need to integrate dust emission.
@@ -574,7 +582,7 @@ struct ExtinctionGrid {
     columns: Vec<ExtinctionRay>,
 }
 impl ExtinctionGrid {
-    fn new(m: &Medium, o: Vec3, edges: &[f64], opaque_av: f64, dust: Option<&DustLight>) -> Self {
+    fn new(m: &Medium, o: Vec3, edges: &[f64], opaque_av: f64, dust: Option<&DustLight>, scatter: Option<(&Scattering, &Starlight)>) -> Self {
         // Sample a little farther to interpolate columns straddling the opacity cut.
         let column_limit = opaque_av + 2.;
         let mut columns: Vec<_> = (0..6 * (EXTINCTION_GRID_SIZE + 1).pow(2))
@@ -582,6 +590,7 @@ impl ExtinctionGrid {
                 direction: [0.; 3],
                 av: Vec::new(),
                 dust: vec![0.; dust.map_or(0, |d| d.bands.len())],
+                scattered: vec![0.; scatter.map_or(0, |s| s.0.len())],
             })
             .collect();
         parallel(&mut columns, |i, col| {
@@ -596,11 +605,15 @@ impl ExtinctionGrid {
                 // Infrared rays see through the whole Galaxy, so dust needs every column.
                 if av < column_limit || dust.is_some() {
                     let column = m.column(last, end);
+                    let mid = std::array::from_fn(|k| 0.5 * (last[k] + end[k]));
                     if let Some(dust) = dust {
-                        let mid = std::array::from_fn(|k| 0.5 * (last[k] + end[k]));
                         dust.segment(&column, mid, av, &mut col.dust);
                     }
-                    av += column.extinction(Band::LandoltV);
+                    let segment_av = column.extinction(Band::LandoltV);
+                    if let Some((scatter, starlight)) = scatter {
+                        scatter.segment(starlight, mid, d, segment_av, av, &mut col.scattered);
+                    }
+                    av += segment_av;
                 }
                 col.av.push(av);
                 last = end;
@@ -611,19 +624,25 @@ impl ExtinctionGrid {
 
     /// A_V from the observer to `distance` pc along texel i, from the same interpolated columns.
     fn av_at(&self, i: usize, n: usize, edges: &[f64], distance: f64) -> f64 {
+        self.av_capped(i, n, edges, distance, f64::INFINITY)
+    }
+
+    /// [`ExtinctionGrid::av_at`] with each column capped at `cap` before interpolating, so a band
+    /// that stops at `cap` sees the same value whether or not a clearer band kept the columns going.
+    fn av_capped(&self, i: usize, n: usize, edges: &[f64], distance: f64, cap: f64) -> f64 {
         let k = edges.partition_point(|&e| e <= distance);
         self.corners(i, n)
             .iter()
             .map(|(c, w)| {
                 let av = &c.av;
-                w * if k == 0 {
+                w * cap.min(if k == 0 {
                     av[0] * (distance / edges[0]).clamp(0., 1.)
                 } else if k >= av.len() {
                     av[av.len() - 1]
                 } else {
                     let t = (distance - edges[k - 1]) / (edges[k] - edges[k - 1]);
                     av[k - 1] + t * (av[k] - av[k - 1])
-                }
+                })
             })
             .sum()
     }
@@ -805,9 +824,27 @@ fn add_warm_dust(r: &Request, bands: &Bands, starlight: &Starlight, grid: &Extin
     }
 }
 
+/// Scattered starlight, interpolated per texel from the extinction grid's rays, and the
+/// reflection nebulae of young groups.
+fn add_scattered(r: &Request, scattering: &Scattering, starlight: &Starlight, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) {
+    let n = r.resolution;
+    for (k, out) in scattering.outputs().enumerate() {
+        parallel(&mut cubes[out], |i, v| *v = grid.corners(i, n).iter().map(|(c, w)| w * c.scattered[k]).sum());
+    }
+    let fine = 4 * EXTINCTION_GRID_SIZE;
+    scattering.nebulae(
+        starlight,
+        r.observer_pc,
+        |d, distance, cap| grid.av_capped(index(d, fine), fine, &shells.edges, distance, cap),
+        |direction, radius, flux| splat(cubes, n, direction, radius, flux),
+    );
+}
+
 /// Bake the sky in the requested bands. Stars strictly brighter than the V cut are resolved.
-/// The number of resolved stars grows rapidly for limits fainter than naked-eye V. Infrared bands
-/// add interstellar dust emission heated by the galaxy's [`Starlight`] grid (built on first use).
+/// The number of resolved stars grows rapidly for limits fainter than naked-eye V. The galaxy's
+/// [`Starlight`] grid (built on first use, then shared by every bake of the seed) heats the
+/// interstellar dust of the infrared bands and lights the scattered starlight of every band short
+/// of 5 µm.
 /// Panics on a band outside [`BANDS`] and [`InfraredBand::ALL`].
 pub fn bake(r: &Request) -> Bake {
     let bands = Bands::new(&r.bands);
@@ -816,12 +853,13 @@ pub fn bake(r: &Request) -> Bake {
     let o = r.observer_pc;
     let m = Medium::new(r.seed);
     let shells = shells(o);
-    let starlight = (!bands.infrared.is_empty()).then(|| Starlight::of(r.seed));
-    let dust = starlight.as_ref().map(|s| DustLight {
-        starlight: s,
+    let starlight = Starlight::of(r.seed);
+    let dust = (!bands.infrared.is_empty()).then(|| DustLight {
+        starlight: &starlight,
         bands: bands.infrared.iter().map(|&(out, band)| (out, band, bands.relative_extinction[out])).collect(),
     });
-    let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av, dust.as_ref());
+    let scattering = Scattering::new(&r.bands, &starlight);
+    let extinction_grid = ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av, dust.as_ref(), scattering.as_ref().map(|s| (s, &*starlight)));
     let mut texels = vec![Vec::new(); 6 * n * n];
     let unresolved = unresolved_light(r, &bands, &shells);
     parallel(&mut texels, |i, pixel| *pixel = march(r, &bands, &unresolved, &extinction_grid, &shells, i));
@@ -829,8 +867,17 @@ pub fn bake(r: &Request) -> Bake {
         .map(|b| texels.iter().map(|t| f64::from(t[b] as f32)).collect())
         .collect();
     drop(texels);
-    if let Some(s) = &starlight {
-        add_warm_dust(r, &bands, s, &extinction_grid, &shells, &mut diffuse);
+    if dust.is_some() {
+        add_warm_dust(r, &bands, &starlight, &extinction_grid, &shells, &mut diffuse);
+    }
+    let mut scattered = vec![vec![0f64; 6 * n * n]; bands.slots.len()];
+    if let Some(s) = &scattering {
+        add_scattered(r, s, &starlight, &extinction_grid, &shells, &mut scattered);
+        for (d, c) in diffuse.iter_mut().zip(&scattered) {
+            for (a, b) in d.iter_mut().zip(c) {
+                *a += b;
+            }
+        }
     }
     let mut resolved = Vec::new();
     // The diffuse march starts at the field radius inside the Galaxy.
@@ -868,6 +915,7 @@ pub fn bake(r: &Request) -> Bake {
             .into_iter()
             .map(|c| c.into_iter().map(|v| v as f32).collect())
             .collect(),
+        scattered_w_m2_sr: scattered.into_iter().map(|c| c.into_iter().map(|v| v as f32).collect()).collect(),
         resolved,
         validity_pc: nearest / n as f64,
     }
@@ -881,7 +929,7 @@ pub fn other_galaxies(seed: u64, observer_pc: Vec3, bands: &[Band], resolution: 
     let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<SkyBand>>());
     let m = Medium::new(seed);
     let shells = shells(observer_pc);
-    let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av, None);
+    let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av, None, None);
     let view = galaxies::View { seed, observer: observer_pc, n, bands: &bands, local_group: m.local_group(), grid: &grid, shells: &shells };
     let empty = || vec![vec![0f64; 6 * n * n]; bands.slots.len()];
     let (mut local_group, mut dwarfs, mut background) = (empty(), empty(), empty());

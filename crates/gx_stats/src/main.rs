@@ -37,6 +37,7 @@ mod histories;
 mod hosts;
 mod medium;
 mod medium_dust;
+mod medium_scattering;
 mod non_visible;
 mod sky;
 mod interest;

@@ -75,6 +75,13 @@ pub fn zero_flux_w_m2(band: Band) -> Option<f64> {
     Some(jansky * 1e-26 * 299_792_458. / (pivot_m * pivot_m) * width * 1e-10)
 }
 
+/// Effective frequency width (Hz) of a band in [`BANDS`]: band-integrated radiance over this is
+/// the mean I_ν at its pivot wavelength.
+pub fn frequency_width_hz(band: Band) -> Option<f64> {
+    let (pivot, width, _) = FILTERS[slot(band)?];
+    Some(299_792_458. * width * 1e-10 / (pivot * 1e-10).powi(2))
+}
+
 /// Pivot wavelength and effective width (Å) of a band in [`BANDS`], from the same SVO table.
 pub(crate) fn pivot_and_width(slot: usize) -> (f64, f64) {
     (FILTERS[slot].0, FILTERS[slot].1)
