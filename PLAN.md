@@ -253,11 +253,20 @@ you've signed off.
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between
   Ferrière 2001's ≳ 1.13×10⁹ and KK09's 2×10⁹ (a mass-model value from an older, higher column). The
   diffuse layer's rows (column, mid-plane density, temperatures) are measured at Sol, where the
-  pulsars and WHAM measure it, away from the arms. Ionising leakage (#50) should reshape the arm gas
-  around leaky H II regions rather than add to it. Hot disc gas Nakashima et al. 2018's disc (their
+  pulsars and WHAM measure it, away from the arms. Ionising leakage (#50) reshapes the arm gas
+  around leaky H II regions rather than adding to it: each leaky region's halo takes its Strömgren
+  share of the arm gas and the smooth arms keep the rest, so the warm ionised mass is unchanged. Hot disc gas Nakashima et al. 2018's disc (their
   n counts every particle, so hydrogen is 0.61/1.36 of it); hot halo gas Miller & Bregman 2015's β
   model normalised to their 3.8×10⁹ M☉ within 50 kpc. Temperatures, ionisation state and filling
   factors are derived at query time, never stored.
+- H II regions (#50) stay those of the fitted formation rate, so no star moves. Each blows a bubble
+  into its parent clump (Hosokawa–Inutsuka expansion, stalled by the clump's turbulent pressure,
+  StarBench), with an ionised shell 0.25–0.4 of its radius thick. A region whose clump is too small
+  to absorb its light is density bounded: it leaks the rest (its **leak fraction**, ≥ 40%
+  luminosity weighted, as Pellegrini et al. 2012 find) and has no ionised rim. The galaxy map's
+  nebula records keep their older Spitzer radii (capped at 30 pc) until they read the medium's.
+  Bright leaky regions are fainter in Hα than their output, so above 10³⁷ erg/s only ~37% are optically
+  thin, where Pellegrini et al. find most are: the bright end needs more than mass-limited leakage.
 - New rows are judged on a committed published-targets table (`data/published_targets.json`: value,
   accepted range, citation); existing rows keep comparing with Python's card.
 - **Gate (at v33 and again at v34):** the standard checklist; a green `medium` scorecard group plus

@@ -31,6 +31,8 @@
 //! its interior beyond the bubble's wall toward Sco–Cen, and the **Local Interstellar Cloud** and
 //! its warm neighbours (Linsky et al. 2022) and known Bok globules are catalogued
 //! (`data/local_clouds.json`); see `local`. No seeded cloud lies inside either bubble.
+//! **H II regions** blow ionised bubbles into their parent clumps, and their leaking light
+//! reshapes the spiral-arm warm ionised gas around them (below).
 //! **Supernova remnants**, **superbubbles** and **pulsar wind nebulae** ([`Medium::remnants`],
 //! `medium/remnants.rs`) come from the sim's own recently dead massive stars, seeded field collapses
 //! and Type Ia supernovae, with Green's catalogued remnants replacing derived ones where that
@@ -165,12 +167,51 @@
 //! Drake 1978 (ApJ 224, 132) measure on reddened sight lines, which include molecular gas. The
 //! reddening scale is set on hydrogen, not on dust mass, so the gas-to-dust scale above does not
 //! move it.
+//!
+//! **H II regions** stay discrete objects ([`HiiRegion`], [`Medium::hii_regions`]): one for each
+//! young group of [`crate::nebulae`] (younger than 8 Myr, at least 350 M☉, with stars hot enough to
+//! ionise), centred on its stars' ionising-photon centroid. They still come from the fitted
+//! formation rate, so no star or group moves; the medium reads them, and the point query names the
+//! region whose bubble holds its centre.
+//! - **The bubble** is blown into the region's parent clump at the density [`crate::nebulae`] draws
+//!   for it (30–900 cm⁻³). The clump holds M★(1 − ε)/ε of gas, with the star-formation efficiency ε
+//!   uniform in 10–30% (Lada & Lada 2003, ARA&A 41, 57). The bubble grows as Hosokawa & Inutsuka
+//!   2006's R_St (1 + (7/4)√(4/3) c_i t/R_St)^{4/7} (Bisbas et al. 2015, MNRAS 453, 1324, StarBench,
+//!   eq. 13; c_i = 11.4 km/s, Bertoldi 1989 as adopted by Morgan et al. 2004). It is joined by a
+//!   smooth minimum to the radius where the clump's turbulent ram pressure stalls it, R_St (8/3)^{2/3}
+//!   (c_i/c_o)^{4/3} (StarBench eq. 17), with c_o the clump's turbulent speed from the size–linewidth
+//!   relation σ = 0.72 S^0.5 km/s (Solomon et al. 1987, ApJ 319, 730) and its 15 K sound speed.
+//! - **The shell**: the ionised gas lies in a shell whose seen thickness (its density's full width at
+//!   half maximum) is 0.25–0.4 of the radius (#37; Churchwell et al. 2006, ApJ 649, 759: 90% of
+//!   bubbles 0.2–0.4). Its profile is ((r² − r_in²)(R² − r²))², smooth at both edges, so points, cubes
+//!   and lines through it are exact and consistent at every scale. Inside the shell is the stars'
+//!   cavity (its hot wind gas is #52's).
+//! - **Ionising leakage**: the shell absorbs every ionising photon if the gas swept up can, and the
+//!   region is radiation bounded. Its shell is then the photoevaporating skin of the neutral wall, an
+//!   **ionised rim**: its recombinations absorb the incident flux, Bertoldi 1989's Φ = η α_B n² r_c with
+//!   r_c = R, which is exact recombination balance in the shell. Otherwise the whole parent clump is
+//!   ionised and density bounded, the rest of the light leaks out (the region's own leak fraction)
+//!   and, with no ionisation front left, the region has no [S II] rim. Leakage rises with the stars'
+//!   output against their clump's mass, so bright regions leak most, as Pellegrini et al. 2012 (ApJ
+//!   755, 40) find. The luminosity-weighted leak fraction comes out ≥ 40% (their ≥ 0.42 and ≥ 0.40 in
+//!   the Magellanic Clouds; `hii_leak_fraction`). [`ionised_rim_density`] gives the rim density on
+//!   any other lit surface (η = 0.2, r_c its radius of curvature).
+//! - **Leaked light reshapes the spiral-arm warm ionised gas** around leaky regions rather than adding
+//!   to it. Each region's leaked photons Q_esc keep a Strömgren volume of the clumped warm ionised gas
+//!   ionised: clouds of density n_c = n/f hold Q_esc m_H/(α_B n_c) of hydrogen, here the layer's
+//!   density n and filling factor f at the region before reshaping. Of that, the spiral-arm share
+//!   n_arm/n becomes the region's halo, a (1 − r²/R_h²)² ball at mean density n_arm. YMW16's
+//!   smooth arms keep only what the halos did not take (≈ 0.79 of their 2.3×10⁸ M☉ for seed 42), so
+//!   the warm ionised mass is unchanged, and the arms are now lumpy around their leaky regions. The
+//!   rest of the leaked light ionises the thick disc and ring, which keep their fitted shapes.
+//!   H II region gas counts as warm ionised gas, carrying that phase's dust per hydrogen.
 
 mod bubbles;
 mod catalogue;
 mod clouds;
 mod cosmic_rays;
 mod field;
+mod hii;
 mod inner;
 mod local;
 mod local_group;
@@ -179,6 +220,7 @@ mod remnants;
 pub use clouds::{MolecularCloud, MolecularCloudId};
 pub use cosmic_rays::{CosmicRays, lis};
 pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
+pub use hii::{HiiRegion, HiiRegionId, ionised_rim_density};
 pub use inner::Zone as InnerZone;
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
@@ -187,6 +229,7 @@ pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage,
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, CloudIndex, PointMolecular, Population};
+use hii::{HiiGas, HiiIndex, WarmIonisedAt};
 use local::LocalMedium;
 use remnants::RemnantIndex;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
@@ -195,7 +238,8 @@ use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{atan2, cos, erfc, exp, hypot, log, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
-use std::sync::{Arc, OnceLock};
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// A **gas phase** the medium holds: the six of `GLOSSARY.md`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -270,7 +314,8 @@ impl Index<Phase> for PerPhase {
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[non_exhaustive]
 pub struct Sample {
-    /// Hydrogen nuclei per cm³ in each phase.
+    /// Hydrogen nuclei per cm³ in each phase. The warm ionised slot also carries the ionised gas of
+    /// **H II regions** (see [`Sample::hii_region`]), and a column's likewise.
     pub density: PerPhase,
     /// Interstellar dust carried by each phase (grams per cm³).
     pub dust: PerPhase,
@@ -294,6 +339,9 @@ pub struct Sample {
     /// Inside a **supernova remnant** or **superbubble** hot disc gas fills the volume at its interior
     /// temperature.
     pub filling_factor: PerPhase,
+    /// Identity of the **H II region** whose bubble (its ionised shell and the cavity inside it)
+    /// holds the query centre, if any.
+    pub hii_region: Option<HiiRegionId>,
     /// Identity of the smallest **supernova remnant** or **superbubble** containing the query
     /// centre, if any.
     pub remnant: Option<RemnantId>,
@@ -337,6 +385,7 @@ pub struct Medium {
     complexes: Arc<OnceLock<Vec<CloudIndex>>>,
     field_model: FieldModel,
     local_group: Arc<OnceLock<LocalGroup>>,
+    hii: Arc<OnceLock<HiiIndex>>,
     local: Arc<OnceLock<LocalMedium>>,
     remnants: Arc<OnceLock<Arc<RemnantIndex>>>,
 }
@@ -690,14 +739,15 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
 
 /// Density of each phase (cm⁻³) above (x, y) averaged over heights [low, high] (pc above the Galactic
 /// plane z = 0), the disc phases centred on the gas mid-plane at `midplane_pc`.
-fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> PerPhase {
+fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64, arm_scale: f64) -> PerPhase {
     let radius = hypot(x, y);
     let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
     let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
     let flare = atomic_flare(radius);
     let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
     // Complexes take their share of the disc layers; the extraplanar layer and the thin warm
-    // ionised ring, thinner or more diffuse than any complex, stay whole.
+    // ionised ring, thinner or more diffuse than any complex, stay whole, and the warm ionised arm
+    // gas is the H II regions' (#50).
     let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare) * (1.0 - atomic_complex_share(WARM_COMPLEX_SHARE, x, y))
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
     let inner_atomic = inner::atomic_mean(x, y, low_abs, high_abs, midplane_pc);
@@ -706,7 +756,8 @@ fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) 
         column * cold * (1.0 - atomic_complex_share(COLD_COMPLEX_SHARE, x, y)) + COLD_SHARE * inner_atomic,
         column * warm + (1.0 - COLD_SHARE) * inner_atomic,
         0.0,
-        warm_ionised_mean(x, y, low, high, [wim_share, 0.0, wim_share]) + inner::warm_ionised_mean(x, y, low, high),
+        warm_ionised_mean(x, y, low, high, arm_scale) - wim_share * warm_ionised_thick_mean(x, y, low, high)
+            + inner::warm_ionised_mean(x, y, low, high),
         hot_disc_mean(radius, low, high),
         hot_halo_mean(radius, low_abs, high_abs),
     ])
@@ -870,6 +921,9 @@ const WIM_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
 /// jumps and stalls adaptive quadrature; the angular distance short of θ_cn is softened over this
 /// (degrees), which lowers the enhancement at the join by 0.7% (×3.38 for ×3.40).
 const WIM_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
+/// Hydrogen mass (M☉) of the spiral-arm warm ionised gas before leakage reshapes it, from the
+/// constants above (checked by the tests below).
+const WIM_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
 
 /// YMW16's Carina–Sagittarius density factor (`spiral.cpp` l.160–161) at azimuth θ (degrees, its
 /// frame) and radius R: the Sagittarius gap 1 − n_sg e^{−((θ − θ_sg)/w_sg)²} times the Carina
@@ -908,28 +962,37 @@ fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
     crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
 }
 
-/// The warm ionised layers above (x, y): each one's mid-plane density (H cm⁻³) and sech² height
-/// (pc): YMW16's thick disc, thin ring and spiral-arm gas, with the radial cut-off.
-fn warm_ionised_layers(x: f64, y: f64) -> [(f64, f64); 3] {
-    let soft = hypot(hypot(x, y), AXIS_CORE_PC);
-    let cutoff = warm_ionised_cutoff(soft);
-    let ring = WIM_RING_DENSITY * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC);
-    let profile = morphology::gas_arm_profile(hypot(x, y), atan2(y, x))
-        * morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC);
-    let arms = if profile > 0.0 { profile * warm_ionised_arm_ring_mean(soft) } else { 0.0 };
-    [
-        (cutoff * WIM_THICK_DENSITY, WIM_THICK_HEIGHT_PC),
-        (cutoff * ring, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft)),
-        (cutoff * arms, WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft)),
-    ]
+/// Warm ionised density (H cm⁻³) at (x, y) averaged over heights [low, high] from the mid-plane,
+/// with `arm_scale` of the spiral-arm gas left after ionising leakage reshapes the rest into the
+/// halos of **H II regions**.
+fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64, arm_scale: f64) -> f64 {
+    let (smooth, arms) = warm_ionised_parts(x, y, low, high);
+    smooth + arm_scale * arms
 }
 
-/// Warm ionised density (H cm⁻³) at (x, y) averaged over heights [low, high] from the mid-plane,
-/// less the share of each layer (thick, ring, arms) that complexes carry.
-fn warm_ionised_mean(x: f64, y: f64, low: f64, high: f64, shares: [f64; 3]) -> f64 {
-    let layers = warm_ionised_layers(x, y);
-    let layer = |(density, height): (f64, f64)| if density > 0.0 { density * sech2_mean(low, high, height) } else { 0.0 };
-    (0..3).map(|k| (1.0 - shares[k]) * layer(layers[k])).sum()
+/// YMW16's warm ionised gas at (x, y) over heights [low, high]: (thick disc and ring, spiral arms).
+fn warm_ionised_parts(x: f64, y: f64, low: f64, high: f64) -> (f64, f64) {
+    let soft = hypot(hypot(x, y), AXIS_CORE_PC);
+    let cutoff = warm_ionised_cutoff(soft);
+    let thick = WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC);
+    let ring = WIM_RING_DENSITY
+        * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC)
+        * sech2_mean(low, high, WIM_RING_HEIGHT_FACTOR * ymw16_height(soft));
+    let profile = morphology::gas_arm_profile(hypot(x, y), atan2(y, x))
+        * morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC);
+    let arms = if profile > 0.0 {
+        profile * warm_ionised_arm_ring_mean(soft) * sech2_mean(low, high, WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft))
+    } else {
+        0.0
+    };
+    (cutoff * (thick + ring), cutoff * arms)
+}
+
+/// The warm ionised thick disc alone at (x, y) over heights [low, high] (H cm⁻³): the layer the
+/// warm ionised complexes (#46) take their share of. The thin ring is thinner than any complex,
+/// and the arm gas is the H II regions' (#50).
+fn warm_ionised_thick_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
+    warm_ionised_cutoff(hypot(hypot(x, y), AXIS_CORE_PC)) * WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC)
 }
 
 /// **Complexes** (#46): the share of each diffuse phase that carries its turbulent structure, as
@@ -1033,28 +1096,15 @@ fn complex_populations() -> [Population; 3] {
             mean_mass_solar: sphere_mass(WIM_COMPLEX_RADIUS_PC, WIM_COMPLEX_DENSITY),
             surface_density: |x, y| {
                 // A sech² layer of mid-plane density n and height h holds 2nh (cm⁻³ pc).
-                let [thick, _, arms] = warm_ionised_layers(x, y);
-                let column = 2.0 * (thick.0 * thick.1 + arms.0 * arms.1);
+                let column = 2.0 * warm_ionised_thick_mean(x, y, 0.0, 0.0) * WIM_THICK_HEIGHT_PC;
                 complex_share(WIM_COMPLEX_SHARE, hypot(x, y)) * column * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2
             },
-            height: |x, y, u, v| {
-                // Pick a layer by its column, then a logistic deviate: sech²(z/h) is the logistic density of scale h/2.
-                let mut layers = warm_ionised_layers(x, y);
-                layers[1].0 = 0.0;
-                let columns = layers.map(|(n, h)| n * h);
-                let mut pick = u * columns.iter().sum::<f64>();
-                let mut height = layers[0].1;
-                for (k, c) in columns.iter().enumerate() {
-                    height = layers[k].1;
-                    if pick < *c {
-                        break;
-                    }
-                    pick -= c;
-                }
+            height: |_, _, _, v| {
+                // A logistic deviate: sech²(z/h) is the logistic density of scale h/2.
                 let v = v.clamp(1e-300, 1.0 - 1e-16);
-                0.5 * height * libm::log(v / (1.0 - v))
+                0.5 * WIM_THICK_HEIGHT_PC * libm::log(v / (1.0 - v))
             },
-            local_density: |x, y, dz| warm_ionised_mean(x, y, dz, dz, [0.0, 1.0, 0.0]),
+            local_density: |x, y, dz| warm_ionised_thick_mean(x, y, dz, dz),
             catalogued_near_sol: false,
         },
     ]
@@ -1135,6 +1185,18 @@ const HOT_CAVITY_DENSITY: f64 = 4.68e-3 / 1.2;
 /// hot gas fully ionised.
 const IONISED_FRACTION: PerPhase = PerPhase([5e-4, 0.02, 1e-7, 0.95, 1.0, 1.0]);
 
+/// Warm ionised filling factor at height `z_rel` above the gas mid-plane.
+fn warm_ionised_filling(z_rel: f64) -> f64 {
+    soft_min(WIM_FILLING_MIDPLANE * exp(z_rel.abs() / WIM_FILLING_HEIGHT_PC), WIM_FILLING_MAX)
+}
+
+/// Each seed's H II regions are built once per process and shared by every [`Medium`] of that seed.
+fn hii_cache(seed: u64) -> Arc<OnceLock<HiiIndex>> {
+    static CACHE: OnceLock<Mutex<HashMap<u64, Arc<OnceLock<HiiIndex>>>>> = OnceLock::new();
+    let mut cache = CACHE.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
+    cache.entry(seed).or_default().clone()
+}
+
 /// The derived state of each phase at a point.
 #[derive(Clone, Copy)]
 struct State {
@@ -1157,7 +1219,7 @@ impl State {
         } else {
             WARM_NEUTRAL_TEMPERATURE
         };
-        let wim_filling = soft_min(WIM_FILLING_MIDPLANE * exp(z_rel.abs() / WIM_FILLING_HEIGHT_PC), WIM_FILLING_MAX);
+        let wim_filling = warm_ionised_filling(z_rel);
         let x = WIM_SUPPLEMENTAL_DENSITY * wim_filling / gas[Phase::WarmIonised].max(f64::MIN_POSITIVE);
         let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
         let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
@@ -1182,8 +1244,8 @@ struct Contents {
 impl Contents {
     /// The mean contents over heights [low, high] above (x, y), with the vertical profile centred
     /// on the warped and rippled gas mid-plane `midplane_pc`.
-    fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64) -> Contents {
-        let gas = vertical_mean(x, y, low, high, midplane_pc);
+    fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64, arm_scale: f64) -> Contents {
+        let gas = vertical_mean(x, y, low, high, midplane_pc, arm_scale);
         let scale = dust_scale(x, y);
         let dust = PerPhase(std::array::from_fn(|k| gas.0[k] * DUST_PER_HYDROGEN[k] * scale));
         Contents { gas, dust }
@@ -1217,7 +1279,13 @@ impl Contents {
         }
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
+    /// H II regions' ionised gas is warm ionised gas.
+    fn add_hii(&mut self, hii: HiiGas) {
+        self.gas.0[Phase::WarmIonised as usize] += hii.gas;
+        self.dust.0[Phase::WarmIonised as usize] += hii.dust;
+    }
+
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
         Sample {
             remnant,
             density: self.gas,
@@ -1228,6 +1296,7 @@ impl Contents {
             temperature: state.temperature,
             ionised_fraction: IONISED_FRACTION,
             filling_factor: state.filling_factor,
+            hii_region,
         }
     }
 }
@@ -1276,6 +1345,7 @@ impl Medium {
             complexes: Arc::new(OnceLock::new()),
             field_model: FieldModel::default(),
             local_group: Arc::new(OnceLock::new()),
+            hii: hii_cache(galaxy_seed),
             local: Arc::new(OnceLock::new()),
             remnants: Arc::new(OnceLock::new()),
         }
@@ -1318,7 +1388,35 @@ impl Medium {
     }
 
     fn point(&self, p: [f64; 3]) -> Contents {
-        Contents::vertical_mean(p[0], p[1], p[2], p[2], self.midplane_pc(p[0], p[1]))
+        Contents::vertical_mean(p[0], p[1], p[2], p[2], self.midplane_pc(p[0], p[1]), self.hii_index().arm_scale)
+    }
+
+    fn hii_index(&self) -> &HiiIndex {
+        self.hii.get_or_init(|| {
+            let warm_ionised = |p: [f64; 3]| {
+                let z = p[2] - self.midplane_pc(p[0], p[1]);
+                let (smooth, arms) = warm_ionised_parts(p[0], p[1], z, z);
+                WarmIonisedAt { total: smooth + arms, arms, filling: warm_ionised_filling(z) }
+            };
+            HiiIndex::build(self.seed, warm_ionised, WIM_ARM_HYDROGEN_SOLAR)
+        })
+    }
+
+    /// Look up one **H II region** by its [`HiiRegionId`].
+    pub fn hii_region(&self, id: HiiRegionId) -> Option<HiiRegion> {
+        self.hii_index().region(id)
+    }
+
+    /// Every **H II region** in the galaxy, in canonical order (by young group).
+    pub fn hii_regions(&self) -> impl Iterator<Item = HiiRegion> + '_ {
+        self.hii_index().regions().iter().copied()
+    }
+
+    /// Hydrogen density (cm⁻³) at a point of the warm ionised gas **H II regions** hold: their
+    /// bubbles and the halos of spiral-arm gas their leaked light ionises. [`Medium::sample`]
+    /// includes it in the warm ionised phase; the rest of that phase is the diffuse layer.
+    pub fn hii_density(&self, p: [f64; 3]) -> f64 {
+        self.hii_index().point(p).0.gas
     }
 
     /// Reddening E(B−V) per parsec (mag pc⁻¹) of the smooth atomic layers alone at `p`, without any
@@ -1413,6 +1511,8 @@ impl Medium {
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
         let central = in_molecular_gas && molecular_cloud.is_some_and(MolecularCloudId::is_central);
         let bubble_gas = bubbles::point(centre_pc);
+        let (hii_point, hii_region) = self.hii_index().point(centre_pc);
+        point.add_hii(hii_point);
         let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
         let remnant = self.remnant_index().point(centre_pc);
         if let Some(r) = remnant {
@@ -1422,10 +1522,11 @@ impl Medium {
         let remnant = remnant.map(|r| r.id);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
-            return point.sample(molecular_cloud, state, centre_pc, remnant);
+            return point.sample(molecular_cloud, hii_region, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
-        let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
+        let arm_scale = self.hii_index().arm_scale;
+        let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y), arm_scale);
         let mut grid = 1;
         while scale_pc / grid as f64 > SAMPLE_GRID_PC {
             grid *= 2;
@@ -1443,8 +1544,9 @@ impl Medium {
         }
         contents.gas.0[Phase::HotHalo as usize] += bubbles::cube_mean(centre_pc, scale_pc);
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
+        contents.add_hii(self.hii_index().cube_mean(centre_pc, scale_pc));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
-        contents.sample(molecular_cloud, state, centre_pc, remnant)
+        contents.sample(molecular_cloud, hii_region, state, centre_pc, remnant)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -1510,6 +1612,8 @@ impl Medium {
             }
             column.gas.0[Phase::HotHalo as usize] += bubbles::column(from_pc, to_pc);
             column.add_stream(local_group::magellanic_stream().column(from_pc, to_pc));
+            let hii = self.hii_index().column(from_pc, to_pc, length);
+            column.add_hii(HiiGas { gas: hii.gas * PC_CM, dust: hii.dust * PC_CM });
             column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }
         let Contents { gas, dust } = column;
@@ -1622,9 +1726,9 @@ mod tests {
             .sum()
     }
 
-    /// The mean warm ionised layer (before complexes take their share) at `dz` above the mid-plane.
+    /// The mean warm ionised layer (before complexes and H II regions take their shares) at `dz` above the mid-plane.
     fn wim(x: f64, y: f64, dz: f64) -> f64 {
-        warm_ionised_mean(x, y, dz, dz, [0.0; 3])
+        warm_ionised_mean(x, y, dz, dz, 1.0)
     }
 
     #[test]
@@ -1762,6 +1866,37 @@ mod tests {
     }
 
     #[test]
+    fn the_spiral_arm_warm_ionised_gas_holds_its_stated_mass() {
+        // Σ over a polar grid of the arm gas's vertical column (the sech² integrates to 2KH).
+        let (nr, nphi) = (600, 720);
+        let (r_max, height) = (24_000.0, 100_000.0);
+        let mut sum = 0.0;
+        for i in 0..nr {
+            let r = r_max * (i as f64 + 0.5) / nr as f64;
+            let ring: f64 = (0..nphi)
+                .map(|j| {
+                    let phi = TAU * (j as f64 + 0.5) / nphi as f64;
+                    warm_ionised_parts(r * cos(phi), r * sin(phi), -height, height).1 * 2.0 * height
+                })
+                .sum();
+            sum += ring / nphi as f64 * TAU * r * r_max / nr as f64;
+        }
+        let mass = sum * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2;
+        assert!((mass / WIM_ARM_HYDROGEN_SOLAR - 1.0).abs() < 2e-3, "spiral-arm warm ionised hydrogen: {mass:e}");
+    }
+
+    #[test]
+    fn ionising_leakage_moves_spiral_arm_gas_into_halos_without_adding_any() {
+        let medium = Medium::new(42);
+        let index = medium.hii_index();
+        let halos: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
+        assert!(halos > 0.0 && index.arm_scale < 1.0);
+        let moved = (1.0 - index.arm_scale) * WIM_ARM_HYDROGEN_SOLAR;
+        assert!((moved / halos - 1.0).abs() < 1e-12, "arm gas moved {moved:e} against halos {halos:e}");
+        assert!((index.halo_hydrogen_solar() / halos - 1.0).abs() < 1e-9, "halo bodies hold their stated mass");
+    }
+
+    #[test]
     fn warm_atomic_gas_carries_the_dust_of_the_weakest_depletions() {
         let ratio = grain_mass_per_hydrogen(0.0) / grain_mass_per_hydrogen(1.0);
         assert!((DUST_PER_HYDROGEN[1] - ratio).abs() < 0.005, "Jenkins F* = 0 against F* = 1: {ratio}");
@@ -1862,7 +1997,7 @@ mod tests {
         let medium = Medium::new(42);
         for (x, y) in [(5000.0, 3000.0), (0.0, 25_000.0), (0.0, -25_000.0)] {
             let z0 = medium.midplane_pc(x, y);
-            let smooth = |z: f64| Contents::vertical_mean(x, y, z, z, z0);
+            let smooth = |z: f64| Contents::vertical_mean(x, y, z, z, z0, 1.0);
             let (peak, above, below) = (smooth(z0), smooth(z0 + 200.0), smooth(z0 - 200.0));
             for phase in [Phase::ColdAtomic, Phase::WarmAtomic] {
                 assert!(peak.gas[phase] > above.gas[phase], "{phase:?} at ({x}, {y})");

@@ -3,8 +3,8 @@
 
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{
-    Bubble, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Remnant, RemnantKind, RemnantStage, SupernovaType,
-    catalogue_completeness_mass,
+    Bubble, HiiRegion, HiiRegionId, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Remnant, RemnantKind, RemnantStage,
+    SupernovaType, catalogue_completeness_mass,
 };
 use gx_galaxy::stellar::Kind;
 
@@ -82,6 +82,16 @@ fn heliocentric_dlb(p: [f64; 3]) -> (f64, f64, f64) {
     (d, h[1].atan2(h[0]).to_degrees().rem_euclid(360.0), (h[2] / d).asin().to_degrees())
 }
 
+/// The first radiation-bounded **H II region** (with an ionised rim) at least 10 pc across.
+fn rimmed_probe(medium: &Medium) -> HiiRegion {
+    medium.hii_regions().find(|r| r.ionised_rim && r.radius_pc > 10.0).expect("a radiation-bounded H II region")
+}
+
+/// The first leaky **H II region** whose leaked light ionises a halo.
+fn leaky_probe(medium: &Medium) -> HiiRegion {
+    medium.hii_regions().find(|r| r.halo_mass_solar > 0.0 && r.halo_radius_pc > 100.0).expect("a leaky H II region with a halo")
+}
+
 /// Sgr B2, the most massive named cloud of the central molecular zone (ADR 0002).
 fn sgr_b2(medium: &Medium) -> MolecularCloud {
     medium.molecular_clouds().find(|c| c.name == Some("Sgr B2")).expect("Sgr B2 must be catalogued")
@@ -117,6 +127,15 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         ([-400.0, -300.0, 30.0], [400.0, 300.0, -30.0]),                                                        // across the central molecular zone and the x1 disc
         ([2600.0, 1500.0, 0.0], [-200.0, 150.0, 0.0]),                                                          // along the near bar lane
     ];
+    // Through an H II region's shell and cavity, from inside its shell outward, and across a leaky
+    // region's halo.
+    let (h, k) = (rimmed_probe(&medium), leaky_probe(&medium));
+    let (hc, hr, kc, kr) = (h.centre_pc, h.radius_pc, k.centre_pc, k.halo_radius_pc);
+    let lines = lines.into_iter().chain([
+        ([hc[0] - 1.5 * hr, hc[1] + 0.2 * hr, hc[2] - 0.1 * hr], [hc[0] + 1.5 * hr, hc[1] - 0.3 * hr, hc[2] + 0.2 * hr]),
+        ([hc[0] + 0.9 * hr, hc[1], hc[2]], [hc[0] + 2.0 * hr, hc[1] + 0.5 * hr, hc[2]]),
+        ([kc[0] - 1.3 * kr, kc[1] - 0.4 * kr, kc[2]], [kc[0] + 1.3 * kr, kc[1] + 0.2 * kr, kc[2] + 0.3 * kr]),
+    ]);
     for (from, to) in lines {
         let column = medium.column(from, to);
         let (gas, dust) = simpson_column(&medium, from, to, 50_000);
@@ -201,6 +220,14 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
             check_nesting(centre, scale);
         }
     }
+    // And H II regions: centred on a bubble, straddling its shell, and on a leaky region's halo edge.
+    let (h, k) = (rimmed_probe(&medium), leaky_probe(&medium));
+    let (hc, hr, kc, kr) = (h.centre_pc, h.radius_pc, k.centre_pc, k.halo_radius_pc);
+    for centre in [hc, [hc[0] + 0.85 * hr, hc[1] - 0.2 * hr, hc[2] + 0.1 * hr], [kc[0] + 0.97 * kr, kc[1], kc[2]]] {
+        for scale in [0.02, 1.0, 9.0, 37.0, 160.0, 800.0] {
+            check_nesting(centre, scale);
+        }
+    }
     assert!(saw_molecular, "cube-splitting test must exercise non-zero molecular clouds");
 }
 
@@ -245,6 +272,9 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
         .map(|&p| json!({"xy": [p[0], p[1]], "midplane_pc": medium.midplane_pc(p[0], p[1])}))
         .collect();
     let k = catalogued_probe(medium);
+    let (h, l) = (rimmed_probe(medium), leaky_probe(medium));
+    let (hc, hr) = (h.centre_pc, h.radius_pc);
+    let shell_point = [hc[0] + 0.85 * hr, hc[1], hc[2]];
     // The local medium (#49): the Sun in the LIC, the Local Bubble's wall toward Sco–Cen, its open
     // northern cap, Loop I's interior, and lines to α Cen and the poles.
     let local = [SUN, from_sun(330.0, 15.0, 140.0), from_sun(0.0, 90.0, 400.0), from_sun(329.0, 17.5, 236.0)];
@@ -254,17 +284,38 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
     let inner = [SUN[0] - 3000.0, 300.0, medium.midplane_pc(SUN[0] - 3000.0, 300.0)];
     let structured = [[c[0] + 0.37 * r, c[1] - 0.21 * r, c[2] + 0.05 * r], inner];
     let points: Vec<[f64; 3]> =
-        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, b2.centre_pc]).chain(local).chain(structured).collect();
+        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, hc, shell_point, l.centre_pc, b2.centre_pc]).chain(local).chain(structured).collect();
     let lines: Vec<([f64; 3], [f64; 3])> = LINES
         .into_iter()
         .chain([
             ([c[0] - 1.5 * r, c[1] - 0.2 * r, c[2]], [c[0] + 1.5 * r, c[1] + 0.2 * r, c[2]]),
             (SUN, k.centre_pc),
+            ([hc[0] - 1.5 * hr, hc[1] + 0.2 * hr, hc[2]], [hc[0] + 1.5 * hr, hc[1] - 0.2 * hr, hc[2]]),
             (SUN, b2.centre_pc),
             ([-400.0, -300.0, 30.0], [400.0, 300.0, -30.0]),
         ])
         .chain([(SUN, from_sun(315.7, -0.7, 1.35)), (SUN, from_sun(0.0, 90.0, 1000.0)), (SUN, from_sun(0.0, -90.0, 1000.0))])
         .collect();
+    let hii: Vec<_> = [h, l]
+        .iter()
+        .map(|r| {
+            json!({
+                "id": r.id.to_string(), "centre_pc": r.centre_pc, "radius_pc": r.radius_pc,
+                "shell_inner_radius_pc": r.shell_inner_radius_pc, "stall_radius_pc": r.stall_radius_pc,
+                "shell_density": r.shell_density, "leak_fraction": r.leak_fraction, "ionised_rim": r.ionised_rim,
+                "halo_radius_pc": r.halo_radius_pc, "halo_mass_solar": r.halo_mass_solar,
+            })
+        })
+        .collect();
+    let regions: Vec<HiiRegion> = medium.hii_regions().collect();
+    let leaked: f64 = regions.iter().map(|r| r.leak_fraction * r.ionising_photons_per_s).sum();
+    let hii_summary = json!({
+        "count": regions.len(),
+        "ionising_photons_per_s": regions.iter().map(|r| r.ionising_photons_per_s).sum::<f64>(),
+        "leaked_photons_per_s": leaked,
+        "halo_mass_solar": regions.iter().map(|r| r.halo_mass_solar).sum::<f64>(),
+        "regions": hii,
+    });
     let named: Vec<_> = medium
         .molecular_clouds()
         .filter(|c| c.name.is_some())
@@ -300,6 +351,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
                 "temperature": Phase::ALL.map(|phase| s.temperature[phase]),
                 "ionised_fraction": Phase::ALL.map(|phase| s.ionised_fraction[phase]),
                 "filling_factor": Phase::ALL.map(|phase| s.filling_factor[phase]),
+                "hii_region": s.hii_region.map(|id| id.to_string()),
             })
         }))
         .collect();
@@ -334,6 +386,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
     json!({
         "seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness,
         "named_clouds": named, "inner_zone_molecular_mass": zone_mass, "fields": fields, "local_group": local_group_golden(medium),
+        "hii": hii_summary,
         "remnants": remnant_golden_values(medium),
     })
 }
@@ -724,6 +777,7 @@ fn beside_sol(medium: &Medium) -> [f64; 3] {
     [x, y, medium.midplane_pc(x, y)]
 }
 
+
 /// A galactocentric point at heliocentric distance `d` (pc) toward (l, b) in degrees.
 fn from_sun(l: f64, b: f64, d: f64) -> [f64; 3] {
     let (l, b) = (l.to_radians(), b.to_radians());
@@ -847,16 +901,30 @@ fn known_bok_globules_are_catalogued_molecular_clouds() {
 fn warm_ionised_gas_keeps_ymw16s_profile_on_average_around_rings() {
     // The exact YMW16 profile is checked on the mean layer in medium.rs's unit tests; here the
     // structured medium must keep it on average. At 9 kpc: the thick disc's 0.01132 cm⁻³ plus the
-    // arms' ring mean 0.0439 cm⁻³ (YMW16's full arm tracks), falling as sech² of the thick disc.
+    // arms' ring mean 0.0439 cm⁻³ (YMW16's full arm tracks), less what H II regions' halos took, falling as sech² of the thick disc.
     let medium = Medium::new(GOLDEN_SEED);
-    let n = |s: &gx_galaxy::medium::Sample| s.density[Phase::WarmIonised];
-    let plane = ring_mean_at(&medium, 9000.0, 0.0, n);
-    assert!((plane / (0.01132 + 0.0439) - 1.0).abs() < 0.1, "ring-mean warm ionised density at 9 kpc: {plane}");
+    // H II regions' bubbles and halos are taken out; what is left of the smooth arms is the share
+    // `arm_scale` the halos did not take.
+    let ring_mean_at = |radius: f64, dz: f64| -> f64 {
+        (0..720)
+            .map(|k| {
+                let a = k as f64 * std::f64::consts::TAU / 720.0;
+                let (x, y) = (radius * a.cos(), radius * a.sin());
+                smooth_warm_ionised(&medium, [x, y, medium.midplane_pc(x, y) + dz])
+            })
+            .sum::<f64>()
+            / 720.0
+    };
+    let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
+    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    let plane = ring_mean_at(9000.0, 0.0);
+    let expected = 0.01132 + arm_scale * 0.0439;
+    assert!((plane / expected - 1.0).abs() < 0.05, "ring-mean warm ionised density at 9 kpc: {plane} vs {expected}");
     let sech2 = |u: f64| 1.0 / (u.cosh() * u.cosh());
-    let up = ring_mean_at(&medium, 9000.0, 3000.0, n);
+    let up = ring_mean_at(9000.0, 3000.0);
     assert!((up / (0.01132 * sech2(3000.0 / 1673.0)) - 1.0).abs() < 0.2, "ring-mean warm ionised density 3 kpc up at 9 kpc: {up}");
     // The thin ring peaks near 0.40 cm⁻³ at 4 kpc.
-    let ring = ring_mean_at(&medium, 4000.0, 0.0, n) - 0.01132;
+    let ring = ring_mean_at(4000.0, 0.0) - 0.01132;
     assert!((ring - 0.404).abs() < 0.08, "thin ring at 4 kpc: {ring}");
 }
 
@@ -950,6 +1018,122 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
     }
 }
 
+/// The galaxy's own warm ionised gas at a point, less H II regions' bubbles and halos: the medium's
+/// warm ionised gas less the Magellanic Stream's ionised gas (which the medium also counts as warm
+/// ionised gas) and the H II regions' gas.
+fn smooth_warm_ionised(medium: &Medium, p: [f64; 3]) -> f64 {
+    medium.sample(p, 0.0).density[Phase::WarmIonised] - medium.local_group().sample(p).stream.ionised - medium.hii_density(p)
+}
+
+#[test]
+fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean() {
+    // The exact arm profile is checked on the mean layer in medium.rs's unit tests; here the
+    // structured medium (whose warm ionised complexes rearrange only the thick disc) must keep it
+    // around the ring. H II regions' gas, and the halos their leaked light gathers from the arm gas,
+    // are taken out; what is left of the smooth arms is the share the halos did not take.
+    let medium = Medium::new(GOLDEN_SEED);
+    let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
+    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    assert!(arm_scale > 0.5 && arm_scale < 1.0, "share of arm gas left smooth: {arm_scale}");
+    // At 9 kpc YMW16's four arms (Table 2: n_a, w_a, pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc)
+    // average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a) = 0.0439 cm⁻³ around the ring
+    // (Carina–Sagittarius ×3.4 there), on top of the thick disc's 0.01132 cm⁻³.
+    let arm_mean = ymw16_arm_ring_mean(9000.0);
+    assert!((arm_mean - 0.0439).abs() < 0.0001, "YMW16's ring mean at 9 kpc: {arm_mean}");
+    let ring: Vec<(f64, f64)> = (0..720)
+        .map(|k| {
+            let azimuth = k as f64 * std::f64::consts::TAU / 720.0;
+            let (x, y) = (9000.0 * azimuth.cos(), 9000.0 * azimuth.sin());
+            (azimuth, smooth_warm_ionised(&medium, [x, y, medium.midplane_pc(x, y)]))
+        })
+        .collect();
+    let mean = ring.iter().map(|r| r.1).sum::<f64>() / ring.len() as f64;
+    let kept = arm_scale * arm_mean;
+    assert!(((mean - 0.01132) / kept - 1.0).abs() < 0.05, "ring-mean arm gas at 9 kpc: {} vs {kept}", mean - 0.01132);
+    // The arm crests stand well above the inter-arm troughs, which hold little beyond the thick disc,
+    // and the densest gas lies on the broad two-armed spiral's crests.
+    let (low, high) = ring.iter().fold((f64::MAX, f64::MIN), |(a, b), r| (a.min(r.1), b.max(r.1)));
+    assert!(low < 0.01132 + 0.2 * kept, "inter-arm trough: {low}");
+    assert!(high > 0.01132 + 1.5 * kept, "arm crest: {high}");
+    let crest = gx_galaxy::morphology::stellar_arm_phase(9000.0);
+    let on_crest: Vec<f64> = ring
+        .iter()
+        .filter(|r| {
+            let d = (r.0 - crest).rem_euclid(std::f64::consts::PI);
+            d.min(std::f64::consts::PI - d) < 0.1
+        })
+        .map(|r| r.1)
+        .collect();
+    let crest_mean = on_crest.iter().sum::<f64>() / on_crest.len() as f64;
+    assert!(crest_mean > 0.01132 + 1.5 * kept, "arm gas on the spiral's crests: {crest_mean}");
+}
+
+/// YMW16's ring mean (cm⁻³) of its four major arms at radius R on the mid-plane, before g_d, straight
+/// from `spiral.cpp` and `ymw16par.txt`: each log-spiral arm r = r_min e^{φ tan p} crosses the ring
+/// once, at φ = ln(R/r_min)/tan p and azimuth θ = θ_min + φ, contributing n_a 2w_a / (2πR sin p);
+/// Norma–Outer and Perseus run over φ ∈ [0, 4π − θ_min), Carina–Sagittarius and Crux–Scutum over
+/// [0, 4π). Carina–Sagittarius carries (1 − n_sg e^{−((θ−θ_sg)/w_sg)²}) times 1 + n_cn e^{−((θ−θ_cn)/w_cn)²},
+/// or 1 + n_cn where R > 6 kpc and θ > θ_cn (degrees, θ in [0°, 360°)).
+fn ymw16_arm_ring_mean(radius: f64) -> f64 {
+    use std::f64::consts::{PI, TAU};
+    // (r_min pc, θ_min rad, tan p, n_a, w_a pc, φ_max)
+    let arms = [
+        (3350.0, 0.77, 0.202, 0.135, 300.0, 4.0 * PI - 0.77),
+        (3707.0, 2.093, 0.173, 0.129, 500.0, 4.0 * PI - 2.093),
+        (3560.0, 3.81, 0.183, 0.103, 300.0, 4.0 * PI),
+        (3670.0, 5.76, 0.186, 0.116, 500.0, 4.0 * PI),
+    ];
+    let mut sum = 0.0;
+    for (i, &(r_min, theta_min, tan_p, n, w, phi_max)) in arms.iter().enumerate() {
+        let phi = (radius / r_min).ln() / tan_p;
+        if !(0.0..phi_max).contains(&phi) {
+            continue;
+        }
+        let sin_p = tan_p / (1.0 + tan_p * tan_p).sqrt();
+        let mut f = 1.0;
+        if i == 2 {
+            let theta = ((theta_min + phi) % TAU).to_degrees();
+            let gap = 1.0 - 0.626 * (-((theta - 75.8) / 20.0).powi(2)).exp();
+            let spur = if radius > 6000.0 && theta > 109.0 { 3.4 } else { 1.0 + 2.4 * (-((theta - 109.0) / 8.2).powi(2)).exp() };
+            f = gap * spur;
+        }
+        sum += n * 2.0 * w / (TAU * radius * sin_p) * f;
+    }
+    sum / ((radius - 4000.0) / 11_680.0).cosh().powi(2)
+}
+
+
+#[test]
+fn warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() {
+    let medium = Medium::new(GOLDEN_SEED);
+    // The medium lays YMW16's ring mean on its own gas arms, so the ring mean of the arm gas is
+    // YMW16's times the ring mean of the medium's arm profile (its radial window), times the share
+    // `arm_scale` ionising leakage leaves smooth; H II regions' bubbles and halos are taken out.
+    let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
+    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    let ring_arm_gas = |radius: f64| -> (f64, f64) {
+        let (mut gas, mut profile) = (0.0, 0.0);
+        let n = 1440;
+        for k in 0..n {
+            let azimuth = k as f64 * std::f64::consts::TAU / n as f64;
+            let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
+            let ring = 0.404 / ((radius.hypot(200.0) - 4000.0) / 1200.0).cosh().powi(2);
+            let p = [x, y, medium.midplane_pc(x, y)];
+            gas += smooth_warm_ionised(&medium, p) - 0.01132 - ring;
+            profile += gx_galaxy::morphology::gas_arm_profile(radius, azimuth);
+        }
+        (gas / n as f64, profile / n as f64)
+    };
+    // 9 kpc: Carina–Sagittarius is beyond θ_cn there, ×3.4. 13 kpc: beyond where one turn of
+    // Norma–Outer (11.9 kpc) and Perseus (11.0 kpc) would end; YMW16 runs them on to 36 and 23 kpc.
+    for radius in [9000.0, 13_000.0] {
+        let (gas, profile) = ring_arm_gas(radius);
+        let expected = arm_scale * ymw16_arm_ring_mean(radius) * profile;
+        assert!((gas / expected - 1.0).abs() < 0.05, "ring-mean arm gas at {radius} pc: {gas} against YMW16's {expected}");
+    }
+}
+
+
 /// Local maxima of `f` sampled every `step` pc along `from → to` (pc), counting only peaks that
 /// stand at least 5% above the troughs on both sides.
 fn peaks_along(f: impl Fn([f64; 3]) -> f64, from: [f64; 3], to: [f64; 3], step: f64) -> usize {
@@ -993,6 +1177,86 @@ fn molecular_clouds_are_structured_down_to_the_floor_and_smooth_below_it() {
     // Below the 0.1 pc floor the gas is smooth.
     let fine = peaks_along(n, c, [c[0] + 0.1, c[1], c[2]], 0.0005);
     assert!(fine <= 1, "{fine} peaks within 0.1 pc");
+}
+
+/// Hydrogen mass (M☉) of YMW16's spiral-arm warm ionised gas as the medium lays it down.
+const WIM_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
+
+#[test]
+fn h_ii_regions_are_the_young_groups_nebulae_and_point_queries_report_them() {
+    use gx_galaxy::clusters::groups_in_tile;
+    use gx_galaxy::nebulae::{emission_nebula, massive_members};
+    use gx_galaxy::stellar::StellarGrid;
+    let medium = Medium::new(GOLDEN_SEED);
+    let regions: Vec<HiiRegion> = medium.hii_regions().collect();
+    assert!(regions.len() > 2000, "H II regions: {}", regions.len());
+    assert!(regions.windows(2).all(|w| w[0].id < w[1].id), "canonical order");
+    // Each is the galaxy map's nebula of the same young group, centred on its stars.
+    let grid = StellarGrid::get();
+    for r in regions.iter().step_by(regions.len() / 25) {
+        let [tx, ty, index] = r.id.group_id();
+        let group = groups_in_tile(GOLDEN_SEED, [tx, ty]).into_iter().find(|g| g.id[2] == index).expect("the region's young group");
+        let nebula = emission_nebula(&group, &massive_members(&group, grid)).expect("a nebula");
+        assert_eq!(nebula["id"].as_str().unwrap(), r.id.to_string());
+        for k in 0..3 {
+            assert!((nebula["pc"][k].as_f64().unwrap() - r.centre_pc[k]).abs() < 1e-5, "{} centre", r.id);
+        }
+        assert!((nebula["ionizing_photons_per_s"].as_f64().unwrap() / r.ionising_photons_per_s - 1.0).abs() < 1e-12);
+        assert_eq!(medium.hii_region(r.id), Some(*r));
+    }
+    // The point query names the region whose bubble holds the point, cavity and shell alike.
+    let h = rimmed_probe(&medium);
+    let (c, r) = (h.centre_pc, h.radius_pc);
+    assert_eq!(medium.sample(c, 0.0).hii_region, Some(h.id));
+    let shell = medium.sample([c[0], c[1] + 0.5 * (r + h.shell_inner_radius_pc), c[2]], 0.0);
+    assert_eq!(shell.hii_region, Some(h.id));
+    assert_eq!(medium.sample(c, 2.0 * r).hii_region, Some(h.id), "identity is the centre's at any scale");
+    let outside = medium.sample([c[0], c[1], c[2] + 1.01 * r], 0.0);
+    assert_ne!(outside.hii_region, Some(h.id));
+    assert_eq!(medium.sample(SUN, 0.0).hii_region, None);
+    let id: HiiRegionId = h.id;
+    assert!(id.to_string().starts_with("hii:"));
+}
+
+#[test]
+fn bubbles_expand_stall_and_leak_and_only_radiation_bounded_ones_keep_an_ionised_rim() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let regions: Vec<HiiRegion> = medium.hii_regions().collect();
+    for r in &regions {
+        assert!(r.shell_inner_radius_pc >= 0.0 && r.shell_inner_radius_pc < r.radius_pc, "{}: shell", r.id);
+        assert!(r.radius_pc <= r.stall_radius_pc * (1.0 + 1e-12), "{}: past its stall radius", r.id);
+        assert!((0.0..1.0).contains(&r.leak_fraction), "{}: leak {}", r.id, r.leak_fraction);
+        assert_eq!(r.ionised_rim, r.leak_fraction == 0.0, "{}: rim", r.id);
+        assert!(r.shell_density > 0.0 && r.shell_density < r.parent_density * 10.0, "{}: shell density", r.id);
+        assert!(r.halo_mass_solar == 0.0 || r.leak_fraction > 0.0, "{}: a halo needs leaked light", r.id);
+    }
+    // The shell's gas: a radiation-bounded shell absorbs every ionising photon.
+    let h = rimmed_probe(&medium);
+    let c = h.centre_pc;
+    let shell_peak = (0..=400)
+        .map(|k| {
+            let d = h.shell_inner_radius_pc + (h.radius_pc - h.shell_inner_radius_pc) * k as f64 / 400.0;
+            medium.sample([c[0] + d, c[1], c[2]], 0.0).density[Phase::WarmIonised]
+        })
+        .fold(0.0, f64::max);
+    assert!(shell_peak > h.shell_density && shell_peak < h.shell_density + 1.0, "shell peak {shell_peak} vs {}", h.shell_density);
+    // Leaky (density-bounded) regions are the brighter ones (Pellegrini et al. 2012).
+    let mean_q = |rim: bool| {
+        let sel: Vec<f64> = regions.iter().filter(|r| r.ionised_rim == rim).map(|r| r.ionising_photons_per_s.ln()).collect();
+        sel.iter().sum::<f64>() / sel.len() as f64
+    };
+    assert!(mean_q(false) > mean_q(true));
+}
+
+#[test]
+fn leaked_light_reshapes_the_arm_gas_around_leaky_regions() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let k = leaky_probe(&medium);
+    let (c, rh) = (k.centre_pc, k.halo_radius_pc);
+    // Inside the halo but outside the bubble the warm ionised gas is denser than just beyond it.
+    let inside = medium.sample([c[0] + 2.0 * k.radius_pc, c[1], c[2]], 0.0).density[Phase::WarmIonised];
+    let beyond = medium.sample([c[0] + 1.2 * rh, c[1], c[2]], 0.0).density[Phase::WarmIonised];
+    assert!(inside > 1.5 * beyond, "halo {inside} vs beyond {beyond}");
 }
 
 #[test]
