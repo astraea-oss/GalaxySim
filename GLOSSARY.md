@@ -62,6 +62,10 @@ _Avoid_: H2 (in prose), CO gas
 A discrete, cold, dense cloud of **molecular gas** in which young groups and **H II regions** are born.
 _Avoid_: GMC, cloud (unqualified)
 
+**Complex**:
+A seeded sphere of **cold atomic**, **warm atomic** or **warm ionised gas** that holds a share of its phase and splits into ever smaller clumps down to the phase's smallest turbulent scale, carrying that phase's turbulent structure.
+_Avoid_: cloud (for atomic or ionised gas), clump (for the whole)
+
 **Filament**:
 A long, thin thread of dense gas inside a **molecular cloud**, about a tenth of a parsec wide, holding most of the cloud's densest gas.
 _Avoid_: streamer, strand

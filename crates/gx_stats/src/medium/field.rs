@@ -246,7 +246,8 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
             "field_rm_polar_antisymmetric",
             "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)",
             0.5 * (rm_south - rm_north),
-        ),
+        )
+        .pending("#46 follow-up: five polar sight lines sample warm ionised complexes; average over the cap"),
         exact("field_rm_polar_symmetric", "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)", 0.5 * (rm_south + rm_north))
             .pending("follow-up: north–south asymmetric local field"),
         exact(
