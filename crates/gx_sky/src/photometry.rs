@@ -39,26 +39,32 @@ pub(crate) fn slot(band: Band) -> Option<usize> {
 /// the effective width, from the SVO Filter Profile Service (Rodrigo & Solano 2020) for
 /// Generic/Bessell, 2MASS and SLOAN/SDSS filters. SDSS uses the AB zero point, 3631 Jy.
 pub fn zero_flux_w_m2(band: Band) -> Option<f64> {
-    // (pivot wavelength Å, effective width Å, zero point Jy)
-    const FILTERS: [(f64, f64, f64); N] = [
-        (3584.777, 640.400, 1699.710),
-        (4371.071, 959.200, 3908.459),
-        (5477.697, 893.100, 3630.217),
-        (6498.088, 1591.000, 3056.928),
-        (8020.142, 1495.100, 2415.650),
-        (12393.089, 1520.259, 1594.0),
-        (16494.947, 2410.182, 1024.0),
-        (21638.606, 2506.189, 666.8),
-        (3556.524, 540.971, 3631.0),
-        (4702.495, 1064.683, 3631.0),
-        (6175.579, 1055.513, 3631.0),
-        (7489.977, 1102.565, 3631.0),
-        (8946.710, 1164.015, 3631.0),
-    ];
     let (pivot, width, jansky) = FILTERS[slot(band)?];
     let pivot_m = pivot * 1e-10;
     Some(jansky * 1e-26 * 299_792_458. / (pivot_m * pivot_m) * width * 1e-10)
 }
+
+/// Pivot wavelength and effective width (Å) of a band in [`BANDS`], from the same SVO table.
+pub(crate) fn pivot_and_width(slot: usize) -> (f64, f64) {
+    (FILTERS[slot].0, FILTERS[slot].1)
+}
+
+// (pivot wavelength Å, effective width Å, zero point Jy)
+const FILTERS: [(f64, f64, f64); N] = [
+    (3584.777, 640.400, 1699.710),
+    (4371.071, 959.200, 3908.459),
+    (5477.697, 893.100, 3630.217),
+    (6498.088, 1591.000, 3056.928),
+    (8020.142, 1495.100, 2415.650),
+    (12393.089, 1520.259, 1594.0),
+    (16494.947, 2410.182, 1024.0),
+    (21638.606, 2506.189, 666.8),
+    (3556.524, 540.971, 3631.0),
+    (4702.495, 1064.683, 3631.0),
+    (6175.579, 1055.513, 3631.0),
+    (7489.977, 1102.565, 3631.0),
+    (8946.710, 1164.015, 3631.0),
+];
 
 /// Radiance (W m⁻² sr⁻¹) of a surface at 0 mag/arcsec² in a band.
 pub fn zero_radiance(band: Band) -> Option<f64> {

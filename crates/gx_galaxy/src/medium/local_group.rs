@@ -232,6 +232,12 @@ impl LocalGroup {
     pub fn dwarfs(&self) -> impl Iterator<Item = &CataloguedGalaxy> + '_ {
         self.catalogue.iter().filter(|g| g.modelled.is_none())
     }
+
+    /// Galactocentric centre (pc) of a galaxy modelled in 3D. It can differ from its catalogue
+    /// position, which uses McConnachie 2012's distance.
+    pub fn centre_pc(&self, galaxy: LocalGroupGalaxy) -> [f64; 3] {
+        self.galaxies.iter().find(|m| m.which == galaxy).expect("every modelled galaxy is built").centre
+    }
 }
 
 /// J2000 equatorial to Galactic rotation (ESA 1997, vol. 1 eq. 1.5.11): rows are the Galactic x
