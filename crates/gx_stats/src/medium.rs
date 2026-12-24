@@ -1,11 +1,13 @@
 //! Medium rows: what the interstellar medium's query interface returns, measured the way observers
 //! measure the Milky Way, against the committed published targets.
 
+mod inner;
+
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Medium, MolecularCloud, PerPhase, Phase};
+use gx_galaxy::medium::{InnerZone, Medium, MolecularCloud, PerPhase, Phase};
 use gx_galaxy::model::SUN;
 use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast, stellar_arm_phase};
 use libm::{asin, atan2, cos, exp, hypot, log, log10, sin, sqrt};
@@ -882,8 +884,10 @@ pub fn rows() -> Vec<Row> {
     let medium = Medium::new(SEED);
     // The population statistics (count, mass function, size–mass) describe the seeded clouds; the
     // catalogued clouds near Sol are real clouds measured in a dust map, with projected radii and
-    // molecular cores that can be empty, so they join only the mass and density rows.
-    let clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued).collect();
+    // molecular cores that can be empty, so they join only the mass and density rows. The central
+    // molecular zone's clouds follow their own size–mass relation and mass limit, and the CO surveys
+    // behind these rows blend them in their beam, so they are scored in the inner-zone rows instead.
+    let clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued && !c.zone.is_some_and(InnerZone::central)).collect();
     let (inner_masses, outer_masses) = split_inner_outer_masses(&clouds);
     let molecular_cloud_count = clouds.len() as f64;
     let inner_max = inner_masses.iter().copied().fold(0.0_f64, f64::max);
@@ -897,7 +901,7 @@ pub fn rows() -> Vec<Row> {
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
-    vec![
+    let mut rows = vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
         exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
@@ -922,7 +926,7 @@ pub fn rows() -> Vec<Row> {
         exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium)),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
-            .pending("#45 central molecular zone"),
+            .pending("an inner-Galaxy extinction law: at R_V = 3.1 the smooth disc in front of the bar region alone gives A_Ks ≈ 2.7, and this exact sightline also crosses two seeded clouds of the 1.3–3 kpc depression"),
         exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium)).pending("#49 Local Bubble"),
         exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
             .pending("#49 Local Bubble"),
@@ -980,7 +984,9 @@ pub fn rows() -> Vec<Row> {
         ),
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
-    ]
+    ];
+    rows.extend(inner::rows(&medium));
+    rows
 }
 
 #[cfg(test)]
@@ -1048,7 +1054,10 @@ mod tests {
             "hot_disc_scale_length",
             "hot_halo_mass_50kpc",
             "hot_filling_factor_local",
-        ] {
+        ]
+        .into_iter()
+        .chain(inner::KEYS)
+        {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }
         let (out, all) = compare(&rows, &json!({"rows": []}), &targets());
