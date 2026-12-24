@@ -14,6 +14,8 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `debris_reference.json` | `gx_stats` | DEBRIS 100 µm photometry (Sibthorpe et al. 2018, Table A1) for the debris forward model. |
 | `catalogued_clouds.json` | `gx_galaxy::medium` | Catalogued clouds near Sol (ADR 0002): our own segmentation of Edenhofer et al. 2024, written by `gx_stats reduce-clouds`. See [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003) below. |
 | `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
+| `local_bubble.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Bubble's shell per N_side 32 direction (inner, peak and outer edges; excess hydrogen column), written by `gx_stats reduce-bubble`. See [Local Bubble](#local-bubble-adr-0002-adr-0003) below. |
+| `local_clouds.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Interstellar Cloud and its neighbours, Bok globules and Loop I, written by `gx_stats reduce-local`. See [Local clouds](#local-clouds-adr-0002-adr-0003) below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
@@ -96,6 +98,70 @@ footprint and the conversions.
   dec > −30°. That footprint is a per-pixel distance reach, and the medium already reads it. It is
   not reduced yet.
 
+## Local Bubble (ADR 0002, ADR 0003)
+
+`local_bubble.json` gives the Local Bubble's shell along each NESTED HEALPix N_side 32 direction from
+the Sun (12,288 rows, 434 kB): the median inner edge, peak and outer edge (pc) over the direction's
+64 N_side 256 sight lines, and their mean hydrogen column (cm⁻²) of the shell's dust in excess of the
+model's smooth layers and the catalogued clouds. The medium empties its smooth layers inside the
+inner edge (and inside Loop I beyond it) and lays that column between the edges as cold atomic gas.
+
+* **Source:** the Edenhofer et al. 2024 map, the same file as [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003)
+  (Zenodo doi:10.5281/zenodo.10658339, `mean_and_std_healpix.fits`, md5
+  `10c823a5fcf81b47b6e15530bcdf54dc`). Licence **CC BY 4.0**; the table is a reduced derivative.
+* **Method:** O'Neill, T. J. et al. 2024, ApJ 973, 136, "The Local Bubble is a Local Chimney"
+  (arXiv:2403.04961), §2.2, re-implemented: differential extinction A′ (map units per pc) sampled
+  at 1 pc from 69 to 650 pc, smoothed with a Gaussian of σ = 7 pc (ends reflected); the shell is the
+  first peak with prominence ≥ 2.04×10⁻⁶; the edges are where A′ falls to the peak minus half its
+  prominence on either side (the outer edge stops at the minimum before the next significant peak
+  if one lies closer). The excess column sums the map's excess hydrogen density (the conversion of
+  [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003)) between the edges, less each
+  catalogued cloud's chord, clamped at zero.
+* **Why not O'Neill's own tables:** their `MeanDraws` tables are **CC0** on Harvard Dataverse
+  (doi:10.7910/DVN/INB1RB), and #49 asked for them, but the Dataverse answered every scripted
+  download (curl, the native API, the access URLs) with HTTP 403 and a bot challenge on 2026-12-24.
+  The re-implementation reproduces their published summary: median inner, peak and outer edges 150.5,
+  169 and 191 pc (theirs 150, 170 and 191), thickness 35.3 pc (35), and 6.01×10⁵ M☉ in their mass
+  convention (n = 1653 A′, ×1.37; theirs (6.0 ± 0.7)×10⁵). Swap in `MeanDraws` when it can be
+  downloaded; it also carries each edge's σ over 12 map draws.
+* **Reproduce:** `cargo run --offline --release -p gx_stats -- reduce-bubble` (about 45 s on 12
+  threads and 8 GB of memory). It reads the map from `downloads/edenhofer2024/` (downloading it with
+  `curl` if missing) and `catalogued_clouds.json`, and rewrites the table deterministically. Run by
+  hand, never in CI. **Re-run it after `reduce-clouds`, and whenever the smooth layers or the
+  dust-to-gas scale change.**
+
+## Local clouds (ADR 0002, ADR 0003)
+
+`local_clouds.json` holds the smallest catalogued structures near Sol. Positions are heliocentric
+Galactic Cartesian (pc); masses are hydrogen only.
+
+* **Warm clouds:** Linsky, J. L., Redfield, S., Ryder, D. & Chasan-Taber, A. 2022, AJ,
+  "Inhomogeneity within Local Interstellar Clouds", doi:10.3847/1538-3881/ac816b, arXiv:2204.02428,
+  **CC BY 4.0**, Table 6: the neutral hydrogen column toward 37 stars within 10 pc and the clouds in
+  front of each. At their mean n(H I) = 0.10 cm⁻³ the LIC is the sphere holding the Sun whose chords
+  best match the LIC path lengths (Nelder–Mead; a sight line without the LIC asks for a chord of
+  zero), and each neighbour is a sphere about its paths, which start where the LIC ends (radius
+  capped so the Sun stays outside). AD Leo (log N = 18.47 at 5 pc, by far the densest path) is left
+  out of the fit. The 2008 and 2019 tables (no stated licence) are not used. The file also lists the
+  37 sight lines, which the scorecard checks the medium's columns against.
+* **Bok globules:** Launhardt, R. et al. 2010, ApJS 188, 139, "Looking into the hearts of Bok
+  globules", arXiv:1004.0869 (arXiv licence), Table 2: positions (B1950, converted to Galactic with
+  the IAU 1958 pole) and distances from the references there, 32 globules (Clemens & Barvainis 1988
+  numbering). Only these numbers are used. Each takes Table 1's typical mass (16 M☉ of gas, 11.8 M☉
+  hydrogen) and size (0.45 pc across), and joins the catalogued molecular clouds. VizieR's copy of
+  Clemens & Barvainis 1988 could not be reached; their catalogue has no distances in any case.
+* **Loop I:** the North Polar Spur's shell as a Sco–Cen superbubble: centre (l, b) = (329°, 17.5°),
+  angular radius 58°, rim 125 pc away, so 236 pc to the centre and a radius of 200 pc, with the
+  inner 80% emptied. The centre and radius are the radio loop's (Berkhuijsen, Haslam & Salter 1971,
+  A&A 14, 252); the rim's distance is between Panopoulou et al. 2021's starlight-polarisation
+  distances (doi:10.3847/1538-4357/ac273f) and inside Das et al. 2020's 140 pc
+  (doi:10.1093/mnras/staa2702). The file records the far-edge debate (a Galactic-centre
+  reading tied to the eROSITA and Fermi bubbles, Predehl et al. 2020).
+* **Reproduce:** `cargo run --offline --release -p gx_stats -- reduce-local`. It fetches the arXiv
+  sources of both papers with `curl` into the git-ignored `downloads/linsky2022/` and
+  `downloads/launhardt2010/` folders if they are missing, parses the tables, and rewrites the file
+  deterministically. Run by hand, never in CI.
+
 ## Sky bake constants
 
 * **Band zero points** (`gx_sky::zero_flux_w_m2`): pivot wavelength, effective
@@ -111,6 +177,33 @@ footprint and the conversions.
   results, written into the code.
 * **Downloads** for data preparation go to the git-ignored `downloads/` folder
   at the workspace root.
+
+## Magnetic field, cosmic rays and bubbles (#53, ADR 0003)
+
+Nothing is bundled: every number is a published constant written into the code with its citation.
+
+* **UF23 coherent field** (Unger & Farrar 2024, ApJ 970, 95; arXiv:2311.12120): the eight
+  variants' parameters and field functions are ported from the reference C++ implementation
+  ([github.com/MichaelUnger/GalacticMagneticFieldUF23](https://github.com/MichaelUnger/GalacticMagneticFieldUF23); Zenodo doi:10.5281/zenodo.10627090, CC BY 4.0),
+  under its **BSD-2-Clause** licence, whose notice `gx_galaxy/src/medium/field.rs` reproduces. The
+  tests compare the port with the reference code's own test values (`Test/testUF23Field.cxx`) at
+  1e-6. UF26's random-field parameters (Unger & Farrar 2026, arXiv:2608.21293) are quoted from the
+  paper.
+* **Local cosmic-ray spectra**: the closed-form fits of Bisschoff, Potgieter & Aslam 2019 with the
+  AMS-02 and DAMPE breaks, all quoted from the papers (`cosmic_rays.rs`).
+* **Cosmic-ray density and index per Galactocentric ring** (Yang, Aharonian & Evoli 2016, PRD 93,
+  123007; arXiv:1602.04710 v1, Figs. 6 and 7): digitised from the figures' gnuplot sources. To
+  reproduce: download the e-print `https://arxiv.org/e-print/1602.04710v1` into the git-ignored
+  `downloads/yang2016/` folder and unpack it; `emiss_ring.eps` (Fig. 7, emissivity above 1 GeV) and
+  `index_ring.eps` (Fig. 6, photon index above 2 GeV) draw each point and error bar as PostScript
+  moves in plot coordinates; map them to data values with the tick marks the same files draw (the
+  emissivity axis is logarithmic). The points at the ring midpoints 1.5, 3, 5, 7, 10 and 18.5 kpc
+  are emissivities 4.33, 4.01, 6.33, 2.90, 2.30 and 1.27 ×10⁻²⁷ ph s⁻¹ sr⁻¹ H⁻¹ (error bars 0.033,
+  0.032, 0.022, 0.030, 0.040 and 0.030 dex) and indices 2.538, 2.458, 2.460, 2.507, 2.601 and 2.806
+  (±0.05; ±0.11 for the first). Only these numbers are used: as `published_targets.json` rows and
+  to fit the radial floor and the proton tilt (`cosmic_rays.rs`).
+* **Bubbles**: Predehl et al. 2020, Miller & Bregman 2016 and Ackermann et al. 2014, quoted
+  (`bubbles.rs`).
 
 ## Local Group catalogue (ADR 0003)
 
