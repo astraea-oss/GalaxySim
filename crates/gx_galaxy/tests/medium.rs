@@ -222,7 +222,51 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             })
         })
         .collect();
-    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns})
+    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "local_group": local_group_golden(medium)})
+}
+
+/// Local Group queries: points in the four galaxies, 30 Doradus and the Stream; lines from the Sun
+/// through them; and the catalogue.
+fn local_group_golden(medium: &Medium) -> serde_json::Value {
+    use gx_galaxy::medium::{LocalGroupGas, equatorial_direction};
+    use serde_json::json;
+    let lg = medium.local_group();
+    let from_sun = |dir: [f64; 3], d: f64| [SUN[0] + d * dir[0], SUN[1] + d * dir[1], SUN[2] + d * dir[2]];
+    // (α, δ, distance in pc): the four galaxies' centres, 30 Doradus, NGC 604, the Stream at
+    // L_MS ≈ −27° and the Leading Arm near NGC 3783.
+    let targets = [
+        (80.8946, -69.7561, 49_590.0),
+        (13.1588, -72.8003, 62_440.0),
+        (10.6848, 41.2690, 761_000.0),
+        (23.4621, 30.6603, 809_000.0),
+        (84.676, -69.101, 49_400.0),
+        (23.643, 30.787, 809_000.0),
+        (6.0, -75.0, 55_000.0),
+        (174.76, -37.74, 55_000.0),
+    ];
+    let gas = |g: LocalGroupGas| json!([g.atomic, g.molecular, g.ionised, g.dust]);
+    let samples: Vec<_> = targets
+        .iter()
+        .map(|&(ra, dec, d)| {
+            let p = from_sun(equatorial_direction(ra, dec), d);
+            let s = lg.sample(p);
+            json!({"position": p, "galaxies": gas(s.galaxies), "stream": gas(s.stream), "starlight": s.starlight, "h_alpha": s.h_alpha, "galaxy": s.galaxy.map(|g| format!("{g:?}"))})
+        })
+        .collect();
+    let columns: Vec<_> = targets
+        .iter()
+        .map(|&(ra, dec, d)| {
+            let to = from_sun(equatorial_direction(ra, dec), 2.0 * d);
+            let c = lg.column(SUN, to);
+            json!({
+                "to": to, "galaxies": gas(c.galaxies), "stream": gas(c.stream), "internal_reddening": c.internal_reddening,
+                "starlight": c.starlight, "attenuated_starlight": c.attenuated_starlight, "h_alpha": c.h_alpha, "attenuated_h_alpha": c.attenuated_h_alpha,
+            })
+        })
+        .collect();
+    let catalogue = lg.catalogue();
+    let dwarfs: Vec<_> = catalogue.iter().step_by(10).map(|g| json!({"name": g.name, "position": g.position_pc, "absolute_v": g.absolute_v})).collect();
+    json!({"samples": samples, "columns": columns, "catalogued": catalogue.len(), "dwarfs": dwarfs})
 }
 
 const GOLDEN_SEED: u64 = 42;

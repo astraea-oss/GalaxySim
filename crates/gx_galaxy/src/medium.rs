@@ -11,9 +11,15 @@
 //! Callers never see how the medium is built. Today it holds **cold atomic gas** and **warm atomic
 //! gas** as smooth components centred on the warped and rippled **gas warp** mid-plane, **seeded**
 //! **molecular clouds** carrying all **molecular gas** (ADR 0001; there is no smooth molecular
-//! layer), and the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
-//! of the arms; later phases, turbulent structure and **catalogued** objects join behind the same
-//! queries.
+//! layer), the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
+//! of the arms, and the **Magellanic Stream**'s atomic gas as warm atomic gas (its ionised gas joins
+//! the warm ionised phase when that arrives, #42); later phases, turbulent structure and
+//! **catalogued** objects join behind the same queries.
+//!
+//! A third query, [`Medium::local_group`], gives the **Local Group galaxies** (catalogued, and the
+//! four brightest as diffuse 3D models) and the Magellanic Stream's atomic and ionised gas, at a
+//! point or along a line (`medium/local_group.rs`). The galaxies' own gas and dust stay out of the
+//! phases above: they are other galaxies, and their dust dims only their own light.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -112,8 +118,10 @@
 //! move it.
 
 mod clouds;
+mod local_group;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
+pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
@@ -238,6 +246,7 @@ pub struct Medium {
     seed: u64,
     ripples: MidplaneRipples,
     clouds: Arc<OnceLock<CloudIndex>>,
+    local_group: Arc<OnceLock<LocalGroup>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -637,6 +646,13 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
+    /// Add the **Magellanic Stream**'s atomic gas, which is warm atomic gas of the medium. Its ionised
+    /// gas waits for the warm ionised phase (#42) and is reported by the Local Group query meanwhile.
+    fn add_stream(&mut self, stream: local_group::StreamGas) {
+        self.gas.0[Phase::WarmAtomic as usize] += stream.atomic;
+        self.dust.0[Phase::WarmAtomic as usize] += stream.atomic_dust;
+    }
+
     fn set_molecular(&mut self, molecular: GasDust) {
         self.gas.0[Phase::Molecular as usize] = molecular.gas;
         self.dust.0[Phase::Molecular as usize] = molecular.dust;
@@ -688,6 +704,7 @@ impl Medium {
             seed: galaxy_seed,
             ripples: MidplaneRipples::new(galaxy_seed),
             clouds: Arc::new(OnceLock::new()),
+            local_group: Arc::new(OnceLock::new()),
         }
     }
 
@@ -715,6 +732,12 @@ impl Medium {
         self.cloud_index().molecular_cloud(id)
     }
 
+    /// The **Local Group galaxies** and the **Magellanic Stream**: the catalogued galaxies, and the
+    /// density and emissivity of the four modelled in 3D and of the Stream at a point or along a line.
+    pub fn local_group(&self) -> &LocalGroup {
+        self.local_group.get_or_init(|| LocalGroup::new(self.seed))
+    }
+
     /// Every **molecular cloud** in the galaxy, in canonical order.
     pub fn molecular_clouds(&self) -> impl Iterator<Item = MolecularCloud> + '_ {
         self.cloud_index().molecular_clouds()
@@ -731,6 +754,7 @@ impl Medium {
         if half == 0.0 {
             let mut contents = self.point(centre_pc);
             contents.set_molecular(mol_point);
+            contents.add_stream(local_group::magellanic_stream().point(centre_pc));
             return contents.sample(molecular_cloud);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
@@ -747,6 +771,7 @@ impl Medium {
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
         contents.set_molecular(self.cloud_index().cube_mean(centre_pc, scale_pc));
+        contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
         contents.sample(molecular_cloud)
     }
 
@@ -808,6 +833,7 @@ impl Medium {
                 }
             }
             column.set_molecular(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
+            column.add_stream(local_group::magellanic_stream().column(from_pc, to_pc));
         }
         let Contents { gas, dust } = column;
         Column {
