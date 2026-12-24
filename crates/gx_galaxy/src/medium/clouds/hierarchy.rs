@@ -1,0 +1,298 @@
+//! **Turbulent structure** (#46, ADR 0004): every sphere of cloud gas is a hierarchy of clumps.
+//!
+//! A clump of radius R and mass M keeps `1 − f` of its mass in its own `(1 − r²/R²)²` profile and
+//! hands `f` to five child clumps of radius R/2 lying wholly inside it, each splitting the same way,
+//! down to the phase's floor; a clump whose children would be smaller than the floor is a leaf and
+//! keeps all of its mass, so the gas is smooth below the floor. Five children at half the size is a
+//! fractal of dimension log₂ 5 = 2.32, the dimension of the molecular and atomic interstellar
+//! medium (Elmegreen & Falgarone 1996, ApJ 471, 816: D = 2.3 ± 0.3).
+//!
+//! A level whose clumps are half the size of their parents' carries the power of its N^j clumps of
+//! mass (f/N)^j: P(k) ∝ (f²/N)^j at k ∝ 2^j, so the 3D density power spectrum is P ∝ k^{−β} with
+//! β = log₂(N/f²), and each phase's `f = √(N 2^{−β})` sets its measured spectrum (see [`shape`]).
+//! The mass spectrum of the clumps that follows, dN/dM ∝ M^{−α} with α = 1 + log₂ N / log₂(N/f),
+//! is 1.93 in molecular gas, inside the 1.6–1.9 of clump decompositions (Stutzki et al. 1998, A&A
+//! 336, 697, who derive the same β–α relation).
+//!
+//! Children's masses scatter lognormally about the mean, which with the profiles sets the density
+//! PDF; scored in `gx_stats` against the column-density PDFs of the turbulence research note.
+//!
+//! Every integral is exact: a box wholly containing a clump holds its whole mass without opening
+//! it, a box missing it holds none, and only clumps a box face or line crosses are opened, each
+//! contributing its own profile's closed-form integral. Cost grows with the number of clumps the
+//! query's surface crosses (~(R/r_floor)^{D−1} per cloud cut), never with the volume.
+//!
+//! Children are drawn from the parent's key alone (galaxy seed, cloud identity, phase and path), so
+//! any clump is the same whichever query opens it and in whatever order (ADR 0004/0005).
+
+use super::{Bounds3, CloudRecord};
+use crate::medium::Phase;
+use libm::exp;
+use std::f64::consts::PI;
+
+/// √3: four uniforms sum to variance 1/3.
+const SQRT_3: f64 = 1.732_050_807_568_877_2;
+
+/// Children per clump; their radius is half their parent's.
+const CHILDREN: usize = 5;
+
+/// How one phase's clumps split.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(in crate::medium) struct Shape {
+    /// Share f of a clump's mass handed to its children.
+    pub share: f64,
+    /// A clump splits only if its children's radius is at least this (pc).
+    pub floor_radius_pc: f64,
+    /// Lognormal scatter (natural log) of the children's masses about their mean.
+    pub spread: f64,
+}
+
+/// Each phase's split, `f = √(5 · 2^{−β})` from its 3D density power spectrum P ∝ k^{−β}:
+/// - **molecular gas**: β = 2.7, the projected spectrum of the Polaris Flare from 0.01 to 8 pc
+///   (Miville-Deschênes et al. 2010, γ = −2.7 ± 0.1; Stutzki et al. 1998's −2.8 in CO), f = 0.877;
+///   floor 0.1 pc across (#11, ADR 0004).
+/// - **cold atomic gas**: β = 3.6, diffuse 21 cm emission (Miville-Deschênes et al. 2003, as quoted
+///   by Miville-Deschênes et al. 2007: −3.6 ± 0.2), f = 0.642; floor 0.5 pc across, the sonic scale
+///   at 80 K (c_s = 0.72 km s⁻¹ against δv = 0.9 km s⁻¹ (ℓ/pc)^0.56, Heyer & Brunt 2004, gives
+///   0.67 pc), below which the gas is subsonic and smooth.
+/// - **warm atomic gas**: β = 4.0, velocity-integrated Galactic-plane H I from 6 to 130 pc (Dickey
+///   et al. 2001), f = 0.559; floor 50 pc across, its sonic scale (c_s ≈ 8 km s⁻¹: ~50 pc).
+/// - **warm ionised gas**: β = 11/3, the Kolmogorov electron-density spectrum (Armstrong, Rickett &
+///   Spangler 1995, as quoted by Chepurnov & Lazarian 2010), f = 0.627; floor 32 pc across, where
+///   its transonic turbulence (Hill et al. 2008: M_s ≈ 1.4–2.4 at the outer scale) turns subsonic.
+/// - **hot disc gas** and **hot halo gas** do not split: they are subsonic, and no density PDF or
+///   spectrum has been measured for them (the research note's §4–5).
+pub(in crate::medium) fn shape(phase: Phase) -> Shape {
+    match phase {
+        Phase::Molecular => Shape { share: 0.877_192, floor_radius_pc: 0.05, spread: MASS_SPREAD },
+        Phase::ColdAtomic => Shape { share: 0.642_142, floor_radius_pc: 0.25, spread: MASS_SPREAD },
+        Phase::WarmAtomic => Shape { share: 0.559_017, floor_radius_pc: 25.0, spread: MASS_SPREAD },
+        Phase::WarmIonised => Shape { share: 0.627_475, floor_radius_pc: 16.0, spread: MASS_SPREAD },
+        Phase::HotDisc | Phase::HotHalo => Shape { share: 0.0, floor_radius_pc: f64::INFINITY, spread: 0.0 },
+    }
+}
+
+/// Lognormal scatter of sibling clump masses.
+const MASS_SPREAD: f64 = 0.5;
+
+/// One clump: its own profile (`own`, carrying the mass it keeps) and everything inside it.
+#[derive(Clone, Copy)]
+struct Clump {
+    own: CloudRecord,
+    /// ∫ n_H dV of the clump and all its descendants (cm⁻³ pc³).
+    total: f64,
+    key: u64,
+    split: bool,
+}
+
+fn mix(a: u64, b: u64) -> u64 {
+    let mut z = a ^ b.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+impl Clump {
+    fn root(seed: u64, record: &CloudRecord) -> Clump {
+        let key = mix(mix(seed, record.id.as_u64()), record.phase as u64 + 1);
+        Clump::new(*record, record.total_h_vol, key)
+    }
+
+    fn new(record: CloudRecord, total: f64, key: u64) -> Clump {
+        let shape = shape(record.phase);
+        let split = 0.5 * record.radius_pc >= shape.floor_radius_pc;
+        let keep = if split { 1.0 - shape.share } else { 1.0 };
+        let own = CloudRecord { total_h_vol: total * keep, central_n_h: record.central_n_h * keep * total / record.total_h_vol, ..record };
+        Clump { own, total, key, split }
+    }
+
+    fn children(&self) -> [Clump; CHILDREN] {
+        let shape = shape(self.own.phase);
+        let mut state = self.key;
+        let mut uniform = || {
+            state = mix(state, 0x5851_F42D_4C95_7F2D);
+            (state >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+        };
+        let radius = 0.5 * self.own.radius_pc;
+        let c = self.own.centre_pc;
+        let mut draws = [([0.0; 3], 0.0); CHILDREN];
+        let mut weights = 0.0;
+        for draw in &mut draws {
+            // Uniform in the ball of radius R/2 about the parent's centre, by rejection from its cube.
+            let offset = loop {
+                let v = [2.0 * uniform() - 1.0, 2.0 * uniform() - 1.0, 2.0 * uniform() - 1.0];
+                if v[0] * v[0] + v[1] * v[1] + v[2] * v[2] <= 1.0 {
+                    break v;
+                }
+            };
+            // A unit normal deviate by Irwin–Hall: the sum of four uniforms, centred and scaled.
+            let normal = (uniform() + uniform() + uniform() + uniform() - 2.0) * SQRT_3;
+            let weight = exp(shape.spread * normal);
+            *draw = ([c[0] + radius * offset[0], c[1] + radius * offset[1], c[2] + radius * offset[2]], weight);
+            weights += weight;
+        }
+        let r3 = radius * radius * radius;
+        let given = shape.share * self.total;
+        std::array::from_fn(|i| {
+            let (centre_pc, weight) = draws[i];
+            let total = given * weight / weights;
+            let record = CloudRecord {
+                centre_pc,
+                radius_pc: radius,
+                inv_r2: 1.0 / (radius * radius),
+                total_h_vol: total,
+                central_n_h: total * (105.0 / (32.0 * PI * r3)),
+                ..self.own
+            };
+            Clump::new(record, total, mix(self.key, i as u64 + 1))
+        })
+    }
+}
+
+/// Hydrogen density (cm⁻³) of a sphere of cloud gas and its sub-clumps at `p`.
+pub(super) fn density(seed: u64, record: &CloudRecord, p: [f64; 3]) -> f64 {
+    clump_density(&Clump::root(seed, record), p)
+}
+
+fn clump_density(clump: &Clump, p: [f64; 3]) -> f64 {
+    let own = clump.own.density_at(p);
+    if own <= 0.0 || !clump.split {
+        return own;
+    }
+    own + clump.children().iter().map(|child| clump_density(child, p)).sum::<f64>()
+}
+
+/// ∫ n_H ds (cm⁻³ pc) of a sphere of cloud gas and its sub-clumps along `from + s·dir`, s ∈ [0, length].
+pub(super) fn chord(seed: u64, record: &CloudRecord, from: [f64; 3], dir: [f64; 3], length: f64) -> f64 {
+    clump_chord(&Clump::root(seed, record), from, dir, length)
+}
+
+fn clump_chord(clump: &Clump, from: [f64; 3], dir: [f64; 3], length: f64) -> f64 {
+    let own = clump.own.chord_integral(from, dir, length);
+    if own <= 0.0 || !clump.split {
+        return own;
+    }
+    own + clump.children().iter().map(|child| clump_chord(child, from, dir, length)).sum::<f64>()
+}
+
+/// ∫ n_H dV (cm⁻³ pc³) of a sphere of cloud gas and its sub-clumps over `bounds`.
+pub(super) fn box_integral(seed: u64, record: &CloudRecord, bounds: Bounds3) -> f64 {
+    clump_box(&Clump::root(seed, record), bounds)
+}
+
+fn clump_box(clump: &Clump, bounds: Bounds3) -> f64 {
+    let (c, r) = (clump.own.centre_pc, clump.own.radius_pc);
+    let axes = [bounds.x, bounds.y, bounds.z];
+    let mut cuts = 0;
+    let mut cut = (0, 0.0, true);
+    for (i, [lo, hi]) in axes.into_iter().enumerate() {
+        if hi <= c[i] - r || lo >= c[i] + r {
+            return 0.0;
+        }
+        if lo > c[i] - r {
+            cuts += 1;
+            cut = (i, lo, false);
+        }
+        if hi < c[i] + r {
+            cuts += 1;
+            cut = (i, hi, true);
+        }
+    }
+    if cuts == 0 {
+        return clump.total;
+    }
+    let own = if let Some(mean) = inside_mean(&clump.own, bounds) {
+        // The box lies wholly inside the clump: integrate the polynomial about the box's centre.
+        mean * (bounds.x[1] - bounds.x[0]) * (bounds.y[1] - bounds.y[0]) * (bounds.z[1] - bounds.z[0])
+    } else if cuts == 1 {
+        // One face crosses the clump: the mass on the box's side of a plane is a polynomial.
+        let (axis, at, below) = cut;
+        let fraction = half_space_fraction((at - c[axis]) / r);
+        clump.own.total_h_vol * if below { fraction } else { 1.0 - fraction }
+    } else {
+        clump.own.box_integral(bounds)
+    };
+    if !clump.split {
+        return own;
+    }
+    own + clump.children().iter().map(|child| clump_box(child, bounds)).sum::<f64>()
+}
+
+/// Mean density over `bounds` when every corner lies inside the sphere, where the profile is the
+/// polynomial c(1 − |b + q|²/R²)² of the offset q from the box's centre b: its odd moments vanish,
+/// leaving ⟨q_i²⟩ = h_i²/3 and ⟨q_i⁴⟩ = h_i⁴/5. Exact, and free of the cancellation that differencing
+/// antiderivatives at the clump's scale suffers on a box far smaller than the clump.
+fn inside_mean(sphere: &CloudRecord, bounds: Bounds3) -> Option<f64> {
+    let axes = [bounds.x, bounds.y, bounds.z];
+    let b = std::array::from_fn::<f64, 3, _>(|i| 0.5 * (axes[i][0] + axes[i][1]) - sphere.centre_pc[i]);
+    let h = std::array::from_fn::<f64, 3, _>(|i| 0.5 * (axes[i][1] - axes[i][0]));
+    let far: f64 = (0..3).map(|i| (b[i].abs() + h[i]) * (b[i].abs() + h[i])).sum();
+    if far >= sphere.radius_pc * sphere.radius_pc {
+        return None;
+    }
+    let inv_r2 = sphere.inv_r2;
+    let a = 1.0 - (b[0] * b[0] + b[1] * b[1] + b[2] * b[2]) * inv_r2;
+    let q2: [f64; 3] = h.map(|h| h * h / 3.0);
+    let sum_q2 = q2[0] + q2[1] + q2[2];
+    let bq2: f64 = (0..3).map(|i| b[i] * b[i] * q2[i]).sum();
+    let q4: f64 = h.iter().map(|h| h * h * h * h / 5.0).sum::<f64>() + 2.0 * (q2[0] * q2[1] + q2[1] * q2[2] + q2[0] * q2[2]);
+    Some(sphere.central_n_h * (a * a - 2.0 * a * sum_q2 * inv_r2 + (4.0 * bq2 + q4) * inv_r2 * inv_r2))
+}
+
+/// Share of a `(1 − r²/R²)²` sphere's mass with coordinate below `v·R` along an axis: the slab at v
+/// holds a disc of mass ∝ (1 − v²)³, so the share is (35/32) ∫₋₁^v (1 − u²)³ du.
+fn half_space_fraction(v: f64) -> f64 {
+    let v = v.clamp(-1.0, 1.0);
+    let v2 = v * v;
+    (35.0 / 32.0) * (v * (1.0 - v2 * (1.0 - v2 * (0.6 - v2 / 7.0))) + 16.0 / 35.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use libm::{pow, sqrt};
+
+    #[test]
+    fn each_phase_s_share_gives_its_spectral_index() {
+        for (phase, beta) in [(Phase::Molecular, 2.7), (Phase::ColdAtomic, 3.6), (Phase::WarmAtomic, 4.0), (Phase::WarmIonised, 11.0 / 3.0)] {
+            let share = sqrt(CHILDREN as f64 * pow(2.0, -beta));
+            assert!((shape(phase).share - share).abs() < 1e-6, "{phase:?}: {share}");
+        }
+    }
+
+    #[test]
+    fn a_box_inside_a_clump_holds_the_polynomial_s_integral() {
+        let id = crate::medium::clouds::MolecularCloudId(1);
+        let sphere = CloudRecord::new(id, Phase::Molecular, [10.0, -4.0, 2.0], 5.0, 1000.0);
+        let bounds = Bounds3 { x: [11.0, 12.5], y: [-5.0, -3.2], z: [0.5, 2.7] };
+        let mean = inside_mean(&sphere, bounds).unwrap();
+        // Against a 40³-point midpoint sum of the profile.
+        let n = 400;
+        let mut sum = 0.0;
+        for i in 0..n {
+            for j in 0..n {
+                for k in 0..n / 10 {
+                    let p = [11.0 + 1.5 * (i as f64 + 0.5) / n as f64, -5.0 + 1.8 * (j as f64 + 0.5) / n as f64, 0.5 + 2.2 * (k as f64 + 0.5) / (n / 10) as f64];
+                    sum += sphere.density_at(p);
+                }
+            }
+        }
+        let reference = sum / (n * n * (n / 10)) as f64;
+        assert!((mean / reference - 1.0).abs() < 1e-4, "{mean} vs {reference}");
+        assert!((mean / (sphere.box_integral(bounds) / (1.5 * 1.8 * 2.2)) - 1.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn the_half_space_share_runs_from_none_to_all_through_a_half() {
+        assert!(half_space_fraction(-1.0).abs() < 1e-15);
+        assert!((half_space_fraction(1.0) - 1.0).abs() < 1e-15);
+        assert!((half_space_fraction(0.0) - 0.5).abs() < 1e-15);
+        // Against Simpson's rule on the slab masses.
+        let v = 0.37;
+        let n = 2000;
+        let h = (v + 1.0) / n as f64;
+        let slab = |u: f64| pow(1.0 - u * u, 3.0);
+        let s: f64 = (0..=n).map(|k| slab(-1.0 + h * k as f64) * if k == 0 || k == n { 1.0 } else if k % 2 == 1 { 4.0 } else { 2.0 }).sum::<f64>() * h / 3.0;
+        assert!((half_space_fraction(v) - s * 35.0 / 32.0).abs() < 1e-12);
+    }
+}

@@ -1,7 +1,7 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
 //!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N]
-//!     gx_stats sky-postcards | sky-budget
+//!     gx_stats sky-postcards | sky-budget | medium-budget
 //!     gx_stats prepare-colours [DIR]  # data/mist_colours.bin.gz from the MIST BC tables in DIR (default downloads/mist)
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
 //!     gx_stats packing-sweep          # M-dwarf 80-160 d packing headroom sweep on calibration seeds
@@ -103,6 +103,7 @@ fn main() {
         .unwrap_or(4);
     match command {
         "sky-budget" => sky::budget(),
+        "medium-budget" => medium::budget(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
         "prepare-dust-emission" => dust_emission::prepare(root()),
         "reduce-remnants" => reduce_remnants::run(root()),
@@ -275,7 +276,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | medium-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular");
             std::process::exit(2);
         }
     }
