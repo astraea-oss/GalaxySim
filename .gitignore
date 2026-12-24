@@ -12,3 +12,6 @@ Thumbs.db
 
 # Rust
 /target/
+
+# Source downloads for data preparation (see data/README.md)
+/downloads/

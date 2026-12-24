@@ -226,6 +226,7 @@ dependencies = [
 name = "gx_sky"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "gx_core",
  "gx_galaxy",
 ]
@@ -234,6 +235,7 @@ dependencies = [
 name = "gx_stats"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "gx_core",
  "gx_galaxy",
  "gx_sky",
