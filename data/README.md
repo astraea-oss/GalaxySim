@@ -12,6 +12,7 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `published_targets.json` | `gx_stats scorecard` | Published value (null for a consistency check), accepted range and citation for scorecard rows judged against the literature rather than Python's card. A row listed here passes when it is inside its range, unless the scorecard marks it pending on later work (then it is reported but does not fail the card). |
 | `debris_reference.json` | `gx_stats` | DEBRIS 100 µm photometry (Sibthorpe et al. 2018, Table A1) for the debris forward model. |
 | `catalogued_clouds.json` | `gx_galaxy::medium` | Catalogued clouds near Sol (ADR 0002): our own segmentation of Edenhofer et al. 2024, written by `gx_stats reduce-clouds`. See [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003) below. |
+| `catalogued_remnants.json` | `gx_galaxy::medium` | Catalogued supernova remnants (ADR 0002): Green's catalogue with Ranasinghe & Leahy distances, written by `gx_stats reduce-remnants`. See [Catalogued supernova remnants](#catalogued-supernova-remnants-adr-0002-adr-0003) below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
@@ -88,3 +89,33 @@ footprint and the conversions.
 * **Bayestar19** (Green et al. 2019, CC0, doi:10.7910/DVN/2EJ9TX) is to add 1.25–3 kpc at
   dec > −30°. That footprint is a per-pixel distance reach, and the medium already reads it. It is
   not reduced yet.
+
+## Catalogued supernova remnants (ADR 0002, ADR 0003)
+
+`catalogued_remnants.json` lists the 189 remnants of Green's catalogue that have a distance
+(16 kB): name, Galactic l and b, distance (pc), major and minor angular diameters (arcmin),
+morphology, 1 GHz flux density (Jy), spectral index, supernova type and age where measured, and
+other names. Its metadata records the sources, the epoch (2024.0) and the completeness thresholds.
+
+* **Sources:** Green, D. A. 2025, J. Astrophys. Astron. 46, 14, catalogue of Galactic supernova
+  remnants, October 2024 version: `https://www.mrao.cam.ac.uk/surveys/snrs/snrs.data.html`
+  (31,994 bytes, 310 remnants). Distances: Ranasinghe & Leahy 2022, ApJ 940, 63, Table 1 of the
+  LaTeX source of arXiv:2209.04570v2 (revised distance where given, else the literature distance;
+  bounds are skipped). Types and ages: Ranasinghe & Leahy 2020, Tables 1 and 2 of arXiv:2003.08998v4,
+  plus the six historical remnants (G1.9+0.3, Kepler, Cas A, Tycho, the Crab, SN 1006) whose dates
+  are hard-coded in the reducer with their references. The Crab's distance is Trimble 1973's 2.0
+  kpc, replacing the Gaia outlier of 3.37 kpc. Licence: **numbers only** (ADR 0003): positions,
+  sizes, fluxes, distances, types and ages taken as facts from the cited publications.
+* **Reproduce:** `cargo run --offline --release -p gx_stats -- reduce-remnants`. The command
+  downloads the three files with `curl` into the git-ignored `downloads/green2024/`,
+  `downloads/ranasinghe2022/` and `downloads/ranasinghe2020/` folders if missing, unpacks the arXiv
+  sources with `tar`, joins the tables on 0.1° Galactic coordinates and rewrites the table. Run by
+  hand, never in CI.
+* **Completeness:** Green 2015 (MNRAS 454, 1517) finds the catalogue complete above a 1 GHz surface
+  brightness Σ of ~10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹, with remnants under ~4′ under-represented; Ranasinghe &
+  Leahy 2022 take selection effects to vanish within ~1 kpc. 66 of Green's 310 remnants are above
+  the Σ limit, 56 of them at least 4′ across. In the medium a derived remnant is **replaced** (left
+  out, and listed by `Medium::replaced_remnants`) when it is above the Σ limit and either within
+  1 kpc of Sol or at least 4′ across. Every catalogued remnant is in the medium; the fainter ones
+  beyond 1 kpc (outside completeness) sit beside derived remnants, a ~3% excess.
+

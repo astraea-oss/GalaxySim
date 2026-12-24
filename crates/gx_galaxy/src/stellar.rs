@@ -383,6 +383,28 @@ impl StellarGrid {
         pow(10.0, low + weight * (high - low) - 9.0)
     }
 
+    /// The system age (Gyr) at which a birth collapsed to a neutron star or black hole, with which,
+    /// if it has by `birth.age_gyr`: the moment [`StellarGrid::evolve`] first returns one, through
+    /// the same branches (a stripped helium star collapses at its `collapse_gyr`; a merger product
+    /// or mass gainer leaves its track as a star of its new mass and shifted age; a lone star at the
+    /// end of its own track).
+    pub fn collapse(&self, birth: &Birth) -> Option<(f64, Kind)> {
+        let kind = self.evolve(birth).kind;
+        if !matches!(kind, Kind::NeutronStar | Kind::BlackHole) {
+            return None;
+        }
+        let t = birth.age_gyr;
+        let age = match (birth.evolution.stripped.filter(|x| t >= x.from_gyr), birth.evolution.rejuvenated.filter(|x| t >= x.from_gyr)) {
+            (Some(s), _) => s.collapse_gyr?,
+            (None, Some(r)) => {
+                let alone = Birth { initial_mass: r.mass, evolution: Evolution::default(), ..birth.clone() };
+                (r.shift_gyr + self.pre_remnant_end_gyr(&alone)).max(r.from_gyr)
+            }
+            (None, None) => self.pre_remnant_end_gyr(birth),
+        };
+        Some((age.min(t), kind))
+    }
+
     /// The object a birth has become (Python `StellarGrid.evolve` with every calibration on).
     /// The star today (at `birth.age_gyr`), after anything its companions did to it.
     pub fn evolve(&self, birth: &Birth) -> Star {

@@ -225,7 +225,15 @@ you've signed off.
   molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
   reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
   N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
-  Local Bubble (#49).
+  Local Bubble (#49). Remnants' optical [S II]/Hα waits for the shock-line table (#58).
+- Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
+  15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
+  McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice
+  the local fast magnetosonic speed; Weaver et al. 1977 bubbles grow around groups with two or more
+  supernovae until they stall against the gas and field pressure. Radio brightness is a synchrotron
+  estimate with ε_e = 10⁻³, scored as a population (Green's count above his completeness limit, sizes,
+  Σ–D), not remnant by remnant. Remnants do not yet move gas into shells or carry filaments from the
+  turbulent noise (#46).
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
   rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between

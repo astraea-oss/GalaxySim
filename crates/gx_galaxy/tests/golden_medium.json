@@ -541,6 +541,269 @@
       ]
     }
   ],
+  "remnants": {
+    "by_source": [
+      {
+        "count": 3072,
+        "first": [
+          {
+            "age_yr": 1018.5487167744742,
+            "ambient_density_cm3": 0.0021892702473585526,
+            "centre_pc": [
+              -14008.398551792923,
+              -7693.464436448705,
+              -0.048106324364112996
+            ],
+            "compact_object": "BlackHole 6.699186003114734 Some(([-73, -41, 1, 0, -3892], 0)) None",
+            "id": "0100000000000000",
+            "interior_density_cm3": 5.986857511344527,
+            "interior_temperature_k": 116716792.28468615,
+            "kind": "SupernovaRemnant",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 6.790464977976392e-24,
+            "radius_pc": 3.039581567748696,
+            "shock_velocity_km_s": 2901.499100629123,
+            "stage": "FreeExpansion",
+            "supernovae": 1,
+            "type": "Some(CoreCollapse)"
+          },
+          {
+            "age_yr": 45790.41303058411,
+            "ambient_density_cm3": 0.17340413987378048,
+            "centre_pc": [
+              -12729.675441253019,
+              -4611.550159051157,
+              174.33342752768422
+            ],
+            "compact_object": "NeutronStar 1.4 Some(([-67, -25, 1, 0, -49], 0)) Some(2.6435812190987887e34)",
+            "id": "0100000000000001",
+            "interior_density_cm3": 0.003966677948267248,
+            "interior_temperature_k": 1137392.459314899,
+            "kind": "SupernovaRemnant",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 5.581498956575362e-23,
+            "radius_pc": 32.36890801741773,
+            "shock_velocity_km_s": 286.42501262866483,
+            "stage": "SedovTaylor",
+            "supernovae": 1,
+            "type": "Some(CoreCollapse)"
+          }
+        ],
+        "source": 1
+      },
+      {
+        "count": 1018,
+        "first": [
+          {
+            "age_yr": 123430.65978641376,
+            "ambient_density_cm3": 0.5464631144695851,
+            "centre_pc": [
+              1282.9346884115832,
+              5006.4320316782105,
+              86.1435943057354
+            ],
+            "compact_object": "NeutronStar 1.4 None Some(1.7361677241978063e33)",
+            "id": "0200000000000000",
+            "interior_density_cm3": 0.0012576820987071982,
+            "interior_temperature_k": 626059.5562453395,
+            "kind": "SupernovaRemnant",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 1.5480206214469435e-23,
+            "radius_pc": 33.8195345934332,
+            "shock_velocity_km_s": 83.12916209382654,
+            "stage": "Radiative",
+            "supernovae": 1,
+            "type": "Some(CoreCollapse)"
+          },
+          {
+            "age_yr": 162473.0700003485,
+            "ambient_density_cm3": 1.3196195758509333,
+            "centre_pc": [
+              -582.4600121514275,
+              -3951.174085808605,
+              71.11843189089744
+            ],
+            "compact_object": "NeutronStar 1.4 None Some(6.4806057317243536e32)",
+            "id": "0200000000000001",
+            "interior_density_cm3": 0.0021320196621286997,
+            "interior_temperature_k": 516097.28446845367,
+            "kind": "SupernovaRemnant",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 1.33920100075332e-23,
+            "radius_pc": 29.214817399516125,
+            "shock_velocity_km_s": 53.53356822739294,
+            "stage": "Radiative",
+            "supernovae": 1,
+            "type": "Some(CoreCollapse)"
+          }
+        ],
+        "source": 2
+      },
+      {
+        "count": 1135,
+        "first": [
+          {
+            "age_yr": 3717.494103065433,
+            "ambient_density_cm3": 0.03647043681494248,
+            "centre_pc": [
+              -403.140484597562,
+              -700.9162784619336,
+              -346.0575824383879
+            ],
+            "compact_object": null,
+            "id": "0300000000000000",
+            "interior_density_cm3": 0.002485862285243066,
+            "interior_temperature_k": 45874981.05578313,
+            "kind": "SupernovaRemnant",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 8.944871658099738e-22,
+            "radius_pc": 15.871294963459032,
+            "shock_velocity_km_s": 1819.0461504472578,
+            "stage": "SedovTaylor",
+            "supernovae": 1,
+            "type": "Some(Thermonuclear)"
+          },
+          {
+            "age_yr": 104906.99438854278,
+            "ambient_density_cm3": 0.07540199418041879,
+            "centre_pc": [
+              -3132.810858611653,
+              -304.93543175828825,
+              341.31433932410033
+            ],
+            "compact_object": null,
+            "id": "0300000000000001",
+            "interior_density_cm3": 0.0000690505363180843,
+            "interior_temperature_k": 819758.8399363137,
+            "kind": "SupernovaRemnant",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 1.3105468034964903e-23,
+            "radius_pc": 52.40616333157445,
+            "shock_velocity_km_s": 165.4142578642417,
+            "stage": "Radiative",
+            "supernovae": 1,
+            "type": "Some(Thermonuclear)"
+          }
+        ],
+        "source": 3
+      },
+      {
+        "count": 7555,
+        "first": [
+          {
+            "age_yr": 3407117.118798245,
+            "ambient_density_cm3": 0.06597056280284282,
+            "centre_pc": [
+              -14002.2773264546,
+              -7691.797272590324,
+              0.14544707558874848
+            ],
+            "compact_object": null,
+            "id": "0400000000000000",
+            "interior_density_cm3": 0.0021011206158409244,
+            "interior_temperature_k": 2583590.514587854,
+            "kind": "Superbubble",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 0.0,
+            "radius_pc": 187.7456054112503,
+            "shock_velocity_km_s": 0.0,
+            "stage": "Stalled",
+            "supernovae": 4,
+            "type": "None"
+          },
+          {
+            "age_yr": 6690462.179863271,
+            "ambient_density_cm3": 0.06845096996162853,
+            "centre_pc": [
+              -13752.181127563685,
+              -11942.920637028794,
+              -521.7201175351515
+            ],
+            "compact_object": null,
+            "id": "0400000000000001",
+            "interior_density_cm3": 0.0018430684412304493,
+            "interior_temperature_k": 2759827.0217694454,
+            "kind": "Superbubble",
+            "name": null,
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 0.0,
+            "radius_pc": 265.6226670692941,
+            "shock_velocity_km_s": 0.0,
+            "stage": "Stalled",
+            "supernovae": 14,
+            "type": "None"
+          }
+        ],
+        "source": 4
+      },
+      {
+        "count": 189,
+        "first": [
+          {
+            "age_yr": 613.8604700868412,
+            "ambient_density_cm3": 0.20159048758895962,
+            "centre_pc": [
+              -162.0,
+              0.0,
+              20.0
+            ],
+            "compact_object": null,
+            "id": "0500000000000000",
+            "interior_density_cm3": 0.7683470823776908,
+            "interior_temperature_k": 326384737.977447,
+            "kind": "SupernovaRemnant",
+            "name": "G0.0+0.0",
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 1.719688674874692e-18,
+            "radius_pc": 3.5881139395286814,
+            "shock_velocity_km_s": 4851.998856990159,
+            "stage": "FreeExpansion",
+            "supernovae": 1,
+            "type": "None"
+          },
+          {
+            "age_yr": 5651.973838535034,
+            "ambient_density_cm3": 0.20226503949449715,
+            "centre_pc": [
+              -161.8856773435382,
+              43.66793835403929,
+              20.0
+            ],
+            "compact_object": null,
+            "id": "0500000000000001",
+            "interior_density_cm3": 0.01512852665841169,
+            "interior_temperature_k": 14095277.81357156,
+            "kind": "SupernovaRemnant",
+            "name": "G0.3+0.0",
+            "pulsar_wind_nebula_radius_pc": null,
+            "radio_surface_brightness": 2.758667249278152e-20,
+            "radius_pc": 13.287802445715856,
+            "shock_velocity_km_s": 1008.3065505842538,
+            "stage": "SedovTaylor",
+            "supernovae": 1,
+            "type": "None"
+          }
+        ],
+        "source": 5
+      }
+    ],
+    "replaced": 43,
+    "sample_at_first": {
+      "hot_temperature": 116716792.28468615,
+      "remnant": "0100000000000000"
+    },
+    "supernovae_1e5_yr": [
+      1873,
+      535
+    ]
+  },
   "samples": [
     {
       "density": [
@@ -956,7 +1219,7 @@
         1.0,
         0.0,
         0.04438410555820621,
-        0.2091852257402752,
+        1.0,
         1.0
       ],
       "ionised_fraction": [
@@ -979,7 +1242,7 @@
         5648.539819955162,
         15.0,
         6089.075929108967,
-        3000000.0,
+        3692502.6146302433,
         2000000.0
       ]
     },
@@ -1005,7 +1268,7 @@
         1.0,
         0.0,
         0.04438410555820621,
-        0.2091852257402752,
+        1.0,
         1.0
       ],
       "ionised_fraction": [
@@ -1028,7 +1291,7 @@
         5648.539819955162,
         15.0,
         6089.075929108967,
-        3000000.0,
+        3692502.6146302433,
         2000000.0
       ]
     },
@@ -1054,7 +1317,7 @@
         1.0,
         0.0,
         0.04438410555820621,
-        0.2091852257402752,
+        1.0,
         1.0
       ],
       "ionised_fraction": [
@@ -1077,7 +1340,7 @@
         5648.539819955162,
         15.0,
         6089.075929108967,
-        3000000.0,
+        3692502.6146302433,
         2000000.0
       ]
     },
@@ -1103,7 +1366,7 @@
         1.0,
         0.0,
         0.04438410555820621,
-        0.2091852257402752,
+        1.0,
         1.0
       ],
       "ionised_fraction": [
@@ -1126,7 +1389,7 @@
         5648.539819955162,
         15.0,
         6089.075929108967,
-        3000000.0,
+        3692502.6146302433,
         2000000.0
       ]
     },

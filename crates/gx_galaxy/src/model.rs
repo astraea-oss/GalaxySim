@@ -22,8 +22,25 @@ fn power_integral(lower: f64, upper: f64, slope: f64) -> f64 {
     if exponent == 0.0 { log(upper / lower) } else { (pow(upper, exponent) - pow(lower, exponent)) / exponent }
 }
 
-/// (lower, upper, slope, scale) per segment.
+/// (lower, upper, slope, scale) per segment, computed once.
 fn imf_segments() -> [(f64, f64, f64, f64); 7] {
+    static SEGMENTS: OnceLock<[(f64, f64, f64, f64); 7]> = OnceLock::new();
+    *SEGMENTS.get_or_init(compute_imf_segments)
+}
+
+/// Each segment's area, computed once (the IMF is sampled for every young-group member).
+fn imf_spans() -> [f64; 7] {
+    static SPANS: OnceLock<[f64; 7]> = OnceLock::new();
+    *SPANS.get_or_init(|| imf_segments().map(|(lower, upper, slope, scale)| scale * power_integral(lower, upper, slope)))
+}
+
+/// lower^(1 − slope) per segment, computed once.
+fn imf_bases() -> [f64; 7] {
+    static BASES: OnceLock<[f64; 7]> = OnceLock::new();
+    *BASES.get_or_init(|| imf_segments().map(|(lower, _, slope, _)| pow(lower, 1.0 - slope)))
+}
+
+fn compute_imf_segments() -> [(f64, f64, f64, f64); 7] {
     let mut out = [(0.0, 0.0, 0.0, 0.0); 7];
     let mut scale = 1.0;
     for (index, &slope) in IMF_SLOPES.iter().enumerate() {
@@ -59,11 +76,10 @@ pub fn initial_mass(probability: f64) -> f64 {
         return IMF_EDGES[7];
     }
     let mut area = probability * imf_area();
-    for (lower, upper, slope, scale) in imf_segments() {
-        let span = scale * power_integral(lower, upper, slope);
+    for (((lower, upper, slope, scale), span), base) in imf_segments().into_iter().zip(imf_spans()).zip(imf_bases()) {
         if area < span {
             let exponent = 1.0 - slope;
-            let mass = pow(pow(lower, exponent) + exponent * area / scale, 1.0 / exponent);
+            let mass = pow(base + exponent * area / scale, 1.0 / exponent);
             return mass.max(lower).min(upper);
         }
         area -= span;

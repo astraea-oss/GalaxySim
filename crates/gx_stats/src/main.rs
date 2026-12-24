@@ -15,6 +15,7 @@
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
 //!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
+//!     gx_stats reduce-remnants  # by hand only: Green 2024 + distances → data/catalogued_remnants.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
@@ -33,6 +34,7 @@ mod interest;
 mod outer;
 mod planets;
 mod reduce;
+mod reduce_remnants;
 mod score;
 mod segment;
 mod structure;
@@ -86,6 +88,7 @@ fn main() {
     match command {
         "sky-budget" => sky::budget(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
+        "reduce-remnants" => reduce_remnants::run(root()),
         "sky-postcards" => sky::postcards(),
         "scorecard" => {
             if scale == 0 {
@@ -250,7 +253,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | reduce-clouds [--explore]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | reduce-clouds [--explore] | reduce-remnants");
             std::process::exit(2);
         }
     }
