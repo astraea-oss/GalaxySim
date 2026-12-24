@@ -9,3 +9,4 @@ license.workspace = true
 gx_core.workspace = true
 gx_galaxy.workspace = true
 flate2 = "1.1"
+serde_json.workspace = true

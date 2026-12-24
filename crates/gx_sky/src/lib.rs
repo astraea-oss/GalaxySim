@@ -13,8 +13,10 @@ use gx_galaxy::{
 };
 use std::sync::LazyLock;
 
+mod dust;
 mod outside;
 mod photometry;
+pub use dust::{DustState, InfraredBand, emission_per_hydrogen, power_per_hydrogen};
 pub use outside::{FaceOn, face_on};
 pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
 use photometry::{N, V, absolute_magnitudes, slot};
