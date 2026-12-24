@@ -214,6 +214,13 @@ _Avoid_: nebula (when this specific kind is meant), emission nebula
 The share of an **H II region**'s ionising light that escapes it to ionise the **warm ionised gas** around it; a region that leaks has ionised its whole parent clump and has no **ionised rim**.
 _Avoid_: escape fraction (outside citations of the observers' term), leakage (for the number)
 
+**Nebular line**:
+An emission line of ionised gas, such as Hα, [N II], [O III] or [S II], from **H II regions**, **warm ionised gas** and radiative **supernova remnants**. In the sky bake it is visual only.
+_Avoid_: forbidden line (for the whole set; Hα is not one)
+
+**Line band**:
+A sky band holding one **nebular line** or doublet alone, as a narrow-band filter sees it. Broad bands also carry the lines inside their passband.
+
 **Pillar**:
 A column of cloud gas shadowed by a dense clump, pointing away from the stars of an **H II region**.
 _Avoid_: elephant trunk, finger

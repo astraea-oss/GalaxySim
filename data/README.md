@@ -17,6 +17,7 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
 | `local_bubble.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Bubble's shell per N_side 32 direction (inner, peak and outer edges; excess hydrogen column), written by `gx_stats reduce-bubble`. See [Local Bubble](#local-bubble-adr-0002-adr-0003) below. |
 | `local_clouds.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Interstellar Cloud and its neighbours, Bok globules and Loop I, written by `gx_stats reduce-local`. See [Local clouds](#local-clouds-adr-0002-adr-0003) below. |
+| `nebular_lines.json` | `gx_sky` (visual only) | Ionisation and shock grids behind the sky's nebular lines (#58): our own Cloudy c25.00 output, written by `gx_stats reduce-nebular`. See [Nebular lines](#nebular-lines-adr-0003) below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
@@ -278,3 +279,46 @@ other names. Its metadata records the sources, the epoch (2024.0) and the comple
   out, and listed by `Medium::replaced_remnants`) when it is above the Σ limit and either within
   1 kpc of Sol or at least 4′ across. Every catalogued remnant is in the medium; the fainter ones
   beyond 1 kpc (outside completeness) sit beside derived remnants, a ~3% excess.
+
+## Nebular lines (ADR 0003)
+
+`nebular_lines.json` (264 kB) is our own computed output: two grids of Cloudy models, reduced to
+the few numbers `gx_sky` interpolates. Only `gx_sky` reads it; nothing canonical depends on it
+(ADR 0005, ADR 0007).
+
+* **Code:** Cloudy c25.00 (Gunasekera, C. M. et al. 2025, arXiv:2508.01102),
+  <https://data.nublado.org/cloudy_releases/c25/c25.00.tar.gz> (988,518,032 bytes, SHA-256
+  12a4fac7…add5f3 when fetched on 2026-12-24). Cloudy is under the **zlib licence**, which places no
+  conditions on its output; the file credits it as its authors ask ("calculations were performed
+  with version 25.00 of Cloudy"). The shock grid is computed here because the published shock
+  libraries cannot be bundled: MAPPINGS III and 3MdB state no licence, and MAPPINGS V's grids are
+  CC BY-SA 4.0 (#60).
+* **Atmospheres:** WM-basic O-star models (Pauldrach, Hoffmann & Lennon 2001, A&A 375, 161) from
+  Cloudy's data server, <https://data.nublado.org/stars/wmbasic.ascii.gz> (SHA-256
+  87089957…e65480), compiled by Cloudy itself.
+* **H II grid:** constant density 100 cm⁻³, an expanding sphere with outer over inner radius 2
+  (the medium's shell geometry), GASS10 abundances with ISM grains scaled together to the model's
+  oxygen, around a log g = 4 WM-basic star. Axes: T_eff 30, 35, 40, 45, 50 kK × inner-face log U
+  −4.5 to −1 in steps of 0.5 × 12 + log(O/H) 8.0, 8.25, 8.5, 8.75, 9.0, with N and S following O
+  along Méndez-Delgado et al. 2022's gradients (8.86 − 0.044 R, 8.20 − 0.063 R and 7.20 − 0.035 R,
+  R in kpc). Each model runs to the ionisation front (Cloudy's default 4000 K floor); its zones are
+  binned by the share q of its recombinations reached from the inner face (bin edges 0.1, 0.2, …,
+  0.8, 0.88, 0.94, 0.97, 0.985, 0.995, 1), keeping recombination-weighted H⁺/H, He⁺/He, O⁰/O,
+  O⁺/O, O⁺⁺/O, N⁺/N, S⁺/S, S⁺⁺/S, T_e and q. Line emissivities are not stored: `gx_sky` computes
+  them from PyNeb fits (`gx_sky/src/lines.rs`), so the table holds only ionisation and temperature.
+* **Shock grid:** gas behind a strong shock (T_s = 3/16 μ m_H v²/k, μ = 0.6, density 4 cm⁻³ for
+  1 cm⁻³ ahead) cooling isobarically and out of equilibrium from collisional equilibrium at T_s to
+  1500 K (Cloudy's `coronal … init time` with `constant pressure reset`), GASS10 gas-phase
+  abundances, background cosmic rays, for v = 50, 70, 100, 140, 200 and 300 km/s. Each keeps its
+  cumulative intrinsic emission per gram (erg g⁻¹) in Hα, Hβ, [N II] λ6583, [S II] λλ6716, 6731,
+  [O III] λ5007, [O I] λ6300, [O II] λ3727 and [S III] λ9531. There is no photoionising precursor,
+  so the faster shocks' Hα is a lower bound.
+* **Reproduce:** `cargo run --offline --release -p gx_stats -- reduce-nebular`. It downloads both
+  files with `curl` into the git-ignored `downloads/cloudy/` folder if missing, builds Cloudy with
+  `make`, compiles the atmospheres, runs the 206 models on up to 20 threads (about 20 minutes; the
+  300 km/s shock is the longest) in `downloads/cloudy/runs/`, reusing any model whose output ends
+  "Cloudy exited OK", and rewrites the table deterministically. Run by hand, never in CI.
+* **Passbands:** the share of each line inside each broad band (`gx_sky/src/lines.rs`, `IN_BAND`)
+  is the filter's transmission at the line over its peak, read from the SVO Filter Profile Service
+  curves (Rodrigo & Solano 2020) of the bands in `Sky bake constants`; a few numbers per filter,
+  written into the code.

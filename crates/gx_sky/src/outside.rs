@@ -162,7 +162,8 @@ fn e2(x: f64) -> f64 {
 /// blackbodies at each star's temperature; light shortward of the Lyman limit counts towards the
 /// total but is not absorbed by dust.
 pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
-    let bands = Bands::new(bands);
+    let bands: Vec<crate::SkyBand> = bands.iter().map(|&b| b.into()).collect();
+    let bands = Bands::new(&bands);
     let m = Medium::new(seed);
     let width = (2. * half_width_pc / pixel_pc).round() as usize;
     let offsets = offsets();
@@ -216,7 +217,8 @@ pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> 
                     if density <= 0. || lf.magnitudes.is_empty() {
                         continue;
                     }
-                    for (b, (&slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                    for (b, (slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                        let slot = slot.expect("the face-on view holds starlight only");
                         let light = 100. * density * ds * lf.prefix(slot).last().unwrap();
                         // Mean transmission of light emitted uniformly through the segment.
                         let (a, d) = (over * r, within * r);

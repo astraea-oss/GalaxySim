@@ -7,7 +7,7 @@ fn resolution_and_limit_preserve_bright_sources() {
         seed: 42,
         observer_pc: SUN,
         own_system: None,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         resolution: 8,
         magnitude_limit: 5.,
     };
@@ -40,7 +40,7 @@ fn crossing_sixteen_pc_keeps_the_same_field_star() {
         seed: 42,
         observer_pc: b.position_pc,
         own_system: None,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         resolution: 8,
         magnitude_limit: 6.,
     };
@@ -65,7 +65,7 @@ fn changing_the_cut_transfers_flux_once() {
         seed: 42,
         observer_pc: SUN,
         own_system: None,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         resolution: 10,
         magnitude_limit: 6.,
     };
@@ -88,7 +88,7 @@ fn exterior_validity_tracks_distance_to_the_emitting_volume() {
         seed: 42,
         observer_pc: [0., 0., 30000.],
         own_system: None,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         resolution: 8,
         magnitude_limit: 6.,
     };
@@ -112,7 +112,7 @@ fn displaced_observer_excludes_the_whole_host_system() {
         seed: 42,
         observer_pc: SUN,
         own_system: None,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         resolution: 8,
         magnitude_limit: 6.,
     };
@@ -145,12 +145,12 @@ fn each_band_is_opt_in_and_leaves_the_others_unchanged() {
         seed: 42,
         observer_pc: SUN,
         own_system: None,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         resolution: 8,
         magnitude_limit: 4.,
     };
     let v = bake(&r);
-    r.bands = vec![Band::TwoMassKs, Band::LandoltB, Band::LandoltV];
+    r.bands = vec![Band::TwoMassKs.into(), Band::LandoltB.into(), Band::LandoltV.into()];
     let three = bake(&r);
     assert_eq!(three.diffuse_w_m2_sr.len(), 3);
     assert_eq!(three.diffuse_w_m2_sr[2], v.diffuse_w_m2_sr[0]);
@@ -164,7 +164,7 @@ fn each_band_is_opt_in_and_leaves_the_others_unchanged() {
     let n = r.resolution;
     let colour = |d: [f64; 3]| {
         let i = gx_sky::index(d, n);
-        let flux = |k: usize| three.diffuse_w_m2_sr[k][i] as f64 / gx_sky::zero_radiance(r.bands[k]).unwrap();
+        let flux = |k: usize| three.diffuse_w_m2_sr[k][i] as f64 / gx_sky::zero_radiance(match r.bands[k] { gx_sky::SkyBand::Optical(b) => b, _ => unreachable!() }).unwrap();
         -2.5 * (flux(1) / flux(2)).log10()
     };
     let centre = colour([-1., 0., 0.02]);
@@ -180,7 +180,7 @@ fn bands_without_a_colour_table_are_refused() {
         seed: 42,
         observer_pc: SUN,
         own_system: None,
-        bands: vec![Band::Ps1Y],
+        bands: vec![Band::Ps1Y.into()],
         resolution: 4,
         magnitude_limit: 4.,
     });
