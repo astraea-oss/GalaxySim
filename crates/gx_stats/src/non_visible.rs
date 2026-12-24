@@ -312,14 +312,14 @@ fn bubbles(seed: u64) -> Bubbles {
     Bubbles { luminosity_erg_s: power.iter().sum(), intensity_1_10, index, edge_latitude: edge }
 }
 
-const ATOMIC_DISC: &str = "the medium's atomic disc in the plane (follow-up): its column there is 1.45×10²² cm⁻² toward |l| < 30° and 7.9×10²¹ toward the anticentre, 2.1 and 1.7 times HI4PI, more than the 24% that cold-gas self-absorption takes off";
+const ATOMIC_DISC: &str = "the medium's inner atomic disc and its atomic normalisation (needs an owner decision on atomic_mass): the smooth layer is 98% of the column, and the model is 1.4–1.7× HI4PI toward |l| < 30° at every |b| < 5°, not only where cold gas self-absorbs (b = 0), and 1.2–1.3× toward the anticentre; 76% of the inner column lies at R = 3–9 kpc, where the layer keeps the local 6.9 M☉ pc⁻² while Marasco et al. 2017 (A&A 607, A106, Table 1) fit 4.5 ± 1.1 ± 1.6 to LAB with opacity, but lowering it takes atomic_mass (6.85×10⁹) below its 6.8×10⁹ floor";
 const SYNCHROTRON: &str = "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)";
 
 /// Rows that trace to other work, and what they wait for.
 const PENDING: [(&str, &str); 10] = [
     ("hi21_plane_inner", ATOMIC_DISC),
     ("hi21_plane_outer", ATOMIC_DISC),
-    ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 0.56 K km/s even before X_CO's outward rise would be ~1, against 2.6"),
+    ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 3.7×10²⁰ H cm⁻² in clouds, 0.93 K km/s at the disc X_CO before its outward rise, against 2.6; 85% of it lies beyond 1.5 kpc, so the 1.9 kpc scale length beyond R₀ and whether the rise double-counts a constant-X_CO fit both need checking"),
     ("haslam_plane_inner", SYNCHROTRON),
     ("gamma_plane_inner", "the medium's atomic disc in the plane (follow-up): atomic gas is over half the hydrogen there, and at HI4PI's column with MPH15's opacity correction the row would fall ~20%, inside"),
     ("haslam_plane_outer", SYNCHROTRON),

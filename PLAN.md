@@ -243,8 +243,12 @@ you've signed off.
   dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
   bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
   HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
-  enough in latitude for the plane. Ten plane rows are pending: the medium's atomic disc is 1.7–2.1×
-  HI4PI in the plane (21 cm, inner γ rays, 23 GHz), the outer molecular gas is low (CO), #53's
+  enough in latitude for the plane. Ten plane rows are pending: the medium's atomic disc is 1.4–1.7×
+  HI4PI toward the inner plane at every latitude and 1.2–1.3× toward the anticentre (21 cm, inner
+  γ rays, 23 GHz). The smooth layer keeps the local 6.9 M☉ pc⁻² inward to 3.5 kpc, where Marasco
+  et al. 2017 fit 4.5 to the 21 cm with opacity, but lowering it takes `atomic_mass` below its
+  floor; that needs a decision on the inner-Galaxy reference and the mass target. The outer
+  molecular gas is low (CO), #53's
   synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
   free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. #52's supernova
   remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
