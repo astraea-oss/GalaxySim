@@ -367,6 +367,14 @@ pub fn thin_disc_age_tilt(radius_pc: f64) -> f64 {
     -0.012 * offset - 0.023 * offset.max(0.0)
 }
 
+/// Unnormalised density of thin-disc ages (Gyr) at a height (pc) and age tilt, the distribution
+/// [`sample_age`] draws from: the star-formation history times each cohort's exponential profile
+/// at that height (1/h e^(−z/h)), tilted towards older or younger stars with radius.
+pub fn thin_disc_age_weight(age_gyr: f64, height: f64, age_tilt: f64) -> f64 {
+    let scale = thin_disc_scale_height(age_gyr);
+    exp(-height / scale + age_tilt * age_gyr) / scale * thin_disc_birthrate(age_gyr)
+}
+
 /// Age of a star of a population at a height (thin disc: conditioned on height and the
 /// star-formation history, by rejection). `uniform(stage, attempt)` supplies keyed draws.
 pub fn sample_age(population: usize, height: f64, age_tilt: f64, mut uniform: impl FnMut(&[u8], u64) -> f64) -> f64 {
