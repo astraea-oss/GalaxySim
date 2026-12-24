@@ -90,14 +90,13 @@ use crate::model::{BULGE_SCALES_PC, DISCS, YOUNG_GROUP_AGE_GYR, bar_cos_sin, dis
 use crate::morphology::{GROUP_ARM_SHARE, GROUP_ARM_WIDTH, arm_excess};
 use crate::sampler::{Birth, SystemId};
 use crate::stellar::{Kind, StellarGrid};
-use gx_core::Rng;
+use gx_core::{PerSeed, Rng};
 use gx_core::rng::{key, subkey};
 use gx_core::units::{HYDROGEN_MASS, M_SUN, PC_CM, YEAR};
 use libm::{cbrt, cos, floor, hypot, log, pow, sin, sqrt, tgamma};
 use serde_json::Value;
-use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 /// Opaque canonical identity of a **supernova remnant** or **superbubble**: a source tag and its
 /// place in that source's canonical order, for one galaxy seed.
@@ -672,10 +671,10 @@ pub(super) struct RemnantIndex {
 }
 
 impl RemnantIndex {
-    /// The index of `medium`'s seed, built once per process and seed.
+    /// The index of `medium`'s seed, built once and shared by every medium of that seed.
     pub fn get(medium: &Medium) -> Arc<RemnantIndex> {
-        static CACHE: OnceLock<Mutex<HashMap<u64, Arc<OnceLock<Arc<RemnantIndex>>>>>> = OnceLock::new();
-        let slot = CACHE.get_or_init(Default::default).lock().expect("remnant cache").entry(medium.seed).or_default().clone();
+        static CACHE: PerSeed<OnceLock<Arc<RemnantIndex>>> = PerSeed::new(super::SEEDS_KEPT);
+        let slot = CACHE.get(medium.seed, OnceLock::new);
         slot.get_or_init(|| Arc::new(RemnantIndex::build(medium))).clone()
     }
 

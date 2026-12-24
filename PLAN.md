@@ -223,8 +223,11 @@ you've signed off.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
   extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
-  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) waits for turbulent
-  structure (#46). The Local Bubble (#49) brought
+  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) stays pending: turbulent
+  structure (#46) left it near 9×10²¹. Turbulent structure (#46) adds 13 turbulence rows; the warm
+  ionised and high-latitude atomic sight-line scatter pass and the rest are pending, each with its reason (flat-topped
+  molecular column PDFs from the fixed per-level split, H II regions #50, the Local Bubble's smooth
+  foreground), and rows its complexes perturb are pending on #46 follow-ups. The Local Bubble (#49) brought
   the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
   excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
   its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not

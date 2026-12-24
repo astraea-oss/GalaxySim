@@ -57,6 +57,10 @@ pub(crate) const BANDS: usize = 5;
 /// fourth band), which the scattered light of the line bands needs.
 pub(crate) const CHANNELS: usize = BANDS + 1;
 pub(crate) const H_ALPHA: usize = BANDS;
+const EV_ERG: f64 = 1.602_176_634e-12;
+/// Hα energy per recombination: 0.45 Hα photons of 1.889 eV (Case B at 10⁴ K; Osterbrock &
+/// Ferland 2006 Table 4.4).
+const H_ALPHA_ERG_PER_RECOMBINATION: f64 = 0.45 * 1.889 * EV_ERG;
 /// Central wavelengths (µm) of the channels, for extinction and albedo.
 pub(crate) const CENTRES_UM: [f64; CHANNELS] = [0.15, 0.27, 0.47, 0.84, 1.65, 0.6563];
 const L_SUN: f64 = 3.828e33; // erg s⁻¹
@@ -238,8 +242,7 @@ fn mean_ionising_energy(x0: f64) -> f64 {
 }
 
 /// A star's light (L☉) in the five starlight bands, its ionising light returned as H II lines, and
-/// the Hα among them: 0.45 Hα photons of 1.89 eV per recombination (Case B at 10⁴ K; Osterbrock &
-/// Ferland 2006 Table 4.4).
+/// the Hα among them ([`H_ALPHA_ERG_PER_RECOMBINATION`]).
 pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; CHANNELS] {
     const HC_K: f64 = 14387.77; // µm K
     let above = |lambda: f64| planck_above(HC_K / (lambda * temperature));
@@ -256,7 +259,7 @@ pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; CHANNELS] {
         out[1] += per_ev * 0.45 * two;
         out[2] += per_ev * (0.10 * two + rest * 2. / 3.);
         out[3] += per_ev * rest / 3.;
-        out[H_ALPHA] = per_ev * 0.45 * 1.889;
+        out[H_ALPHA] = per_ev * H_ALPHA_ERG_PER_RECOMBINATION / EV_ERG;
     }
     out
 }
@@ -606,7 +609,7 @@ impl Starlight {
     }
 
     fn build(seed: u64) -> Starlight {
-        let medium = Medium::new(seed);
+        let medium = Medium::shared(seed);
         let light = function_light();
         let fine = fine_layout();
         let coarse = coarse_layout();
@@ -618,7 +621,16 @@ impl Starlight {
                 *e = cell_emissivity(&coarse, i, 2, 3, &light);
             }
         });
-        let groups = young_groups(seed);
+        let mut groups = young_groups(seed);
+        // The Hα channel carries the line light the medium's H II regions make: Case B of their
+        // ionising photons, shared among the groups by their own ionising output.
+        let medium_h_alpha = medium.hii_regions().map(|r| r.ionising_photons_per_s).sum::<f64>() * H_ALPHA_ERG_PER_RECOMBINATION / L_SUN;
+        let grid_h_alpha: f64 = groups.iter().map(|(_, l)| l[H_ALPHA]).sum();
+        if grid_h_alpha > 0. {
+            for (_, l) in &mut groups {
+                l[H_ALPHA] *= medium_h_alpha / grid_h_alpha;
+            }
+        }
         let (fine_volume, coarse_volume) = (FINE_PC.powi(3), COARSE_PC.powi(3));
         for (g, l) in &groups {
             if let Some(i) = fine.cell(g.center_pc) {

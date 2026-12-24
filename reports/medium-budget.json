@@ -1,0 +1,12 @@
+{
+  "build_seconds": 0.279399193,
+  "column_3kpc_seconds": 0.00047313018359375,
+  "columns_per_second": 2113.583184239717,
+  "cube_0_1pc_seconds": 0.00049306709375,
+  "cube_2kpc_seconds": 0.0847895195,
+  "cube_50pc_seconds": 0.001283182375,
+  "point_seconds": 0.000014775136474609374,
+  "points_per_second": 67681.26993063447,
+  "seed": 42,
+  "threads": 1
+}

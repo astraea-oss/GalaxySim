@@ -29,6 +29,32 @@ pub const GAUSS_LEGENDRE_8: [(f64, f64); 8] = [
     (0.960_289_856_497_536_3, 0.101_228_536_290_376_3),
 ];
 
+/// The N-point Gauss–Legendre nodes (ascending) and weights on [−1, 1], by Newton's method on the
+/// Legendre polynomial's recurrence: the constants above where they have the same size, to rounding.
+pub fn gauss_legendre<const N: usize>() -> [(f64, f64); N] {
+    let mut rule = [(0.0, 0.0); N];
+    for i in 0..N.div_ceil(2) {
+        let mut x = libm::cos(std::f64::consts::PI * (i as f64 + 0.75) / (N as f64 + 0.5));
+        let mut slope = 1.0;
+        // Newton doubles the ~3 correct digits of the asymptotic guess each step.
+        for _ in 0..6 {
+            let (mut p, mut before) = (x, 1.0);
+            for k in 2..=N {
+                (p, before) = (((2 * k - 1) as f64 * x * p - (k - 1) as f64 * before) / k as f64, p);
+            }
+            slope = N as f64 * (x * p - before) / (x * x - 1.0);
+            x -= p / slope;
+        }
+        if 2 * i + 1 == N {
+            x = 0.0;
+        }
+        let weight = 2.0 / ((1.0 - x * x) * slope * slope);
+        rule[i] = (-x, weight);
+        rule[N - 1 - i] = (x, weight);
+    }
+    rule
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -40,5 +66,15 @@ mod tests {
         let five: f64 = GAUSS_LEGENDRE_5.iter().map(|(x, w)| w * x.powi(8)).sum();
         let eight: f64 = GAUSS_LEGENDRE_8.iter().map(|(x, w)| w * x.powi(14)).sum();
         assert!((four - 2.0 / 7.0).abs() < 1e-15 && (five - 2.0 / 9.0).abs() < 1e-15 && (eight - 2.0 / 15.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn computed_rules_match_the_tabulated_ones_and_stay_exact_at_higher_order() {
+        for ((x, w), (tx, tw)) in gauss_legendre::<8>().into_iter().zip(GAUSS_LEGENDRE_8).chain(gauss_legendre::<5>().into_iter().zip(GAUSS_LEGENDRE_5)) {
+            assert!((x - tx).abs() < 2e-16 && (w - tw).abs() < 5e-16, "{x} {w} against {tx} {tw}");
+        }
+        // ∫₋₁¹ x⁶² dx = 2/63: the 32-point rule is exact to degree 63.
+        let high: f64 = gauss_legendre::<32>().iter().map(|(x, w)| w * x.powi(62)).sum();
+        assert!((high - 2.0 / 63.0).abs() < 1e-15, "{high}");
     }
 }
