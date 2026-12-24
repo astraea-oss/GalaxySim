@@ -279,7 +279,51 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             })
         })
         .collect();
-    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness, "fields": fields})
+    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness, "fields": fields, "local_group": local_group_golden(medium)})
+}
+
+/// Local Group queries: points in the four galaxies, 30 Doradus and the Stream; lines from the Sun
+/// through them; and the catalogue.
+fn local_group_golden(medium: &Medium) -> serde_json::Value {
+    use gx_galaxy::medium::{LocalGroupGas, equatorial_direction};
+    use serde_json::json;
+    let lg = medium.local_group();
+    let from_sun = |dir: [f64; 3], d: f64| [SUN[0] + d * dir[0], SUN[1] + d * dir[1], SUN[2] + d * dir[2]];
+    // (α, δ, distance in pc): the four galaxies' centres, 30 Doradus, NGC 604, the Stream at
+    // L_MS ≈ −27° and the Leading Arm near NGC 3783.
+    let targets = [
+        (80.8946, -69.7561, 49_590.0),
+        (13.1588, -72.8003, 62_440.0),
+        (10.6848, 41.2690, 761_000.0),
+        (23.4621, 30.6603, 809_000.0),
+        (84.676, -69.101, 49_400.0),
+        (23.643, 30.787, 809_000.0),
+        (6.0, -75.0, 55_000.0),
+        (174.76, -37.74, 55_000.0),
+    ];
+    let gas = |g: LocalGroupGas| json!([g.atomic, g.molecular, g.ionised, g.dust]);
+    let samples: Vec<_> = targets
+        .iter()
+        .map(|&(ra, dec, d)| {
+            let p = from_sun(equatorial_direction(ra, dec), d);
+            let s = lg.sample(p);
+            json!({"position": p, "galaxies": gas(s.galaxies), "stream": gas(s.stream), "starlight": s.starlight, "h_alpha": s.h_alpha, "galaxy": s.galaxy.map(|g| format!("{g:?}"))})
+        })
+        .collect();
+    let columns: Vec<_> = targets
+        .iter()
+        .map(|&(ra, dec, d)| {
+            let to = from_sun(equatorial_direction(ra, dec), 2.0 * d);
+            let c = lg.column(SUN, to);
+            json!({
+                "to": to, "galaxies": gas(c.galaxies), "stream": gas(c.stream), "internal_reddening": c.internal_reddening,
+                "starlight": c.starlight, "attenuated_starlight": c.attenuated_starlight, "h_alpha": c.h_alpha, "attenuated_h_alpha": c.attenuated_h_alpha,
+            })
+        })
+        .collect();
+    let catalogue = lg.catalogue();
+    let dwarfs: Vec<_> = catalogue.iter().step_by(10).map(|g| json!({"name": g.name, "position": g.position_pc, "absolute_v": g.absolute_v})).collect();
+    json!({"samples": samples, "columns": columns, "catalogued": catalogue.len(), "dwarfs": dwarfs})
 }
 
 /// Kinetic energies (GeV) at which the cosmic-ray goldens are pinned.
@@ -566,10 +610,16 @@ fn catalogued_clouds_hold_a_molecular_core_inside_an_atomic_envelope() {
     assert!(molecular >= k.mass_solar * (1.0 - 1e-6) && molecular <= (k.mass_solar + touching) * (1.0 + 1e-6), "{molecular} vs core {} (+{touching})", k.mass_solar);
 }
 
+/// The galaxy's own warm ionised gas at a point: the medium's warm ionised gas less the Magellanic
+/// Stream's ionised gas, which the medium also counts as warm ionised gas.
+fn smooth_warm_ionised(medium: &Medium, p: [f64; 3]) -> f64 {
+    medium.sample(p, 0.0).density[Phase::WarmIonised] - medium.local_group().sample(p).stream.ionised
+}
+
 #[test]
 fn warm_ionised_gas_is_a_thick_sech2_disc_and_a_thin_ring_on_the_gas_warp() {
     let medium = Medium::new(GOLDEN_SEED);
-    let n = |p: [f64; 3]| medium.sample(p, 0.0).density[Phase::WarmIonised];
+    let n = |p: [f64; 3]| smooth_warm_ionised(&medium, p);
     // YMW16 (Yao, Manchester & Wang 2017, Table 2): thick disc n₁₀ = 0.01132 cm⁻³, H₁ = 1673 pc,
     // sech²; at the Sun the thin ring's tail adds a little, staying below Gaensler et al. 2008's
     // 0.014 ± 0.001 cm⁻³.
@@ -655,7 +705,7 @@ fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean
             .map(|k| {
                 let azimuth = k as f64 * std::f64::consts::TAU / 720.0;
                 let (x, y) = (radius * azimuth.cos(), radius * azimuth.sin());
-                medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density[Phase::WarmIonised]
+                smooth_warm_ionised(&medium, [x, y, medium.midplane_pc(x, y)])
             })
             .collect()
     };
