@@ -520,13 +520,25 @@ pub fn arm_lane_contrast(radius: f64, azimuth: f64, solar_x: f64, amplitude: f64
 /// limit, 1 from 8 to 12 kpc), so gas carried on it exists only where the arms do. A smooth function
 /// of position, so averages over it nest (ADR 0004).
 pub fn gas_arm_profile(radius: f64, azimuth: f64) -> f64 {
+    let window = gas_arm_window(radius);
+    if window == 0.0 {
+        return 0.0;
+    }
+    window * (1.0 + cos(2.0 * (azimuth - stellar_arm_phase(radius))))
+}
+
+/// Pitch angle (radians) of the broad two-armed spiral that [`gas_arm_profile`] follows.
+pub const GAS_ARM_PITCH: f64 = STELLAR_ARM_PITCH;
+
+/// The smooth radial window of [`gas_arm_profile`]: 0 inside the arm anchor and beyond the outer
+/// limit, 1 from 8 to 12 kpc.
+pub fn gas_arm_window(radius: f64) -> f64 {
     if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
         return 0.0;
     }
     let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
-    let window = smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC))
-        * smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
-    window * (1.0 + cos(2.0 * (azimuth - stellar_arm_phase(radius))))
+    smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC))
+        * smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high))
 }
 
 /// (spiral contrast, warp height in pc) for one vertical column of sampling cells.

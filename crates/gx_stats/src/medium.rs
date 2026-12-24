@@ -1,6 +1,8 @@
 //! Medium rows: what the interstellar medium's query interface returns, measured the way observers
 //! measure the Milky Way, against the committed published targets.
 
+mod field;
+
 use crate::score::{Estimate, Row};
 
 mod hii;
@@ -899,7 +901,7 @@ pub fn rows() -> Vec<Row> {
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
-    vec![
+    let mut rows = vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
         exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
@@ -982,10 +984,10 @@ pub fn rows() -> Vec<Row> {
         ),
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
-    ]
-    .into_iter()
-    .chain(hii::rows(&medium))
-    .collect()
+    ];
+    rows.extend(field::rows(&medium));
+    rows.extend(hii::rows(&medium));
+    rows
 }
 
 #[cfg(test)]
@@ -1053,7 +1055,10 @@ mod tests {
             "hot_disc_scale_length",
             "hot_halo_mass_50kpc",
             "hot_filling_factor_local",
-        ] {
+        ]
+        .into_iter()
+        .chain(field::KEYS)
+        {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }
         let (out, all) = compare(&rows, &json!({"rows": []}), &targets());
