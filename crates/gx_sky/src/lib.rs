@@ -13,8 +13,10 @@ use gx_galaxy::{
 };
 use std::sync::LazyLock;
 
+mod galaxies;
 mod outside;
 mod photometry;
+pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use outside::{FaceOn, face_on};
 pub use photometry::{BANDS, absolute_magnitude, zero_flux_w_m2, zero_radiance};
 use photometry::{N, V, absolute_magnitudes, slot};
@@ -519,6 +521,25 @@ impl ExtinctionGrid {
         Self { columns }
     }
 
+    /// A_V from the observer to `distance` pc along texel i, from the same interpolated columns.
+    fn av_at(&self, i: usize, n: usize, edges: &[f64], distance: f64) -> f64 {
+        let k = edges.partition_point(|&e| e <= distance);
+        self.corners(i, n)
+            .iter()
+            .map(|(c, w)| {
+                let av = &c.av;
+                w * if k == 0 {
+                    av[0] * (distance / edges[0]).clamp(0., 1.)
+                } else if k >= av.len() {
+                    av[av.len() - 1]
+                } else {
+                    let t = (distance - edges[k - 1]) / (edges[k] - edges[k - 1]);
+                    av[k - 1] + t * (av[k] - av[k - 1])
+                }
+            })
+            .sum()
+    }
+
     fn corners(&self, i: usize, n: usize) -> [(&ExtinctionRay, f64); 4] {
         let coord = |j| (uv(j, n) + 1.) * 0.5 * EXTINCTION_GRID_SIZE as f64;
         let (x, y) = (coord(i % n), coord(i / n % n));
@@ -668,6 +689,21 @@ pub fn bake(r: &Request) -> Bake {
             star.add_to_cubes(&mut diffuse, n);
         }
     }
+    let view = galaxies::View {
+        seed: r.seed,
+        observer: o,
+        n,
+        bands: &bands,
+        local_group: m.local_group(),
+        grid: &extinction_grid,
+        shells: &shells,
+    };
+    nearest = nearest.min(galaxies::nearest(&view).max(FIELD_RADIUS_PC));
+    galaxies::render(&view, &mut |_, i, values| {
+        for (cube, v) in diffuse.iter_mut().zip(values) {
+            cube[i] += v;
+        }
+    });
     // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
@@ -678,6 +714,32 @@ pub fn bake(r: &Request) -> Bake {
         resolved,
         validity_pc: nearest / n as f64,
     }
+}
+
+/// The other galaxies alone, as [`bake`] adds them: the Local Group galaxies, the catalogued
+/// dwarfs, and background galaxies with the extragalactic background light, each after the Milky
+/// Way's dust between them and the observer. Panics on a band outside [`BANDS`].
+pub fn other_galaxies(seed: u64, observer_pc: Vec3, bands: &[Band], resolution: usize) -> OtherGalaxies {
+    let n = resolution;
+    let bands = Bands::new(bands);
+    let m = Medium::new(seed);
+    let shells = shells(observer_pc);
+    let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av);
+    let view = galaxies::View { seed, observer: observer_pc, n, bands: &bands, local_group: m.local_group(), grid: &grid, shells: &shells };
+    let empty = || vec![vec![0f64; 6 * n * n]; bands.slots.len()];
+    let (mut local_group, mut dwarfs, mut background) = (empty(), empty(), empty());
+    galaxies::render(&view, &mut |layer, i, values| {
+        let cubes = match layer {
+            galaxies::Layer::LocalGroup => &mut local_group,
+            galaxies::Layer::Dwarfs => &mut dwarfs,
+            galaxies::Layer::Background => &mut background,
+        };
+        for (cube, v) in cubes.iter_mut().zip(values) {
+            cube[i] += v;
+        }
+    });
+    let narrow = |c: Vec<Vec<f64>>| c.into_iter().map(|c| c.into_iter().map(|v| v as f32).collect()).collect();
+    OtherGalaxies { resolution: n, local_group: narrow(local_group), dwarfs: narrow(dwarfs), background: narrow(background) }
 }
 
 fn cells(o: Vec3, width: f64, radius: f64) -> Vec<[i64; 3]> {
