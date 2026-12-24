@@ -223,15 +223,18 @@ you've signed off.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
   extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
-  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) waits for turbulent
-  structure (#46). The Local Bubble (#49) brought
+  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) stays pending: turbulent
+  structure (#46) left it near 9×10²¹. Turbulent structure (#46) adds 13 turbulence rows; the warm
+  ionised and high-latitude atomic sight-line scatter pass and the rest are pending, each with its reason (flat-topped
+  molecular column PDFs from the fixed per-level split, H II regions #50, the Local Bubble's smooth
+  foreground), and rows its complexes perturb are pending on #46 follow-ups. The Local Bubble (#49) brought
   the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
   excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
   its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not
   tickets: the mean of the north and south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
   is scored), and Platania et al.'s 0.408–7.5 GHz synchrotron index of 2.76, which the measured
   local electron spectrum (index 2.9–3.4 at 3–20 GeV) cannot give; the 2.3–33 GHz index (3.22) is
-  scored instead. Remnants' optical [S II]/Hα waits for the shock-line table (#58).
+  scored instead. Remnants' optical [S II]/Hα is measured on #58's own Cloudy shock grid.
 - The Galactic magnetic field is UF23 (eight-variant ensemble, Base by default) with UF26's random
   field, its disc on the gas warp; cosmic rays are separable analytic spectra normalised to the
   local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
@@ -252,8 +255,7 @@ you've signed off.
   synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
   free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. #52's supernova
   remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
-  lines need a shock-model table generated offline with MAPPINGS V (the published libraries carry
-  no licence).
+  lines come from #58's own Cloudy shock grid (the published libraries carry no licence).
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice
@@ -281,6 +283,15 @@ you've signed off.
   nebula records keep their older Spitzer radii (capped at 30 pc) until they read the medium's.
   Bright leaky regions are fainter in Hα than their output, so above 10³⁷ erg/s only ~37% are optically
   thin, where Pellegrini et al. find most are: the bright end needs more than mass-limited leakage.
+- Nebular lines (#58, `gx_sky`, visual only): line bands (Hα, [N II], [O III], [S II]) and 19
+  lines inside every broad band's passband, from the diffuse warm ionised gas, H II region shells
+  and halos, and radiative remnants. Ratios to Hα are PyNeb fits × Méndez-Delgado et al. 2022
+  abundances × ion fractions from our own Cloudy grids (`gx_stats reduce-nebular`,
+  `data/nebular_lines.json`). Diffuse clouds are capped at thermal pressure balance, which brings
+  the diffuse share of Hα to ~29% (PHANGS 20–55%); the medium's f(z) alone gave 77%. Two rows are
+  pending on follow-ups: H II [S II]/Hα (leaky regions are wholly density bounded, so they have no
+  S⁺ zone; real ones leak through holes) and the [N II] rise toward faint sight lines (the line
+  sky's Hα range at |b| > 10° is too narrow). The Magellanic Stream's Hα is not drawn.
 - New rows are judged on a committed published-targets table (`data/published_targets.json`: value,
   accepted range, citation); existing rows keep comparing with Python's card.
 - **Gate (at v33 and again at v34):** the standard checklist; a green `medium` scorecard group plus

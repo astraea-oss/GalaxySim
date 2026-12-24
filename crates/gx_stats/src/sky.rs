@@ -7,7 +7,7 @@ fn request(seed: u64, resolution: usize, observer_pc: [f64; 3]) -> Request {
         seed,
         resolution,
         observer_pc,
-        bands: vec![Band::LandoltV],
+        bands: vec![Band::LandoltV.into()],
         own_system: None,
         magnitude_limit: 6.,
     }
@@ -52,7 +52,7 @@ impl SolSky {
         // About Gaia's HEALPix level-5 pixels (1.8°) at the face centre.
         let n = 64;
         let mut r = request(42, n, SUN);
-        r.bands = vec![Band::LandoltB, Band::LandoltV];
+        r.bands = vec![Band::LandoltB.into(), Band::LandoltV.into()];
         let mut cubes = bake(&r).into_integrated().into_iter();
         let (b, v) = (cubes.next().unwrap(), cubes.next().unwrap());
         Self { n, b, v }
@@ -178,8 +178,7 @@ pub fn rows() -> Vec<Row> {
         "sky_ophiuchus_split".into(),
         "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)".into(),
         mu(&sky.region(0., 10., 2., 8.)) - mu(&sky.region(-10., 10., -8., -2.)),
-    )
-    .pending("#48 catalogued clouds near Sol"));
+    ));
     let flanks = [sky.region(290., 297., -3., 3.), sky.region(308., 315., -3., 3.)].concat();
     rows.push(row(
         "sky_coalsack".into(),

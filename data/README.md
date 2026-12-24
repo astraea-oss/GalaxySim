@@ -17,6 +17,8 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
 | `local_bubble.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Bubble's shell per N_side 32 direction (inner, peak and outer edges; excess hydrogen column), written by `gx_stats reduce-bubble`. See [Local Bubble](#local-bubble-adr-0002-adr-0003) below. |
 | `local_clouds.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Interstellar Cloud and its neighbours, Bok globules and Loop I, written by `gx_stats reduce-local`. See [Local clouds](#local-clouds-adr-0002-adr-0003) below. |
+| `nebular_lines.json` | `gx_sky` (visual only) | Ionisation and shock grids behind the sky's nebular lines (#58): our own Cloudy c25.00 output, written by `gx_stats reduce-nebular`. See [Nebular lines](#nebular-lines-adr-0003) below. |
+| `dust_emission.json` | `gx_sky::dust`, `gx_stats scorecard` | Infrared emission per hydrogen atom of Milky Way dust in 10 bands (3.3–500 µm) against starlight intensity U = 0.01–1000, for diffuse and dense gas, written by `gx_stats prepare-dust-emission` from our own grain physics. See [Dust emission](#dust-emission-56-adr-0003) below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
@@ -189,6 +191,41 @@ Galactic Cartesian (pc); masses are hydrogen only.
 * **Downloads** for data preparation go to the git-ignored `downloads/` folder
   at the workspace root.
 
+## Dust emission (#56, ADR 0003)
+
+`dust_emission.json` is Galaxy Sim's own computed output: nothing in it is copied from a table. The
+generator (`crates/gx_stats/src/dust_emission.rs`) rebuilds the Draine & Li 2007 (ApJ 657, 810)
+Milky Way model MW3.1_60 from the published recipes and computes each grain's temperature
+distribution in the starlight:
+
+* **Grains**: Weingartner & Draine 2001 (ApJ 548, 296) size distribution for R_V = 3.1, b_C = 6.0
+  ppm, case A, × 0.92 as DL07 renormalise it, with DL07's two log-normal PAH populations; 120 sizes
+  from 3.5 Å to 3 µm.
+* **Optics**: Draine's silicate and graphite absorption efficiencies, `suvSil_81.gz` and
+  `Gra_81.gz` from <https://www.astro.princeton.edu/~draine/dust/diel/> (Draine 2003; Laor &
+  Draine 1993; Weingartner & Draine 2001), with Li & Draine 2001's far-infrared silicate change. PAH
+  cross-sections are Li & Draine 2001 eqs. 5–11 with DL07 Table 1's features. The ionised PAH share
+  rises smoothly from 0.25 to 0.6 with size, a stand-in for Li & Draine 2001 Fig. 7.
+* **Heating**: the Mathis, Mezger & Panagia 1983 solar-neighbourhood starlight (U = 1) plus the
+  CMB; the temperature distribution uses Guhathakurta & Draine 1989's method with continuous
+  cooling, and Draine & Li 2001's heat capacities. A grain whose equilibrium energy exceeds ten
+  Lyman-limit photons is taken at its equilibrium temperature.
+* **Dense gas**: grains of 100 Å and larger emit 1.75 times more efficiently in the far infrared
+  (ramped in log λ from 20 to 100 µm), the middle of the 1.5–2 times dense gas needs (Planck Collaboration 2014 XI, Table 4,
+  finds the dust opacity per H rising from diffuse into denser gas). They absorb the same power.
+
+To reproduce, run `cargo run --release -p gx_stats -- prepare-dust-emission` (about a minute). It
+downloads the two files into the git-ignored `downloads/draine/` folder if they are missing and
+stops unless their SHA-256 matches (fbd1d6f1aad4c945f0ef3437cf0da39a99f1b00f105652a4e687bc03c2bf67c8
+and da056be01a700e2f85ed526624ec32eca38965f1133d357e1c0aee3ac638c9d0, fetched 2026-12). It prints
+DL07 Table 4's band emission at U = 1 for comparison: IRAC 8 µm × 0.99, MIPS 24 µm × 0.89, MIPS
+70 µm × 0.75 and MIPS 160 µm × 1.04. Power per H at U = 1 is 4.38 × 10⁻³¹ W, and the 100 µm
+emission per H is 0.58 MJy sr⁻¹ per 10²⁰ cm⁻² (DIRBE: 0.61).
+
+Draine's files are not bundled. They carry no licence, and only the numbers our own code computes
+from them are kept. Cite Draine & Li 2007, Weingartner & Draine 2001, Li & Draine 2001 and
+Draine 2003 for the model and its optics.
+
 ## Magnetic field, cosmic rays and bubbles (#53, ADR 0003)
 
 Nothing is bundled: every number is a published constant written into the code with its citation.
@@ -249,7 +286,8 @@ JSON with their citations.
   Alarie & Morisset 2019) state no licence, so neither can be bundled or used to derive a shipped
   table. The MAPPINGS V code is CC BY-SA 4.0 (github.com/mapping-code). The path for the
   remnants' shock lines (#52's remnants are in the radio continuum already) is to run it offline
-  and ship our own table, with attribution and the same licence for the table.
+  and ship our own table, with attribution and the same licence for the table. #58 instead computes
+  the table with Cloudy (zlib licence), which carries no such condition: see Nebular lines.
 * **Shapes quoted in code.** Casandjian 2015 (ApJ 806, 240, Table 1) gives the local γ-ray
   emissivity shape, scaled to Abdo et al. 2009's 1.63×10⁻²⁶ ph s⁻¹ sr⁻¹ H⁻¹ above 100 MeV.
   Blumenthal & Gould 1970 give the bremsstrahlung and inverse-Compton kernels; Draine 2011 eq. 10.9
@@ -317,3 +355,46 @@ other names. Its metadata records the sources, the epoch (2024.0) and the comple
   out, and listed by `Medium::replaced_remnants`) when it is above the Σ limit and either within
   1 kpc of Sol or at least 4′ across. Every catalogued remnant is in the medium; the fainter ones
   beyond 1 kpc (outside completeness) sit beside derived remnants, a ~3% excess.
+
+## Nebular lines (ADR 0003)
+
+`nebular_lines.json` (264 kB) is our own computed output: two grids of Cloudy models, reduced to
+the few numbers `gx_sky` interpolates. Only `gx_sky` reads it; nothing canonical depends on it
+(ADR 0005, ADR 0007).
+
+* **Code:** Cloudy c25.00 (Gunasekera, C. M. et al. 2025, arXiv:2508.01102),
+  <https://data.nublado.org/cloudy_releases/c25/c25.00.tar.gz> (988,518,032 bytes, SHA-256
+  12a4fac7…add5f3 when fetched on 2026-12-24). Cloudy is under the **zlib licence**, which places no
+  conditions on its output; the file credits it as its authors ask ("calculations were performed
+  with version 25.00 of Cloudy"). The shock grid is computed here because the published shock
+  libraries cannot be bundled: MAPPINGS III and 3MdB state no licence, and MAPPINGS V's grids are
+  CC BY-SA 4.0 (#60).
+* **Atmospheres:** WM-basic O-star models (Pauldrach, Hoffmann & Lennon 2001, A&A 375, 161) from
+  Cloudy's data server, <https://data.nublado.org/stars/wmbasic.ascii.gz> (SHA-256
+  87089957…e65480), compiled by Cloudy itself.
+* **H II grid:** constant density 100 cm⁻³, an expanding sphere with outer over inner radius 2
+  (the medium's shell geometry), GASS10 abundances with ISM grains scaled together to the model's
+  oxygen, around a log g = 4 WM-basic star. Axes: T_eff 30, 35, 40, 45, 50 kK × inner-face log U
+  −4.5 to −1 in steps of 0.5 × 12 + log(O/H) 8.0, 8.25, 8.5, 8.75, 9.0, with N and S following O
+  along Méndez-Delgado et al. 2022's gradients (8.86 − 0.044 R, 8.20 − 0.063 R and 7.20 − 0.035 R,
+  R in kpc). Each model runs to the ionisation front (Cloudy's default 4000 K floor); its zones are
+  binned by the share q of its recombinations reached from the inner face (bin edges 0.1, 0.2, …,
+  0.8, 0.88, 0.94, 0.97, 0.985, 0.995, 1), keeping recombination-weighted H⁺/H, He⁺/He, O⁰/O,
+  O⁺/O, O⁺⁺/O, N⁺/N, S⁺/S, S⁺⁺/S, T_e and q. Line emissivities are not stored: `gx_sky` computes
+  them from PyNeb fits (`gx_sky/src/lines.rs`), so the table holds only ionisation and temperature.
+* **Shock grid:** gas behind a strong shock (T_s = 3/16 μ m_H v²/k, μ = 0.6, density 4 cm⁻³ for
+  1 cm⁻³ ahead) cooling isobarically and out of equilibrium from collisional equilibrium at T_s to
+  1500 K (Cloudy's `coronal … init time` with `constant pressure reset`), GASS10 gas-phase
+  abundances, background cosmic rays, for v = 50, 70, 100, 140, 200 and 300 km/s. Each keeps its
+  cumulative intrinsic emission per gram (erg g⁻¹) in Hα, Hβ, [N II] λ6583, [S II] λλ6716, 6731,
+  [O III] λ5007, [O I] λ6300, [O II] λ3727 and [S III] λ9531. There is no photoionising precursor,
+  so the faster shocks' Hα is a lower bound.
+* **Reproduce:** `cargo run --offline --release -p gx_stats -- reduce-nebular`. It downloads both
+  files with `curl` into the git-ignored `downloads/cloudy/` folder if missing, builds Cloudy with
+  `make`, compiles the atmospheres, runs the 206 models on up to 20 threads (about 20 minutes; the
+  300 km/s shock is the longest) in `downloads/cloudy/runs/`, reusing any model whose output ends
+  "Cloudy exited OK", and rewrites the table deterministically. Run by hand, never in CI.
+* **Passbands:** the share of each line inside each broad band (`gx_sky/src/lines.rs`, `IN_BAND`)
+  is the filter's transmission at the line over its peak, read from the SVO Filter Profile Service
+  curves (Rodrigo & Solano 2020) of the bands in `Sky bake constants`; a few numbers per filter,
+  written into the code.

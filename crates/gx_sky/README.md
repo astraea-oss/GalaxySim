@@ -1,4 +1,4 @@
-# Optical and near-IR sky bake
+# Optical, near-IR and infrared sky bake
 
 `gx_sky::bake(&Request)` accepts Galactocentric pc, a galaxy seed, an optional
 observer system ID, a list of bands, a face width and a limiting V magnitude.
@@ -9,7 +9,11 @@ co-located components are automatically skipped.
 
 Any of `gx_sky::BANDS` may be requested, each baked only when asked for:
 Johnson–Cousins U B V R I and 2MASS J H Ks (Vega), and SDSS u g r i z (AB).
-Outputs follow the request's order. Other bands panic.
+Requests take `SkyBand`s; every `Band` converts with `.into()`. **Line bands**
+(`LineBand`: Hα, [N II] λλ6548,6583, [O III] λλ4959,5007, [S II] λλ6716,6731)
+hold their lines alone, in W m⁻² sr⁻¹, as narrow-band filters see them. Stars
+are not in them (`apparent` is infinite, flux zero). Outputs follow the
+request's order. Other bands panic.
 
 - **Cubes** store linear, band-integrated W m⁻² sr⁻¹. A zero-magnitude source
   gives `zero_flux_w_m2(band)`: the SVO Filter Profile Service zero point times
@@ -39,6 +43,36 @@ It uses the nearer of the closest explicit star (including faint halo
 stars) and the start of diffuse emission. Outside the model cylinder
 (35 kpc radius, 15 kpc half-height), the distance to that volume can
 exceed the local field radius.
+
+## Infrared bands
+
+`SkyBand::Infrared(InfraredBand)` adds dust emission at 3.3 and 7.7 µm (PAH),
+12, 24, 70, 100, 160, 250, 350 and 500 µm. Requests mix them freely with the
+optical bands (`Request.bands: Vec<SkyBand>`; a `Band` converts with `.into()`).
+Adding infrared bands leaves the optical cubes bit-identical. Optical-only
+requests never build the starlight grid, so the 60 s optical bake costs nothing more.
+
+- **Emission per H** comes from `data/dust_emission.json`, our own Draine & Li
+  2007 MW3.1_60 dust physics against starlight intensity U
+  (`emission_per_hydrogen`, `power_per_hydrogen`). Dense (molecular) gas uses
+  the same power with 1.75× the big grains' far-infrared emissivity, so it
+  emits colder. Each phase's dust counts as hydrogen at the table's
+  dust-to-gas ratio, so the model's dust gradient shows.
+- **The starlight grid** (`Starlight::of(seed)`, cached per seed, ~40 s to
+  build once on 24 threads) bins the model's own stars into five bands from 912 Å to 10 µm.
+  Its sources are the field luminosity functions plus every young group explicitly, with
+  their ionising light reprocessed as Case B line light. It convolves them by
+  FFT with a kernel dimmed by the medium's diffuse dust at the solar circle.
+  The fine grid is 125 pc (±16 kpc × ±2 kpc) and the coarse grid 500 pc beyond it.
+  U is the absorbed power relative to Mathis, Mezger & Panagia 1983, scaled
+  to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value). Dipole
+  terms give the field's direction (`anisotropy`). Young groups add point
+  heating within tens of pc (U > 1 out to ~11 pc × (L/10⁵ L☉)^½) and warm dust
+  drawn as extended sources. Molecular clouds shield their insides.
+- **Stars** in infrared bands are photospheres: a blackbody at the star's
+  Teff scaled to its Ks magnitude, in AB magnitudes on 3631 Jy × the band's
+  frequency width.
+- **Extinction** beyond the G23 law's 32 µm falls as λ⁻².
 
 ## Sources
 
@@ -81,6 +115,31 @@ population, using cumulative medium columns on a 32-cell grid per face.
 Each explicit source goes through one final cut after extinction. A source
 at or below the brightness threshold contributes its flux to the cubes.
 Moving a naked-eye cut therefore transfers the same light between outputs.
+
+## Nebular lines
+
+Nineteen lines (Hα to Brγ) are visual only (#58; ADR 0005, 0007), from three
+emitters: the diffuse **warm ionised gas**, every **H II region**'s shell and
+the halo its leaked light ionises, and radiative **supernova remnants**. Each
+broad band carries the lines inside its passband at the filter's transmission
+there, so R and r hold Hα and V holds [O III] and Hβ. Each line is reddened at
+its own wavelength.
+
+- **Ratios to Hα** are PyNeb fits (A T₄^b e^(−c/T₄), with [S II], [O II] and
+  [N II] density factors) times abundance (Méndez-Delgado et al. 2022
+  gradients) times ion fraction. Ion fractions and temperatures come from our
+  own Cloudy grid (`data/nebular_lines.json`, see data/README.md). [O III] sits
+  inside H II regions; [S II] and [N II] peak at the rims of radiation-bounded
+  ones.
+- **Diffuse gas** is integrated along the extinction grid's rays (32 cells per
+  face, so its structure is that coarse). It uses the medium's warm ionised
+  density less the H II gas, clumped by the medium's filling factor but no
+  denser than thermal pressure balance allows (Wolfire et al. 2003). Its
+  ionisation is a Cloudy model at log U = −3.25, its light softening with
+  height (fitted to WHAM's [O III]).
+- **H II regions, halos and remnants** are splatted as spheres, with their
+  profiles across texels they resolve.
+- The **Local Group** galaxies add their Hα to R, r and the Hα band.
 
 ## Other galaxies
 
@@ -128,10 +187,16 @@ The statistical model cannot recover individual distant field stars.
 A moving observer can still see changes at the 64 pc and 1 kpc handoffs.
 Validity estimates parallax only. Deep cuts are expensive and change where
 the explicit sample gives way to expected radiance. Interpolation smooths
-small features in interstellar dust. No scattered light or nebular lines yet
-(#57, #58): the Local Group galaxies' Hα is not in R and r. Other galaxies are
+small features in interstellar dust. No scattered light yet (#57). Nebular
+lines are missing from the face-on outside view, from remnants still in free
+expansion or the Sedov phase (Balmer-dominated shocks), from the Magellanic
+Stream, and from other Local Group lines than Hα. Other galaxies are
 dimmed by the 32-cell extinction grid, so dust features smaller than about 3°
-do not show against them. Background galaxies are points without shapes.
+do not show against them. Background galaxies are points without shapes. Infrared
+dust light is sampled on the same grid, so clouds smaller than ~3° blur, and
+`face_on` has no infrared bands, and other galaxies are dark in them. PAH emission at 12 µm is about half DIRBE's
+per H, and the grains run ~1 K warm against Planck (see the `medium`
+scorecard's `ir_` rows).
 
 ## Review
 

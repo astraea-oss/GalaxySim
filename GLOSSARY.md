@@ -62,6 +62,10 @@ _Avoid_: H2 (in prose), CO gas
 A discrete, cold, dense cloud of **molecular gas** in which young groups and **H II regions** are born.
 _Avoid_: GMC, cloud (unqualified)
 
+**Complex**:
+A seeded sphere of **cold atomic**, **warm atomic** or **warm ionised gas** that holds a share of its phase and splits into ever smaller clumps down to the phase's smallest turbulent scale, carrying that phase's turbulent structure.
+_Avoid_: cloud (for atomic or ionised gas), clump (for the whole)
+
 **Filament**:
 A long, thin thread of dense gas inside a **molecular cloud**, about a tenth of a parsec wide, holding most of the cloud's densest gas.
 _Avoid_: streamer, strand
@@ -158,6 +162,14 @@ _Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
 Light from all stars and **nebulae** scattered by **interstellar dust** across the whole sky.
 _Avoid_: diffuse galactic light (in prose), DGL
 
+**Starlight grid**:
+The **visual-only** 3D field of starlight intensity that heats **interstellar dust**, built once per galaxy from its own stars and young groups, with U = 1 at the Sun.
+_Avoid_: ISRF grid (in prose), radiation field map
+
+**Infrared band**:
+A **sky bake** band from 3.3 to 500 µm where the light is **interstellar dust**'s own emission, heated by the **starlight grid**, rather than starlight.
+_Avoid_: dust band, thermal band
+
 **Resolved star**:
 A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.
 _Avoid_: bright star (ambiguous with intrinsically luminous stars), point star
@@ -217,6 +229,13 @@ _Avoid_: nebula (when this specific kind is meant), emission nebula
 **Leak fraction**:
 The share of an **H II region**'s ionising light that escapes it to ionise the **warm ionised gas** around it; a region that leaks has ionised its whole parent clump and has no **ionised rim**.
 _Avoid_: escape fraction (outside citations of the observers' term), leakage (for the number)
+
+**Nebular line**:
+An emission line of ionised gas, such as Hα, [N II], [O III] or [S II], from **H II regions**, **warm ionised gas** and radiative **supernova remnants**. In the sky bake it is visual only.
+_Avoid_: forbidden line (for the whole set; Hα is not one)
+
+**Line band**:
+A sky band holding one **nebular line** or doublet alone, as a narrow-band filter sees it. Broad bands also carry the lines inside their passband.
 
 **Pillar**:
 A column of cloud gas shadowed by a dense clump, pointing away from the stars of an **H II region**.

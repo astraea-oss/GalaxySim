@@ -95,7 +95,7 @@ fn parallel_sum<T: Send + Default + std::ops::AddAssign>(n: usize, f: impl Fn(us
 pub fn rows() -> Vec<Row> {
     let row = |key: String, label: String, v: f64| Row::new(&key, &label, Estimate::Value(v, 0.), 1);
     let mut rows = Vec::new();
-    let medium = Medium::new(SEED);
+    let medium = Medium::shared(SEED);
     let lg = medium.local_group();
     let n = RESOLUTION;
     let sky = other_galaxies(SEED, SUN, &BANDS, n);

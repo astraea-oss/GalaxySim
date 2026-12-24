@@ -1,7 +1,7 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
 //!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N]
-//!     gx_stats sky-postcards | sky-budget
+//!     gx_stats sky-postcards | sky-budget | medium-budget
 //!     gx_stats prepare-colours [DIR]  # data/mist_colours.bin.gz from the MIST BC tables in DIR (default downloads/mist)
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
 //!     gx_stats packing-sweep          # M-dwarf 80-160 d packing headroom sweep on calibration seeds
@@ -15,10 +15,12 @@
 //!     gx_stats dust                   # Phase 5c.3 infrared excesses and belts (reports/dust.json)
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
+//!     gx_stats prepare-dust-emission  # data/dust_emission.json from Draine's grain tables (downloads/draine)
 //!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
 //!     gx_stats reduce-remnants  # by hand only: Green 2024 + distances → data/catalogued_remnants.json
 //!     gx_stats reduce-bubble              # by hand only: Edenhofer 2024 → data/local_bubble.json
 //!     gx_stats reduce-local               # by hand only: Linsky 2022, Launhardt 2010 → data/local_clouds.json
+//!     gx_stats reduce-nebular             # by hand only: Cloudy grids → data/nebular_lines.json
 //!     gx_stats reduce-radio               # by hand only: HI4PI, Dame, Haslam, WMAP, Fermi → region means for data/published_targets.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
@@ -30,10 +32,12 @@ mod colours;
 mod outcomes;
 mod census;
 mod dust;
+mod dust_emission;
 mod fits;
 mod histories;
 mod hosts;
 mod medium;
+mod medium_dust;
 mod non_visible;
 mod sky;
 mod interest;
@@ -45,6 +49,7 @@ mod reduce;
 mod reduce_remnants;
 mod reduce_bubble;
 mod reduce_local;
+mod reduce_nebular;
 mod reduce_radio;
 mod score;
 mod segment;
@@ -98,10 +103,13 @@ fn main() {
         .unwrap_or(4);
     match command {
         "sky-budget" => sky::budget(),
+        "medium-budget" => medium::budget(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
+        "prepare-dust-emission" => dust_emission::prepare(root()),
         "reduce-remnants" => reduce_remnants::run(root()),
         "reduce-bubble" => reduce_bubble::run(root(), &args[1..]),
         "reduce-local" => reduce_local::run(root(), &args[1..]),
+        "reduce-nebular" => reduce_nebular::run(root()),
         "reduce-radio" => reduce_radio::run(root(), &args[1..]),
         "prepare-colours" => colours::prepare(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist"))),
         "sky-postcards" => sky::postcards(),
@@ -268,7 +276,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | medium-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular");
             std::process::exit(2);
         }
     }

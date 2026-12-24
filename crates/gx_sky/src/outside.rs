@@ -59,7 +59,7 @@ const ALBEDO: [(f64, f64); 35] = [
     (2.630, 0.378), (3.162, 0.312), (3.890, 0.234), (4.75, 0.161), (5.623, 0.106),
 ];
 
-fn albedo(lambda: f64) -> f64 {
+pub(crate) fn albedo(lambda: f64) -> f64 {
     let i = ALBEDO.partition_point(|a| a.0 <= lambda).clamp(1, ALBEDO.len() - 1) - 1;
     let ((l0, a0), (l1, a1)) = (ALBEDO[i], ALBEDO[i + 1]);
     let t = (lambda.ln() - l0.ln()) / (l1.ln() - l0.ln());
@@ -75,7 +75,7 @@ fn bin_edge(k: usize) -> f64 {
 }
 
 /// Fraction of a blackbody's power at wavelengths shorter than hc/(x k T), i.e. at x' > x.
-fn planck_above(x: f64) -> f64 {
+pub(crate) fn planck_above(x: f64) -> f64 {
     let mut sum = 0.;
     for n in 1..200 {
         let n = n as f64;
@@ -162,8 +162,8 @@ fn e2(x: f64) -> f64 {
 /// blackbodies at each star's temperature; light shortward of the Lyman limit counts towards the
 /// total but is not absorbed by dust.
 pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
-    let bands = Bands::new(bands);
-    let m = Medium::new(seed);
+    let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<crate::SkyBand>>());
+    let m = Medium::shared(seed);
     let width = (2. * half_width_pc / pixel_pc).round() as usize;
     let offsets = offsets();
     let lambdas: Vec<f64> = (0..BINS).map(|k| (bin_edge(k) * bin_edge(k + 1)).sqrt()).collect();
@@ -216,7 +216,8 @@ pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> 
                     if density <= 0. || lf.magnitudes.is_empty() {
                         continue;
                     }
-                    for (b, (&slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                    for (b, (slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                        let slot = slot.expect("the face-on view holds starlight only");
                         let light = 100. * density * ds * lf.prefix(slot).last().unwrap();
                         // Mean transmission of light emitted uniformly through the segment.
                         let (a, d) = (over * r, within * r);

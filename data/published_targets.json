@@ -1578,6 +1578,83 @@
       "note": "1.2×10⁷ M☉ of hot H⁺ inside 3 kpc (|z| ≤ 5 kpc) from Almy et al.'s X-ray bulge (8×10⁶ in Snowden et al. 1997's cruder model); a factor-2 range. Measured from vertical columns over the cylinder; pending a hot halo profile that falls faster inside 3 kpc."
     },
     {
+      "key": "ir_dust_temperature_inner",
+      "label": "Dust colour temperature in H I, 1.5–4.2 kpc ring (K)",
+      "value": 24.0,
+      "accepted": [
+        22.0,
+        26.0
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; 24.0 K in the innermost ring",
+      "note": "Ring edges scaled from R₀ = 8.5 kpc. Inner-ring fits carry the most confusion with molecular and ionised gas, hence ±2 K."
+    },
+    {
+      "key": "ir_dust_temperature_solar",
+      "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (K)",
+      "value": 17.6,
+      "accepted": [
+        16.6,
+        18.6
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; 17.6 ± 0.1 K at the solar circle",
+      "note": "±1 K covers the spread between Planck's band choices and the 100–500 µm bands the model has."
+    },
+    {
+      "key": "ir_dust_temperature_outer",
+      "label": "Dust colour temperature in H I, 9.8–25 kpc ring (K)",
+      "value": 13.9,
+      "accepted": [
+        12.4,
+        15.4
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; falls to 13.9 K in the outermost ring",
+      "note": "±1.5 K: the outer ring's fit is noisier."
+    },
+    {
+      "key": "ir_dust_power_per_hydrogen",
+      "label": "Dust power per H I atom at high latitude (10⁻³¹ W)",
+      "value": 3.4,
+      "accepted": [
+        2.8,
+        4.0
+      ],
+      "citation": "Planck Collaboration 2014 XI (A&A 571, A11) §4.3: radiance per N_HI = (3.4 ± 0.6) × 10⁻³¹ W per H",
+      "note": "The quoted spread."
+    },
+    {
+      "key": "ir_dirbe_12um_per_hydrogen",
+      "label": "12 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.029,
+      "accepted": [
+        0.0203,
+        0.0377
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±30%: PAH band, the most model-sensitive of the DIRBE correlations."
+    },
+    {
+      "key": "ir_dirbe_100um_per_hydrogen",
+      "label": "100 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.61,
+      "accepted": [
+        0.49,
+        0.73
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±20%."
+    },
+    {
+      "key": "ir_dirbe_240um_per_hydrogen",
+      "label": "DIRBE 240 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.84,
+      "accepted": [
+        0.67,
+        1.01
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±20%; the model's 210–290 µm band stands in for DIRBE's 240 µm band."
+    },
+    {
       "key": "hi21_plane_inner",
       "label": "HI4PI N_HI, |l| < 30°, |b| < 5° (cm⁻²)",
       "value": 6.9e+21,
@@ -1905,7 +1982,7 @@
         2.0
       ],
       "citation": "Mathewson & Clarke 1973, ApJ 180, 725; project target #37",
-      "note": "Shock-excited remnant gas shows [S II] λλ6716,6731/Hα > 0.4, against < 0.4 in photoionised nebulae, the criterion optical remnant surveys use (#37). Range: the criterion to a generous upper bound. Measured once the shock-line table exists (#58)."
+      "note": "Shock-excited remnant gas shows [S II] λλ6716,6731/Hα > 0.4, against < 0.4 in photoionised nebulae, the criterion optical remnant surveys use (#37). Range: the criterion to a generous upper bound. Measured on the radiative remnants' shocks from our own Cloudy time-dependent isobaric cooling grid (#58, data/nebular_lines.json)."
     },
     {
       "key": "snr_hot_volume_share",
@@ -2192,6 +2269,434 @@
       ],
       "citation": "Driver et al. 2016, ApJ 827, 108, Table 2",
       "note": "Integrated galaxy light λI_λ at 0.618 µm, best fit; range is the linear sum of its zero-point, fitting, Poisson and cosmic-variance errors (0.34 + 0.05 + 0.04 + 0.69), as Driver et al. combine them. Measured from the background layer (seeded galaxies plus floor) on high-latitude texels with the medium's own r extinction removed. New Horizons finds 8.17 ± 1.18 of galaxy light at 0.608 µm (Postman et al. 2024, arXiv:2407.06273), inside this range."
+    },
+    {
+      "key": "turb_molecular_pdf_width",
+      "label": "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc",
+      "value": 0.4,
+      "accepted": [
+        0.28,
+        0.51
+      ],
+      "citation": "Kainulainen et al. 2009, A&A 508, L35, Table 1 (0.1 pc clouds, star-forming and quiescent: 0.28–0.51)",
+      "note": "Two seeded 5×10³ M☉ clouds mapped at 0.1 pc; fitted over η ∈ [−0.5, 1]."
+    },
+    {
+      "key": "turb_molecular_pdf_width_giant",
+      "label": "Giant molecular cloud column-density PDF lognormal width σ_η at 0.6 pc",
+      "value": 0.53,
+      "accepted": [
+        0.47,
+        0.59
+      ],
+      "citation": "Kainulainen et al. 2009, A&A 508, L35, Table 1 (GMCs at 0.6 pc: 0.47–0.59)",
+      "note": "One seeded 10⁵ M☉ cloud mapped at 0.6 pc."
+    },
+    {
+      "key": "turb_molecular_pdf_tail_slope",
+      "label": "Molecular cloud column-density PDF power-law tail slope above A_V 2",
+      "value": -2.5,
+      "accepted": [
+        -3.9,
+        -1.7
+      ],
+      "citation": "Lombardi, Alves & Lada 2015, A&A 576, L1, Table 1 (star-forming −1.7 to −2.5; quiescent Pipe −3.0, Polaris −3.9)",
+      "note": "Clouds carry no star-formation state yet (#64), so the range spans quiescent and active clouds."
+    },
+    {
+      "key": "turb_molecular_dense_share",
+      "label": "Share of molecular cloud mass above A_V 7",
+      "value": 0.17,
+      "accepted": [
+        0.085,
+        0.39
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila, 17 %); Schneider et al. 2015, MNRAS 453, L41 (15–39 % above the first tail break)",
+      "note": "Factor-two range about Aquila, widened to Schneider's massive GMCs."
+    },
+    {
+      "key": "turb_molecular_power_index",
+      "label": "Molecular cloud 2D column power-spectrum index, 0.2–6 pc",
+      "value": -2.7,
+      "accepted": [
+        -2.8,
+        -2.6
+      ],
+      "citation": "Miville-Deschênes et al. 2010, A&A 518, L104 (Polaris Flare, γ = −2.7 ± 0.1, 0.01–8 pc)"
+    },
+    {
+      "key": "turb_atomic_power_index",
+      "label": "Atomic column 2D power-spectrum index, face-on, 10–130 pc",
+      "value": -4.0,
+      "accepted": [
+        -4.3,
+        -3.7
+      ],
+      "citation": "Dickey et al. 2001, ApJ 561, 264 (velocity-integrated H I, 6–130 pc, ≈ −4)",
+      "note": "Face-on map of vertical columns stands in for the velocity-integrated in-plane survey."
+    },
+    {
+      "key": "turb_cirrus_contrast",
+      "label": "Dust column contrast σ/⟨E(B−V)⟩ on 12.5° high-latitude fields",
+      "value": 0.35,
+      "accepted": [
+        0.25,
+        0.45
+      ],
+      "citation": "Miville-Deschênes et al. 2007, A&A 469, 595 (σ/⟨I₁₀₀⟩ ≈ 0.35 below 10 MJy sr⁻¹)",
+      "note": "Dust column for I₁₀₀; the contrast is dimensionless."
+    },
+    {
+      "key": "turb_atomic_sightline_scatter_low",
+      "label": "σ of log₁₀ sight-line mean atomic density to stars at |b| < 5°",
+      "value": 0.24,
+      "accepted": [
+        0.21,
+        0.27
+      ],
+      "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19 (375 stars; 0.24 ± 0.02 at |b| < 5°)",
+      "note": "400 sight lines, 0.3–3 kpc."
+    },
+    {
+      "key": "turb_atomic_sightline_scatter_high",
+      "label": "σ of log₁₀ sight-line mean atomic density to stars at |b| ≥ 5°",
+      "value": 0.5,
+      "accepted": [
+        0.47,
+        0.53
+      ],
+      "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19 (0.50 ± 0.02 at |b| ≥ 5°)",
+      "note": "400 sight lines, 0.1–1.5 kpc."
+    },
+    {
+      "key": "turb_warm_ionised_sightline_scatter",
+      "label": "σ of log₁₀ sight-line mean warm ionised density to pulsars",
+      "value": 0.17,
+      "accepted": [
+        0.12,
+        0.22
+      ],
+      "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19, Table 1 (⟨n_e⟩ log₁₀ σ = 0.12–0.22)",
+      "note": "400 sight lines, 0.3–4 kpc, |b| < 40°."
+    },
+    {
+      "key": "turb_warm_ionised_em_mean",
+      "label": "Mean log₁₀ EM sin|b| at |b| > 10° (pc cm⁻⁶)",
+      "value": 0.146,
+      "accepted": [
+        0.126,
+        0.166
+      ],
+      "citation": "Hill et al. 2008, ApJ 686, 363 (WHAM, H II regions removed: 0.146 ± 0.001)",
+      "note": "±0.02 dex tolerance from the research note."
+    },
+    {
+      "key": "turb_warm_ionised_em_width",
+      "label": "σ of log₁₀ EM sin|b| at |b| > 10° (dex)",
+      "value": 0.19,
+      "accepted": [
+        0.17,
+        0.21
+      ],
+      "citation": "Hill et al. 2008, ApJ 686, 363 (σ = 0.190 ± 0.001)",
+      "note": "±0.02 dex tolerance from the research note."
+    },
+    {
+      "key": "turb_warm_ionised_structure_slope",
+      "label": "Warm ionised density structure-function slope, 32–256 pc",
+      "value": 0.667,
+      "accepted": [
+        0.567,
+        0.767
+      ],
+      "citation": "Armstrong, Rickett & Spangler 1995, ApJ 443, 209, as quoted by Chepurnov & Lazarian 2010 (Kolmogorov, 3D index −11/3)",
+      "note": "Structure-function index 2/3 ± 0.1."
+    },
+    {
+      "key": "lines_em_per_rayleigh",
+      "label": "Emission measure per rayleigh of Hα at 8000 K (pc cm⁻⁶)",
+      "value": 2.25,
+      "accepted": [
+        2.18,
+        2.32
+      ],
+      "citation": "Haffner et al. 1999, ApJ 523, 223, eq. 2; Haffner et al. 2009, RMP 81, 969, §II.A",
+      "note": "EM = 2.75 T₄^0.9 I_Hα(R): 2.25 at 8000 K. Range ±3% (research/line-emission.md (branch research/line-emission), L1). Unit check of the case B Hα emissivity."
+    },
+    {
+      "key": "lines_h_alpha_h_beta",
+      "label": "Case B Hα/Hβ at 10⁴ K",
+      "value": 2.86,
+      "accepted": [
+        2.83,
+        2.89
+      ],
+      "citation": "Storey & Hummer 1995, MNRAS 272, 41, via PyNeb 1.1.32",
+      "note": "Intrinsic Balmer decrement, energy units. Range ±1% (research/line-emission.md (branch research/line-emission), L4)."
+    },
+    {
+      "key": "lines_o_iii_doublet",
+      "label": "[O III] λ5007/λ4959",
+      "value": 2.98,
+      "accepted": [
+        2.95,
+        3.01
+      ],
+      "citation": "Storey & Zeippen 2000 transition probabilities, via PyNeb 1.1.32",
+      "note": "Fixed by atomic physics. Range ±1% (research/line-emission.md (branch research/line-emission), L5)."
+    },
+    {
+      "key": "lines_s_ii_doublet_low_density",
+      "label": "[S II] λ6716/λ6731 at low density",
+      "value": 1.45,
+      "accepted": [
+        1.42,
+        1.48
+      ],
+      "citation": "Tayal & Zatsarinny 2010; Rynkun et al. 2019; via PyNeb 1.1.32",
+      "note": "Low-density limit. Range ±2% (research/line-emission.md (branch research/line-emission), L6)."
+    },
+    {
+      "key": "lines_s_ii_doublet_1000",
+      "label": "[S II] λ6716/λ6731 at n_e = 10³ cm⁻³",
+      "value": 0.9,
+      "accepted": [
+        0.86,
+        0.94
+      ],
+      "citation": "Tayal & Zatsarinny 2010; Rynkun et al. 2019; via PyNeb 1.1.32",
+      "note": "Range ±2% about PyNeb at 8000–10⁴ K, widened to the temperature spread (research/line-emission.md (branch research/line-emission), L6)."
+    },
+    {
+      "key": "lines_s_ii_doublet_10000",
+      "label": "[S II] λ6716/λ6731 at n_e = 10⁴ cm⁻³",
+      "value": 0.52,
+      "accepted": [
+        0.49,
+        0.55
+      ],
+      "citation": "Tayal & Zatsarinny 2010; Rynkun et al. 2019; via PyNeb 1.1.32",
+      "note": "Range ±2% about PyNeb, widened to the temperature spread (research/line-emission.md (branch research/line-emission), L6)."
+    },
+    {
+      "key": "lines_hii_n_ii_h_alpha",
+      "label": "[N II] λ6583/Hα, median H II region within 3 kpc",
+      "value": 0.27,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Madsen, Reynolds & Haffner 2006, ApJ 652, 401, §4",
+      "note": "Average over the WHAM sample of O-star H II regions; range is its spread (research/line-emission.md (branch research/line-emission), H1). The model's median region near Sol, from the Cloudy ionisation table and the Méndez-Delgado et al. 2022 gradients."
+    },
+    {
+      "key": "lines_hii_s_ii_h_alpha",
+      "label": "[S II] λ6716/Hα, median H II region within 3 kpc",
+      "value": 0.11,
+      "accepted": [
+        0.06,
+        0.14
+      ],
+      "citation": "Madsen et al. 2006 §4; Haffner et al. 1999 §3.3",
+      "note": "Average over O-star H II regions; NGC 7000 has 0.06 and NGC 1499 0.14 (research/line-emission.md (branch research/line-emission), H2)."
+    },
+    {
+      "key": "lines_hii_o_iii_h_alpha",
+      "label": "[O III] λ5007/Hα, median H II region within 3 kpc",
+      "value": 0.18,
+      "accepted": [
+        0.09,
+        0.36
+      ],
+      "citation": "Madsen et al. 2006 §4",
+      "note": "WHAM H II region average, large scatter rising with the star's T_eff; range a factor 2 (research/line-emission.md (branch research/line-emission), H3; the paper's Fig. 9 caption gives 0.094, inside the range)."
+    },
+    {
+      "key": "lines_hii_temperature",
+      "label": "Electron temperature, median H II region within 3 kpc (K)",
+      "value": 6500,
+      "accepted": [
+        5000,
+        8000
+      ],
+      "citation": "Madsen et al. 2004, as quoted by Haffner et al. 2009 §II.C",
+      "note": "Classical H II regions near Sol have T_e = 6000–7000 K; range ±1000 K about that band, the W8 tolerance (research/line-emission.md (branch research/line-emission), H4). Cloudy's own T_e of the matching model."
+    },
+    {
+      "key": "lines_hii_rim_contrast",
+      "label": "[S II]/Hα at 0.95 R over the centre, median radiation-bounded region",
+      "value": null,
+      "accepted": [
+        1.5,
+        1000000.0
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40, §2.1",
+      "note": "A radiation-bounded region's low-ionisation envelope makes [S II] peak at its rim (research/line-emission.md (branch research/line-emission), H5); a consistency check that the rim is there."
+    },
+    {
+      "key": "lines_hii_rim_bounded_over_thin",
+      "label": "Rim contrast of radiation-bounded over density-bounded regions (medians)",
+      "value": null,
+      "accepted": [
+        1.5,
+        1000000.0
+      ],
+      "citation": "Pellegrini et al. 2012 §2.1",
+      "note": "Density-bounded (optically thin) regions lack the low-ionisation envelope (research/line-emission.md (branch research/line-emission), H5); consistency check."
+    },
+    {
+      "key": "lines_wim_n_ii_h_alpha",
+      "label": "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°",
+      "value": 0.5,
+      "accepted": [
+        0.3,
+        1.0
+      ],
+      "citation": "Madsen et al. 2006 §4; Haffner et al. 1999",
+      "note": "Diffuse WIM ≈ 0.5 typical, sometimes above 1 (research/line-emission.md (branch research/line-emission), W4). Measured on the bake's Hα and [N II] cubes from Sol (seed 42, 48² per face), extinction included as WHAM's are."
+    },
+    {
+      "key": "lines_wim_s_ii_h_alpha_1kpc",
+      "label": "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°",
+      "value": 0.3,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Madsen et al. 2006 §5",
+      "note": "High-latitude WIM filaments ≈ 0.2–0.4, against ≈ 0.1 in H II regions (research/line-emission.md (branch research/line-emission), W5). λ6716 is the [S II] cube's low-density share, 1.45/2.45."
+    },
+    {
+      "key": "lines_wim_n_ii_rise_1kpc",
+      "label": "[N II]/Hα from Sol where I_Hα < 1 R over where I_Hα > 3 R (medians, |b| > 10°)",
+      "value": null,
+      "accepted": [
+        1.3,
+        5.0
+      ],
+      "citation": "Haffner et al. 1999 Fig. 8; Haffner et al. 2009 §II.C",
+      "note": "[N II]/Hα rises as I_Hα falls, most steeply below 1 R: ≈ 0.2–0.3 on bright sight lines to ≈ 0.5–1 on faint ones (research/line-emission.md (branch research/line-emission), W6)."
+    },
+    {
+      "key": "lines_wim_s_ii_n_ii",
+      "label": "[S II] λ6716/[N II] λ6583 from Sol, median sight line at |b| > 10°",
+      "value": 0.66,
+      "accepted": [
+        0.4,
+        1.0
+      ],
+      "citation": "Haffner et al. 1999; Madsen et al. 2006 §5",
+      "note": "Roughly constant, 0.48–0.84 in one filament and varying no more than ×2 (research/line-emission.md (branch research/line-emission), W7)."
+    },
+    {
+      "key": "lines_wim_s_plus_fraction",
+      "label": "S⁺/S of diffuse warm ionised gas, Hα-weighted over vertical columns within 500 pc of Sol",
+      "value": 0.6,
+      "accepted": [
+        0.45,
+        0.8
+      ],
+      "citation": "Haffner et al. 1999 §4; Haffner et al. 2009 §II.C",
+      "note": "Local diffuse average 0.6–0.65, 0.25–0.8 overall; range ±0.15 (research/line-emission.md (branch research/line-emission), W9). Hα-weighted along vertical columns within 500 pc of Sol, as the line ratios of sight lines weight it."
+    },
+    {
+      "key": "lines_wim_o_iii_h_alpha",
+      "label": "[O III] λ5007/Hα of diffuse gas at the mid-plane, R₀",
+      "value": 0.06,
+      "accepted": [
+        0.03,
+        0.09
+      ],
+      "citation": "Reynolds 1985, as confirmed by Madsen et al. 2006 §2",
+      "note": "Near the plane ≈ 0.06 ± 0.03 (research/line-emission.md (branch research/line-emission), W10). The diffuse gas's ionisation parameter (log U = −3.25, inside Reynolds 1995's 10⁻⁴–10⁻³) is set by it, so this row is a calibration."
+    },
+    {
+      "key": "lines_wim_o_iii_h_alpha_400pc",
+      "label": "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀",
+      "value": 0.025,
+      "accepted": [
+        0.015,
+        0.035
+      ],
+      "citation": "Madsen et al. 2006 §5",
+      "note": "Along a vertical filament: 0.06 at 200 pc, 0.025 at 400 pc, ≤ 0.01 above 700 pc (research/line-emission.md (branch research/line-emission), W11). The softening of the diffuse gas's light with height is fitted to these, so this row and the next are calibrations, not tests."
+    },
+    {
+      "key": "lines_wim_o_iii_h_alpha_1kpc",
+      "label": "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀",
+      "value": 0.01,
+      "accepted": [
+        0.0,
+        0.02
+      ],
+      "citation": "Madsen et al. 2006 §5",
+      "note": "≤ 0.01 above 700 pc (research/line-emission.md (branch research/line-emission), W11); calibration (see the row above)."
+    },
+    {
+      "key": "lines_wim_over_hii_o_iii",
+      "label": "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'",
+      "value": 0.1,
+      "accepted": [
+        0.05,
+        1.0
+      ],
+      "citation": "Haffner et al. 2009 §II.B",
+      "note": "WIM [O III]/Hα ≈ 10% of the H II region value, a factor 2 (research/line-emission.md (branch research/line-emission), W12). The upper bound is widened to 1: the model's diffuse plane gas sees the hardest leaked light, and the measured ratio mixes WHAM's own H II average (0.18 or 0.094, H3)."
+    },
+    {
+      "key": "lines_wim_recombinations",
+      "label": "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)",
+      "value": 4000000.0,
+      "accepted": [
+        2700000.0,
+        6000000.0
+      ],
+      "citation": "Reynolds 1984 and Madsen et al. 2006, as quoted by Haffner et al. 2009 §II.A",
+      "note": "The WIM near the Sun needs ≈ 4×10⁶ ionisations s⁻¹ per cm² of disc, ≈ 1/8 of the stellar ionising photons; range a factor 1.5 (research/line-emission.md (branch research/line-emission), W13). From the diffuse gas's own emission, both sides of the plane, through Hα at 0.45 photons per recombination, averaged over vertical columns within 500 pc of Sol: the neighbourhood the high-latitude Hα sky behind the estimate samples, rather than the column through the Local Bubble alone (2.5×10⁶) or the solar circle, whose spiral-arm crossings reach 1.6×10⁷."
+    },
+    {
+      "key": "lines_diffuse_h_alpha_share",
+      "label": "Share of the Galaxy's Hα from diffuse gas (layer and halos)",
+      "value": 0.37,
+      "accepted": [
+        0.2,
+        0.55
+      ],
+      "citation": "Belfiore et al. 2022, A&A 659, A26, §3.1",
+      "note": "PHANGS: median 37%, range 20–55% over 19 spirals, extinction corrected (research/line-emission.md (branch research/line-emission), S1; project target #58). Intrinsic Hα of the diffuse layer (excluding H II gas) and the halos leaked light ionises, against the H II regions' shells."
+    },
+    {
+      "key": "lines_sky_h_alpha_sinb",
+      "label": "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)",
+      "value": 0.68,
+      "accepted": [
+        0.34,
+        1.36
+      ],
+      "citation": "Haffner et al. 2003, ApJS 149, 405, §4.4",
+      "note": "WHAM northern sky median 0.68 R; the plane-parallel fit is approximate (I sin|b| falls ×2 between sin|b| = 0.2 and 1), so the range is a factor 2 (research/line-emission.md (branch research/line-emission), W1). Observed: the bake's own extinction included."
+    },
+    {
+      "key": "lines_sky_em_sinb_log_mean",
+      "label": "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)",
+      "value": 0.146,
+      "accepted": [
+        0.0,
+        0.3
+      ],
+      "citation": "Hill et al. 2008, ApJ 686, 363",
+      "note": "Lognormal EM sin|b| at |b| > 10° with H II regions removed: ⟨log⟩ = 0.146, σ = 0.190 (research/line-emission.md (branch research/line-emission), W2). Range widened from ±0.02 to ±0.15 dex: the bake keeps H II regions, is not extinction corrected and its diffuse layer is resolved at 2.8°."
+    },
+    {
+      "key": "lines_sky_em_sinb_log_sigma",
+      "label": "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°",
+      "value": 0.19,
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Hill et al. 2008",
+      "note": "σ = 0.190 dex (research/line-emission.md (branch research/line-emission), W2); range widened as for the mean."
     }
   ]
 }
