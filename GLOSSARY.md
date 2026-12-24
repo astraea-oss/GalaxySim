@@ -94,6 +94,14 @@ _Avoid_: bar length (unqualified, when the orbit length is meant), corotation ra
 One of the two narrow lanes of gas and **interstellar dust** along the bar's leading edges, running from the bar's ends toward the **central molecular zone**.
 _Avoid_: dust lane (unqualified, when the bar's is meant)
 
+**x₁ disc**:
+The tilted, elongated disc of gas around the **central molecular zone**, out to about 1.6 kpc along the bar, with a hole in its middle.
+_Avoid_: bulge disc, nuclear disc
+
+**3-kpc arms**:
+The near and far arcs of gas about 3 kpc from the centre, on either side of the bar, each holding **atomic gas** and **molecular clouds**.
+_Avoid_: expanding arm, 3 kpc ring
+
 **Molecular ring**:
 The ring of **molecular clouds** about 4 to 6 kpc from the centre, near the bar's ends.
 _Avoid_: 5 kpc ring
@@ -110,8 +118,16 @@ _Avoid_: magnetic field (unqualified), B-field (in prose)
 High-energy protons and electrons filling the galaxy, glowing in radio and gamma rays where they meet the **Galactic magnetic field**, gas and starlight.
 _Avoid_: CRs (in prose), radiation (as a synonym)
 
+**Fermi bubbles**:
+The two lobes of gamma-ray-bright **cosmic rays** and hot gas reaching about 8 kpc above and below the galaxy's centre.
+_Avoid_: Fermi lobes, gamma-ray bubbles
+
+**eROSITA bubbles**:
+The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from the **hot halo gas** around the **Fermi bubbles**.
+_Avoid_: X-ray bubbles, eRosita (spelling)
+
 **Local Bubble**:
-The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+The low-density cavity around the Sun, its wall typically ~150 pc away and open toward the poles, which carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
 
 **Local Interstellar Cloud**:

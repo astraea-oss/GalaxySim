@@ -221,11 +221,22 @@ you've signed off.
   0.087 dex/kpc outward). Extinction comes from Gordon 2023 in every band (SF11 is
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
-  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for the central
-  molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
-  reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
-  N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
-  Local Bubble (#49). Remnants' optical [S II]/Hα waits for the shock-line table (#58).
+  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
+  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
+  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) waits for turbulent
+  structure (#46). The Local Bubble (#49) brought
+  the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
+  excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
+  its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not
+  tickets: the mean of the north and south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
+  is scored), and Platania et al.'s 0.408–7.5 GHz synchrotron index of 2.76, which the measured
+  local electron spectrum (index 2.9–3.4 at 3–20 GeV) cannot give; the 2.3–33 GHz index (3.22) is
+  scored instead. Remnants' optical [S II]/Hα waits for the shock-line table (#58).
+- The Galactic magnetic field is UF23 (eight-variant ensemble, Base by default) with UF26's random
+  field, its disc on the gas warp; cosmic rays are separable analytic spectra normalised to the
+  local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
+  densities; the Fermi and eROSITA bubbles add hot gas, shock heating and (Fermi) electrons and
+  field. Their γ-ray and X-ray brightness is scored with the γ-ray (#60) and X-ray (#59) skies.
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice

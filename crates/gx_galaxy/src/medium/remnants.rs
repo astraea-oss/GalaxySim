@@ -320,7 +320,7 @@ impl Ambient {
 pub(super) fn ambient_at(medium: &Medium, p: [f64; 3]) -> Ambient {
     let gas = medium.point(p).gas;
     let radius = hypot(p[0], p[1]);
-    let state = State::at(radius, p[2] - medium.midplane_pc(p[0], p[1]), gas, false);
+    let state = State::at(radius, p[2] - medium.midplane_pc(p[0], p[1]), gas, false, false, Default::default());
     let (mut n, mut pressure) = (0.0, 0.0);
     for (phase, density) in gas.iter() {
         n += density;

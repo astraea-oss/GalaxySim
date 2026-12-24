@@ -9,23 +9,53 @@
 //!   straight line, and from the interstellar dust the **reddening** E(B−V) and the **extinction** in any
 //!   [`Band`].
 //!
+//! Two more point queries describe what threads the gas: [`Medium::magnetic_field`], the Galactic
+//! magnetic field (UF23's coherent field ensemble with UF26's random field, the disc on the gas
+//! warp; see `field`), and [`Medium::cosmic_rays`], the proton, electron and positron spectra
+//! (see `cosmic_rays`). The **Fermi bubbles** and **eROSITA bubbles** add their hot gas to hot halo
+//! gas, heating it as their shocks do, and the Fermi bubbles add their electrons and field
+//! (see `bubbles`).
+//!
 //! Callers never see how the medium is built. Today it holds all six gas phases: **cold atomic gas**,
 //! **warm atomic gas**, **warm ionised gas** and **hot disc gas** as smooth components centred on the
-//! warped and rippled **gas warp** mid-plane, **hot halo gas** as an unwarped sphere, **seeded**
+//! warped and rippled **gas warp** mid-plane, **hot halo gas** as an unwarped sphere with the bubbles' gas in it, **seeded**
 //! **molecular clouds** carrying all **molecular gas** (ADR 0001; there is no smooth molecular
-//! layer), and the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
-//! of the arms. Near Sol the clouds are **catalogued** (ADR 0002): within 1.25 kpc every cloud above
-//! the completeness limit [`catalogue_completeness_mass`] comes from our own segmentation of the
+//! layer), the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
+//! of the arms, and the **Magellanic Stream**'s atomic gas as warm atomic gas and its ionised gas as
+//! warm ionised gas. Near Sol the clouds are **catalogued** (ADR 0002): within 1.25 kpc every cloud
+//! above the completeness limit [`catalogue_completeness_mass`] comes from our own segmentation of the
 //! Edenhofer et al. 2024 dust map (`data/catalogued_clouds.json`, `data/README.md`), each a molecular
 //! core inside an envelope of cold atomic gas, and seeded molecular clouds are drawn only below that
-//! limit. **Supernova remnants**, **superbubbles** and **pulsar wind nebulae** ([`Medium::remnants`],
+//! limit. Around the Sun the **Local Bubble** empties the smooth layers out to a shell re-derived
+//! from the same map with O'Neill et al. 2024's method (`data/local_bubble.json`), Loop I empties
+//! its interior beyond the bubble's wall toward Sco–Cen, and the **Local Interstellar Cloud** and
+//! its warm neighbours (Linsky et al. 2022) and known Bok globules are catalogued
+//! (`data/local_clouds.json`); see `local`. No seeded cloud lies inside either bubble.
+//! **Supernova remnants**, **superbubbles** and **pulsar wind nebulae** ([`Medium::remnants`],
 //! `medium/remnants.rs`) come from the sim's own recently dead massive stars, seeded field collapses
 //! and Type Ia supernovae, with Green's catalogued remnants replacing derived ones where that
 //! catalogue is complete; [`Medium::sample`] reports the remnant containing its centre and gives its
 //! hot disc gas the remnant's interior temperature. Turbulent structure and other catalogued objects
 //! join behind the same queries.
+//!
+//! Inside ~3.3 kpc the gas follows the bar ([`InnerZone`], `inner.rs`; Ferrière, Gillard & Jean
+//! 2007, A&A 467, 611): the **central molecular zone**, a lopsided ring at 100–200 pc holding
+//! 3.5×10⁷ M☉ of molecular hydrogen, ¾ at positive longitude, with its named clouds (Sgr B2, Sgr C,
+//! the Brick, the 20 and 50 km/s clouds) catalogued from published numbers (ADR 0002) and its seeded
+//! clouds denser, more turbulent and warmer than the disc's; the tilted, holed **x₁ disc** out to
+//! ~1.6 kpc; two **bar lanes** on the bar's leading edges carrying ~1.2 M☉ yr⁻¹ inward as static mass;
+//! and the near and far **3-kpc arms** as atomic and molecular arcs. Each zone's molecular gas is
+//! seeded clouds (ADR 0001), its atomic gas a smooth component; the axisymmetric atomic and
+//! molecular discs are cleared inside ~1.2 kpc, and the molecular disc keeps only a low floor in the
+//! 1.3–3 kpc depression. A dense warm ionised disc (YMW16's Galactic-centre component) sits on the
+//! central molecular zone.
 //! Temperatures, ionisation state and filling factors are derived from phase, density and height
 //! at query time (see `State`), never stored.
+//!
+//! A third query, [`Medium::local_group`], gives the **Local Group galaxies** (catalogued, and the
+//! four brightest as diffuse 3D models) and the Magellanic Stream's atomic and ionised gas, at a
+//! point or along a line (`medium/local_group.rs`). The galaxies' own gas and dust stay out of the
+//! phases above: they are other galaxies, and their dust dims only their own light.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -34,7 +64,8 @@
 //! Atomic gas (Kalberla & Kerp 2009, ARA&A 47, 27, "KK09"; the sources are gathered in
 //! `research/gas-phases.md` on branch `research/gas-phases`). Formulas KK09 quote with R₀ = 8.5 kpc
 //! are evaluated at the model's R₀ = 8.178 kpc.
-//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻²: about 1 at the centre, rising to a
+//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻² (before the inner clearing above,
+//!   which hands the centre to the bar region's own atomic gas): about 1 at the centre, rising to a
 //!   plateau by 3.5 kpc (the flat-topped profile of Ferrière 2001, Rev. Mod. Phys. 73, 1031, Fig. 1;
 //!   ~1 at the centre rising outward in Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1;
 //!   saturation for R ≲ 12.5 kpc in KK09 §3.1.3), then 30·e^{−(R−R₀)/3.75 kpc} where that is smaller
@@ -125,21 +156,33 @@
 //! reddening scale is set on hydrogen, not on dust mass, so the gas-to-dust scale above does not
 //! move it.
 
+mod bubbles;
 mod catalogue;
 mod clouds;
+mod cosmic_rays;
+mod field;
+mod inner;
+mod local;
+mod local_group;
 mod remnants;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
+pub use cosmic_rays::{CosmicRays, lis};
+pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
+pub use inner::Zone as InnerZone;
+pub use local::Bubble;
+pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
 pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, CloudIndex, PointMolecular};
+use local::LocalMedium;
 use remnants::RemnantIndex;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
-use libm::{atan2, cos, erfc, exp, hypot, log1p, pow, sin, sqrt};
+use libm::{atan2, cos, erfc, exp, hypot, log, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
 use std::sync::{Arc, OnceLock};
@@ -223,6 +266,12 @@ pub struct Sample {
     pub dust: PerPhase,
     /// Identity of the **molecular cloud** containing the query centre, if any.
     pub molecular_cloud: Option<MolecularCloudId>,
+    /// The bubble whose emptied interior holds the query centre: the **Local Bubble**'s cavity or
+    /// Loop I's interior.
+    pub bubble: Option<Bubble>,
+    /// The warm cloud of the **Local Interstellar Cloud**'s family holding the query centre, by
+    /// name ("LIC", "G", "Blue", …).
+    pub warm_cloud: Option<&'static str>,
     /// Kinetic temperature (K) of each phase at the query centre, derived from the phase, its
     /// density there and the centre's height above the gas mid-plane; never stored.
     pub temperature: PerPhase,
@@ -275,6 +324,9 @@ pub struct Medium {
     seed: u64,
     ripples: MidplaneRipples,
     clouds: Arc<OnceLock<CloudIndex>>,
+    field_model: FieldModel,
+    local_group: Arc<OnceLock<LocalGroup>>,
+    local: Arc<OnceLock<LocalMedium>>,
     remnants: Arc<OnceLock<Arc<RemnantIndex>>>,
 }
 
@@ -630,16 +682,17 @@ fn exponential_mean(low: f64, high: f64, h: f64) -> f64 {
 fn vertical_mean(x: f64, y: f64, low_abs: f64, high_abs: f64, midplane_pc: f64) -> PerPhase {
     let radius = hypot(x, y);
     let (low, high) = (low_abs - midplane_pc, high_abs - midplane_pc);
-    let column = atomic_surface_density(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
+    let column = atomic_surface_density(radius) * inner::clearing(radius) * HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
     let flare = atomic_flare(radius);
     let cold = COLD_SHARE * exponential_mean(low, high, COLD_SCALE_HEIGHT_PC * flare);
     let warm = WARM_DISC_SHARE * exponential_mean(low, high, WARM_SCALE_HEIGHT_PC * flare)
         + EXTRAPLANAR_SHARE * exponential_mean(low, high, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
+    let inner_atomic = inner::atomic_mean(x, y, low_abs, high_abs, midplane_pc);
     PerPhase([
-        column * cold,
-        column * warm,
+        column * cold + COLD_SHARE * inner_atomic,
+        column * warm + (1.0 - COLD_SHARE) * inner_atomic,
         0.0,
-        warm_ionised_mean(x, y, low, high),
+        warm_ionised_mean(x, y, low, high) + inner::warm_ionised_mean(x, y, low, high),
         hot_disc_mean(radius, low, high),
         hot_halo_mean(radius, low_abs, high_abs),
     ])
@@ -769,39 +822,75 @@ fn ymw16_height(radius: f64) -> f64 {
 /// YMW16's spiral-arm ionised gas (Table 2 and eq. 8; arm tracks from Hou & Han 2014 in their
 /// Table 1): per arm n_a sech²(s/w_a) sech²((R − B₂ₛ)/A_a) sech²(z/(K_a H(R))) g_d(R), with B₂ₛ = 4 kpc,
 /// A_a = 11.68 kpc and K_a = 5.015. Pulsar dispersion measures see this gas between the H II regions
-/// (which stay discrete), so it is warm ionised gas. Around a ring, an arm of width w_a and pitch p
-/// averages n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays
-/// it on its own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]),
-/// rather than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
-/// YMW16's arms start at 3.4–3.7 kpc, inside the bar region of #45). YMW16 puts Sol between the
-/// Carina–Sagittarius and Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad
-/// spiral's trough lies 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of
-/// Sol (as the dust lanes fade; it removes ~10⁷ M☉). Norma–Outer and Perseus are traced
-/// over one turn from their start radius, Carina–Sagittarius and Crux–Scutum over two (YMW16's
-/// `spiral.cpp`); each ends logistically over a 500 pc scale. YMW16's Carina spur and gap are azimuthal detail of arms the
-/// medium does not carry. About 2.2×10⁸ M☉ of hydrogen.
-/// (n_a cm⁻³, w_a pc, pitch °, start radius pc, turns)
-const WIM_ARMS: [(f64, f64, f64, f64, f64); 4] =
-    [(0.135, 300.0, 11.43, 3350.0, 1.0), (0.129, 500.0, 9.84, 3710.0, 1.0), (0.103, 300.0, 10.38, 3560.0, 2.0), (0.116, 500.0, 10.54, 3670.0, 2.0)];
+/// (which stay discrete), so it is warm ionised gas. Each arm is a log spiral r = r_min e^{φ tan p}
+/// that crosses every ring once, and around a ring an arm of width w_a and pitch p averages
+/// n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays it on its
+/// own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]), rather
+/// than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
+/// YMW16's arms start at r_min = 3.35–3.71 kpc, inside the bar region of #45). YMW16 runs
+/// Norma–Outer and Perseus over φ ∈ [0, 4π − θ_min) and Carina–Sagittarius and Crux–Scutum over
+/// [0, 4π) (`spiral.cpp`), out to 23–38 kpc, so the arms are ended by g_d and the gas arms' own
+/// outer window (18.5 kpc), not by their tracks. YMW16 puts Sol between the Carina–Sagittarius and
+/// Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad spiral's trough lies
+/// 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of Sol (as the dust
+/// lanes fade; it removes ~10⁷ M☉). About 4×10⁸ M☉ of hydrogen.
+/// (n_a cm⁻³, w_a pc, pitch °, r_min pc)
+const WIM_ARMS: [(f64, f64, f64, f64); 4] =
+    [(0.135, 300.0, 11.43, 3350.0), (0.129, 500.0, 9.84, 3707.0), (0.103, 300.0, 10.38, 3560.0), (0.116, 500.0, 10.54, 3670.0)];
 const WIM_ARM_RADIUS_PC: f64 = 4000.0;
 const WIM_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
 const WIM_ARM_HEIGHT_FACTOR: f64 = 5.015;
-const WIM_ARM_END_TAPER_PC: f64 = 500.0;
 const WIM_ARM_SOLAR_FADE_PC: f64 = 1500.0;
+/// Carina–Sagittarius (`WIM_ARMS[2]`): YMW16's θ_min (radians, in its frame: Sol at θ = 90°) and
+/// tan p (`spiral.txt`).
+const WIM_CARINA_THETA_MIN: f64 = 3.81;
+const WIM_CARINA_TAN_PITCH: f64 = 0.183;
+/// YMW16's Carina enhancement (n_cn, θ_cn °, w_cn °, applied in full beyond R_cn pc) and
+/// Sagittarius gap (n_sg, θ_sg °, w_sg °) (Table 2; `ymw16par.txt`).
+const WIM_CARINA_ENHANCEMENT: (f64, f64, f64, f64) = (2.4, 109.0, 8.2, 6000.0);
+const WIM_SAGITTARIUS_GAP: (f64, f64, f64) = (0.626, 75.8, 20.0);
+/// YMW16's enhancement stops where its azimuth wraps through 0° (R = 17.6 kpc along the arm); the
+/// step is smoothed logistically over this scale (pc) so the profile suits quadrature (ADR 0004).
+const WIM_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
+/// Beyond R_cn YMW16 holds the Carina enhancement at its peak for θ > θ_cn, a join whose curvature
+/// jumps and stalls adaptive quadrature; the angular distance short of θ_cn is softened over this
+/// (degrees), which lowers the enhancement at the join by 0.7% (×3.38 for ×3.40).
+const WIM_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
 
-/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d. Every arm
-/// starts inside 5 kpc, where the gas arms are absent, so only the ends are tapered: logistically,
-/// as an analytic taper costs adaptive quadrature far less than a compact one.
+/// YMW16's Carina–Sagittarius density factor (`spiral.cpp` l.160–161) at azimuth θ (degrees, its
+/// frame) and radius R: the Sagittarius gap 1 − n_sg e^{−((θ − θ_sg)/w_sg)²} times the Carina
+/// enhancement, 1 + n_cn where R > R_cn and θ > θ_cn, else 1 + n_cn e^{−((θ − θ_cn)/w_cn)²} (the
+/// join softened by `WIM_CARINA_JOIN_SOFT_DEG`).
+fn carina_sagittarius_factor(theta_deg: f64, radius: f64) -> f64 {
+    let (n_cn, theta_cn, w_cn, radius_cn) = WIM_CARINA_ENHANCEMENT;
+    let (n_sg, theta_sg, w_sg) = WIM_SAGITTARIUS_GAP;
+    let gap = 1.0 - n_sg * exp(-((theta_deg - theta_sg) / w_sg) * ((theta_deg - theta_sg) / w_sg));
+    let short = if radius > radius_cn { softplus(theta_cn - theta_deg, WIM_CARINA_JOIN_SOFT_DEG) } else { theta_cn - theta_deg };
+    let enhancement = 1.0 + n_cn * exp(-(short / w_cn) * (short / w_cn));
+    gap * enhancement
+}
+
+/// The Carina–Sagittarius factor where that arm crosses the ring of radius R: at φ = ln(R/r_min)/tan p,
+/// YMW16 azimuth θ_min + φ. Folded into the ring mean, the gap and enhancement become radial bands of
+/// the medium's arm gas (gap at 7.2 kpc, ×3.4 from 8.0 to 17.6 kpc) spread around the ring, rather
+/// than lying at YMW16's azimuths on its own Carina–Sagittarius track: the medium carries one set of
+/// arms, and this keeps YMW16's mass at every radius. The first turn's azimuths (218°–360°, R < 5.6
+/// kpc) are continued as −142° to 0°, where YMW16's factor and this one are both 1 to within
+/// 4×10⁻⁷, so only the wrap at 4π needs smoothing.
+fn carina_sagittarius_ring_factor(radius: f64) -> f64 {
+    let (_, _, _, r_min) = WIM_ARMS[2];
+    let unwrapped = (WIM_CARINA_THETA_MIN + log(radius / r_min) / WIM_CARINA_TAN_PITCH).to_degrees();
+    let wrap_radius = r_min * exp((2.0 * TAU - WIM_CARINA_THETA_MIN) * WIM_CARINA_TAN_PITCH);
+    let after = logistic((radius - wrap_radius) / WIM_CARINA_WRAP_SMOOTH_PC);
+    (1.0 - after) * carina_sagittarius_factor(unwrapped - 360.0, radius) + after * carina_sagittarius_factor(unwrapped - 720.0, radius)
+}
+
+/// Ring mean (cm⁻³) of YMW16's four major arms at radius R on the mid-plane, before g_d.
 fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
-    // (end radius, n_a 2w_a / sin p) per arm, fixed by the constants above.
-    static ARMS: OnceLock<[(f64, f64); 4]> = OnceLock::new();
-    let arms = ARMS.get_or_init(|| {
-        WIM_ARMS.map(|(density, width, pitch_deg, start, turns)| {
-            let pitch = pitch_deg.to_radians();
-            (start * exp(TAU * turns * libm::tan(pitch)), density * 2.0 * width / sin(pitch))
-        })
-    });
-    let crossing: f64 = arms.iter().map(|&(end, crossing)| crossing / (1.0 + exp((radius - end) / WIM_ARM_END_TAPER_PC))).sum();
+    // n_a 2w_a / sin p per arm, fixed by the constants above.
+    static ARMS: OnceLock<[f64; 4]> = OnceLock::new();
+    let arms = ARMS.get_or_init(|| WIM_ARMS.map(|(density, width, pitch_deg, _)| density * 2.0 * width / sin(pitch_deg.to_radians())));
+    let crossing = arms[0] + arms[1] + arms[2] * carina_sagittarius_ring_factor(radius) + arms[3];
     crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
 }
 
@@ -907,7 +996,11 @@ struct State {
 
 impl State {
     /// At radius R and height `z_rel` above the gas mid-plane, where each phase has density `gas`.
-    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool) -> State {
+    /// `in_molecular_cloud` says whether the centre is in a molecular cloud's molecular gas, and
+    /// `central` whether that cloud is in the **central molecular zone**. `gas` holds the smooth
+    /// phases; the **Fermi** and **eROSITA bubbles**' hot gas, `bubble`, joins hot halo gas at its
+    /// own temperature.
+    fn at(radius: f64, z_rel: f64, gas: PerPhase, in_molecular_cloud: bool, central: bool, bubble: bubbles::Gas) -> State {
         let flare = atomic_flare(radius);
         let disc = WARM_DISC_SHARE * exponential_mean(z_rel, z_rel, WARM_SCALE_HEIGHT_PC * flare);
         let extraplanar = EXTRAPLANAR_SHARE * exponential_mean(z_rel, z_rel, EXTRAPLANAR_SCALE_HEIGHT_PC * flare);
@@ -921,8 +1014,10 @@ impl State {
         let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
         let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
         let hot_filling = cavity / sqrt(sqrt(1.0 + cavity * cavity * cavity * cavity));
+        let molecular = if central { inner::CMZ_MOLECULAR_TEMPERATURE } else { MOLECULAR_TEMPERATURE };
+        let hot_halo = bubbles::halo_temperature(gas[Phase::HotHalo], bubble, HOT_HALO_TEMPERATURE);
         State {
-            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, MOLECULAR_TEMPERATURE, wim, HOT_DISC_TEMPERATURE, HOT_HALO_TEMPERATURE]),
+            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, molecular, wim, HOT_DISC_TEMPERATURE, hot_halo]),
             filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0]),
         }
     }
@@ -956,6 +1051,15 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
+    /// Add the **Magellanic Stream**'s gas: its atomic gas is warm atomic gas of the medium and its
+    /// ionised gas warm ionised gas, each with the Stream's own (metal-poor) dust.
+    fn add_stream(&mut self, stream: local_group::StreamGas) {
+        self.gas.0[Phase::WarmAtomic as usize] += stream.atomic;
+        self.dust.0[Phase::WarmAtomic as usize] += stream.atomic_dust;
+        self.gas.0[Phase::WarmIonised as usize] += stream.ionised;
+        self.dust.0[Phase::WarmIonised as usize] += stream.ionised_dust;
+    }
+
     /// Molecular gas lives only in clouds (ADR 0001); catalogued clouds' atomic envelopes add cold
     /// atomic gas on top of the smooth layer.
     fn add_clouds(&mut self, clouds: CloudGas) {
@@ -965,12 +1069,14 @@ impl Contents {
         self.dust.0[Phase::ColdAtomic as usize] += clouds.atomic.dust;
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State, remnant: Option<RemnantId>) -> Sample {
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
         Sample {
             remnant,
             density: self.gas,
             dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
             molecular_cloud,
+            bubble: local::bubble_at(centre),
+            warm_cloud: local::warm_cloud_at(centre),
             temperature: state.temperature,
             ionised_fraction: IONISED_FRACTION,
             filling_factor: state.filling_factor,
@@ -1019,8 +1125,36 @@ impl Medium {
             seed: galaxy_seed,
             ripples: MidplaneRipples::new(galaxy_seed),
             clouds: Arc::new(OnceLock::new()),
+            field_model: FieldModel::default(),
+            local_group: Arc::new(OnceLock::new()),
+            local: Arc::new(OnceLock::new()),
             remnants: Arc::new(OnceLock::new()),
         }
+    }
+
+    /// The same medium with another member of the published **Galactic magnetic field** ensembles.
+    pub fn with_field_model(mut self, field_model: FieldModel) -> Medium {
+        self.field_model = field_model;
+        self
+    }
+
+    /// Which UF23 and UF26 models the **Galactic magnetic field** uses.
+    pub fn field_model(&self) -> FieldModel {
+        self.field_model
+    }
+
+    /// The **Galactic magnetic field** at `p` (galactocentric pc): the UF23 coherent field with its
+    /// striation and the UF26 random field, their discs following the **gas warp**, plus the
+    /// random field inside the **Fermi bubbles**.
+    pub fn magnetic_field(&self, p: [f64; 3]) -> MagneticField {
+        let bubble_field = bubbles::FERMI_FIELD_RMS * bubbles::fermi_template(p);
+        field::magnetic_field(self.field_model, p, self.midplane_pc(p[0], p[1]), bubble_field)
+    }
+
+    /// **Cosmic rays** at `p` (galactocentric pc): proton, electron and positron spectra.
+    pub fn cosmic_rays(&self, p: [f64; 3]) -> CosmicRays {
+        let sun = crate::model::SUN;
+        CosmicRays::new(p, self.midplane_pc(p[0], p[1]), sun, self.midplane_pc(sun[0], sun[1]))
     }
 
     /// Height (pc) of the full **gas warp** (`GLOSSARY.md`) at galactocentric `(x, y)` in parsecs:
@@ -1046,6 +1180,12 @@ impl Medium {
         self.point(p).dust.total() * PC_CM / DEPLETED_HYDROGEN_PER_REDDENING
     }
 
+    /// The catalogued medium nearest Sol: the bubbles carving this seed's smooth layers, their
+    /// shells and the warm clouds.
+    fn local(&self) -> &LocalMedium {
+        self.local.get_or_init(|| LocalMedium::build(|p| self.point(p)))
+    }
+
     fn cloud_index(&self) -> &CloudIndex {
         self.clouds.get_or_init(|| CloudIndex::build(self.seed, |x, y| self.midplane_pc(x, y)))
     }
@@ -1053,6 +1193,12 @@ impl Medium {
     /// Look up one **molecular cloud** by its [`MolecularCloudId`].
     pub fn molecular_cloud(&self, id: MolecularCloudId) -> Option<MolecularCloud> {
         self.cloud_index().molecular_cloud(id)
+    }
+
+    /// The **Local Group galaxies** and the **Magellanic Stream**: the catalogued galaxies, and the
+    /// density and emissivity of the four modelled in 3D and of the Stream at a point or along a line.
+    pub fn local_group(&self) -> &LocalGroup {
+        self.local_group.get_or_init(|| LocalGroup::new(self.seed))
     }
 
     /// Every **molecular cloud** in the galaxy, in canonical order.
@@ -1098,12 +1244,15 @@ impl Medium {
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
         let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
-        let mut point = self.point(centre_pc);
+        let mut point = self.point(centre_pc) + self.local().point(centre_pc);
         point.add_clouds(mol_point);
+        point.add_stream(local_group::magellanic_stream().point(centre_pc));
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
         // A catalogued cloud's atomic envelope reports the cloud but holds no molecular gas.
         let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
-        let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas);
+        let central = in_molecular_gas && molecular_cloud.is_some_and(MolecularCloudId::is_central);
+        let bubble_gas = bubbles::point(centre_pc);
+        let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
         let remnant = self.remnant_index().point(centre_pc);
         if let Some(r) = remnant {
             state.temperature.0[Phase::HotDisc as usize] = r.interior_temperature_k;
@@ -1111,7 +1260,8 @@ impl Medium {
         }
         let remnant = remnant.map(|r| r.id);
         if half == 0.0 {
-            return point.sample(molecular_cloud, state, remnant);
+            point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
+            return point.sample(molecular_cloud, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
@@ -1127,7 +1277,10 @@ impl Medium {
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
         contents.add_clouds(self.cloud_index().cube_mean(centre_pc, scale_pc));
-        contents.sample(molecular_cloud, state, remnant)
+        contents.gas.0[Phase::HotHalo as usize] += bubbles::cube_mean(centre_pc, scale_pc);
+        contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
+        contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
+        contents.sample(molecular_cloud, state, centre_pc, remnant)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -1188,6 +1341,9 @@ impl Medium {
                 }
             }
             column.add_clouds(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
+            column.gas.0[Phase::HotHalo as usize] += bubbles::column(from_pc, to_pc);
+            column.add_stream(local_group::magellanic_stream().column(from_pc, to_pc));
+            column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }
         let Contents { gas, dust } = column;
         Column {

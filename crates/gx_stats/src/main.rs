@@ -1,7 +1,8 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
-//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N]
+//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|outside_view|all] [--seeds N]
 //!     gx_stats sky-postcards | sky-budget
+//!     gx_stats prepare-colours [DIR]  # data/mist_colours.bin.gz from the MIST BC tables in DIR (default downloads/mist)
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
 //!     gx_stats packing-sweep          # M-dwarf 80-160 d packing headroom sweep on calibration seeds
 //!     gx_stats small-audit [--seed-start N] [--seeds N]
@@ -16,12 +17,15 @@
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
 //!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
 //!     gx_stats reduce-remnants  # by hand only: Green 2024 + distances → data/catalogued_remnants.json
+//!     gx_stats reduce-bubble              # by hand only: Edenhofer 2024 → data/local_bubble.json
+//!     gx_stats reduce-local               # by hand only: Linsky 2022, Launhardt 2010 → data/local_clouds.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
 
 mod binaries;
 mod cascade;
+mod colours;
 mod outcomes;
 mod census;
 mod dust;
@@ -32,9 +36,12 @@ mod medium;
 mod sky;
 mod interest;
 mod outer;
+mod outside;
 mod planets;
 mod reduce;
 mod reduce_remnants;
+mod reduce_bubble;
+mod reduce_local;
 mod score;
 mod segment;
 mod structure;
@@ -89,6 +96,9 @@ fn main() {
         "sky-budget" => sky::budget(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
         "reduce-remnants" => reduce_remnants::run(root()),
+        "reduce-bubble" => reduce_bubble::run(root(), &args[1..]),
+        "reduce-local" => reduce_local::run(root(), &args[1..]),
+        "prepare-colours" => colours::prepare(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist"))),
         "sky-postcards" => sky::postcards(),
         "scorecard" => {
             if scale == 0 {
@@ -253,7 +263,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | reduce-clouds [--explore] | reduce-remnants");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|outside_view|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | reduce-clouds [--explore] | reduce-bubble | reduce-local");
             std::process::exit(2);
         }
     }
@@ -300,6 +310,11 @@ fn scorecard(group: &str, scale: u64) {
     }
     if matches!(group, "sky" | "all") {
         rows.extend(sky::rows());
+        eprintln!("sky measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "outside_view" | "all") {
+        rows.extend(outside::rows());
+        eprintln!("outside view measured in {:.1} s", started.elapsed().as_secs_f64());
     }
     let targets: Value = serde_json::from_str(&std::fs::read_to_string(root().join("data/published_targets.json")).expect("data/published_targets.json"))
         .expect("published targets JSON");

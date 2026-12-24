@@ -1,47 +1,108 @@
-# V-band sky bake
+# Optical and near-IR sky bake
 
 `gx_sky::bake(&Request)` accepts Galactocentric pc, a galaxy seed, an optional
-observer system ID, `vec![Band::LandoltV]`, a face width and a limiting V
-magnitude. Use `own_system` when offset from the host. At a system's exact
-position all co-located components are automatically skipped.
+observer system ID, a list of bands, a face width and a limiting V magnitude.
+Use `own_system` when offset from the host. At a system's exact position all
+co-located components are automatically skipped.
 
-The cube stores linear, band-integrated W m⁻² sr⁻¹. Faces run +X, −X, +Y, −Y,
-+Z, −Z. On either X face, columns increase in Y and rows increase in Z.
-Cycle these axes for Y and Z. Use `direction` and `index` for the conversion.
-Draw resolved stars separately using their integrated flux in W m⁻².
+## Bands
+
+Any of `gx_sky::BANDS` may be requested, each baked only when asked for:
+Johnson–Cousins U B V R I and 2MASS J H Ks (Vega), and SDSS u g r i z (AB).
+Outputs follow the request's order. Other bands panic.
+
+- **Cubes** store linear, band-integrated W m⁻² sr⁻¹. A zero-magnitude source
+  gives `zero_flux_w_m2(band)`: the SVO Filter Profile Service zero point times
+  c/λ_pivot² times the effective width (Generic/Bessell, 2MASS and SLOAN
+  filters; 3631 Jy for SDSS). `zero_radiance(band)` is 0 mag/arcsec².
+  V moved from Masana et al.'s 143.17 to SVO's 137.8 W m⁻² sr⁻¹ so every band shares
+  one definition. Magnitudes are unchanged.
+- **Stars.** V comes from the model's Gaia photometry (DR3 Table 5.9), as before.
+  Every other band adds a MIST v1.2 colour, BC_V − BC_X at the star's Teff,
+  log g and [Fe/H] (`data/mist_colours.bin.gz`, A_V = 0). Objects with a
+  temperature but no Gaia photometry use M_bol − BC_X. `absolute_magnitude`
+  exposes these.
+- **Extinction** in each band is the medium's G23 law at the band's effective
+  wavelength, scaled from the same A_V columns. A ray stops where its most
+  transparent band reaches 18 mag, and each band stops contributing where it alone does,
+  so K sees much deeper than V.
+- **The magnitude limit is always Landolt V.** A star is resolved in every band
+  or in none, so adding a band never moves a star between the list and the
+  cubes. `ResolvedStar` carries per-band `flux_w_m2` and `apparent`, plus
+  `apparent_v`.
+
+Faces run +X, −X, +Y, −Y, +Z, −Z. On either X face, columns increase in Y and
+rows increase in Z. Cycle these axes for Y and Z. Use `direction` and `index`
+for the conversion. Draw resolved stars separately using their integrated flux.
 The validity distance `validity_pc` estimates half a texel of parallax.
 It uses the nearer of the closest explicit star (including faint halo
 stars) and the start of diffuse emission. Outside the model cylinder
 (35 kpc radius, 15 kpc half-height), the distance to that volume can
 exceed the local field radius.
 
+## Sources
+
 The bake evolves canonical field systems through 64 pc and young-group
 members through 1 kpc. Resolved stars in these volumes carry a system ID
 and component in `source`. A candidate gets its own medium column. Beyond
 64 pc, group members already too faint in vacuum can share the group
-centre's extinction. Objects without Gaia photometry are omitted.
+centre's extinction. Objects without photometry are omitted.
 
 Enumerating every distant field system would require generating even the
 low-mass stars and companions. Instead, the bake uses model densities
-and IMF-stratified stellar-grid luminosities. It splits young light out
-of the thin disc so groups replace only that contribution within 1 kpc.
-The distant bright tail is a visual approximation (`source = None`).
-Each fixed 100 pc Galactic cell uses its centre density and a seeded
-Poisson process ordered from bright to faint. A deeper request extends
-the same draws. Changing the resolution leaves these positions alone.
+and IMF-stratified stellar-grid luminosity functions. The thick disc, halo and
+bulge each have one. The thin disc's ages depend on height (older stars sit
+higher) and on radius through the generator's age tilt and iron gradient. Its
+luminosity functions are therefore tabulated at 5, 6.5, 8.2, 10, 12 and 15 kpc
+and 0, 150, 400, 1000 and 2500 pc above the stellar warp, and interpolated
+bilinearly. Young light is split out of the thin disc, so within 1 kpc groups
+replace only that contribution.
+
+Each function's light is an expectation, so its sampling is built to keep the
+noise down. A fifth of the mass draws are stratified in the IMF and the rest in
+log mass from 0.5 to 120 M☉, weighted back to the IMF, because the turnoff,
+giants and massive stars carry most of the light. Thin-disc nodes draw ages
+only from their own window (younger or older than the young-group age),
+stratified, from the generator's age density, and count each draw as 1/share
+of a star. Two independent samplings of a node agree to about 5 % in U, B and V
+and about 20 % in Ks, where a few TP-AGB stars carry the light. Before, they
+could differ by up to 70 times in the young functions and by about 30 % in V
+in the old ones.
+
+The distant bright tail is a visual approximation (`source = None`). Each fixed
+100 pc Galactic cell uses its centre density. It also uses the nearest thin-disc
+node, so it never depends on its neighbours. A seeded Poisson process orders
+its stars from bright to faint, and a deeper request extends the same draws.
+Changing the resolution leaves these positions alone.
 
 The explicit tail extends to the fainter of V=6 and the requested limit
 before extinction. The marcher integrates only the complementary faint
 population, using cumulative medium columns on a 32-cell grid per face.
 Each explicit source goes through one final cut after extinction. A source
-at or below the brightness threshold contributes its flux to the cube.
+at or below the brightness threshold contributes its flux to the cubes.
 Moving a naked-eye cut therefore transfers the same light between outputs.
+
+## Outside view
+
+`gx_sky::face_on(seed, bands, pixel_pc, half_width_pc)` renders the galaxy
+orthographically from the north Galactic pole, with and without dust. It
+integrates the same luminosity functions through each column, without resolved
+stars, against the medium's vertical columns. It also returns
+`absorbed_fraction`, the share of stellar bolometric luminosity dust absorbs
+over all directions. Each column is treated as a plane-parallel slab: light
+escapes with ½[E₂(τ_up) + E₂(τ_down)] per wavelength, and dust absorbs
+(1 − albedo) of what it removes. The albedo is Draine 2003's for R_V = 3.1, and
+stellar spectra are blackbodies. Scattered photons count as escaping until
+scattered starlight (#57), and light shortward of 912 Å is not counted as absorbed.
+
+## Limits
 
 The statistical model cannot recover individual distant field stars.
 A moving observer can still see changes at the 64 pc and 1 kpc handoffs.
 Validity estimates parallax only. Deep cuts are expensive and change where
 the explicit sample gives way to expected radiance. Interpolation smooths
-small features in interstellar dust.
+small features in interstellar dust. No scattered light, nebular lines or
+other galaxies yet (#57, #58, #61).
 
 ## Review
 
@@ -49,30 +110,56 @@ Run from the workspace root.
 
 ```sh
 cargo run --release -p gx_stats -- scorecard sky
+cargo run --release -p gx_stats -- scorecard outside_view
 cargo run --release -p gx_stats -- sky-postcards
 cargo run --release -p gx_stats -- sky-budget
 ```
 
-The scorecard adds resolved flux back for comparison to the integrated Gaia
-DR3 + Hipparcos map. It measures equal-area medians from Sol at seed 42 and
-tests 60° longitude windows spaced every 30°. The longitude row **fails** and the
-command exits 1. The centre (21.30 mag/arcsec²) outshines the 300°
-Carina–Centaurus window (21.71). Including actual nearby young groups
-did not reverse the ordering. A check with twice the extinction grid resolution
-also favoured the centre (21.30 versus 21.73). Increasing the cubemap
-face width from 48 to 128 and 256 gave 21.38 versus 21.73 and 21.42
-versus 21.76 respectively, with the same |b| < 5° selection.
+**`sky`** compares Sol at seed 42 (64² faces, B and V, resolved stars added back)
+with the Gaia DR3 + Hipparcos targets of the #7 study. It samples on equal solid
+angle and takes median texels, as the study took median HEALPix pixels.
+These pass: plane and poles, plane/pole ratio, every latitude bin, every
+longitude bin, the faintest sector, north–south asymmetry, the Aquila Rift and
+integrated V.
+These fail:
 
-The medium scorecard measures 1.60 mag of Ks extinction toward the
-centre against 2.32–2.52 mag. Molecular clouds and inner gas zones
-(#44, #45) are missing. Their effect on these V-band sectors remains
-unmeasured, so the longitude check stays active for both `sky` and `all`.
+- The integrated colours are 0.2–0.3 too blue (polar B − V 0.60 against
+  0.78, plane 0.68 against 0.99). Single-age populations match standard
+  population synthesis (10 Gyr solar: B − V 0.98, V − Ks 3.1). Two references
+  disagree on the polar colour. The local disc column is B − V 0.58 (thin 0.53,
+  thick 0.89; Flynn et al. 2006, MNRAS 372, 1149, Table 5), and the model sits
+  close to that. The Gaia map's pixel median is 0.78. Discrete stars down to
+  V = 9 do not move the model's pixel median, so pixel statistics do not
+  explain the gap.
+- The inner Galaxy is 0.20 redder than the anticentre, against 0.5. Along the
+  plane the model is about 0.2 bluer than the map towards l = 180–240°, the
+  same offset as at the poles. Towards l = 330–30° it is 0.4–0.75 bluer, so
+  about 0.5 mag of reddening towards the inner Galaxy is missing even with the
+  catalogued clouds. That is the dust columns, not the stars.
+- Brightest sector 330° (300° expected): l = 270° is 0.27 mag too faint and
+  l = 330° 0.13 too bright. This holds for every luminosity-function seed.
+- The cosecant law (pending a Local Bubble follow-up to #49), the Coalsack
+  (#48) and the diffuse galactic light share (#57) are pending.
+
+**`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
+These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
+R₀, the Ks arm/interarm ratio and the bulge/bar light share.
+These fail. U − V is 0.67 against 1.11, B − V 0.65 against 0.80
+(Bland-Hawthorn & Gerhard 2016 give 0.73) and g − r 0.55 against 0.73
+(Licquia et al. 2015: 0.68). Face-on, the model is close to the local
+column but only 0.6 at 3–6 kpc. The thin disc has one star-formation history
+everywhere, plus a weak age tilt, so the inner disc is about as young as the
+solar circle. The Ks scale length is 2.25 kpc against 2.51, at the range's
+edge: other luminosity-function seeds give 2.34 and 2.39, inside it.
+Face-on V dimming at R₀ is 0.18 against 0.02–0.15, because young light sits in
+the dust layer. The absorbed share, 0.14, is pending until #57.
+
 See [reference terms](../../data/README.md#sky-scorecard-references-adr-0003).
 
 The gallery in `reports/sky/index.html` uses fixed Sol seeds 42–61 and
-two exterior views at seed 42. The log stretch belongs only to the report.
-The timing in `reports/sky-budget.json` includes initial population synthesis
-and excludes file output. The recorded release run used Linux on an AMD
-Ryzen 9 7900X3D pinned with `taskset -c 0-7` to eight distinct physical cores.
-The 30.38 s bake met the 60 s budget on this hardware. A
-mid-range eight-core machine and later medium versions need fresh timings.
+two exterior views at seed 42 (V band). The log stretch belongs only to the
+report. The timing in `reports/sky-budget.json` includes population synthesis
+and excludes file output. A V-only 6 × 1024² bake took 42.5 s on eight threads
+of an AMD Ryzen 9 7900X3D shared with other builds (load ≈ 10). It was not pinned.
+Each extra band adds marcher work. A mid-range eight-core machine still needs
+a fresh timing.
