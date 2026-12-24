@@ -98,6 +98,7 @@ pub const PROFILES: [Profile; 19] = [
 ];
 
 /// Galactic (l, b) in degrees of a unit direction from the Sun.
+#[cfg(test)]
 pub fn galactic_of(d: [f64; 3]) -> (f64, f64) {
     (d[1].atan2(-d[0]).to_degrees(), d[2].clamp(-1.0, 1.0).asin().to_degrees())
 }

@@ -237,9 +237,9 @@ JSON with their citations.
 * **Shock-line table (licence check for the remnant lines).** The MAPPINGS III shock library
   (Allen et al. 2008, ApJS 178, 20) and the 3MdB/3MdBs databases (Morisset et al. 2015;
   Alarie & Morisset 2019) state no licence, so neither can be bundled or used to derive a shipped
-  table. The MAPPINGS V code is CC BY-SA 4.0 (github.com/mapping-code). The path for #52's
-  remnants is to run it offline and ship our own table, with attribution and the same licence for
-  the table.
+  table. The MAPPINGS V code is CC BY-SA 4.0 (github.com/mapping-code). The path for the
+  remnants' shock lines (#52's remnants are in the radio continuum already) is to run it offline
+  and ship our own table, with attribution and the same licence for the table.
 * **Shapes quoted in code.** Casandjian 2015 (ApJ 806, 240, Table 1) gives the local γ-ray
   emissivity shape, scaled to Abdo et al. 2009's 1.63×10⁻²⁶ ph s⁻¹ sr⁻¹ H⁻¹ above 100 MeV.
   Blumenthal & Gould 1970 give the bremsstrahlung and inverse-Compton kernels; Draine 2011 eq. 10.9

@@ -246,8 +246,10 @@ you've signed off.
   enough in latitude for the plane. Ten plane rows are pending: the medium's atomic disc is 1.7–2.1×
   HI4PI in the plane (21 cm, inner γ rays, 23 GHz), the outer molecular gas is low (CO), #53's
   synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
-  free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. Supernova
-  remnants (Σ–D) and shock lines wait on #52.
+  free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. #52's supernova
+  remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
+  lines need a shock-model table generated offline with MAPPINGS V (the published libraries carry
+  no licence).
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice

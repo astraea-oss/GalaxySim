@@ -45,8 +45,13 @@
 //!   2016, ARA&A 54, 529, §5.1) with a fifth of its light in a 1 kpc Plummer bulge, normalised to 1
 //!   at the Sun.
 //!
-//! Not yet here: supernova remnants (from Σ–D) and their shock lines wait on the canonical
-//! remnants of #52; the shock-model table's licence is recorded in `data/README.md`.
+//! - **Supernova remnants**: #52's remnants with their 1 GHz surface brightness (its synchrotron
+//!   estimate on the Σ–D relation, or Green's flux for a catalogued remnant), as shells a twelfth
+//!   of the radius thick, limb-brightened, with S ∝ ν^−0.5. They are added on top of the ray,
+//!   unabsorbed (free-free optical depth in the plane is ≲ 0.1 at 408 MHz).
+//!
+//! Not yet here: the remnants' shock lines, which need a shock-model table generated offline (the
+//! published libraries carry no licence; see `data/README.md`).
 
 mod cosmic;
 
@@ -54,7 +59,7 @@ pub use cosmic::{GAMMA_ENERGIES, GammaEmissivity, LOCAL_EMISSIVITY_ABOVE_100_MEV
 
 use cosmic::{LeptonSpectrum, Leptons, ProtonRatio};
 use gx_galaxy::clusters::{group_surface_density, groups_in_sphere};
-use gx_galaxy::medium::{Medium, Phase};
+use gx_galaxy::medium::{Medium, Phase, RemnantKind};
 use gx_galaxy::model::{self, SUN};
 use gx_galaxy::morphology::{SOLAR_RADIUS_PC, disc_structure};
 use gx_galaxy::nebulae::{emission_nebula, massive_members};
@@ -459,8 +464,16 @@ pub fn sight_lines(r: &RadioRequest, beams: &[(Vec3, f64)]) -> Vec<Vec<f64>> {
             })
             .collect()
     };
-    // Each nebula's nearest beam, and whether the beam resolves it (angular radius at least the
-    // beam's).
+    // A source smaller than its beam is a point: its flux goes to the beam nearest its centre, if
+    // that beam covers it (within twice the beam's equal-area radius, which holds a tiling grid's
+    // corners); a source outside every beam is left out.
+    let beam_radius = |i: usize| (beams[i].1 / std::f64::consts::PI).sqrt();
+    let covering_beam = |to: Vec3| -> Option<usize> {
+        let distance = crate::length(to);
+        let cosine = |i: usize| (0..3).map(|k| beams[i].0[k] * to[k]).sum::<f64>() / distance;
+        let nearest = (0..beams.len()).max_by(|&a, &b| cosine(a).total_cmp(&cosine(b)))?;
+        (cosine(nearest).clamp(-1.0, 1.0).acos() <= 2.0 * beam_radius(nearest)).then_some(nearest)
+    };
     let mut resolved = Vec::new();
     let mut unresolved = Vec::new();
     for (c, radius, photons) in nebulae {
@@ -469,18 +482,13 @@ pub fn sight_lines(r: &RadioRequest, beams: &[(Vec3, f64)]) -> Vec<Vec<f64>> {
         if distance == 0.0 || beams.is_empty() {
             continue;
         }
-        let nearest = (0..beams.len())
-            .max_by(|&a, &b| {
-                let dot = |i: usize| (0..3).map(|k| beams[i].0[k] * to[k]).sum::<f64>();
-                dot(a).total_cmp(&dot(b))
-            })
-            .unwrap();
-        if radius >= (beams[nearest].1 / std::f64::consts::PI).sqrt() * distance {
+        if radius >= distance * beam_radius(covering_beam(to).unwrap_or(0)) {
             resolved.push((c, radius, photons));
-        } else {
-            unresolved.push((nearest, radius, photons, distance));
+        } else if let Some(i) = covering_beam(to) {
+            unresolved.push((i, radius, photons, distance));
         }
     }
+    let shells = if needs.continuum.is_empty() { Vec::new() } else { remnant_shells(emission.medium()) };
     let mut values = vec![Vec::new(); beams.len()];
     crate::parallel(&mut values, |i, out| *out = march(&emission, r, &needs, &resolved, beams[i].0));
     let first_continuum = usize::from(needs.hi) + usize::from(needs.co);
@@ -489,8 +497,86 @@ pub fn sight_lines(r: &RadioRequest, beams: &[(Vec3, f64)]) -> Vec<Vec<f64>> {
             values[i][first_continuum + k] += nebula_flux(nu, radius, photons, distance) / beams[i].1;
         }
     }
+    // Supernova remnants: resolved shells add their limb-brightened profile to every ray through
+    // them, and unresolved ones their flux to the beam that covers them.
+    for shell in &shells {
+        let to: Vec3 = std::array::from_fn(|k| shell.centre[k] - r.observer_pc[k]);
+        let distance = crate::length(to);
+        let nearest = if distance > shell.radius { covering_beam(to) } else { None };
+        match nearest {
+            Some(i) if shell.radius < distance * beam_radius(i) => {
+                let flux = shell.surface_brightness * std::f64::consts::PI * (shell.radius / distance).powi(2);
+                for (k, &nu) in needs.continuum.iter().enumerate() {
+                    values[i][first_continuum + k] += flux * remnant_spectrum(nu) / beams[i].1;
+                }
+            }
+            _ => {
+                for (i, (d, _)) in beams.iter().enumerate() {
+                    let path = shell.path_pc(r.observer_pc, *d);
+                    if path > 0.0 {
+                        for (k, &nu) in needs.continuum.iter().enumerate() {
+                            values[i][first_continuum + k] += shell.surface_brightness * path / shell.mean_path_pc * remnant_spectrum(nu);
+                        }
+                    }
+                }
+            }
+        }
+    }
     // Bands come out in the request's order: map each to its slot in a beam's values.
     values.into_iter().map(|v| (0..r.bands.len()).map(|b| v[band_slot(&r.bands, b)]).collect()).collect()
+}
+
+/// Radio spectral index of supernova remnants' synchrotron, S ∝ ν^−α: 0.5 for #52's E⁻² electrons
+/// (Ranasinghe & Leahy 2023's mean is 0.51).
+const REMNANT_INDEX: f64 = 0.5;
+
+/// A remnant's surface brightness at `nu` relative to its 1 GHz value.
+fn remnant_spectrum(nu: f64) -> f64 {
+    libm::pow(nu / 1e9, -REMNANT_INDEX)
+}
+
+/// A supernova remnant's radio shell: #52's mean 1 GHz surface brightness spread over a shell a
+/// twelfth of the radius thick (the thickness #52's brightness assumes).
+struct RemnantShell {
+    centre: Vec3,
+    radius: f64,
+    surface_brightness: f64,
+    /// The shell's path length averaged over its disc (pc): its volume over πR².
+    mean_path_pc: f64,
+}
+
+impl RemnantShell {
+    const INNER: f64 = 11.0 / 12.0;
+
+    /// Length (pc) of the ray from `o` along unit `d` inside the shell.
+    fn path_pc(&self, o: Vec3, d: Vec3) -> f64 {
+        let to: Vec3 = std::array::from_fn(|k| self.centre[k] - o[k]);
+        let along = (0..3).map(|k| to[k] * d[k]).sum::<f64>();
+        let miss_sq = (0..3).map(|k| to[k] * to[k]).sum::<f64>() - along * along;
+        // Length of the ray's s ≥ 0 part inside a sphere of radius `r`.
+        let chord = |r: f64| {
+            let h_sq = r * r - miss_sq;
+            if h_sq <= 0.0 {
+                return 0.0;
+            }
+            let h = sqrt(h_sq);
+            ((along + h) - (along - h).max(0.0)).max(0.0)
+        };
+        chord(self.radius) - chord(self.radius * Self::INNER)
+    }
+}
+
+/// Every supernova remnant in the medium with a radio shell.
+fn remnant_shells(m: &Medium) -> Vec<RemnantShell> {
+    m.remnants()
+        .filter(|x| x.kind == RemnantKind::SupernovaRemnant && x.radio_surface_brightness > 0.0)
+        .map(|x| RemnantShell {
+            centre: x.centre_pc,
+            radius: x.radius_pc,
+            surface_brightness: x.radio_surface_brightness,
+            mean_path_pc: 4.0 / 3.0 * x.radius_pc * (1.0 - libm::pow(RemnantShell::INNER, 3.0)),
+        })
+        .collect()
 }
 
 /// Where band `b` sits in a texel's values: 21 cm, CO, each continuum frequency, each γ band.

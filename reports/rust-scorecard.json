@@ -1061,7 +1061,7 @@
       "key": "haslam_mid_outer",
       "label": "Haslam 408 MHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (K)",
       "published": 5.94,
-      "rust": 6.436239841492769,
+      "rust": 6.402553224097753,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1076,7 +1076,7 @@
       "label": "Haslam 408 MHz, |l| < 30°, |b| < 5°, above |b| > 80° (K)",
       "pending": "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)",
       "published": 215.0,
-      "rust": 291.71754995333083,
+      "rust": 295.40656529536386,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1091,7 +1091,7 @@
       "label": "Haslam 408 MHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (K)",
       "pending": "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)",
       "published": 22.7,
-      "rust": 40.01177647375152,
+      "rust": 40.64289124815193,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3130,7 +3130,7 @@
       "key": "wmap23_mid_outer",
       "label": "WMAP 22.8 GHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (µK, Rayleigh–Jeans)",
       "published": 256.0,
-      "rust": 204.62052527349442,
+      "rust": 194.61571798520163,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3145,7 +3145,7 @@
       "label": "WMAP 22.8 GHz, |l| < 30°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
       "pending": "the medium's atomic disc in the plane (spinning dust follows its dust, 40% of the excess) and the smooth H II regions' share of free-free beyond 1 kpc (follow-up)",
       "published": 11500.0,
-      "rust": 23893.975047992077,
+      "rust": 24051.994720944203,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3160,7 +3160,7 @@
       "label": "WMAP 22.8 GHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
       "pending": "the warm ionised gas's free-free toward the anticentre (follow-up to #42): running YMW16's arm gas over its full tracks raised this row from 1340 to 1820 µK, against 1190 ± 30%",
       "published": 1190.0,
-      "rust": 1821.9414856825024,
+      "rust": 1848.9756321152672,
       "rust_seeds": 1,
       "standard_error": 0.0
     },

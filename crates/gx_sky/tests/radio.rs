@@ -1,6 +1,6 @@
 use gx_galaxy::medium::{Medium, Phase};
 use gx_galaxy::model::SUN;
-use gx_sky::radio::{CMB_TEMPERATURE_K, HI_COLUMN_PER_K_KM_S, RadioBand, RadioRequest, bake};
+use gx_sky::radio::{CMB_TEMPERATURE_K, HI_COLUMN_PER_K_KM_S, RadioBand, RadioRequest, bake, sight_lines};
 use gx_sky::{direction, index};
 use std::sync::LazyLock;
 
@@ -90,4 +90,20 @@ fn gamma_rays_follow_the_gas_and_cosmic_rays() {
     let anticentre = value(5, 180.0, 0.0);
     let pole = value(5, 0.0, 89.0);
     assert!(plane > anticentre && anticentre > pole && pole > 0.0, "{plane} {anticentre} {pole}");
+}
+
+/// Flux density (Jy) in a small beam on `(l, b)` above the same beam 1° away, at `band`.
+fn beam_flux_jy(band: RadioBand, l: f64, b: f64) -> f64 {
+    let omega = 1e-5;
+    let request = RadioRequest { seed: 42, observer_pc: SUN, bands: vec![band], resolution: 0 };
+    let v = sight_lines(&request, &[(galactic(l, b), omega), (galactic(l + 1.0, b), omega)]);
+    (v[0][0] - v[1][0]) * omega / 1e-26
+}
+
+#[test]
+fn supernova_remnants_shine_at_their_catalogued_flux() {
+    // Cassiopeia A: Green's 2300 Jy at 1 GHz with index 0.77 is 1760 Jy at 1.42 GHz; the
+    // remnants' shared index of 0.5 gives 1930. 6' across, it is a point in a 0.1° beam.
+    let cas_a = beam_flux_jy(RadioBand::Continuum1420Mhz, 111.7, -2.1);
+    assert!((1300.0..2200.0).contains(&cas_a), "Cas A {cas_a} Jy");
 }
