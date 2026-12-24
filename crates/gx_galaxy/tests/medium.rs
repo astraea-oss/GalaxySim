@@ -2,7 +2,7 @@
 //! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
 use gx_galaxy::extinction::Band;
-use gx_galaxy::medium::{Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase};
+use gx_galaxy::medium::{Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, catalogue_completeness_mass};
 
 const PC_CM: f64 = gx_core::units::PC * 100.0;
 
@@ -60,6 +60,22 @@ fn simpson_column(medium: &Medium, from: [f64; 3], to: [f64; 3], steps: usize) -
 
 const SUN: [f64; 3] = gx_galaxy::model::SUN;
 
+/// The most massive **catalogued** cloud with a molecular core.
+fn catalogued_probe(medium: &Medium) -> MolecularCloud {
+    medium
+        .molecular_clouds()
+        .filter(|c| c.catalogued && c.mass_solar > 0.0)
+        .max_by(|a, b| (a.mass_solar + a.envelope_mass_solar).total_cmp(&(b.mass_solar + b.envelope_mass_solar)))
+        .expect("the catalogue must hold clouds with molecular cores")
+}
+
+/// Heliocentric distance (pc), Galactic longitude and latitude (degrees) of a galactocentric point.
+fn heliocentric_dlb(p: [f64; 3]) -> (f64, f64, f64) {
+    let h = [SUN[0] - p[0], p[1] - SUN[1], p[2] - SUN[2]];
+    let d = (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt();
+    (d, h[1].atan2(h[0]).to_degrees().rem_euclid(360.0), (h[2] / d).asin().to_degrees())
+}
+
 fn probe_cloud(medium: &Medium) -> MolecularCloud {
     medium
         .molecular_clouds()
@@ -84,6 +100,8 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         ([c[0] - 1.5 * r, c[1] - 0.3 * r, c[2] - 0.2 * r], [c[0] + 1.5 * r, c[1] + 0.4 * r, c[2] + 0.1 * r]), // full chord through a molecular cloud
         ([c[0] + 0.15 * r, c[1] - 0.1 * r, c[2]], [c[0] + 1.4 * r, c[1] + 0.2 * r, c[2] + 0.3 * r]),           // partial chord starting inside a molecular cloud
         ([c[0] - 1.2 * r, c[1] + 0.85 * r, c[2]], [c[0] + 1.2 * r, c[1] + 0.85 * r, c[2]]),                    // grazing chord near a molecular cloud edge
+        (SUN, catalogued_probe(&medium).centre_pc),                                                             // from Sol into a catalogued cloud
+        (SUN, [SUN[0] + 400.0, -300.0, SUN[2] - 150.0]),                                                        // through the catalogued medium toward Orion
     ];
     for (from, to) in lines {
         let column = medium.column(from, to);
@@ -146,8 +164,18 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
             check_nesting(centre, scale);
         }
     }
-    // Exercise molecular-cloud-centred, face-straddling and edge-grazing cubes across relevant scales.
-    for centre in [c, [c[0] + 0.45 * r, c[1] - 0.3 * r, c[2] + 0.25 * r], [c[0] + 0.98 * r, c[1], c[2]]] {
+    // Exercise molecular-cloud-centred, face-straddling and edge-grazing cubes across relevant scales,
+    // for a seeded cloud and for a catalogued cloud's core and envelope.
+    let k = catalogued_probe(&medium);
+    let (kc, kr, ke) = (k.centre_pc, k.radius_pc, k.envelope_radius_pc);
+    for centre in [
+        c,
+        [c[0] + 0.45 * r, c[1] - 0.3 * r, c[2] + 0.25 * r],
+        [c[0] + 0.98 * r, c[1], c[2]],
+        kc,
+        [kc[0] + 0.98 * kr, kc[1], kc[2]],
+        [kc[0], kc[1] - 0.6 * ke, kc[2] + 0.3 * ke],
+    ] {
         for scale in [0.02, 1.0, 37.0, 160.0, 800.0, 3200.0] {
             check_nesting(centre, scale);
         }
@@ -193,10 +221,18 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
         .iter()
         .map(|&p| json!({"xy": [p[0], p[1]], "midplane_pc": medium.midplane_pc(p[0], p[1])}))
         .collect();
-    let points: Vec<[f64; 3]> = POINTS.into_iter().chain([c]).collect();
+    let k = catalogued_probe(medium);
+    let points: Vec<[f64; 3]> = POINTS.into_iter().chain([c, k.centre_pc]).collect();
     let lines: Vec<([f64; 3], [f64; 3])> = LINES
         .into_iter()
-        .chain([([c[0] - 1.5 * r, c[1] - 0.2 * r, c[2]], [c[0] + 1.5 * r, c[1] + 0.2 * r, c[2]])])
+        .chain([([c[0] - 1.5 * r, c[1] - 0.2 * r, c[2]], [c[0] + 1.5 * r, c[1] + 0.2 * r, c[2]]), (SUN, k.centre_pc)])
+        .collect();
+    let completeness: Vec<_> = COMPLETENESS_PROBES
+        .iter()
+        .map(|&(d, l, b)| {
+            let m = catalogue_completeness_mass(d, l, b);
+            json!({"dlb": [d, l, b], "mass_min_solar": if m.is_finite() { json!(m) } else { json!("inf") }})
+        })
         .collect();
 
     let samples: Vec<_> = points
@@ -222,10 +258,14 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             })
         })
         .collect();
-    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns})
+    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness})
 }
 
 const GOLDEN_SEED: u64 = 42;
+
+/// (distance pc, l°, b°) at which the completeness rule is pinned.
+const COMPLETENESS_PROBES: [(f64, f64, f64); 6] =
+    [(50.0, 0.0, 0.0), (500.0, 0.0, 0.0), (1000.0, 120.0, -30.0), (1248.0, 200.0, 45.0), (2000.0, 90.0, 0.0), (2000.0, 300.0, -60.0)];
 
 /// Every number in `now` within `tolerance` (relative) of the same number in `stored`; every other
 /// value equal. Relative, like tests/golden.rs, so other platforms' libm can match (#62).
@@ -431,4 +471,73 @@ fn grazing_queries_inside_molecular_cloud_boundaries_see_molecular_gas() {
         checked += 1;
     }
     assert_eq!(checked, 200);
+}
+
+#[test]
+fn the_completeness_rule_is_sigma_min_omega_min_d_squared_inside_each_footprint() {
+    // Edenhofer 2024 (68.6 pc–1.248 kpc, whole sky): Σ_min = 2 M☉ pc⁻² and Ω_min = 4 N_side 256
+    // pixels = 6.391586616190171×10⁻⁵ sr, so M_min = 1.2783173232380342×10⁻⁴ d² M☉.
+    let k = 2.0 * 6.391586616190171e-5;
+    for (d, l, b) in [(500.0, 0.0, 0.0), (1000.0, 120.0, -30.0), (1248.0, 200.0, 45.0), (70.0, 300.0, 80.0)] {
+        let m = catalogue_completeness_mass(d, l, b);
+        assert!(relative(m, k * d * d) < 1e-12, "M_min({d}, {l}, {b}) = {m}");
+    }
+    assert!(relative(catalogue_completeness_mass(500.0, 0.0, 0.0), 31.957933080950855) < 1e-12);
+    assert!(relative(catalogue_completeness_mass(1000.0, 120.0, -30.0), 127.83173232380342) < 1e-12);
+    // Inside the map's inner edge and beyond every catalogue, nothing is catalogued.
+    assert_eq!(catalogue_completeness_mass(50.0, 0.0, 0.0), f64::INFINITY);
+    assert_eq!(catalogue_completeness_mass(5000.0, 90.0, 0.0), f64::INFINITY);
+}
+
+#[test]
+fn seeded_clouds_near_sol_stay_below_the_completeness_limit() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let (mut catalogued, mut seeded_near) = (0, 0);
+    for cloud in medium.molecular_clouds() {
+        let (d, l, b) = heliocentric_dlb(cloud.centre_pc);
+        if cloud.catalogued {
+            catalogued += 1;
+            assert!(cloud.envelope_radius_pc >= cloud.radius_pc && cloud.envelope_mass_solar >= 0.0);
+            assert!(d < 1300.0, "catalogued cloud at {d} pc");
+            continue;
+        }
+        assert_eq!(cloud.envelope_mass_solar, 0.0);
+        let limit = catalogue_completeness_mass(d, l, b);
+        assert!(cloud.mass_solar < limit, "seeded cloud of {} M☉ at ({d}, {l}, {b}) is above M_min = {limit}", cloud.mass_solar);
+        if limit.is_finite() {
+            seeded_near += 1;
+        }
+    }
+    assert!(catalogued > 1000, "{catalogued} catalogued clouds");
+    // Far from Sol nothing changes: the large seeded clouds are still there.
+    assert!(medium.molecular_clouds().filter(|c| !c.catalogued && c.mass_solar > 1e5).count() > 300);
+    println!("{catalogued} catalogued clouds; {seeded_near} seeded clouds inside a footprint");
+}
+
+#[test]
+fn catalogued_clouds_hold_a_molecular_core_inside_an_atomic_envelope() {
+    let medium = Medium::new(GOLDEN_SEED);
+    let k = catalogued_probe(&medium);
+    assert_eq!(medium.molecular_cloud(k.id), Some(k));
+    assert!(k.envelope_mass_solar > 0.0 && k.envelope_radius_pc > k.radius_pc);
+    let centre = medium.sample(k.centre_pc, 0.0);
+    assert_eq!(centre.molecular_cloud, Some(k.id));
+    assert!(centre.density[Phase::Molecular] > 0.0);
+    // The envelope is cold atomic gas: between the core's edge and the envelope's, the point is still
+    // in the cloud, holds no molecular gas from it, and more cold atomic gas than the smooth layer.
+    let shell = [k.centre_pc[0] + 0.5 * (k.radius_pc + k.envelope_radius_pc), k.centre_pc[1], k.centre_pc[2]];
+    let mirror = [k.centre_pc[0] + 3.0 * k.envelope_radius_pc, k.centre_pc[1], k.centre_pc[2]];
+    let (in_shell, outside) = (medium.sample(shell, 0.0), medium.sample(mirror, 0.0));
+    assert!(in_shell.molecular_cloud.is_some());
+    assert!(in_shell.density[Phase::ColdAtomic] > outside.density[Phase::ColdAtomic]);
+    // Mass: the cube around the core holds the core's molecular gas (plus any neighbour's core it touches).
+    let side = 2.2 * k.radius_pc;
+    let solar_per_cm3_pc3 = gx_core::units::HYDROGEN_MASS / gx_core::units::M_SUN * PC_CM.powi(3);
+    let molecular = medium.sample(k.centre_pc, side).density[Phase::Molecular] * side.powi(3) * solar_per_cm3_pc3;
+    let touching: f64 = medium
+        .molecular_clouds()
+        .filter(|c| c.id != k.id && (0..3).all(|i| (c.centre_pc[i] - k.centre_pc[i]).abs() < 0.5 * side + c.radius_pc))
+        .map(|c| c.mass_solar)
+        .sum();
+    assert!(molecular >= k.mass_solar * (1.0 - 1e-6) && molecular <= (k.mass_solar + touching) * (1.0 + 1e-6), "{molecular} vs core {} (+{touching})", k.mass_solar);
 }

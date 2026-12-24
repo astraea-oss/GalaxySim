@@ -12,7 +12,11 @@
 //! gas** as smooth components centred on the warped and rippled **gas warp** mid-plane, **seeded**
 //! **molecular clouds** carrying all **molecular gas** (ADR 0001; there is no smooth molecular
 //! layer), and the **interstellar dust** each phase carries, with **dust lanes** on the inner edges
-//! of the arms; later phases, turbulent structure and **catalogued** objects join behind the same
+//! of the arms. Near Sol the clouds are **catalogued** (ADR 0002): within 1.25 kpc every cloud above
+//! the completeness limit [`catalogue_completeness_mass`] comes from our own segmentation of the
+//! Edenhofer et al. 2024 dust map (`data/catalogued_clouds.json`, `data/README.md`), each a molecular
+//! core inside an envelope of cold atomic gas, and seeded molecular clouds are drawn only below that
+//! limit. Later phases, turbulent structure and other catalogued objects join behind the same
 //! queries.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
@@ -111,13 +115,14 @@
 //! reddening scale is set on hydrogen, not on dust mass, so the gas-to-dust scale above does not
 //! move it.
 
+mod catalogue;
 mod clouds;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
-use clouds::{CloudIndex, GasDust, PointMolecular};
+use clouds::{CloudGas, CloudIndex, PointMolecular};
 use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
@@ -602,6 +607,25 @@ pub(super) fn dust_metallicity_scale(radius: f64) -> f64 {
     soft_min(dex(radius), dex(GAS_TO_DUST_INNER_LIMIT_PC))
 }
 
+/// The completeness limit M_min (M☉, hydrogen) of the **catalogued** clouds near Sol at
+/// heliocentric distance `distance_pc` toward Galactic longitude and latitude (degrees): Σ_min Ω_min d²
+/// of the catalogue whose footprint holds that point, infinite outside every footprint (ADR 0002).
+/// Every cloud at least this massive there is catalogued; seeded **molecular clouds** are drawn only
+/// below it.
+pub fn catalogue_completeness_mass(distance_pc: f64, longitude_deg: f64, latitude_deg: f64) -> f64 {
+    let (l, b) = (longitude_deg.to_radians(), latitude_deg.to_radians());
+    let h = [distance_pc * cos(b) * cos(l), distance_pc * cos(b) * sin(l), distance_pc * sin(b)];
+    catalogue::Catalogue::get().completeness_mass(h)
+}
+
+/// Hydrogen nuclei per unit reddening, N_H/E(B−V) (cm⁻² mag⁻¹), of fully depleted gas at
+/// galactocentric `(x, y)`: the gas of **molecular clouds** and of the atomic envelopes of
+/// **catalogued** clouds. The catalogue reduction turns a dust map's reddening into hydrogen with
+/// it, so the medium gives the map's reddening back.
+pub fn cloud_hydrogen_per_reddening(x: f64, y: f64) -> f64 {
+    DEPLETED_HYDROGEN_PER_REDDENING / dust_metallicity_scale(hypot(x, y))
+}
+
 /// Dust per H of fully depleted gas at (x, y), relative to its value at R₀, with the dust lanes.
 fn dust_scale(x: f64, y: f64) -> f64 {
     let radius = hypot(x, y);
@@ -637,9 +661,13 @@ impl Contents {
         self.dust.add_scaled(other.dust, weight);
     }
 
-    fn set_molecular(&mut self, molecular: GasDust) {
-        self.gas.0[Phase::Molecular as usize] = molecular.gas;
-        self.dust.0[Phase::Molecular as usize] = molecular.dust;
+    /// Molecular gas lives only in clouds (ADR 0001); catalogued clouds' atomic envelopes add cold
+    /// atomic gas on top of the smooth layer.
+    fn add_clouds(&mut self, clouds: CloudGas) {
+        self.gas.0[Phase::Molecular as usize] = clouds.molecular.gas;
+        self.dust.0[Phase::Molecular as usize] = clouds.molecular.dust;
+        self.gas.0[Phase::ColdAtomic as usize] += clouds.atomic.gas;
+        self.dust.0[Phase::ColdAtomic as usize] += clouds.atomic.dust;
     }
 
     fn sample(&self, molecular_cloud: Option<MolecularCloudId>) -> Sample {
@@ -706,6 +734,14 @@ impl Medium {
         Contents::vertical_mean(p[0], p[1], p[2], p[2], self.midplane_pc(p[0], p[1]))
     }
 
+    /// Reddening E(B−V) per parsec (mag pc⁻¹) of the smooth atomic layers alone at `p`, without any
+    /// cloud. The catalogue reduction (`gx_stats reduce-clouds`) subtracts it from a dust map so
+    /// that **catalogued** clouds carry only the dust in excess of the smooth medium, and the two
+    /// together reproduce the map instead of double counting it.
+    pub fn smooth_reddening_per_pc(&self, p: [f64; 3]) -> f64 {
+        self.point(p).dust.total() * PC_CM / DEPLETED_HYDROGEN_PER_REDDENING
+    }
+
     fn cloud_index(&self) -> &CloudIndex {
         self.clouds.get_or_init(|| CloudIndex::build(self.seed, |x, y| self.midplane_pc(x, y)))
     }
@@ -730,7 +766,7 @@ impl Medium {
         let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
         if half == 0.0 {
             let mut contents = self.point(centre_pc);
-            contents.set_molecular(mol_point);
+            contents.add_clouds(mol_point);
             return contents.sample(molecular_cloud);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
@@ -746,7 +782,7 @@ impl Medium {
         let weight = 1.0 / (grid * grid) as f64;
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
-        contents.set_molecular(self.cloud_index().cube_mean(centre_pc, scale_pc));
+        contents.add_clouds(self.cloud_index().cube_mean(centre_pc, scale_pc));
         contents.sample(molecular_cloud)
     }
 
@@ -807,7 +843,7 @@ impl Medium {
                     column.add_scaled(adaptive(&at, t0, t1, whole, length, 0), length * PC_CM);
                 }
             }
-            column.set_molecular(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
+            column.add_clouds(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
         }
         let Contents { gas, dust } = column;
         Column {
