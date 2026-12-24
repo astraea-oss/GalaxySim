@@ -21,6 +21,7 @@ mod outside;
 mod photometry;
 mod starlight;
 pub use dust::{DustState, InfraredBand, dust_to_hydrogen_mass_ratio, emission_per_hydrogen, power_per_hydrogen};
+pub mod radio;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use outside::{FaceOn, face_on};
 pub use starlight::{Starlight, YoungSource, point_heating_radius_pc};
