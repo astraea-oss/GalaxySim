@@ -112,6 +112,33 @@ footprint and the conversions.
 * **Downloads** for data preparation go to the git-ignored `downloads/` folder
   at the workspace root.
 
+## Magnetic field, cosmic rays and bubbles (#53, ADR 0003)
+
+Nothing is bundled: every number is a published constant written into the code with its citation.
+
+* **UF23 coherent field** (Unger & Farrar 2024, ApJ 970, 95; arXiv:2311.12120): the eight
+  variants' parameters and field functions are ported from the reference C++ implementation
+  ([github.com/MichaelUnger/GalacticMagneticFieldUF23](https://github.com/MichaelUnger/GalacticMagneticFieldUF23); Zenodo doi:10.5281/zenodo.10627090, CC BY 4.0),
+  under its **BSD-2-Clause** licence, whose notice `gx_galaxy/src/medium/field.rs` reproduces. The
+  tests compare the port with the reference code's own test values (`Test/testUF23Field.cxx`) at
+  1e-6. UF26's random-field parameters (Unger & Farrar 2026, arXiv:2608.21293) are quoted from the
+  paper.
+* **Local cosmic-ray spectra**: the closed-form fits of Bisschoff, Potgieter & Aslam 2019 with the
+  AMS-02 and DAMPE breaks, all quoted from the papers (`cosmic_rays.rs`).
+* **Cosmic-ray density and index per Galactocentric ring** (Yang, Aharonian & Evoli 2016, PRD 93,
+  123007; arXiv:1602.04710 v1, Figs. 6 and 7): digitised from the figures' gnuplot sources. To
+  reproduce: download the e-print `https://arxiv.org/e-print/1602.04710v1` into the git-ignored
+  `downloads/yang2016/` folder and unpack it; `emiss_ring.eps` (Fig. 7, emissivity above 1 GeV) and
+  `index_ring.eps` (Fig. 6, photon index above 2 GeV) draw each point and error bar as PostScript
+  moves in plot coordinates; map them to data values with the tick marks the same files draw (the
+  emissivity axis is logarithmic). The points at the ring midpoints 1.5, 3, 5, 7, 10 and 18.5 kpc
+  are emissivities 4.33, 4.01, 6.33, 2.90, 2.30 and 1.27 ×10⁻²⁷ ph s⁻¹ sr⁻¹ H⁻¹ (error bars 0.033,
+  0.032, 0.022, 0.030, 0.040 and 0.030 dex) and indices 2.538, 2.458, 2.460, 2.507, 2.601 and 2.806
+  (±0.05; ±0.11 for the first). Only these numbers are used: as `published_targets.json` rows and
+  to fit the radial floor and the proton tilt (`cosmic_rays.rs`).
+* **Bubbles**: Predehl et al. 2020, Miller & Bregman 2016 and Ackermann et al. 2014, quoted
+  (`bubbles.rs`).
+
 ## Local Group catalogue (ADR 0003)
 
 `local_group_mcconnachie2012.json` holds the numbers of McConnachie 2012, "The observed

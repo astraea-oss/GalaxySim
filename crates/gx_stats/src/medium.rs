@@ -2,6 +2,7 @@
 //! measure the Milky Way, against the committed published targets.
 
 mod inner;
+mod field;
 
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
@@ -986,6 +987,7 @@ pub fn rows() -> Vec<Row> {
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
     ];
     rows.extend(inner::rows(&medium));
+    rows.extend(field::rows(&medium));
     rows
 }
 
@@ -1057,6 +1059,7 @@ mod tests {
         ]
         .into_iter()
         .chain(inner::KEYS)
+        .chain(field::KEYS)
         {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }
