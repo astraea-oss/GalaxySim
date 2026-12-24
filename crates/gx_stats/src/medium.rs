@@ -1,6 +1,8 @@
 //! Medium rows: what the interstellar medium's query interface returns, measured the way observers
 //! measure the Milky Way, against the committed published targets.
 
+mod local;
+
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
@@ -179,28 +181,28 @@ fn outer_scale_length(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
     -1.0 / least_squares_slope(&points)
 }
 
-/// Gas-to-dust mass ratio (gas including helium, ×1.36) at a point: every phase's gas over every
-/// phase's dust, the phases mixed by mass as the point query returns them.
-fn gas_to_dust(medium: &Medium, at: [f64; 3]) -> f64 {
-    let s = medium.sample(at, 0.0);
-    s.density.total() * 1.36 * HYDROGEN_MASS * 1000.0 / s.dust.total()
+/// Mid-plane azimuths per ring for the gas-to-dust ratio: dense enough that discrete molecular
+/// clouds do not bias a ring.
+const RING_AZIMUTHS: usize = 64;
+
+/// Gas-to-dust mass ratio (gas including helium, ×1.36) of the mid-plane ring at `radius`: the
+/// ring's mean gas over its mean interstellar dust, every phase mixed by mass as the point query
+/// returns them. At R₀ this is the local ISM as a whole rather than whichever cloud the Sun is in.
+fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
+    let (mut gas, mut dust) = (0.0, 0.0);
+    for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
+        let z0 = midplane_height(medium, x, y);
+        let s = medium.sample([x, y, z0], 0.0);
+        gas += s.density.total();
+        dust += s.dust.total();
+    }
+    gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
 }
 
 /// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
-/// radius the ratio of the ring's mean gas to its mean interstellar dust over 64 azimuths (dense
-/// enough that discrete molecular clouds do not bias a ring).
+/// radius the [`ring_gas_to_dust`] ratio.
 fn gas_to_dust_gradient(medium: &Medium, from_pc: f64, to_pc: f64) -> f64 {
-    const RING_AZIMUTHS: usize = 64;
-    let ring_ratio = |radius: f64| {
-        let (mut gas, mut dust) = (0.0, 0.0);
-        for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
-            let z0 = midplane_height(medium, x, y);
-            let s = medium.sample([x, y, z0], 0.0);
-            gas += s.density.total();
-            dust += s.dust.total();
-        }
-        gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
-    };
+    let ring_ratio = |radius: f64| ring_gas_to_dust(medium, radius);
     let points: Vec<(f64, f64)> = (0..=20)
         .map(|i| {
             let radius = from_pc + (to_pc - from_pc) * i as f64 / 20.0;
@@ -845,17 +847,23 @@ pub fn rows() -> Vec<Row> {
         exact("atomic_corrugation_rms", "Inner atomic gas mid-plane corrugation RMS, 3–9 kpc (pc)", inner_corrugation_rms(&medium)),
         exact("atomic_cold_fraction", "Share of atomic mass in cold atomic gas", disc.cold / disc.atomic),
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
-        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at the Sun, all phases mixed by mass", gas_to_dust(&medium, SUN)),
+        exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at R₀, all phases mixed by mass", ring_gas_to_dust(&medium, SOLAR_RADIUS_PC)),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
         exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium)),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
             .pending("#45 central molecular zone"),
-        exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium)).pending("#49 Local Bubble"),
-        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
-            .pending("#49 Local Bubble"),
+        exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium))
+            .pending("smooth layers above the Local Bubble (follow-up to #49)"),
+        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium)),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#46 turbulent structure, #49 Local Bubble"),
+            .pending("#46 turbulent structure"),
+        exact("local_bubble_shell_mass", "Local Bubble shell gas mass (M☉, hydrogen ×1.37)", local::shell_mass(&medium)),
+        exact(
+            "local_neutral_column_offset",
+            "Median log₁₀ of model over measured neutral hydrogen column to stars within 10 pc (dex)",
+            local::neutral_column_offset(&medium),
+        ),
         exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
         exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak()),
@@ -911,6 +919,8 @@ mod tests {
             "dust_polar_reddening",
             "dust_hydrogen_per_reddening_low_column",
             "dust_hydrogen_per_reddening_reddened",
+            "local_bubble_shell_mass",
+            "local_neutral_column_offset",
             "molecular_mass",
             "molecular_scale_length",
             "molecular_ring_peak_surface_density",

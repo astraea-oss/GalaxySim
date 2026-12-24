@@ -16,8 +16,12 @@
 //! the completeness limit [`catalogue_completeness_mass`] comes from our own segmentation of the
 //! Edenhofer et al. 2024 dust map (`data/catalogued_clouds.json`, `data/README.md`), each a molecular
 //! core inside an envelope of cold atomic gas, and seeded molecular clouds are drawn only below that
-//! limit. Later phases, turbulent structure and other catalogued objects join behind the same
-//! queries.
+//! limit. Around the Sun the **Local Bubble** empties the smooth layers out to a shell re-derived
+//! from the same map with O'Neill et al. 2024's method (`data/local_bubble.json`), Loop I empties
+//! its interior beyond the bubble's wall toward Sco–Cen, and the **Local Interstellar Cloud** and
+//! its warm neighbours (Linsky et al. 2022) and known Bok globules are catalogued
+//! (`data/local_clouds.json`); see `local`. No seeded cloud lies inside either bubble. Later phases,
+//! turbulent structure and other catalogued objects join behind the same queries.
 //!
 //! Positions are galactocentric parsecs (the frame of `model::SUN`). Densities count hydrogen nuclei
 //! (cm⁻³) and columns count hydrogen nuclei per cm²; masses derived from them are hydrogen only, with
@@ -117,12 +121,15 @@
 
 mod catalogue;
 mod clouds;
+mod local;
 
 pub use clouds::{MolecularCloud, MolecularCloudId};
+pub use local::Bubble;
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, CloudIndex, PointMolecular};
+use local::LocalMedium;
 use gx_core::quadrature::{GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
@@ -206,6 +213,12 @@ pub struct Sample {
     pub dust: PerPhase,
     /// Identity of the **molecular cloud** containing the query centre, if any.
     pub molecular_cloud: Option<MolecularCloudId>,
+    /// The bubble whose emptied interior holds the query centre: the **Local Bubble**'s cavity or
+    /// Loop I's interior.
+    pub bubble: Option<Bubble>,
+    /// The warm cloud of the **Local Interstellar Cloud**'s family holding the query centre, by
+    /// name ("LIC", "G", "Blue", …).
+    pub warm_cloud: Option<&'static str>,
 }
 
 /// What lies along a line.
@@ -243,6 +256,7 @@ pub struct Medium {
     seed: u64,
     ripples: MidplaneRipples,
     clouds: Arc<OnceLock<CloudIndex>>,
+    local: Arc<OnceLock<LocalMedium>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -670,8 +684,14 @@ impl Contents {
         self.dust.0[Phase::ColdAtomic as usize] += clouds.atomic.dust;
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>) -> Sample {
-        Sample { density: self.gas, dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G, molecular_cloud }
+    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, centre: [f64; 3]) -> Sample {
+        Sample {
+            density: self.gas,
+            dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
+            molecular_cloud,
+            bubble: local::bubble_at(centre),
+            warm_cloud: local::warm_cloud_at(centre),
+        }
     }
 }
 
@@ -716,6 +736,7 @@ impl Medium {
             seed: galaxy_seed,
             ripples: MidplaneRipples::new(galaxy_seed),
             clouds: Arc::new(OnceLock::new()),
+            local: Arc::new(OnceLock::new()),
         }
     }
 
@@ -742,6 +763,12 @@ impl Medium {
         self.point(p).dust.total() * PC_CM / DEPLETED_HYDROGEN_PER_REDDENING
     }
 
+    /// The catalogued medium nearest Sol: the bubbles carving this seed's smooth layers, their
+    /// shells and the warm clouds.
+    fn local(&self) -> &LocalMedium {
+        self.local.get_or_init(|| LocalMedium::build(|p| self.point(p)))
+    }
+
     fn cloud_index(&self) -> &CloudIndex {
         self.clouds.get_or_init(|| CloudIndex::build(self.seed, |x, y| self.midplane_pc(x, y)))
     }
@@ -765,9 +792,9 @@ impl Medium {
         let half = 0.5 * scale_pc.max(0.0);
         let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
         if half == 0.0 {
-            let mut contents = self.point(centre_pc);
+            let mut contents = self.point(centre_pc) + self.local().point(centre_pc);
             contents.add_clouds(mol_point);
-            return contents.sample(molecular_cloud);
+            return contents.sample(molecular_cloud, centre_pc);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let f = |x: f64, y: f64| Contents::vertical_mean(x, y, low, high, self.midplane_pc(x, y));
@@ -783,7 +810,8 @@ impl Medium {
         let rough = squares.iter().fold(Contents::default(), |sum, square| sum + square.fine * weight);
         let mut contents = squares.into_iter().fold(Contents::default(), |sum, square| sum + square.refine(&f, rough, 0) * weight);
         contents.add_clouds(self.cloud_index().cube_mean(centre_pc, scale_pc));
-        contents.sample(molecular_cloud)
+        contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
+        contents.sample(molecular_cloud, centre_pc)
     }
 
     /// Column of each phase, of hydrogen and of interstellar dust along the straight line between
@@ -844,6 +872,7 @@ impl Medium {
                 }
             }
             column.add_clouds(self.cloud_index().column(from_pc, to_pc, length).scaled(PC_CM));
+            column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }
         let Contents { gas, dust } = column;
         Column {

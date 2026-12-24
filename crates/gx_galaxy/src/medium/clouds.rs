@@ -90,6 +90,8 @@ pub struct MolecularCloud {
     pub envelope_mass_solar: f64,
     /// Whether the cloud is **catalogued** near Sol rather than **seeded**.
     pub catalogued: bool,
+    /// The catalogued name of a named cloud (the known **Bok globules**, e.g. "CB 68").
+    pub name: Option<&'static str>,
 }
 
 /// Molecular hydrogen and interstellar dust equivalent (depleted H at R₀) returned by internal
@@ -344,6 +346,7 @@ impl CloudRecord {
             envelope_radius_pc: 0.0,
             envelope_mass_solar: 0.0,
             catalogued: false,
+            name: None,
         }
     }
 
@@ -621,6 +624,7 @@ impl CloudIndex {
                 envelope_radius_pc: c.radius_pc,
                 envelope_mass_solar: c.mass_solar - c.molecular_mass_solar,
                 catalogued: true,
+                name: c.name.as_deref(),
             });
         }
         let inner_law = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
@@ -695,8 +699,9 @@ impl CloudIndex {
                         .gauss(0.0, sigma_z)
                         .clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
                     let z = midplane_pc(x, y) + dz;
-                    // Near Sol, clouds a catalogue would have found are catalogued, not seeded.
-                    if mass_solar >= catalogue.completeness_mass(heliocentric([x, y, z])) {
+                    // Near Sol, clouds a catalogue would have found are catalogued, not seeded, and
+                    // none is seeded inside the Local Bubble's cavity or Loop I's interior.
+                    if mass_solar >= catalogue.completeness_mass(heliocentric([x, y, z])) || super::local::bubble_at([x, y, z]).is_some() {
                         continue;
                     }
 
@@ -710,7 +715,7 @@ impl CloudIndex {
                 }
 
                 for &index in &catalogued_by_tile[tile_slot(tx, ty)] {
-                    let c = catalogue.clouds[index];
+                    let c = &catalogue.clouds[index];
                     let id = MolecularCloudId::catalogued(index);
                     let core = c.molecular_mass_solar;
                     let parts = [(Phase::Molecular, c.molecular_radius_pc, core), (Phase::ColdAtomic, c.radius_pc, c.mass_solar - core)];

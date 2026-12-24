@@ -111,7 +111,7 @@ High-energy protons and electrons filling the galaxy, glowing in radio and gamma
 _Avoid_: CRs (in prose), radiation (as a synonym)
 
 **Local Bubble**:
-The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+The low-density cavity around the Sun, its wall typically ~150 pc away and open toward the poles, which carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
 
 **Local Interstellar Cloud**:
