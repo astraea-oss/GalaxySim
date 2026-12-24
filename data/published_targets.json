@@ -245,14 +245,14 @@
     },
     {
       "key": "dust_gas_to_dust_solar",
-      "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
+      "label": "Gas-to-dust mass ratio at R₀, all phases mixed by mass",
       "value": 136.0,
       "accepted": [
         100.0,
         150.0
       ],
       "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721); Jenkins 2009, ApJ 700, 1299, Table 4",
-      "note": "Giannetti+17 §1: the local hydrogen-to-dust mass ratio is ~100, i.e. a gas-to-dust ratio (gas including helium) of 136, with 100–150 commonly assumed; the range is that span. It is a ratio for the local ISM as a whole, gas over dust summed over every phase, not for one phase (Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc). The model's phases differ in dust per H through depletion (Jenkins 2009 Table 4: warm atomic gas, F* = 0, carries 0.42 of the dust per H of fully depleted cold atomic gas, F* = 1); Jenkins' table sets that contrast, and this value sets the absolute scale (cold atomic gas then has γ ≈ 86, warm atomic gas ≈ 205). Measured by the point query at the Sun: all phases' gas, ×1.36, over all phases' dust."
+      "note": "Giannetti+17 §1: the local hydrogen-to-dust mass ratio is ~100, i.e. a gas-to-dust ratio (gas including helium) of 136, with 100–150 commonly assumed; the range is that span. It is a ratio for the local ISM as a whole, gas over dust summed over every phase, not for one phase (Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc). The model's phases differ in dust per H through depletion (Jenkins 2009 Table 4: warm atomic gas, F* = 0, carries 0.42 of the dust per H of fully depleted cold atomic gas, F* = 1); Jenkins' table sets that contrast, and this value sets the absolute scale (cold atomic gas then has γ ≈ 86, warm atomic gas ≈ 205). Measured by point queries on the mid-plane around the solar circle (64 azimuths): all phases' gas, ×1.36, over all phases' dust. Not the single point at the Sun, which lies inside the Local Interstellar Cloud (#49), warm and partly depleted, and so is one cloud's ratio rather than the local ISM's."
     },
     {
       "key": "dust_gas_to_dust_gradient",
@@ -307,7 +307,7 @@
         0.018
       ],
       "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service. SFD map licence: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/EWCNL5)",
-      "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. Pending until the Local Bubble (#49) removes the local column (Heiles 1976's bubble term, −3.72×10²⁰ cm⁻² across it, via McKee, Parravano & Hollenbach 2015 eq. 13). Measured by the line query from the Sun to 100 kpc toward each pole."
+      "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. The Local Bubble's cavity (#49) halves the model's value, 0.049 to 0.025 mag (0.026 with warm ionised gas's dust, #42): it removes 0.026 mag (2.1×10²⁰ cm⁻² of hydrogen) per pole, a little more than Heiles 1976's bubble term (−3.72×10²⁰ cm⁻² across both hemispheres, via McKee, Parravano & Hollenbach 2015 eq. 13), and the model's polar columns now match Heiles' fit outside and across the bubble to ~8%. The rest of the excess is the smooth layers between the shell (~150–200 pc toward the poles) and ~1 kpc, 0.022 mag, where the real poles lie in low-column holes that a smooth layer cannot carry. Still pending: a follow-up to #49 that lets Edenhofer et al. 2024's 3-D map replace the smooth layers within its range would bring it in. Measured by the line query from the Sun to 100 kpc toward each pole."
     },
     {
       "key": "dust_hydrogen_per_reddening_low_column",
@@ -318,7 +318,7 @@
         9.68e+21
       ],
       "citation": "Lenz, Hensley & Doré 2017, ApJ 846, 38 (arXiv:1706.00011)",
-      "note": "HI4PI N_HI (|v_LSR| < 90 km/s) against SFD × 0.884 reddening over the 39% of the sky with N_HI < 4×10²⁰ cm⁻²; slope (1.113 ± 0.002)×10⁻²² cm² mag, ~10% systematic. The medium's extinction scale is set from this value for the solar circle's atomic layer as a whole, so the row checks the sight-line mix. Pending until the Local Bubble (#49): without it only sight lines within ~15° of the poles fall below the threshold. Measured as Lenz+17 do, a least-squares fit of E(B−V) against N_HI over sight lines from the Sun (3072 directions) below the threshold, reported as 1/slope."
+      "note": "HI4PI N_HI (|v_LSR| < 90 km/s) against SFD × 0.884 reddening over the 39% of the sky with N_HI < 4×10²⁰ cm⁻²; slope (1.113 ± 0.002)×10⁻²² cm² mag, ~10% systematic. The medium's extinction scale is set from this value for the solar circle's atomic layer as a whole, so the row checks the sight-line mix. Without the Local Bubble only sight lines within ~15° of the poles fell below the threshold; with its cavity (#49) the fit gave 8.1×10²¹, and 7.92×10²¹ once warm ionised gas (#42) added its dust, at the range's lower edge. Measured as Lenz+17 do, a least-squares fit of E(B−V) against N_HI over sight lines from the Sun (3072 directions) below the threshold, reported as 1/slope."
     },
     {
       "key": "dust_hydrogen_per_reddening_reddened",
@@ -329,15 +329,37 @@
         6.15e+21
       ],
       "citation": "Bohlin, Savage & Drake 1978, ApJ 224, 132, via Lenz, Hensley & Doré 2017 §5; Shull, Danforth & Anderson 2021, arXiv:2102.11301",
-      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49) or turbulent structure in cold atomic gas (#46). Catalogued nearby clouds (#48) bring it only to 8.56×10²¹: within 1.25 kpc they hold the dust in excess of the smooth layer, a quarter of it molecular, but most of each sight line's column is still the smooth layer. Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49) or turbulent structure in cold atomic gas (#46). Catalogued nearby clouds (#48) bring it only to 8.56×10²¹: within 1.25 kpc they hold the dust in excess of the smooth layer, a quarter of it molecular, but most of each sight line's column is still the smooth layer. The Local Bubble (#49) gives 8.44×10²¹: its cavity is a small part of a 0.5–3 kpc disc sight line. Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+    },
+    {
+      "key": "local_bubble_shell_mass",
+      "label": "Local Bubble shell gas mass (M☉, hydrogen ×1.37)",
+      "value": 600000.0,
+      "accepted": [
+        530000.0,
+        670000.0
+      ],
+      "citation": "O'Neill, T. J. et al. 2024, ApJ 973, 136, \"The Local Bubble is a Local Chimney\" (arXiv:2403.04961); CC0 tables at doi:10.7910/DVN/INB1RB",
+      "note": "O'Neill+24 find (6.0 ± 0.7)×10⁵ M☉ of gas (hydrogen ×1.37 for helium) in the shell between the inner and outer edges of the first significant peak of Edenhofer et al. 2024's differential extinction; the range is their ±0.7. `gx_stats reduce-bubble` re-derives those edges with their method (median inner, peak and outer edges 150.5, 169 and 191 pc against their 150, 170 and 191; their mass convention gives 6.01×10⁵ M☉), and the medium lays the shell's column between them. Measured by point queries on 1 pc radial steps between the edges of each N_side 32 direction in data/local_bubble.json: every phase's hydrogen, ×1.37."
+    },
+    {
+      "key": "local_neutral_column_offset",
+      "label": "Median log₁₀ of model over measured neutral hydrogen column to stars within 10 pc (dex)",
+      "value": 0.0,
+      "accepted": [
+        -0.2,
+        0.2
+      ],
+      "citation": "Linsky, J. L., Redfield, S., Ryder, D. & Chasan-Taber, A. 2022, AJ, \"Inhomogeneity within Local Interstellar Clouds\", Table 6 (doi:10.3847/1538-3881/ac816b; arXiv:2204.02428; CC BY 4.0)",
+      "note": "Linsky+22 Table 6 lists the neutral hydrogen column toward 37 stars within 10 pc, split over the warm clouds in front of each (log N(H I) 17.6–18.5). `gx_stats reduce-local` fits the Local Interstellar Cloud and its neighbours to those paths at their mean n(H I) = 0.10 cm⁻³ (data/local_clouds.json), so the row checks that the medium carries the fitted clouds' gas, once, along real sight lines. Linsky+22's point is that density varies within each cloud by factors of a few, so single sight lines scatter by a few tenths of a dex about a uniform-density model; the range ±0.2 dex bounds the median's offset, not the scatter. Measured by line queries from the Sun to each star's direction and distance: cold plus warm atomic hydrogen over the table's total."
     },
     {
       "key": "molecular_mass",
       "label": "Molecular hydrogen mass (M☉, hydrogen only)",
-      "value": 1.0e+9,
+      "value": 1000000000.0,
       "accepted": [
-        0.7e+9,
-        1.3e+9
+        700000000.0,
+        1300000000.0
       ],
       "citation": "Heyer & Dame 2015, ARA&A 53, 583; Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
       "note": "Total Galactic molecular hydrogen mass is (1.0 ± 0.3)×10⁹ M☉, hydrogen only (Heyer & Dame 2015; Miville-Deschênes, Murray & Lee 2017 find ~0.9×10⁹ M☉ hydrogen only across 8,107 molecular clouds, research/molecular-clouds.md on branch research/molecular-clouds). Measured through the cube-average medium query enclosing the full molecular disc."
@@ -422,10 +444,10 @@
     {
       "key": "molecular_mass_max_inner",
       "label": "Inner-disc molecular cloud upper truncation mass (M☉)",
-      "value": 1.0e+7,
+      "value": 10000000.0,
       "accepted": [
-        0.7e+7,
-        1.3e+7
+        7000000.0,
+        13000000.0
       ],
       "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
       "note": "Inner-Galaxy (R < R₀) molecular cloud mass function is truncated at (1.0 ± 0.2)×10⁷ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured as the maximum inner-disc seeded molecular cloud mass."
@@ -498,14 +520,14 @@
     },
     {
       "key": "warm_ionised_midplane_density_solar",
-      "label": "Warm ionised mid-plane density at Sol (cm⁻³)",
+      "label": "Warm ionised mid-plane density at Sol, the diffuse layer (cm⁻³)",
       "value": 0.0113,
       "accepted": [
         0.0109,
         0.015
       ],
       "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
-      "note": "YMW16's thick disc n₁₀ = 0.01132 ± 0.00043 cm⁻³; Gaensler et al. 2008's ⟨n_e⟩₀ = 0.014 ± 0.001 cm⁻³ (the robust quantity is the product with the height, warm_ionised_perpendicular_column). Range: YMW16's lower 1σ to Gaensler's upper 1σ. Measured by the point query at the gas mid-plane at Sol, between the gas arms, as the local pulsars measure it; YMW16's thin disc adds its tail there (~0.0015 cm⁻³)."
+      "note": "YMW16's thick disc n₁₀ = 0.01132 ± 0.00043 cm⁻³; Gaensler et al. 2008's ⟨n_e⟩₀ = 0.014 ± 0.001 cm⁻³ (the robust quantity is the product with the height, warm_ionised_perpendicular_column). Range: YMW16's lower 1σ to Gaensler's upper 1σ. Measured by the point query at the gas mid-plane beside Sol, the mean of the points 500 pc either way along the solar circle, between the gas arms, as the local pulsars measure it, and beyond the Local Bubble (#49), whose cavity keeps YMW16's J_LB = 0.48 of the layer; YMW16's thin disc adds its tail there (~0.0015 cm⁻³). H II regions' gas is left out (#50): their bubbles, and the halos of spiral-arm gas their leaked light ionises, one of which reaches a probe point."
     },
     {
       "key": "warm_ionised_ring_peak_density",
@@ -549,7 +571,7 @@
         8000.0
       ],
       "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Madsen, Reynolds & Haffner 2006, ApJ 652, 401",
-      "note": "Temperatures from [N II]/Hα and [S II]/Hα with WHAM: ~7000 K near the plane (#37's example), the ratios and so the temperature rising with height. Range ±1000 K†. Measured by the point query's derived temperature at the gas mid-plane at Sol (WHAM's high-latitude sight lines; the derived temperature depends on the local density, which a solar-circle mean would raise with the arms' ionised gas)."
+      "note": "Temperatures from [N II]/Hα and [S II]/Hα with WHAM: ~7000 K near the plane (#37's example), the ratios and so the temperature rising with height. Range ±1000 K†. Measured by the point query's derived temperature at the gas mid-plane beside Sol, 500 pc either way along the solar circle beyond the Local Bubble (WHAM's high-latitude sight lines; the derived temperature depends on the local density, which a solar-circle mean would raise with the arms' ionised gas)."
     },
     {
       "key": "warm_ionised_temperature_1kpc",
@@ -560,7 +582,7 @@
         12000.0
       ],
       "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Reynolds, Haffner & Tufte 1999, ApJ 525, L21",
-      "note": "[N II]/Hα rises with |z| so that the warm ionised gas exceeds 9000 K by |z| ≈ 1 kpc (#37: '> 9000 K by 1 kpc'); Reynolds, Haffner & Tufte 1999 explain the rise by a supplemental heating ∝ n_e, which keeps the gas near 10⁴ K where it is thinnest, so the range stops at 12 000 K. Measured by the point query's derived temperature 1 kpc above the gas mid-plane at Sol."
+      "note": "[N II]/Hα rises with |z| so that the warm ionised gas exceeds 9000 K by |z| ≈ 1 kpc (#37: '> 9000 K by 1 kpc'); Reynolds, Haffner & Tufte 1999 explain the rise by a supplemental heating ∝ n_e, which keeps the gas near 10⁴ K where it is thinnest, so the range stops at 12 000 K. Measured by the point query's derived temperature 1 kpc above the gas mid-plane beside Sol (500 pc either way along the solar circle)."
     },
     {
       "key": "cold_atomic_temperature",
