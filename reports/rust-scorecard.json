@@ -26,7 +26,7 @@
       "key": "atomic_cold_fraction",
       "label": "Share of atomic mass in cold atomic gas",
       "published": 0.28,
-      "rust": 0.28000000000022335,
+      "rust": 0.28000000000022407,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -54,7 +54,7 @@
       "key": "atomic_extraplanar_fraction",
       "label": "Share of atomic mass in the extraplanar layer",
       "published": 0.1,
-      "rust": 0.10202013400277724,
+      "rust": 0.10202013400277744,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -110,7 +110,7 @@
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
       "published": 8000000000.0,
-      "rust": 6816694488.804164,
+      "rust": 6816694488.804151,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -180,7 +180,7 @@
       "key": "atomic_surface_density_solar",
       "label": "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)",
       "published": 6.9,
-      "rust": 6.899999999873433,
+      "rust": 6.899999999873431,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -339,6 +339,20 @@
       "standard_error": 5.795578005273046,
       "tolerance": 17.386734015819137
     },
+    "cold_atomic_temperature": {
+      "accepted": [
+        50.0,
+        100.0
+      ],
+      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359); Heiles & Troland 2003, ApJ 586, 1067",
+      "inside": true,
+      "key": "cold_atomic_temperature",
+      "label": "Cold atomic temperature at the mid-plane, R₀ (K)",
+      "published": 100.0,
+      "rust": 80.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "dust_gas_to_dust_gradient": {
       "accepted": [
         0.062,
@@ -349,7 +363,7 @@
       "key": "dust_gas_to_dust_gradient",
       "label": "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)",
       "published": 0.087,
-      "rust": 0.096588428724537,
+      "rust": 0.0948519654084298,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -363,7 +377,7 @@
       "key": "dust_gas_to_dust_solar",
       "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
       "published": 136.0,
-      "rust": 136.0009970977839,
+      "rust": 138.708200256932,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -378,7 +392,7 @@
       "label": "Ks extinction toward the Galactic centre (mag)",
       "pending": "#45 central molecular zone",
       "published": 2.42,
-      "rust": 3.491209949297902,
+      "rust": 3.550813184310475,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -408,7 +422,7 @@
       "label": "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)",
       "pending": "#46 turbulent structure, #49 Local Bubble",
       "published": 5.8e+21,
-      "rust": 8.559277427299243e+21,
+      "rust": 8.487019423568236e+21,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -436,7 +450,7 @@
       "key": "dust_midplane_extinction_solar",
       "label": "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)",
       "published": 1.41,
-      "rust": 0.7428768970255861,
+      "rust": 0.7522921017671289,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -451,7 +465,7 @@
       "label": "E(B−V) toward the Galactic poles (mag)",
       "pending": "#49 Local Bubble",
       "published": 0.012,
-      "rust": 0.048921594466912785,
+      "rust": 0.05053207680541262,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -634,6 +648,76 @@
       "rust_seeds": 16,
       "standard_error": 0.026895104882018277,
       "tolerance": 0.08068531464605483
+    },
+    "hot_disc_mass": {
+      "accepted": [
+        50000000.0,
+        116000000.0
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, eq. 11 and Table 3 (arXiv:1806.04832)",
+      "inside": true,
+      "key": "hot_disc_mass",
+      "label": "Hot disc hydrogen mass, both sides (M☉, hydrogen only)",
+      "published": 73500000.0,
+      "rust": 68393139.19083036,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hot_disc_scale_height": {
+      "accepted": [
+        2.0,
+        3.5
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, Table 3 (arXiv:1806.04832)",
+      "inside": true,
+      "key": "hot_disc_scale_height",
+      "label": "Hot disc exponential scale height, 3–8 kpc above the mid-plane at R₀ (kpc)",
+      "published": 2.7,
+      "rust": 2.70000000408605,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hot_disc_scale_length": {
+      "accepted": [
+        5.3,
+        9.1
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, Table 3 (arXiv:1806.04832)",
+      "inside": true,
+      "key": "hot_disc_scale_length",
+      "label": "Hot disc exponential scale length, 4–14 kpc, 3 kpc above the mid-plane (kpc)",
+      "published": 7.0,
+      "rust": 7.002498757897172,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hot_filling_factor_local": {
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "inside": true,
+      "key": "hot_filling_factor_local",
+      "label": "Hot gas volume filling factor at the Sun",
+      "published": 0.2,
+      "rust": 0.11997588755700096,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hot_halo_mass_50kpc": {
+      "accepted": [
+        2570000000.0,
+        3010000000.0
+      ],
+      "citation": "Miller & Bregman 2015, ApJ 800, 14 (arXiv:1412.3116)",
+      "inside": true,
+      "key": "hot_halo_mass_50kpc",
+      "label": "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)",
+      "published": 2790000000.0,
+      "rust": 2794116803.7437625,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "low_mass_stars_20pc": {
       "accepted": [
@@ -1233,7 +1317,7 @@
       "key": "sky_brightest_l",
       "label": "Brightest 60° sector centre (degrees)",
       "published": 300.0,
-      "rust": 30.0,
+      "rust": 330.0,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1247,7 +1331,7 @@
       "key": "sky_plane_v",
       "label": "Plane V (mag/arcsec²)",
       "published": 22.0,
-      "rust": 22.17279010010985,
+      "rust": 22.211945518782787,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1261,7 +1345,7 @@
       "key": "sky_poles_v",
       "label": "Polar V (mag/arcsec²)",
       "published": 24.1,
-      "rust": 23.92132893808673,
+      "rust": 23.909849794468112,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1309,6 +1393,118 @@
       "rust_seeds": 1,
       "standard_error": 0.07128991068217308,
       "tolerance": 0.21386973204651924
+    },
+    "warm_ionised_filling_factor_1_25kpc": {
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "inside": true,
+      "key": "warm_ionised_filling_factor_1_25kpc",
+      "label": "Warm ionised volume filling factor 1.25 kpc above the mid-plane, R₀",
+      "published": 0.3,
+      "rust": 0.23843232524834398,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_filling_factor_midplane": {
+      "accepted": [
+        0.03,
+        0.05
+      ],
+      "citation": "Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "inside": true,
+      "key": "warm_ionised_filling_factor_midplane",
+      "label": "Warm ionised volume filling factor at the mid-plane, R₀",
+      "published": 0.04,
+      "rust": 0.04,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_mass": {
+      "accepted": [
+        1130000000.0,
+        2600000000.0
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3 (the Kalberla et al. 2007 mass model); Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359)",
+      "inside": true,
+      "key": "warm_ionised_mass",
+      "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
+      "published": 2000000000.0,
+      "rust": 1225270180.333741,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_midplane_density_solar": {
+      "accepted": [
+        0.0109,
+        0.015
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "inside": true,
+      "key": "warm_ionised_midplane_density_solar",
+      "label": "Warm ionised mid-plane density at Sol (cm⁻³)",
+      "published": 0.0113,
+      "rust": 0.01283955456690943,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_perpendicular_column": {
+      "accepted": [
+        18.0,
+        26.0
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "inside": true,
+      "key": "warm_ionised_perpendicular_column",
+      "label": "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)",
+      "published": 18.9,
+      "rust": 19.106512605155952,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_ring_peak_density": {
+      "accepted": [
+        0.353,
+        0.455
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448)",
+      "inside": true,
+      "key": "warm_ionised_ring_peak_density",
+      "label": "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)",
+      "published": 0.404,
+      "rust": 0.41531301250193303,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_temperature_1kpc": {
+      "accepted": [
+        9000.0,
+        12000.0
+      ],
+      "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Reynolds, Haffner & Tufte 1999, ApJ 525, L21",
+      "inside": true,
+      "key": "warm_ionised_temperature_1kpc",
+      "label": "Warm ionised temperature 1 kpc above the mid-plane, Sol (K)",
+      "published": null,
+      "rust": 9232.332830849122,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "warm_ionised_temperature_midplane": {
+      "accepted": [
+        6000.0,
+        8000.0
+      ],
+      "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Madsen, Reynolds & Haffner 2006, ApJ 652, 401",
+      "inside": true,
+      "key": "warm_ionised_temperature_midplane",
+      "label": "Warm ionised temperature at the mid-plane, Sol (K)",
+      "published": 7000.0,
+      "rust": 6898.039736199678,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "white_dwarf_share_25pc": {
       "accepted": [

@@ -226,6 +226,16 @@ you've signed off.
   reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
   N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
   Local Bubble (#49).
+- Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
+  rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
+  near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between
+  Ferrière 2001's ≳ 1.13×10⁹ and KK09's 2×10⁹ (a mass-model value from an older, higher column). The
+  diffuse layer's rows (column, mid-plane density, temperatures) are measured at Sol, where the
+  pulsars and WHAM measure it, away from the arms. Ionising leakage (#50) should reshape the arm gas
+  around leaky H II regions rather than add to it. Hot disc gas Nakashima et al. 2018's disc (their
+  n counts every particle, so hydrogen is 0.61/1.36 of it); hot halo gas Miller & Bregman 2015's β
+  model normalised to their 3.8×10⁹ M☉ within 50 kpc. Temperatures, ionisation state and filling
+  factors are derived at query time, never stored.
 - New rows are judged on a committed published-targets table (`data/published_targets.json`: value,
   accepted range, citation); existing rows keep comparing with Python's card.
 - **Gate (at v33 and again at v34):** the standard checklist; a green `medium` scorecard group plus
