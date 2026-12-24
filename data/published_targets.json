@@ -1191,6 +1191,39 @@
       ],
       "citation": "Licquia & Newman 2016 / Fielder et al. 2021 input B/T = 0.16 ± 0.03; Bland-Hawthorn & Gerhard 2016 §4.2.4 bulge mass share 0.3 ± 0.06",
       "note": "Aperture light share in Ks; the range brackets the photometric and mass definitions."
+    },
+    {
+      "key": "hii_leak_fraction",
+      "label": "Ionising photons leaking from H II regions, luminosity weighted",
+      "value": 0.42,
+      "accepted": [
+        0.4,
+        0.55
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40 (arXiv:1202.3334); Belfiore et al. 2022, A&A 659, A26 (arXiv:2111.14876)",
+      "note": "Pellegrini et al. 2012 measure luminosity-weighted escape fractions of ≥ 0.42 (LMC) and ≥ 0.40 (SMC), lower limits from the optically thin regions (#37: ≥ 40% on average). Leaked light powers the diffuse ionised gas, which carries 20–55% of a disc galaxy's Hα in PHANGS-MUSE (Belfiore et al. 2022, research/line-emission.md S1), so the escape fraction cannot much exceed that share: the range runs from the SMC lower limit to the top of the PHANGS share. Measured over every H II region of the medium as Σ f_esc Q / Σ Q."
+    },
+    {
+      "key": "hii_optically_thin_fraction",
+      "label": "Share of H II regions that are optically thin (density bounded)",
+      "value": 0.4,
+      "accepted": [
+        0.23,
+        0.5
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40 (arXiv:1202.3334)",
+      "note": "40% of LMC and 33% of SMC H II regions are optically thin by their ionisation-parameter mapping; range ±10 percentage points about the pair (research/line-emission.md H6). Measured as the share of the medium's H II regions without an ionised rim (density bounded)."
+    },
+    {
+      "key": "hii_shell_thickness",
+      "label": "Median H II bubble shell thickness over outer radius",
+      "value": null,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Churchwell et al. 2006, ApJ 649, 759, abstract",
+      "note": "Almost 90% of the GLIMPSE mid-infrared bubbles have shells 0.2–0.4 of their outer radius thick (Churchwell et al. 2006); #37 asks for 0.25–0.4. Measured through point queries along a ray from each of every 40th region's centre: the full width at half maximum of the warm ionised density above its value just outside, over the radius where it falls back to that value."
     }
   ]
 }

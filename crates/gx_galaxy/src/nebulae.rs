@@ -52,6 +52,12 @@ fn round(x: f64, digits: i32) -> f64 {
     (x * 10f64.powi(digits)).round() / 10f64.powi(digits)
 }
 
+/// Hydrogen density (cm⁻³) of the clump an H II region is blown into, drawn per group.
+pub fn parent_cloud_density(group: &YoungGroup) -> f64 {
+    let mut rng = Rng::from_key(key(group.member_seed, b"nebula density", &[]));
+    rng.lognormvariate(5.7, 0.75).clamp(30.0, 900.0)
+}
+
 /// A finite H II region centred on the ionising stars' photon centroid, or None.
 pub fn emission_nebula(group: &YoungGroup, members: &[(Birth, Star)]) -> Option<Value> {
     if !can_host_nebula(group) {
@@ -63,8 +69,7 @@ pub fn emission_nebula(group: &YoungGroup, members: &[(Birth, Star)]) -> Option<
     }
     let total: f64 = sources.iter().map(|s| s.1).sum();
     let point: Vec<f64> = (0..3).map(|axis| round(sources.iter().map(|(b, p)| b.position_pc[axis] * p).sum::<f64>() / total, 5)).collect();
-    let mut rng = Rng::from_key(key(group.member_seed, b"nebula density", &[]));
-    let density = rng.lognormvariate(5.7, 0.75).clamp(30.0, 900.0);
+    let density = parent_cloud_density(group);
     let initial_radius = cbrt(3.0 * total / (4.0 * PI * CASE_B_RECOMBINATION_CM3_S * density * density)) / PARSEC_CM;
     let age_myr = group.age_gyr * 1000.0;
     let radius = initial_radius * pow(1.0 + 7.0 * 10.2 * age_myr / (4.0 * initial_radius), 4.0 / 7.0);

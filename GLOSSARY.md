@@ -190,6 +190,10 @@ _Avoid_: cloud (as a synonym)
 A **nebula** of gas ionised by the hot stars of a young group, glowing in emission lines.
 _Avoid_: nebula (when this specific kind is meant), emission nebula
 
+**Leak fraction**:
+The share of an **H II region**'s ionising light that escapes it to ionise the **warm ionised gas** around it; a region that leaks has ionised its whole parent clump and has no **ionised rim**.
+_Avoid_: escape fraction (outside citations of the observers' term), leakage (for the number)
+
 **Pillar**:
 A column of cloud gas shadowed by a dense clump, pointing away from the stars of an **H II region**.
 _Avoid_: elephant trunk, finger

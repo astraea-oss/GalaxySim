@@ -2,6 +2,8 @@
 //! measure the Milky Way, against the committed published targets.
 
 use crate::score::{Estimate, Row};
+
+mod hii;
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
@@ -981,6 +983,9 @@ pub fn rows() -> Vec<Row> {
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
     ]
+    .into_iter()
+    .chain(hii::rows(&medium))
+    .collect()
 }
 
 #[cfg(test)]

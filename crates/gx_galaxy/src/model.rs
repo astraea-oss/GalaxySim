@@ -58,15 +58,34 @@ pub fn initial_mass(probability: f64) -> f64 {
     if probability == 1.0 {
         return IMF_EDGES[7];
     }
+    // Per segment, computed once (young groups replay the IMF for every member): its bounds, its
+    // area, the power law's scale and exponent, and lower^exponent.
+    struct Segment {
+        lower: f64,
+        upper: f64,
+        span: f64,
+        scale: f64,
+        exponent: f64,
+        lower_power: f64,
+    }
+    static SEGMENTS: OnceLock<[Segment; 7]> = OnceLock::new();
+    let segments = SEGMENTS.get_or_init(|| {
+        imf_segments().map(|(lower, upper, slope, scale)| Segment {
+            lower,
+            upper,
+            span: scale * power_integral(lower, upper, slope),
+            scale,
+            exponent: 1.0 - slope,
+            lower_power: pow(lower, 1.0 - slope),
+        })
+    });
     let mut area = probability * imf_area();
-    for (lower, upper, slope, scale) in imf_segments() {
-        let span = scale * power_integral(lower, upper, slope);
-        if area < span {
-            let exponent = 1.0 - slope;
-            let mass = pow(pow(lower, exponent) + exponent * area / scale, 1.0 / exponent);
-            return mass.max(lower).min(upper);
+    for s in segments {
+        if area < s.span {
+            let mass = pow(s.lower_power + s.exponent * area / s.scale, 1.0 / s.exponent);
+            return mass.max(s.lower).min(s.upper);
         }
-        area -= span;
+        area -= s.span;
     }
     IMF_EDGES[7]
 }
