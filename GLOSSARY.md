@@ -127,7 +127,7 @@ The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from 
 _Avoid_: X-ray bubbles, eRosita (spelling)
 
 **Local Bubble**:
-The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+The low-density cavity around the Sun, its wall typically ~150 pc away and open toward the poles, which carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
 
 **Local Interstellar Cloud**:
