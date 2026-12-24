@@ -1296,6 +1296,231 @@
       "standard_error": 0.012193478902733887,
       "tolerance": 0.03658043670820166
     },
+    "outside_abs_mag_b": {
+      "accepted": [
+        -20.66,
+        -20.06
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−19.59 ± 0.25 − 5 log h), at h = 0.7",
+      "inside": true,
+      "key": "outside_abs_mag_b",
+      "label": "Face-on M_B (Vega)",
+      "published": -20.36,
+      "rust": -20.612566487328166,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_abs_mag_ks": {
+      "accepted": [
+        -22.58,
+        -22.08
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−21.56 ± 0.20 − 5 log h), at h = 0.7",
+      "inside": false,
+      "key": "outside_abs_mag_ks",
+      "label": "Face-on M_Ks (AB)",
+      "published": -22.33,
+      "rust": -21.53999781821304,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_abs_mag_v": {
+      "accepted": [
+        -21.55,
+        -20.95
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−20.48 ± 0.24 − 5 log h), at h = 0.7",
+      "inside": true,
+      "key": "outside_abs_mag_v",
+      "label": "Face-on M_V (Vega)",
+      "published": -21.25,
+      "rust": -21.134122452560074,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_absorbed_fraction": {
+      "accepted": [
+        0.12,
+        0.22
+      ],
+      "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
+      "inside": false,
+      "key": "outside_absorbed_fraction",
+      "label": "Share of stellar luminosity absorbed by dust",
+      "pending": "#57 scattered starlight",
+      "published": 0.16,
+      "rust": 0.10354084372675579,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_arm_interarm_ks": {
+      "accepted": [
+        1.2,
+        2.0
+      ],
+      "citation": "Drimmel & Spergel 2001, ApJ 556, 181, §4.3 (1.32 in K); upper end from S4G 3.6 µm (Elmegreen et al. 2011, ApJ 737, 32)",
+      "inside": true,
+      "key": "outside_arm_interarm_ks",
+      "label": "Face-on Ks arm/interarm ratio, R 5–9 kpc",
+      "published": 1.32,
+      "rust": 1.2846020141284433,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_bulge_bar_share_ks": {
+      "accepted": [
+        0.1,
+        0.3
+      ],
+      "citation": "Licquia & Newman 2016 / Fielder et al. 2021 input B/T = 0.16 ± 0.03; Bland-Hawthorn & Gerhard 2016 §4.2.4 bulge mass share 0.3 ± 0.06",
+      "inside": true,
+      "key": "outside_bulge_bar_share_ks",
+      "label": "Face-on Ks light share within R 2.2 kpc",
+      "published": 0.16,
+      "rust": 0.21200038036495678,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_color_bv": {
+      "accepted": [
+        0.7,
+        0.9
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (0.80 ± 0.05); Bland-Hawthorn & Gerhard 2016 Table 2 gives 0.73",
+      "inside": false,
+      "key": "outside_color_bv",
+      "label": "Integrated B − V (Vega)",
+      "published": 0.8,
+      "rust": 0.521555965231908,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_color_gr": {
+      "accepted": [
+        0.65,
+        0.81
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A1 (0.73 ± 0.04); Licquia, Newman & Brinchmann 2015, ApJ 809, 96: 0.682 +0.066/−0.056",
+      "inside": false,
+      "key": "outside_color_gr",
+      "label": "Integrated g − r (AB)",
+      "published": 0.73,
+      "rust": 0.4221882140247004,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_color_uv": {
+      "accepted": [
+        0.91,
+        1.31
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (1.11 ± 0.12)",
+      "inside": false,
+      "key": "outside_color_uv",
+      "label": "Integrated U − V (Vega)",
+      "published": 1.11,
+      "rust": 0.2783802332540297,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_faceon_dimming_v": {
+      "accepted": [
+        0.02,
+        0.15
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 1 (23.37 with dust vs 23.31 without) and §2.1.1 fn. 3",
+      "inside": false,
+      "key": "outside_faceon_dimming_v",
+      "label": "Face-on V dimming at R 7.5–8.9 kpc (mag)",
+      "published": 0.06,
+      "rust": 0.1815341029677427,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_sb_r0_b": {
+      "accepted": [
+        23.1,
+        23.9
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; van der Kruit 1986: 23.8 ± 0.1",
+      "inside": true,
+      "key": "outside_sb_r0_b",
+      "label": "Face-on μ_B at R 7.5–8.9 kpc (mag/arcsec²)",
+      "published": 23.5,
+      "rust": 23.44786926655759,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_sb_r0_i": {
+      "accepted": [
+        21.9,
+        22.7
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; Flynn et al. 2006 via Melchior: 22.03",
+      "inside": true,
+      "key": "outside_sb_r0_i",
+      "label": "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)",
+      "published": 22.3,
+      "rust": 22.006346933313896,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_sb_r0_v": {
+      "accepted": [
+        22.7,
+        23.4
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; Flynn et al. 2006 via Melchior: 22.93",
+      "inside": true,
+      "key": "outside_sb_r0_v",
+      "label": "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)",
+      "published": 23.0,
+      "rust": 22.879946214278842,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_scale_length_ks": {
+      "accepted": [
+        2.25,
+        2.8
+      ],
+      "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): IR 2.51 +0.15/−0.13 kpc",
+      "inside": true,
+      "key": "outside_scale_length_ks",
+      "label": "Face-on Ks disc scale length, 5–11 kpc (kpc)",
+      "published": 2.51,
+      "rust": 2.4275004815748544,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_scale_length_ratio_bk": {
+      "accepted": [
+        1.0,
+        1.9
+      ],
+      "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180): 3.2 ± 0.9 / 2.2 ± 0.6 kpc",
+      "inside": true,
+      "key": "outside_scale_length_ratio_bk",
+      "label": "Face-on scale length ratio h_B / h_Ks",
+      "published": 1.45,
+      "rust": 1.2279720458391956,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "outside_scale_length_v": {
+      "accepted": [
+        2.4,
+        3.1
+      ],
+      "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): visible 2.71 +0.22/−0.20 kpc",
+      "inside": true,
+      "key": "outside_scale_length_v",
+      "label": "Face-on V disc scale length, 5–11 kpc (kpc)",
+      "published": 2.71,
+      "rust": 2.8336685420294816,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "planet_binary_suppression": {
       "accepted": [
         0.28,
@@ -1476,6 +1701,20 @@
       "standard_error": 0.0,
       "tolerance": 0.0
     },
+    "sky_aquila_rift": {
+      "accepted": [
+        0.5,
+        1.5
+      ],
+      "citation": "GalaxySim #7 S10 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distances: Zucker et al. 2019, ApJ 879, 125; 2020, A&A 633, A51.",
+      "inside": true,
+      "key": "sky_aquila_rift",
+      "label": "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)",
+      "published": 0.95,
+      "rust": 0.8534826848587684,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "sky_brightest_l": {
       "accepted": [
         300.0,
@@ -1484,9 +1723,474 @@
       "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms.",
       "inside": false,
       "key": "sky_brightest_l",
-      "label": "Brightest 60° sector centre (degrees)",
+      "label": "Centre of brightest 60° plane sector (deg)",
       "published": 300.0,
       "rust": 330.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_coalsack": {
+      "accepted": [
+        0.2,
+        0.7
+      ],
+      "citation": "GalaxySim #7 §4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distance: Zucker et al. 2020, A&A 633, A51.",
+      "inside": false,
+      "key": "sky_coalsack",
+      "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
+      "pending": "#48 catalogued clouds near Sol",
+      "published": 0.46,
+      "rust": 0.8502587033985023,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_cosecant_s10": {
+      "accepted": [
+        30.0,
+        50.0
+      ],
+      "citation": "GalaxySim #7 S4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Method: Melchior, Combes & Gould 2007, A&A 462, 965.",
+      "inside": true,
+      "key": "sky_cosecant_s10",
+      "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
+      "published": 40.0,
+      "rust": 47.240863532065475,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_dgl_share": {
+      "accepted": [
+        0.2,
+        0.35
+      ],
+      "citation": "Leinert et al. 1998 via Masana et al. 2021, MNRAS 501, 5443 (arXiv:2101.01500), §5.2; Toller 1981 cap 0.35; project targets #37.",
+      "inside": false,
+      "key": "sky_dgl_share",
+      "label": "Diffuse galactic light / starlight",
+      "pending": "#57 scattered starlight",
+      "published": 0.25,
+      "rust": 0.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_faintest_l": {
+      "accepted": [
+        150.0,
+        150.0
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_faintest_l",
+      "label": "Centre of faintest 60° plane sector (deg)",
+      "published": 150.0,
+      "rust": 150.0,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_inner_anticentre_bv": {
+      "accepted": [
+        0.3,
+        0.7
+      ],
+      "citation": "GalaxySim #7 S8 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": false,
+      "key": "sky_inner_anticentre_bv",
+      "label": "Plane B − V, l 330–30° minus 150–210°",
+      "published": 0.5,
+      "rust": 0.20168402853403222,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_integrated_v": {
+      "accepted": [
+        -6.84,
+        -6.44
+      ],
+      "citation": "GalaxySim #7 S13 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_integrated_v",
+      "label": "Integrated V of all starlight (mag)",
+      "published": -6.64,
+      "rust": -6.69526140835552,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_00_02": {
+      "accepted": [
+        21.7,
+        22.3
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_00_02",
+      "label": "Median integrated V, |b| 0–2° (mag/arcsec²)",
+      "published": 22.0,
+      "rust": 22.029679579290892,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_02_05": {
+      "accepted": [
+        21.66,
+        22.26
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_02_05",
+      "label": "Median integrated V, |b| 2–5° (mag/arcsec²)",
+      "published": 21.96,
+      "rust": 21.990723128059567,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_05_10": {
+      "accepted": [
+        21.79,
+        22.39
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_05_10",
+      "label": "Median integrated V, |b| 5–10° (mag/arcsec²)",
+      "published": 22.09,
+      "rust": 22.120622351815705,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_10_15": {
+      "accepted": [
+        22.12,
+        22.72
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_10_15",
+      "label": "Median integrated V, |b| 10–15° (mag/arcsec²)",
+      "published": 22.42,
+      "rust": 22.411283920409456,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_15_20": {
+      "accepted": [
+        22.39,
+        22.99
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_15_20",
+      "label": "Median integrated V, |b| 15–20° (mag/arcsec²)",
+      "published": 22.69,
+      "rust": 22.695115576564795,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_20_30": {
+      "accepted": [
+        22.74,
+        23.34
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_20_30",
+      "label": "Median integrated V, |b| 20–30° (mag/arcsec²)",
+      "published": 23.04,
+      "rust": 22.98229917925291,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_30_40": {
+      "accepted": [
+        23.09,
+        23.69
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_30_40",
+      "label": "Median integrated V, |b| 30–40° (mag/arcsec²)",
+      "published": 23.39,
+      "rust": 23.40258026875711,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_40_50": {
+      "accepted": [
+        23.34,
+        23.94
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_40_50",
+      "label": "Median integrated V, |b| 40–50° (mag/arcsec²)",
+      "published": 23.64,
+      "rust": 23.679051079066753,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_50_60": {
+      "accepted": [
+        23.5,
+        24.1
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_50_60",
+      "label": "Median integrated V, |b| 50–60° (mag/arcsec²)",
+      "published": 23.8,
+      "rust": 23.85152394566124,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_60_70": {
+      "accepted": [
+        23.62,
+        24.22
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_60_70",
+      "label": "Median integrated V, |b| 60–70° (mag/arcsec²)",
+      "published": 23.92,
+      "rust": 23.94731512341183,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_70_80": {
+      "accepted": [
+        23.7,
+        24.3
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_70_80",
+      "label": "Median integrated V, |b| 70–80° (mag/arcsec²)",
+      "published": 24.0,
+      "rust": 24.034613872187155,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_latitude_80_90": {
+      "accepted": [
+        23.82,
+        24.42
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_latitude_80_90",
+      "label": "Median integrated V, |b| 80–90° (mag/arcsec²)",
+      "published": 24.12,
+      "rust": 24.07611168611867,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_000": {
+      "accepted": [
+        21.54,
+        22.34
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_000",
+      "label": "Median integrated V, l 0–30°, |b| < 5° (mag/arcsec²)",
+      "published": 21.94,
+      "rust": 22.10790553845403,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_030": {
+      "accepted": [
+        21.85,
+        22.65
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_030",
+      "label": "Median integrated V, l 30–60°, |b| < 5° (mag/arcsec²)",
+      "published": 22.25,
+      "rust": 21.977638112202836,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_060": {
+      "accepted": [
+        21.42,
+        22.22
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_060",
+      "label": "Median integrated V, l 60–90°, |b| < 5° (mag/arcsec²)",
+      "published": 21.82,
+      "rust": 22.020838929974268,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_090": {
+      "accepted": [
+        21.68,
+        22.48
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_090",
+      "label": "Median integrated V, l 90–120°, |b| < 5° (mag/arcsec²)",
+      "published": 22.08,
+      "rust": 22.078864598436546,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_120": {
+      "accepted": [
+        22.11,
+        22.91
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_120",
+      "label": "Median integrated V, l 120–150°, |b| < 5° (mag/arcsec²)",
+      "published": 22.51,
+      "rust": 22.165343308077436,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_150": {
+      "accepted": [
+        22.01,
+        22.81
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_150",
+      "label": "Median integrated V, l 150–180°, |b| < 5° (mag/arcsec²)",
+      "published": 22.41,
+      "rust": 22.208457911497103,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_180": {
+      "accepted": [
+        21.75,
+        22.55
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_180",
+      "label": "Median integrated V, l 180–210°, |b| < 5° (mag/arcsec²)",
+      "published": 22.15,
+      "rust": 22.13050252285972,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_210": {
+      "accepted": [
+        21.55,
+        22.35
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_210",
+      "label": "Median integrated V, l 210–240°, |b| < 5° (mag/arcsec²)",
+      "published": 21.95,
+      "rust": 22.075059620305126,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_240": {
+      "accepted": [
+        21.48,
+        22.28
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_240",
+      "label": "Median integrated V, l 240–270°, |b| < 5° (mag/arcsec²)",
+      "published": 21.88,
+      "rust": 21.98694080438699,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_270": {
+      "accepted": [
+        21.13,
+        21.93
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_270",
+      "label": "Median integrated V, l 270–300°, |b| < 5° (mag/arcsec²)",
+      "published": 21.53,
+      "rust": 21.866986413448807,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_300": {
+      "accepted": [
+        21.16,
+        21.96
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_300",
+      "label": "Median integrated V, l 300–330°, |b| < 5° (mag/arcsec²)",
+      "published": 21.56,
+      "rust": 21.67550402894176,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_longitude_330": {
+      "accepted": [
+        21.34,
+        22.14
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_longitude_330",
+      "label": "Median integrated V, l 330–360°, |b| < 5° (mag/arcsec²)",
+      "published": 21.74,
+      "rust": 21.793668466137362,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_ophiuchus_split": {
+      "accepted": [
+        0.6,
+        1.8
+      ],
+      "citation": "GalaxySim #7 S11 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distance: Zucker et al. 2019, ApJ 879, 125.",
+      "inside": true,
+      "key": "sky_ophiuchus_split",
+      "label": "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)",
+      "pending": "#48 catalogued clouds near Sol",
+      "published": 1.2,
+      "rust": 1.2979594827430603,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_plane_bv": {
+      "accepted": [
+        0.89,
+        1.09
+      ],
+      "citation": "GalaxySim #7 §3.1 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": false,
+      "key": "sky_plane_bv",
+      "label": "Median integrated B − V, |b| < 5°",
+      "published": 0.99,
+      "rust": 0.6644215892369081,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_plane_pole_ratio": {
+      "accepted": [
+        5.0,
+        10.0
+      ],
+      "citation": "GalaxySim #7 S3 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_plane_pole_ratio",
+      "label": "Plane/pole median V flux ratio",
+      "published": 7.2,
+      "rust": 6.741042580490618,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1498,9 +2202,23 @@
       "citation": "GalaxySim #7 S1 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms.",
       "inside": true,
       "key": "sky_plane_v",
-      "label": "Plane V (mag/arcsec²)",
+      "label": "Median integrated V, |b| < 5° (mag/arcsec²)",
       "published": 22.0,
-      "rust": 22.211945518782787,
+      "rust": 22.004294010085328,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_polar_bv": {
+      "accepted": [
+        0.7,
+        0.86
+      ],
+      "citation": "GalaxySim #7 S7 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": false,
+      "key": "sky_polar_bv",
+      "label": "Median integrated B − V, |b| > 60°",
+      "published": 0.78,
+      "rust": 0.5728969300595974,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1512,9 +2230,23 @@
       "citation": "GalaxySim #7 S2 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms.",
       "inside": true,
       "key": "sky_poles_v",
-      "label": "Polar V (mag/arcsec²)",
+      "label": "Median integrated V, |b| > 80° (mag/arcsec²)",
       "published": 24.1,
-      "rust": 23.909849794468112,
+      "rust": 24.07611168611867,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "sky_south_minus_north": {
+      "accepted": [
+        -0.4,
+        -0.1
+      ],
+      "citation": "GalaxySim #7 S9 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "inside": true,
+      "key": "sky_south_minus_north",
+      "label": "South minus north median V, |b| 2–10° (mag)",
+      "published": -0.25,
+      "rust": -0.276854777093007,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
