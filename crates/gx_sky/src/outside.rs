@@ -163,7 +163,7 @@ fn e2(x: f64) -> f64 {
 /// total but is not absorbed by dust.
 pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
     let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<crate::SkyBand>>());
-    let m = Medium::new(seed);
+    let m = Medium::shared(seed);
     let width = (2. * half_width_pc / pixel_pc).round() as usize;
     let offsets = offsets();
     let lambdas: Vec<f64> = (0..BINS).map(|k| (bin_edge(k) * bin_edge(k + 1)).sqrt()).collect();

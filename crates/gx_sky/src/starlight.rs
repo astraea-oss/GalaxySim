@@ -569,7 +569,7 @@ impl Starlight {
     }
 
     fn build(seed: u64) -> Starlight {
-        let medium = Medium::new(seed);
+        let medium = Medium::shared(seed);
         let light = function_light();
         let fine = fine_layout();
         let coarse = coarse_layout();

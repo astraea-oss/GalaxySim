@@ -867,7 +867,7 @@ pub fn bake(r: &Request) -> Bake {
     let n = r.resolution;
     assert!(n > 0 && r.magnitude_limit.is_finite() && r.observer_pc.iter().all(|v| v.is_finite()));
     let o = r.observer_pc;
-    let m = Medium::new(r.seed);
+    let m = Medium::shared(r.seed);
     let shells = shells(o);
     let starlight = (!bands.infrared.is_empty()).then(|| Starlight::of(r.seed));
     let dust = starlight.as_ref().map(|s| DustLight {
@@ -944,7 +944,7 @@ pub fn bake(r: &Request) -> Bake {
 pub fn other_galaxies(seed: u64, observer_pc: Vec3, bands: &[impl Into<SkyBand> + Copy], resolution: usize) -> OtherGalaxies {
     let n = resolution;
     let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<SkyBand>>());
-    let m = Medium::new(seed);
+    let m = Medium::shared(seed);
     let shells = shells(observer_pc);
     let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av, None, None);
     let view = galaxies::View { seed, observer: observer_pc, n, bands: &bands, local_group: m.local_group(), grid: &grid, shells: &shells };
