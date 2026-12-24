@@ -1197,6 +1197,13 @@ fn hii_cache(seed: u64) -> Arc<OnceLock<HiiIndex>> {
     cache.entry(seed).or_default().clone()
 }
 
+/// Temperature (K) of warm ionised gas of mean density `density` (cm⁻³) where its filling factor is
+/// `filling`: photoionised gas warmed by the supplemental heating that dominates where it is sparse.
+fn warm_ionised_temperature(filling: f64, density: f64) -> f64 {
+    let x = WIM_SUPPLEMENTAL_DENSITY * filling / density.max(f64::MIN_POSITIVE);
+    WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x)
+}
+
 /// The derived state of each phase at a point.
 #[derive(Clone, Copy)]
 struct State {
@@ -1220,8 +1227,7 @@ impl State {
             WARM_NEUTRAL_TEMPERATURE
         };
         let wim_filling = warm_ionised_filling(z_rel);
-        let x = WIM_SUPPLEMENTAL_DENSITY * wim_filling / gas[Phase::WarmIonised].max(f64::MIN_POSITIVE);
-        let wim = WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x);
+        let wim = warm_ionised_temperature(wim_filling, gas[Phase::WarmIonised]);
         let cavity = gas[Phase::HotDisc] / HOT_CAVITY_DENSITY;
         let hot_filling = cavity / sqrt(sqrt(1.0 + cavity * cavity * cavity * cavity));
         let molecular = if central { inner::CMZ_MOLECULAR_TEMPERATURE } else { MOLECULAR_TEMPERATURE };
@@ -1417,6 +1423,31 @@ impl Medium {
     /// includes it in the warm ionised phase; the rest of that phase is the diffuse layer.
     pub fn hii_density(&self, p: [f64; 3]) -> f64 {
         self.hii_index().point(p).0.gas
+    }
+
+    /// Hydrogen column (cm⁻²) along the straight line between two points of the warm ionised gas
+    /// **H II regions** hold (their bubbles and halos): the part of [`Medium::column`]'s warm ionised
+    /// column that [`Medium::hii_density`] describes.
+    pub fn hii_column(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> f64 {
+        let d = [to_pc[0] - from_pc[0], to_pc[1] - from_pc[1], to_pc[2] - from_pc[2]];
+        let length = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        if length == 0.0 {
+            return 0.0;
+        }
+        self.hii_index().column(from_pc, to_pc, length).gas * PC_CM
+    }
+
+    /// Temperature (K) and volume filling factor of warm ionised gas of mean density `density`
+    /// (cm⁻³) at `p`, as [`Medium::sample`] derives them for its own density there.
+    pub fn warm_ionised_conditions(&self, p: [f64; 3], density: f64) -> (f64, f64) {
+        let filling = warm_ionised_filling(p[2] - self.midplane_pc(p[0], p[1]));
+        (warm_ionised_temperature(filling, density), filling)
+    }
+
+    /// Temperature (K) of warm ionised clouds of hydrogen density `cloud_density` (cm⁻³, the mean
+    /// density over the filling factor): the rule [`Medium::warm_ionised_conditions`] applies.
+    pub fn warm_ionised_cloud_temperature(cloud_density: f64) -> f64 {
+        warm_ionised_temperature(1.0, cloud_density)
     }
 
     /// Reddening E(B−V) per parsec (mag pc⁻¹) of the smooth atomic layers alone at `p`, without any

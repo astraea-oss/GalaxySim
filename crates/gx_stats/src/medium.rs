@@ -10,6 +10,7 @@ mod turbulence;
 use crate::score::{Estimate, Row};
 
 mod hii;
+mod lines;
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
@@ -1017,6 +1018,7 @@ pub fn rows() -> Vec<Row> {
         rows.extend(field::rows(&medium));
         rows.extend(hii::rows(&medium));
         rows.extend(remnants::rows(&medium));
+        rows.extend(lines::rows(&medium));
         rows.extend(crate::medium_dust::rows(&medium, &starlight.join().expect("starlight grid")));
         rows.extend(join(turbulence));
         rows
@@ -1227,6 +1229,7 @@ mod tests {
         .into_iter()
         .chain(inner::KEYS)
         .chain(field::KEYS)
+        .chain(lines::KEYS)
         .chain(turbulence::KEYS)
         {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
