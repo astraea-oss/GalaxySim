@@ -34,3 +34,41 @@ fn dense_dust_radiates_the_same_power_colder() {
         assert!(sub > 1.2, "{sub}");
     }
 }
+
+mod bake {
+    use gx_galaxy::{extinction::Band, model::SUN};
+    use gx_sky::{InfraredBand, Request, bake, direction, solid_angle};
+
+    fn request(bands: Vec<gx_sky::SkyBand>) -> Request {
+        Request { seed: 42, observer_pc: SUN, own_system: None, bands, resolution: 16, magnitude_limit: 5. }
+    }
+
+    /// Mean radiance of a cube over texels with |sin b| below or above a cut.
+    fn mean(cube: &[f32], n: usize, plane: bool) -> f64 {
+        let (mut sum, mut area) = (0., 0.);
+        for (i, &v) in cube.iter().enumerate() {
+            let z = direction(i, n)[2].abs();
+            if (plane && z < 0.05) || (!plane && z > 0.9) {
+                sum += f64::from(v) * solid_angle(i, n);
+                area += solid_angle(i, n);
+            }
+        }
+        sum / area
+    }
+
+    #[test]
+    fn infrared_bands_glow_in_the_plane_and_leave_the_optical_alone() {
+        let optical = bake(&request(vec![Band::LandoltV.into()]));
+        let both = bake(&request(vec![Band::LandoltV.into(), InfraredBand::Far100.into(), InfraredBand::Pah3_3.into()]));
+        let n = 16;
+        for (a, b) in optical.diffuse_w_m2_sr[0].iter().zip(&both.diffuse_w_m2_sr[0]) {
+            assert!((a - b).abs() <= 1e-5 * a.abs().max(1e-30), "{a} {b}");
+        }
+        assert_eq!(optical.resolved.len(), both.resolved.len());
+        let far = &both.diffuse_w_m2_sr[1];
+        assert!(mean(far, n, true) > 10. * mean(far, n, false));
+        // 3.3 µm carries starlight even at the poles; resolved stars have a 3.3 µm flux.
+        assert!(mean(&both.diffuse_w_m2_sr[2], n, false) > 0.);
+        assert!(both.resolved.iter().all(|s| s.flux_w_m2[2] > 0.));
+    }
+}
