@@ -6,6 +6,8 @@ mod field;
 mod local;
 
 use crate::score::{Estimate, Row};
+
+mod hii;
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
@@ -842,11 +844,16 @@ const BESIDE_SOL_PC: f64 = 500.0;
 /// away from the spiral arms' ionised gas that a solar-circle mean would include, and describe the
 /// disc outside the Local Bubble (#49), whose cavity holds less of it (YMW16's J_LB).
 fn solar_state(medium: &Medium, dz: f64, f: impl Fn(&gx_galaxy::medium::Sample) -> f64) -> f64 {
+    beside_sol(medium, dz, |p| f(&medium.sample(p, 0.0)))
+}
+
+/// The mean of `f` at the points [`solar_state`] measures at.
+fn beside_sol(medium: &Medium, dz: f64, f: impl Fn([f64; 3]) -> f64) -> f64 {
     let (radius, phi) = (hypot(SUN[0], SUN[1]), atan2(SUN[1], SUN[0]));
     let at = |sign: f64| {
         let a = phi + sign * BESIDE_SOL_PC / radius;
         let (x, y) = (radius * cos(a), radius * sin(a));
-        f(&medium.sample([x, y, medium.midplane_pc(x, y) + dz], 0.0))
+        f([x, y, medium.midplane_pc(x, y) + dz])
     };
     0.5 * (at(1.0) + at(-1.0))
 }
@@ -967,7 +974,11 @@ pub fn rows() -> Vec<Row> {
             .pending("#41 gas warp"),
         exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
         exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
-        exact("warm_ionised_midplane_density_solar", "Warm ionised mid-plane density at Sol (cm⁻³)", solar_state(&medium, 0.0, |s| s.density[Phase::WarmIonised])),
+        exact(
+            "warm_ionised_midplane_density_solar",
+            "Warm ionised mid-plane density at Sol, the diffuse layer (cm⁻³)",
+            beside_sol(&medium, 0.0, |p| medium.sample(p, 0.0).density[Phase::WarmIonised] - medium.hii_density(p)),
+        ),
         exact("warm_ionised_ring_peak_density", "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)", warm_ionised_ring_peak(&medium)),
         exact(
             "warm_ionised_filling_factor_midplane",
@@ -1006,6 +1017,7 @@ pub fn rows() -> Vec<Row> {
     ];
     rows.extend(inner::rows(&medium));
     rows.extend(field::rows(&medium));
+    rows.extend(hii::rows(&medium));
     rows
 }
 
