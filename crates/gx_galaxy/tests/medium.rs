@@ -262,8 +262,28 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             })
         })
         .collect();
-    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness})
+    // Field and cosmic-ray queries at the fixed points plus inside a Fermi bubble and in an eROSITA
+    // shell (#53).
+    let fields: Vec<_> = POINTS
+        .into_iter()
+        .chain([[0.0, 0.0, 5000.0], [3500.0, 0.0, 7000.0]])
+        .map(|p| {
+            let b = medium.magnetic_field(p);
+            let cr = medium.cosmic_rays(p);
+            json!({
+                "position": p, "coherent": b.coherent, "striated_rms": b.striated_rms, "random_rms": b.random_rms,
+                "energies_gev": GOLDEN_ENERGIES_GEV,
+                "protons": GOLDEN_ENERGIES_GEV.map(|e| cr.proton_intensity(e)),
+                "electrons": GOLDEN_ENERGIES_GEV.map(|e| cr.electron_intensity(e)),
+                "positrons": GOLDEN_ENERGIES_GEV.map(|e| cr.positron_intensity(e)),
+            })
+        })
+        .collect();
+    json!({"seed": GOLDEN_SEED, "midplane": midplane, "samples": samples, "columns": columns, "completeness": completeness, "fields": fields})
 }
+
+/// Kinetic energies (GeV) at which the cosmic-ray goldens are pinned.
+const GOLDEN_ENERGIES_GEV: [f64; 5] = [0.1, 1.0, 10.0, 100.0, 1000.0];
 
 const GOLDEN_SEED: u64 = 42;
 
@@ -590,7 +610,8 @@ fn hot_disc_gas_is_an_exponential_warped_disc_and_hot_halo_gas_an_unwarped_spher
     assert!((halo([x, y, 1500.0]) / halo([x, y, -1500.0]) - 1.0).abs() < 1e-12, "hot halo gas does not warp");
     let r = 30_000.0;
     let (a, b) = (halo([r, 0.0, 0.0]), halo([0.0, 0.0, r]));
-    assert!((a / b - 1.0).abs() < 1e-12, "hot halo gas is spherical: {a} vs {b}");
+    // The Fermi and eROSITA bubbles' Gaussian tails, on the axis, add under 10⁻⁶ of it there.
+    assert!((a / b - 1.0).abs() < 1e-6, "hot halo gas is spherical: {a} vs {b}");
     // β = 0.5: density falls as r^{−1.5} far outside the core.
     let slope = (halo([0.0, 0.0, 20_000.0]) / halo([0.0, 0.0, 80_000.0])).ln() / 4f64.ln();
     assert!((slope - 1.5).abs() < 0.03, "hot halo density slope: {slope}");
