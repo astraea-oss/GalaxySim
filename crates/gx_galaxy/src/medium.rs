@@ -232,14 +232,14 @@ use clouds::{CloudGas, CloudIndex, PointMolecular, Population};
 use hii::{HiiGas, HiiIndex, WarmIonisedAt};
 use local::LocalMedium;
 use remnants::RemnantIndex;
+use gx_core::PerSeed;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{atan2, cos, erfc, exp, hypot, log, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 /// A **gas phase** the medium holds: the six of `GLOSSARY.md`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -1190,11 +1190,13 @@ fn warm_ionised_filling(z_rel: f64) -> f64 {
     soft_min(WIM_FILLING_MIDPLANE * exp(z_rel.abs() / WIM_FILLING_HEIGHT_PC), WIM_FILLING_MAX)
 }
 
-/// Each seed's H II regions are built once per process and shared by every [`Medium`] of that seed.
+/// How many galaxy seeds' media (about 31 MiB each, fully built) stay in memory between uses.
+const SEEDS_KEPT: usize = 4;
+
+/// Each seed's H II regions are built once and shared by every [`Medium`] of that seed.
 fn hii_cache(seed: u64) -> Arc<OnceLock<HiiIndex>> {
-    static CACHE: OnceLock<Mutex<HashMap<u64, Arc<OnceLock<HiiIndex>>>>> = OnceLock::new();
-    let mut cache = CACHE.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner());
-    cache.entry(seed).or_default().clone()
+    static CACHE: PerSeed<OnceLock<HiiIndex>> = PerSeed::new(SEEDS_KEPT);
+    CACHE.get(seed, OnceLock::new)
 }
 
 /// Temperature (K) of warm ionised gas of mean density `density` (cm⁻³) where its filling factor is
@@ -1355,6 +1357,14 @@ impl Medium {
             local: Arc::new(OnceLock::new()),
             remnants: Arc::new(OnceLock::new()),
         }
+    }
+
+    /// The medium of a galaxy seed that every caller shares, so its indexes (seconds to build, about
+    /// 31 MiB) are built once. The last few seeds used stay in memory. [`Medium::new`] is for
+    /// callers that need indexes of their own.
+    pub fn shared(galaxy_seed: u64) -> Arc<Medium> {
+        static CACHE: PerSeed<Medium> = PerSeed::new(SEEDS_KEPT);
+        CACHE.get(galaxy_seed, || Medium::new(galaxy_seed))
     }
 
     /// The same medium with another member of the published **Galactic magnetic field** ensembles.

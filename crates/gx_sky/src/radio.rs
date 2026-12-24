@@ -221,14 +221,14 @@ static STARLIGHT: LazyLock<Vec<f64>> = LazyLock::new(|| {
 
 /// The emission model of one galaxy seed: point emissivities for the bake and for the scorecard.
 pub struct Emission {
-    medium: Medium,
+    medium: Arc<Medium>,
     leptons: Arc<Leptons>,
     hii: Arc<HiiLight>,
 }
 
 impl Emission {
     pub fn new(seed: u64) -> Emission {
-        let medium = Medium::new(seed);
+        let medium = Medium::shared(seed);
         let leptons = Leptons::get(&medium, seed);
         Emission { hii: HiiLight::get(seed), medium, leptons }
     }
@@ -299,7 +299,7 @@ impl HiiLight {
             .filter_map(|g| emission_nebula(g, &massive_members(g, grid)))
             .map(|n| n["ionizing_photons_per_s"].as_f64().unwrap())
             .sum();
-        let medium = Medium::new(seed);
+        let medium = Medium::shared(seed);
         let polar = medium.column(SUN, [SUN[0], SUN[1], 20_000.0]);
         let atomic = [Phase::ColdAtomic, Phase::WarmAtomic];
         let dust: f64 = atomic.iter().map(|&p| polar.dust[p]).sum();

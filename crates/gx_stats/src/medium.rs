@@ -1005,7 +1005,7 @@ pub fn rows() -> Vec<Row> {
     // The dust-emission rows' starlight grid (~35 s, on its own worker threads) builds alongside
     // the rest of the medium rows.
     let starlight = std::thread::spawn(|| gx_sky::Starlight::of(SEED));
-    let medium = Medium::new(SEED);
+    let medium = Medium::shared(SEED);
     // Every group measures the same medium, whose queries do not depend on call order (ADR 0004),
     // so the slow groups (the disc rows, the inner zones' and turbulent structure's) run side by side;
     // the rows keep their order.

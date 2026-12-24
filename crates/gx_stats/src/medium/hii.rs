@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn every_hii_row_is_inside_its_published_range() {
-        let rows = rows(&Medium::new(super::super::SEED));
+        let rows = rows(&Medium::shared(super::super::SEED));
         let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         assert_eq!(keys, ["hii_leak_fraction", "hii_optically_thin_fraction", "hii_shell_thickness"]);
         let targets: Value = serde_json::from_str(include_str!("../../../../data/published_targets.json")).unwrap();

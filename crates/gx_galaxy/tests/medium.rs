@@ -1454,3 +1454,18 @@ fn superbubbles_hold_several_supernovae_and_stall_in_place() {
         }
     }
 }
+
+#[test]
+fn the_shared_medium_is_one_per_seed_and_answers_as_a_fresh_one() {
+    let shared = Medium::shared(GOLDEN_SEED);
+    let again = std::thread::spawn(|| Medium::shared(GOLDEN_SEED)).join().unwrap();
+    assert!(std::sync::Arc::ptr_eq(&shared, &again), "one medium per seed");
+    assert!(!std::sync::Arc::ptr_eq(&shared, &Medium::shared(OTHER_SEED)));
+    let fresh = Medium::new(GOLDEN_SEED);
+    for p in POINTS {
+        assert_eq!(shared.sample(p, 50.0), fresh.sample(p, 50.0), "sample at {p:?}");
+    }
+    for (from, to) in LINES {
+        assert_eq!(shared.column(from, to), fresh.column(from, to), "column {from:?}→{to:?}");
+    }
+}
