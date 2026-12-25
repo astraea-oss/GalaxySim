@@ -3,7 +3,7 @@
 
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{
-    Bubble, HiiRegion, HiiRegionId, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Remnant, RemnantKind, RemnantStage,
+    Bubble, Filament, HiiRegion, HiiRegionId, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Remnant, RemnantKind, RemnantStage,
     SupernovaType, catalogue_completeness_mass,
 };
 use gx_galaxy::stellar::Kind;
@@ -143,6 +143,16 @@ fn probe_cloud(medium: &Medium) -> MolecularCloud {
         .expect("galaxy seed must have a large molecular cloud")
 }
 
+/// A seeded cloud of a few thousand M☉ among the most active, and its filament with the most cores.
+fn star_forming_probe(medium: &Medium) -> (MolecularCloud, Filament) {
+    let cloud = medium
+        .molecular_clouds()
+        .find(|c| !c.catalogued && c.zone.is_none() && (3.0e3..2.0e4).contains(&c.mass_solar) && c.dense_share > 0.085)
+        .expect("some clouds form stars briskly");
+    let filament = medium.filaments(cloud.id).into_iter().max_by_key(|f| f.cores.len()).expect("the cloud has filaments");
+    (cloud, filament)
+}
+
 #[test]
 fn a_line_column_is_the_integral_of_point_densities_along_it() {
     let medium = shared_medium(GOLDEN_SEED);
@@ -174,6 +184,14 @@ fn a_line_column_is_the_integral_of_point_densities_along_it() {
         ([hc[0] - 1.5 * hr, hc[1] + 0.2 * hr, hc[2] - 0.1 * hr], [hc[0] + 1.5 * hr, hc[1] - 0.3 * hr, hc[2] + 0.2 * hr]),
         ([hc[0] + 0.9 * hr, hc[1], hc[2]], [hc[0] + 2.0 * hr, hc[1] + 0.5 * hr, hc[2]]),
         ([kc[0] - 1.3 * kr, kc[1] - 0.4 * kr, kc[2]], [kc[0] + 1.3 * kr, kc[1] + 0.2 * kr, kc[2] + 0.3 * kr]),
+    ]);
+    // Across a filament's crest, from a prestellar core's centre outward, and along the crest.
+    let (_, filament) = star_forming_probe(medium);
+    let (f, core) = (filament.crest_pc(0.1), filament.cores[0].centre_pc);
+    let lines = lines.chain([
+        ([f[0] - 0.7, f[1] + 0.4, f[2] - 0.3], [f[0] + 0.7, f[1] - 0.4, f[2] + 0.3]),
+        (core, [core[0] + 0.5, core[1] - 0.8, core[2] + 0.6]),
+        (filament.crest_pc(-1.0), filament.crest_pc(1.0)),
     ]);
     for (from, to) in lines {
         let column = medium.column(from, to);
@@ -265,6 +283,14 @@ fn a_coarse_sample_is_the_mean_of_its_eight_finer_samples() {
             cases.push((centre, scale));
         }
     }
+    // Inside a filament and a prestellar core, down to the 0.02 pc floor.
+    let (_, filament) = star_forming_probe(medium);
+    let core = filament.cores[0];
+    for centre in [filament.crest_pc(0.1), filament.crest_pc(-0.99), core.centre_pc, [core.centre_pc[0] + 0.9 * core.radius_pc, core.centre_pc[1], core.centre_pc[2]]] {
+        for scale in [0.02, 0.04, 0.1, 0.5, 2.0, 10.0] {
+            cases.push((centre, scale));
+        }
+    }
     // And H II regions: centred on a bubble, straddling its shell, and on a leaky region's halo edge.
     let (h, k) = (rimmed_probe(&medium), leaky_probe(&medium));
     let (hc, hr, kc, kr) = (h.centre_pc, h.radius_pc, k.centre_pc, k.halo_radius_pc);
@@ -331,8 +357,12 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
     // mid-plane among the diffuse phases' complexes outside the catalogue's footprint.
     let inner = [SUN[0] - 3000.0, 300.0, medium.midplane_pc(SUN[0] - 3000.0, 300.0)];
     let structured = [[c[0] + 0.37 * r, c[1] - 0.21 * r, c[2] + 0.05 * r], inner];
+    // Filaments and prestellar cores (#47): on a crest and in a core of a star-forming cloud.
+    let (_, filament) = star_forming_probe(medium);
+    let core = filament.cores[0];
+    let dense = [filament.crest_pc(0.0), core.centre_pc];
     let points: Vec<[f64; 3]> =
-        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, hc, shell_point, l.centre_pc, b2.centre_pc]).chain(local).chain(structured).collect();
+        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, hc, shell_point, l.centre_pc, b2.centre_pc]).chain(local).chain(structured).chain(dense).collect();
     let lines: Vec<([f64; 3], [f64; 3])> = LINES
         .into_iter()
         .chain([
@@ -343,6 +373,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
             ([-400.0, -300.0, 30.0], [400.0, 300.0, -30.0]),
         ])
         .chain([(SUN, from_sun(315.7, -0.7, 1.35)), (SUN, from_sun(0.0, 90.0, 1000.0)), (SUN, from_sun(0.0, -90.0, 1000.0))])
+        .chain([(filament.crest_pc(-1.0), core.centre_pc)])
         .collect();
     let hii: Vec<_> = [h, l]
         .iter()
@@ -395,6 +426,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
                 "density": Phase::ALL.map(|phase| s.density[phase]),
                 "dust": Phase::ALL.map(|phase| s.dust[phase]),
                 "molecular_cloud": molecular_cloud_id_json(s.molecular_cloud),
+                "filament": s.filament.map(|id| id.to_string()), "prestellar_core": s.prestellar_core.map(|id| id.to_string()),
                 "bubble": s.bubble.map(|b| format!("{b:?}")), "warm_cloud": s.warm_cloud,
                 "temperature": Phase::ALL.map(|phase| s.temperature[phase]),
                 "ionised_fraction": Phase::ALL.map(|phase| s.ionised_fraction[phase]),
@@ -1209,9 +1241,69 @@ fn molecular_clouds_are_structured_down_to_the_floor_and_smooth_below_it() {
         }
     }
     assert!(across > 27, "{across} density peaks on nine chords across a {r:.0} pc molecular cloud");
-    // Below the 0.1 pc floor the gas is smooth.
-    let fine = peaks_along(n, c, [c[0] + 0.1, c[1], c[2]], 0.0005);
-    assert!(fine <= 1, "{fine} peaks within 0.1 pc");
+    // Below the 0.02 pc floor the gas is smooth, even through a prestellar core.
+    let (_, filament) = star_forming_probe(medium);
+    for p in [c, filament.crest_pc(0.0), filament.cores[0].centre_pc] {
+        let fine = peaks_along(n, [p[0] - 0.01, p[1], p[2]], [p[0] + 0.01, p[1], p[2]], 0.0005);
+        assert!(fine <= 1, "{fine} peaks within 0.02 pc");
+    }
+}
+
+#[test]
+fn point_queries_report_the_filament_and_prestellar_core_they_lie_in() {
+    let medium = shared_medium(GOLDEN_SEED);
+    let (cloud, filament) = star_forming_probe(medium);
+    let on_crest = medium.sample(filament.crest_pc(0.3), 0.0);
+    assert_eq!(on_crest.molecular_cloud, Some(cloud.id));
+    assert_eq!(on_crest.filament, Some(filament.id));
+    for core in &filament.cores {
+        let id = medium.sample(core.centre_pc, 0.0).prestellar_core.expect("a core's centre lies in a core");
+        // Its own, unless a denser one overlaps it.
+        let found = medium.prestellar_core(id).unwrap();
+        let apart = (0..3).map(|i| (found.centre_pc[i] - core.centre_pc[i]).powi(2)).sum::<f64>().sqrt();
+        assert!(id == core.id || apart < found.radius_pc, "{id} at the centre of {}", core.id);
+        assert_eq!(medium.prestellar_core(core.id), Some(*core));
+        assert_eq!(core.id.filament(), filament.id);
+    }
+    // Every filament is found again by its id, and by where it is.
+    let all = medium.filaments(cloud.id);
+    for f in all.iter().step_by(7) {
+        assert_eq!(medium.filament(f.id).as_ref(), Some(f));
+        assert_eq!(f.id.molecular_cloud(), cloud.id);
+    }
+    let near = medium.filaments_within(filament.crest_pc(0.0), 1.0);
+    assert!(near.contains(&filament));
+    assert!(near.len() < all.len());
+    assert!(medium.filaments_within(cloud.centre_pc, cloud.radius_pc).len() >= all.len());
+    // Outside the cloud there is neither.
+    let c = cloud.centre_pc;
+    let outside = medium.sample([c[0], c[1], c[2] + 40.0 * cloud.radius_pc], 0.0);
+    assert_eq!((outside.filament, outside.prestellar_core), (None, None));
+}
+
+#[test]
+fn a_cloud_s_filaments_follow_its_star_formation() {
+    let medium = shared_medium(GOLDEN_SEED);
+    // Seeded clouds of 10⁴–10⁵ M☉, the least and the most active.
+    let mut clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| c.zone.is_none() && !c.catalogued && (1.0e4..1.0e5).contains(&c.mass_solar)).collect();
+    clouds.sort_by(|a, b| (a.star_formation_rate / a.mass_solar).total_cmp(&(b.star_formation_rate / b.mass_solar)));
+    let survey = |clouds: &[MolecularCloud]| {
+        let (mut mass, mut supercritical, mut cores) = (0.0, 0.0, 0);
+        for cloud in clouds {
+            mass += cloud.mass_solar * 1.37;
+            for f in medium.filaments(cloud.id) {
+                supercritical += if f.supercritical { f.mass_solar() } else { 0.0 };
+                cores += f.cores.len();
+                assert!(f.supercritical || f.line_mass_solar_per_pc < 16.0);
+                assert!(f.cores.is_empty() || f.line_mass_solar_per_pc > 8.0, "cores on a filament of {} M☉/pc", f.line_mass_solar_per_pc);
+            }
+        }
+        (supercritical / mass, cores)
+    };
+    let (quiet, quiet_cores) = survey(&clouds[..20]);
+    let (active, active_cores) = survey(&clouds[clouds.len() - 20..]);
+    assert!(quiet < 0.005 && 20 * quiet_cores < active_cores, "quiescent clouds: {quiet} supercritical, {quiet_cores} cores");
+    assert!((0.08..0.18).contains(&active) && active_cores > 1000, "active clouds: {active} supercritical, {active_cores} cores");
 }
 
 /// Hydrogen mass (M☉) of YMW16's spiral-arm warm ionised gas as the medium lays it down.
@@ -1301,9 +1393,11 @@ fn the_central_molecular_zone_holds_its_named_clouds_and_dense_turbulent_warm_ga
     let mut names: Vec<_> = named.iter().map(|c| c.name.unwrap()).collect();
     names.sort_unstable();
     assert_eq!(names, ["20 km/s cloud", "50 km/s cloud", "Sgr B2", "Sgr C", "the Brick"]);
-    // Catalogued from published numbers: the same in every galaxy, resolvable by id, in the zone.
+    // Catalogued from published numbers: the same in every galaxy, resolvable by id, in the zone. Only
+    // how briskly each forms stars, which the catalogue does not give, is the galaxy's own.
+    let published = |clouds: &[MolecularCloud]| -> Vec<_> { clouds.iter().map(|c| (c.id, c.name, c.centre_pc, c.radius_pc, c.mass_solar, c.velocity_dispersion_km_s)).collect() };
     let named_b: Vec<MolecularCloud> = b.molecular_clouds().filter(|c| c.zone == Some(InnerZone::CentralMolecularZone) && c.name.is_some()).collect();
-    assert_eq!(named, named_b, "named clouds are catalogued, not seeded");
+    assert_eq!(published(&named), published(&named_b), "named clouds are catalogued, not seeded");
     let disc_sigma = a
         .molecular_clouds()
         .find(|c| c.zone.is_none() && !c.catalogued && (5.0..10.0).contains(&c.radius_pc))
