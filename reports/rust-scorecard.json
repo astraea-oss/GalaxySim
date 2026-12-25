@@ -254,6 +254,49 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "bar_end_complex_formation_rate": {
+      "accepted": [
+        0.01,
+        0.1
+      ],
+      "citation": "Nguyen Luong et al. 2011, A&A 529, A41 (W43: 0.01 M☉/yr from its glow, 0.1 from its molecular gas)",
+      "inside": true,
+      "key": "bar_end_complex_formation_rate",
+      "label": "Star formation rate the H II regions of the brightest W43-sized complex at the bar's near end show (M☉/yr)",
+      "published": null,
+      "rust": 0.010330705830212995,
+      "rust_seeds": 20,
+      "standard_error": 0.0018108841612143737
+    },
+    "bar_end_formation_far": {
+      "accepted": [
+        1.28,
+        2.48
+      ],
+      "citation": "Veneziani et al. 2017, A&A 599, A7, Table 3 (1.5 ± 0.3 over 0.8 ± 0.2 ×10⁻³ M☉ yr⁻¹ kpc⁻²)",
+      "inside": true,
+      "key": "bar_end_formation_far",
+      "label": "Star formation per area at the bar's far end over that of its field, l 340–350°",
+      "published": 1.88,
+      "rust": 1.3423522810578528,
+      "rust_seeds": 20,
+      "standard_error": 0.19800152346371552
+    },
+    "bar_end_formation_near": {
+      "accepted": [
+        0.88,
+        1.78
+      ],
+      "citation": "Veneziani et al. 2017, A&A 599, A7, Table 3 (1.2 ± 0.3 over 0.9 ± 0.2 ×10⁻³ M☉ yr⁻¹ kpc⁻²)",
+      "inside": false,
+      "key": "bar_end_formation_near",
+      "label": "Star formation per area at the bar's near end over that of its field, l 19–33°",
+      "pending": "the gas's steep profile, not the bar: the tip lies on the molecular ring and its field reaches 11 kpc out, so the average rate the gas gives is already 1.85 times the field's",
+      "published": 1.33,
+      "rust": 2.073692635879322,
+      "rust_seeds": 20,
+      "standard_error": 0.3445896934107998
+    },
     "bar_half_length": {
       "accepted": [
         4.4,
@@ -408,6 +451,20 @@
       "rust_seeds": 96,
       "standard_error": 12.718485079212881,
       "tolerance": 38.15545523763864
+    },
+    "cepheid_warp_15kpc": {
+      "accepted": [
+        0.7225,
+        0.9775
+      ],
+      "citation": "Chen et al. 2019, Nature Astronomy 3, 320 (arXiv:1902.00998), Table 1: 0.148 (R − 9.26) kpc; tolerance 15% (#37)",
+      "inside": true,
+      "key": "cepheid_warp_15kpc",
+      "label": "Warp amplitude of young stars at 15 kpc (kpc)",
+      "published": 0.85,
+      "rust": 0.929104016534627,
+      "rust_seeds": 20,
+      "standard_error": 0.01627701122452036
     },
     "cmz_cloud_density": {
       "accepted": [
@@ -4614,6 +4671,64 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "star_formation_inside_solar_circle": {
+      "accepted": [
+        0.79,
+        0.89
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, §2.2 (84%, 1.5 of 1.7 M☉/yr)",
+      "inside": false,
+      "key": "star_formation_inside_solar_circle",
+      "label": "Share of star formation inside the solar circle",
+      "pending": "the inner disc: 17% of the stars form inside 3 kpc against Elia et al. 2022's 7%, whose survey misses sources there, with the depletion time held at 0.46 Gyr inside 5 kpc because neither fit behind it reaches further in",
+      "published": 0.84,
+      "rust": 0.9080008607084746,
+      "rust_seeds": 20,
+      "standard_error": 0.001993689545841245
+    },
+    "star_formation_profile_intercept": {
+      "accepted": [
+        -0.46,
+        -0.14
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, eq. 2 and Fig. 6 (−0.30 ± 0.16)",
+      "inside": true,
+      "key": "star_formation_profile_intercept",
+      "label": "The same fit at R = 0 (log₁₀ M☉ yr⁻¹ kpc⁻²)",
+      "published": -0.3,
+      "rust": -0.24654741302862604,
+      "rust_seeds": 20,
+      "standard_error": 0.03441550414727256
+    },
+    "star_formation_profile_slope": {
+      "accepted": [
+        -0.29,
+        -0.27
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, eq. 2 and Fig. 6 (−0.28 ± 0.01)",
+      "inside": false,
+      "key": "star_formation_profile_slope",
+      "label": "Slope of log₁₀ star formation rate per area, 5–16 kpc (dex/kpc)",
+      "pending": "0.0015 too steep, a third of the row's own error: the rate the gas gives on average has −0.287, inside the range, and the few groups of the outermost rings steepen the drawn one",
+      "published": -0.28,
+      "rust": -0.29148279017863643,
+      "rust_seeds": 20,
+      "standard_error": 0.0041786543168781335
+    },
+    "star_formation_rate": {
+      "accepted": [
+        1.46,
+        2.7
+      ],
+      "citation": "Licquia & Newman 2015, ApJ 806, 96 (1.65 ± 0.19); Elia et al. 2022, ApJ 941, 162 (2.0 ± 0.7)",
+      "inside": true,
+      "key": "star_formation_rate",
+      "label": "Star formation rate of the whole galaxy, from its young groups (M☉/yr)",
+      "published": 1.65,
+      "rust": 2.411860483169401,
+      "rust_seeds": 20,
+      "standard_error": 0.03503042905351994
+    },
     "stars_25pc": {
       "accepted": [
         4707.0,
@@ -5167,6 +5282,35 @@
       "rust_seeds": 1,
       "standard_error": 0.0,
       "tolerance": 0.22
+    },
+    "young_star_arm_contrast": {
+      "accepted": [
+        1.06,
+        4.08
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1 and Fig. 4: spirals that are not grand design, median and quartiles",
+      "inside": true,
+      "key": "young_star_arm_contrast",
+      "label": "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc",
+      "published": 2.0,
+      "rust": 1.3275367153815925,
+      "rust_seeds": 20,
+      "standard_error": 0.056503535097989215
+    },
+    "young_star_ridge_contrast": {
+      "accepted": [
+        1.06,
+        4.08
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Fig. 4, on the arms of Lin et al. 2026 (arXiv:2609.34208), Table 3",
+      "inside": false,
+      "key": "young_star_ridge_contrast",
+      "label": "The same contrast on the spiral arms measured in the Milky Way",
+      "pending": "where the arms lie, not how strong they are: clouds are seeded on the two broad stellar arms of a K-band fit, which only Norma's measured arm follows, with the Local arm in the gap between them; stronger cloud arms would lower this row. Clouds need the measured arms",
+      "published": 2.0,
+      "rust": 0.9734839202787398,
+      "rust_seeds": 20,
+      "standard_error": 0.09028128460182697
     }
   },
   "seed_scale": 4
