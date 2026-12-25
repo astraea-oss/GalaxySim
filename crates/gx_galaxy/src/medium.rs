@@ -219,31 +219,51 @@
 //!   the warm ionised mass is unchanged, and the arms are now lumpy around their leaky regions. The
 //!   rest of the leaked light ionises the thick disc and ring, which keep their fitted shapes.
 //!   H II region gas counts as warm ionised gas, carrying that phase's dust per hydrogen.
+//! - **Leaked light on clouds**: a **molecular cloud** inside a leaky region's reach stops its share
+//!   of that light, which boils an **ionised rim** off its lit face. The rims' gas comes out of the
+//!   same spiral-arm layer (1% of it), and a stopped photon ionises no halo.
+//!
+//! **Pillars**, **cometary globules** and **globulettes** (#51) are what a region's ionisation front
+//! leaves of the **filaments** and **prestellar cores** it has overrun; none are placed (see
+//! `clouds::pillars`). Each **prestellar core** the front met keeps the filament's gas around it in its
+//! shadow, a **pillar** as long as the front has run on since. The magnetic field holds it up against the
+//! gas boiling off it. Once its neck is worn through, or the front leaves the cloud, it is a **cometary
+//! globule**. Every solar mass in them, their rims and their feet on the wall is taken off the filament.
+//! A tip's stars are those of its core, by the core's ordinary rule.
+//!
+//! **Bok globules** (#51) are small isolated molecular clouds: 3.2×10⁵ within 15 kpc (Clemens, Yun &
+//! Heyer 1991, ApJS 75, 877), seeded as the clouds are and taking 0.26% of their gas. The known ones
+//! near Sol (#49) each stand in for the nearest seeded one. The point query names all of them.
 
 mod bubbles;
 mod catalogue;
 mod clouds;
 mod cosmic_rays;
 mod field;
+mod globules;
 mod hii;
 mod inner;
 mod local;
 mod local_group;
 mod polar;
 mod remnants;
+mod rims;
 
-pub use clouds::{CRITICAL_LINE_MASS, Filament, FilamentId, MolecularCloud, MolecularCloudId, PrestellarCore, PrestellarCoreId};
+pub use clouds::{CRITICAL_LINE_MASS, Filament, FilamentId, MolecularCloud, MolecularCloudId, Pillar, PillarId, PrestellarCore, PrestellarCoreId};
 pub use cosmic_rays::{CosmicRays, lis};
 pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
+pub use globules::{Globule, GlobuleId, GlobuleKind};
 pub use hii::{HiiRegion, HiiRegionId, ionised_rim_density};
 pub use inner::Zone as InnerZone;
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
+pub use rims::IonisedRim;
 pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
-use clouds::{CloudGas, CloudIndex, PointMolecular, Population};
+use clouds::{CloudGas, GasDust, CloudIndex, PointMolecular, Population, ShadowIndex};
+use globules::BokIndex;
 use hii::{HiiGas, HiiIndex, WarmIonisedAt};
 use local::LocalMedium;
 use remnants::RemnantIndex;
@@ -341,6 +361,11 @@ pub struct Sample {
     pub filament: Option<FilamentId>,
     /// Identity of the **prestellar core** holding the query centre, if any.
     pub prestellar_core: Option<PrestellarCoreId>,
+    /// Identity of the **pillar** holding the query centre, if any.
+    pub pillar: Option<PillarId>,
+    /// Identity of the **globule** holding the query centre, if any: a **cometary globule**, a
+    /// **globulette** or a **Bok globule**.
+    pub globule: Option<GlobuleId>,
     /// The bubble whose emptied interior holds the query centre: the **Local Bubble**'s cavity or
     /// Loop I's interior.
     pub bubble: Option<Bubble>,
@@ -408,6 +433,8 @@ pub struct Medium {
     hii: Arc<OnceLock<HiiIndex>>,
     local: Arc<OnceLock<LocalMedium>>,
     remnants: Arc<OnceLock<Arc<RemnantIndex>>>,
+    shadows: Arc<OnceLock<ShadowIndex>>,
+    bok: Arc<OnceLock<BokIndex>>,
 }
 
 const CORRUGATION_WAVES: usize = 4;
@@ -1470,7 +1497,13 @@ impl Contents {
         self.dust.0[Phase::WarmIonised as usize] += hii.dust;
     }
 
-    fn sample(&self, clouds: &PointMolecular, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
+    /// Pillars, globules and what they took from filaments are molecular gas.
+    fn add_molecular(&mut self, gas: GasDust) {
+        self.gas.0[Phase::Molecular as usize] += gas.gas;
+        self.dust.0[Phase::Molecular as usize] += gas.dust;
+    }
+
+    fn sample(&self, clouds: &PointMolecular, small: SmallClouds, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
         Sample {
             remnant,
             density: self.gas,
@@ -1478,6 +1511,8 @@ impl Contents {
             molecular_cloud: clouds.molecular_cloud,
             filament: clouds.filament,
             prestellar_core: clouds.prestellar_core,
+            pillar: small.pillar,
+            globule: small.globule,
             bubble: local::bubble_at(centre),
             warm_cloud: local::warm_cloud_at(centre),
             temperature: state.temperature,
@@ -1486,6 +1521,13 @@ impl Contents {
             hii_region,
         }
     }
+}
+
+/// The **pillar** and **globule** at a point.
+#[derive(Clone, Copy, Default)]
+struct SmallClouds {
+    pillar: Option<PillarId>,
+    globule: Option<GlobuleId>,
 }
 
 impl Add for Contents {
@@ -1537,6 +1579,8 @@ impl Medium {
             hii: hii_cache(galaxy_seed),
             local: Arc::new(OnceLock::new()),
             remnants: Arc::new(OnceLock::new()),
+            shadows: Arc::new(OnceLock::new()),
+            bok: Arc::new(OnceLock::new()),
         }
     }
 
@@ -1598,8 +1642,46 @@ impl Medium {
                 let (smooth, arms) = warm_ionised_parts(p[0], p[1], z, z);
                 WarmIonisedAt { total: smooth + arms, arms, filling: warm_ionised_filling(z) }
             };
-            HiiIndex::build(self.seed, warm_ionised, WIM_ARM_HYDROGEN_SOLAR)
+            HiiIndex::build(self.seed, warm_ionised, WIM_ARM_HYDROGEN_SOLAR, self.cloud_index())
         })
+    }
+
+    fn shadows(&self) -> &ShadowIndex {
+        self.shadows.get_or_init(|| ShadowIndex::build(self.cloud_index(), self.hii_index().regions()))
+    }
+
+    fn bok_index(&self) -> &BokIndex {
+        self.bok.get_or_init(|| {
+            let known: Vec<_> = self.cloud_index().known_globules().map(|c| (c.id, c.centre_pc, c.radius_pc, c.mass_solar)).collect();
+            BokIndex::build(self.seed, &known, |x, y| self.midplane_pc(x, y))
+        })
+    }
+
+    /// Every **pillar** in the galaxy's **H II regions**, in canonical order.
+    pub fn pillars(&self) -> impl Iterator<Item = Pillar> + '_ {
+        self.shadows().pillars.iter().copied()
+    }
+
+    /// Every **globule** in the galaxy, in canonical order: the **cometary globules** and
+    /// **globulettes** of its **H II regions**, then its **Bok globules** (some 300 000).
+    pub fn globules(&self) -> impl Iterator<Item = Globule> + '_ {
+        self.shadows().globules.iter().copied().chain(self.bok_index().globules())
+    }
+
+    /// Look up one **pillar** by its [`PillarId`].
+    pub fn pillar(&self, id: PillarId) -> Option<Pillar> {
+        self.pillars().find(|p| p.id == id)
+    }
+
+    /// Look up one **globule** by its [`GlobuleId`].
+    pub fn globule(&self, id: GlobuleId) -> Option<Globule> {
+        self.globules().find(|g| g.id == id)
+    }
+
+    /// Every **ionised rim** on a **pillar**, a **cometary globule** or a **molecular cloud** lit by light
+    /// leaking from an **H II region**. The rim of a region's own wall is its shell ([`HiiRegion`]).
+    pub fn ionised_rims(&self) -> impl Iterator<Item = IonisedRim> + '_ {
+        self.shadows().rims.rims().iter().chain(self.hii_index().cloud_rims().rims()).copied()
     }
 
     /// Look up one **H II region** by its [`HiiRegionId`].
@@ -1613,10 +1695,11 @@ impl Medium {
     }
 
     /// Hydrogen density (cm⁻³) at a point of the warm ionised gas **H II regions** hold: their
-    /// bubbles and the halos of spiral-arm gas their leaked light ionises. [`Medium::sample`]
-    /// includes it in the warm ionised phase; the rest of that phase is the diffuse layer.
+    /// bubbles, the **ionised rims** they light, and the halos of spiral-arm gas their leaked light
+    /// ionises. [`Medium::sample`] includes it in the warm ionised phase; the rest of that phase is the
+    /// diffuse layer.
     pub fn hii_density(&self, p: [f64; 3]) -> f64 {
-        self.hii_index().point(p).0.gas
+        self.hii_index().point(p).0.gas + self.shadows().rims.point(p).gas
     }
 
     /// Hydrogen column (cm⁻²) along the straight line between two points of the warm ionised gas
@@ -1628,7 +1711,8 @@ impl Medium {
         if length == 0.0 {
             return 0.0;
         }
-        self.hii_index().column(from_pc, to_pc, length).gas * PC_CM
+        let rims = self.shadows().rims.column(from_pc, d.map(|v| v / length), length).gas;
+        (self.hii_index().column(from_pc, to_pc, length).gas + rims) * PC_CM
     }
 
     /// Temperature (K) and volume filling factor of warm ionised gas of mean density `density`
@@ -1702,10 +1786,15 @@ impl Medium {
     }
 
     /// Hydrogen column (cm⁻²) along the straight line between two points of the molecular gas in
-    /// **filaments** and their **prestellar cores**: a part of [`Medium::column`]'s molecular column.
+    /// **filaments** and their **prestellar cores**, and in the **pillars** and **globules** ionisation
+    /// fronts made of them: a part of [`Medium::column`]'s molecular column.
     pub fn filament_column(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> f64 {
         let d = [to_pc[0] - from_pc[0], to_pc[1] - from_pc[1], to_pc[2] - from_pc[2]];
-        self.cloud_index().columns(from_pc, to_pc, sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])).1 * PC_CM
+        let length = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        if length == 0.0 {
+            return 0.0;
+        }
+        (self.cloud_index().columns(from_pc, to_pc, length).1 + self.shadows().column(from_pc, d.map(|v| v / length), length).gas) * PC_CM
     }
 
     /// The **Local Group galaxies** and the **Magellanic Stream**: the catalogued galaxies, and the
@@ -1756,19 +1845,30 @@ impl Medium {
     /// quadrature holds every cube to the same tolerance of its own mean.
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
-        let clouds = self.cloud_index().point(centre_pc);
+        let mut clouds = self.cloud_index().point(centre_pc);
+        let shadow = self.shadows().point(centre_pc);
+        // A filament whose gas here has all gone into a shadow is no longer here.
+        if shadow.taken.is_some_and(|(id, n)| clouds.filament == Some(id) && clouds.filament_density - n <= 1e-9 * n) {
+            clouds.filament = None;
+        }
+        let (bok, bok_globule) = self.bok_index().point(centre_pc);
+        let known = || clouds.molecular_cloud.and_then(|id| self.bok_index().known(id));
+        let small = SmallClouds { pillar: shadow.pillar, globule: shadow.globule.or(bok_globule).or_else(known) };
         let molecular_cloud = clouds.molecular_cloud;
         let mut point = self.point(centre_pc) + self.local().point(centre_pc);
         point.add_clouds(clouds.total);
+        point.add_molecular(shadow.gas);
+        point.add_molecular(bok);
         point.add_clouds(self.complexes_point(centre_pc));
         point.add_stream(local_group::magellanic_stream().point(centre_pc));
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
         // A catalogued cloud's atomic envelope reports the cloud but holds no molecular gas.
-        let in_molecular_gas = molecular_cloud.is_some() && point.gas[Phase::Molecular] > 0.0;
+        let in_molecular_gas = point.gas[Phase::Molecular] > 0.0;
         let central = in_molecular_gas && molecular_cloud.is_some_and(MolecularCloudId::is_central);
         let bubble_gas = bubbles::point(centre_pc);
         let (hii_point, hii_region) = self.hii_index().point(centre_pc);
         point.add_hii(hii_point);
+        point.add_hii(self.shadows().rims.point(centre_pc));
         let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
         let remnant = self.remnant_index().point(centre_pc);
         if let Some(r) = remnant {
@@ -1778,7 +1878,7 @@ impl Medium {
         let remnant = remnant.map(|r| r.id);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
-            return point.sample(&clouds, hii_region, state, centre_pc, remnant);
+            return point.sample(&clouds, small, hii_region, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let mut contents = self.smooth_mean([centre_pc[0], centre_pc[1]], scale_pc, low, high);
@@ -1789,8 +1889,13 @@ impl Medium {
         contents.gas.0[Phase::HotHalo as usize] += bubbles::cube_mean(centre_pc, scale_pc);
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
         contents.add_hii(self.hii_index().cube_mean(centre_pc, scale_pc));
+        let (corner, end) = (centre_pc.map(|c| c - half), centre_pc.map(|c| c + half));
+        let share = 1.0 / (scale_pc * scale_pc * scale_pc);
+        contents.add_molecular(self.shadows().box_integral(corner, end).scaled(share));
+        contents.add_molecular(self.bok_index().box_integral(corner, end).scaled(share));
+        contents.add_hii(self.shadows().rims.box_integral(corner, end).scaled(share));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
-        contents.sample(&clouds, hii_region, state, centre_pc, remnant)
+        contents.sample(&clouds, small, hii_region, state, centre_pc, remnant)
     }
 
     /// Mean of the smooth layers over the square of side `side` centred on (x, y), between heights
@@ -1872,7 +1977,11 @@ impl Medium {
             column.gas.0[Phase::HotHalo as usize] += bubbles::column(from_pc, to_pc);
             column.add_stream(local_group::magellanic_stream().column(from_pc, to_pc));
             let hii = self.hii_index().column(from_pc, to_pc, length);
-            column.add_hii(HiiGas { gas: hii.gas * PC_CM, dust: hii.dust * PC_CM });
+            column.add_hii(hii.scaled(PC_CM));
+            let dir = d.map(|v| v / length);
+            column.add_molecular(self.shadows().column(from_pc, dir, length).scaled(PC_CM));
+            column.add_molecular(self.bok_index().column(from_pc, dir, length).scaled(PC_CM));
+            column.add_hii(self.shadows().rims.column(from_pc, dir, length).scaled(PC_CM));
             column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }
         let Contents { gas, dust } = column;
@@ -2179,13 +2288,14 @@ mod tests {
     }
 
     #[test]
-    fn ionising_leakage_moves_spiral_arm_gas_into_halos_without_adding_any() {
+    fn ionising_leakage_moves_spiral_arm_gas_into_halos_and_cloud_rims_without_adding_any() {
         let medium = Medium::new(42);
         let index = medium.hii_index();
         let halos: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
-        assert!(halos > 0.0 && index.arm_scale < 1.0);
+        let rims: f64 = index.cloud_rims().rims().iter().map(IonisedRim::mass_solar).sum();
+        assert!(halos > 0.0 && rims > 0.0 && index.arm_scale < 1.0);
         let moved = (1.0 - index.arm_scale) * WIM_ARM_HYDROGEN_SOLAR;
-        assert!((moved / halos - 1.0).abs() < 1e-12, "arm gas moved {moved:e} against halos {halos:e}");
+        assert!((moved / (halos + rims) - 1.0).abs() < 1e-12, "arm gas moved {moved:e} against halos {halos:e} and rims {rims:e}");
         assert!((index.halo_hydrogen_solar() / halos - 1.0).abs() < 1e-9, "halo bodies hold their stated mass");
     }
 
