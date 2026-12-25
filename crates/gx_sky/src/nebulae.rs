@@ -516,16 +516,12 @@ pub struct HiiLines {
     pub rim_contrast: f64,
 }
 
-/// Every line's luminosity (erg s⁻¹) summed over all H II regions' shells and the halos their
-/// leaked light ionises, for a galaxy seed (cached).
-pub(crate) fn galaxy_line_luminosity(seed: u64, m: &Medium) -> [f64; LINES] {
-    static CACHE: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<u64, [f64; LINES]>>> = std::sync::LazyLock::new(Default::default);
-    if let Some(l) = CACHE.lock().unwrap().get(&seed) {
-        return *l;
-    }
+/// Every line's luminosity (erg s⁻¹) of each H II region's shell and the halo its leaked light
+/// ionises, by its young group's id: the light the bake renders.
+pub(crate) fn region_luminosities(m: &Medium) -> Vec<([i64; 3], [f64; LINES])> {
     let hardness = leaked_temperature(m);
     let regions: Vec<HiiRegion> = m.hii_regions().collect();
-    let per_region = crate::galaxies::queue(regions.len(), |k| {
+    crate::galaxies::queue(regions.len(), |k| {
         let r = &regions[k];
         let mut l = hii_sphere(r)?.1;
         if let Some(halo) = halo_sphere(m, r, hardness) {
@@ -533,16 +529,11 @@ pub(crate) fn galaxy_line_luminosity(seed: u64, m: &Medium) -> [f64; LINES] {
                 *a += b;
             }
         }
-        Some(l)
-    });
-    let mut total = [0.; LINES];
-    for l in per_region.into_iter().flatten() {
-        for (a, b) in total.iter_mut().zip(l) {
-            *a += b;
-        }
-    }
-    CACHE.lock().unwrap().insert(seed, total);
-    total
+        Some((r.id.group_id(), l))
+    })
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Every H II region's lines.

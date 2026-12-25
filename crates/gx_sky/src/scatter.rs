@@ -5,10 +5,14 @@
 //!   (ApJ 598, 1017) for Weingartner & Draine 2001's R_V = 3.1 grains ([`crate::outside`]).
 //! - **Single scattering.** Along a ray, dust of extinction depth dτ scatters toward the observer
 //!   ω dτ ∫ I(Ω′) Φ(Ω′·ŝ) dΩ′, ŝ the direction of travel. The grid gives the mean intensity
-//!   J = cu/4π, the dipole a = F/(cu) and the vertical quadrupole Q = ⟨P₂(Ω_z)⟩ of the light,
-//!   I(Ω′) ≈ J [1 + 3a·Ω′ + 5Q P₂(Ω′_z)] (the field taken as symmetric about the vertical in
-//!   its second moment), and Henyey & Greenstein 1941's phase function, whose Legendre terms are
-//!   gˡ, gives S = J [1 + 3g a·ŝ + 5g² Q P₂(ŝ_z)]. Forward scattering of light streaming out of
+//!   J = cu/4π, the dipole a = F/(cu) and the vertical moments Q_l = ⟨P_l(Ω_z)⟩ of the light for
+//!   l = 2, 3 and 4, I(Ω′) ≈ J [1 + 3a·Ω′ + Σ (2l+1) Q_l P_l(Ω′_z)] (the field taken as symmetric
+//!   about the vertical beyond its dipole), and Henyey & Greenstein 1941's phase function, whose
+//!   Legendre terms are gˡ, gives S = J [1 + 3g a·ŝ + Σ (2l+1) gˡ Q_l P_l(ŝ_z)]. The full phase
+//!   function summed over every source gives the dust above Sol 1–7% less light than this turns
+//!   toward it at |b| = 15–60° and 11–15% less at 75–90°, in B and Hα (stopping at l = 2, 11–20% less at
+//!   35–45° and 45–90% more at the poles). At 0.15 µm, where g = 0.67, the series is 15–40% high
+//!   above 35°. Forward scattering of light streaming out of
 //!   the inner Galaxy brightens the sky toward it, and light crowding toward the plane scatters
 //!   less toward the poles, where it must turn by ~90°. A segment of depth Δτ behind depth τ adds
 //!   ω S (1 − e^{−Δτ}) e^{−τ}.
@@ -17,15 +21,11 @@
 //!   ratio of the band's light to the grid band's in the model's own starlight at the Sun (its
 //!   luminosity functions weighted by the local stellar densities). Line light from H II regions
 //!   is in the grid's bands, so it is scattered with the stars' light. A line band ([`crate::LineBand`])
-//!   scatters the grid's own Hα channel times the ratio of its lines to Hα summed over the
-//!   galaxy's H II regions and their halos.
-//! - **Multiple scattering.** The grid carries direct starlight, attenuated by the full
-//!   extinction. Scattered light scatters again: light interacts with probability
-//!   p = 1 − E₂(τ⊥/2), the chance of meeting dust before escaping from the mid-plane of the disc
-//!   (τ⊥ its full depth at the solar circle), and is scattered with probability ω, so every order
-//!   together raises the field, and its scattered light, by 1/(1 − ωp). For the B band that is
-//!   ~1.3, as Bianchi 2024 (A&A 691, A330) finds the whole local field ~30% above its direct
-//!   starlight in the optical.
+//!   scatters the grid's own Hα channel times the ratio of its lines to Hα summed over all of the
+//!   galaxy's H II regions, their halos and the diffuse ionised layer.
+//! - **Multiple scattering.** Scattered light scatters again. The grid carries direct starlight and,
+//!   for heating, direct plus scattered light of every order; each point's scattered light is raised
+//!   by their ratio there, the scattered light taken to come from the same directions as the direct.
 //! - **Reflection nebulae.** Within the point-heating radius r_c of a young group its own light
 //!   beats the grid's cell mean by L/(4πr²) − L/(4πr_c²), as for dust heating, so only that excess
 //!   is added and nothing is counted twice. Dust of extinction x per unit length around it
@@ -33,9 +33,8 @@
 //!   about the group, leaves equally in every direction; it is seen through the observer's column
 //!   to the group as a disc of the scattering-weighted mean radius in V.
 use crate::lines::{self, ALL_LINES, Line};
-use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, CHANNELS, H_ALPHA, cell_radius_pc, light_per_draw};
+use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, CHANNELS, H_ALPHA, MOMENTS, cell_radius_pc, light_per_draw, vertical_legendre};
 use crate::{LUMINOSITY_FUNCTIONS, SkyBand, Starlight, luminosity_functions_at, model, outside, photometry::sky_slot};
-use gx_galaxy::medium::Medium;
 
 type Vec3 = [f64; 3];
 const C_CM: f64 = 2.997_924_58e10;
@@ -51,7 +50,6 @@ struct Scatterer {
     out: usize,
     albedo: f64,
     asymmetry: f64,
-    boost: f64,
     /// Extinction relative to A_V.
     relative: f64,
     /// A_V beyond which this band's scattered light is not followed: where it alone is opaque,
@@ -63,6 +61,15 @@ struct Scatterer {
 
 pub(crate) struct Scattering {
     bands: Vec<Scatterer>,
+}
+
+/// Energy density `u` with directional moments `m`, weighted by the Henyey–Greenstein phase function
+/// of asymmetry `g` for scattering toward the observer along −`d` (4π Φ, 1 for isotropic light);
+/// `legendre` holds P₂, P₃ and P₄ of the travel direction's height, −d_z.
+fn turned(u: f64, m: &[f64; MOMENTS], g: f64, d: Vec3, legendre: &[f64; 3]) -> f64 {
+    let dipole = -(m[0] * d[0] + m[1] * d[1] + m[2] * d[2]);
+    let vertical = g * g * (5. * m[3] * legendre[0] + g * (7. * m[4] * legendre[1] + g * 9. * m[5] * legendre[2]));
+    (u + 3. * g * dipole + vertical).max(0.)
 }
 
 /// ∫₀^y tⁿ e^{−t} dt, the lower incomplete gamma function of integer order.
@@ -102,14 +109,11 @@ fn nebula(y: f64) -> (f64, f64) {
 }
 
 impl Scatterer {
-    fn new(out: usize, lambda: f64, relative: f64, weight: [f64; CHANNELS], tau_perpendicular: f64) -> Self {
-        let albedo = outside::albedo(lambda);
-        let interact = 1. - outside::e2(0.5 * tau_perpendicular * relative);
+    fn new(out: usize, lambda: f64, relative: f64, weight: [f64; CHANNELS]) -> Self {
         Scatterer {
             out,
-            albedo,
+            albedo: outside::albedo(lambda),
             asymmetry: outside::asymmetry(lambda),
-            boost: outside::multiple_scattering_boost(albedo, interact),
             relative,
             limit_av: crate::OPAQUE / relative + 2.,
             weight,
@@ -119,7 +123,7 @@ impl Scatterer {
 
 impl Scattering {
     /// Scattering for every requested band short of [`LONGEST_UM`], or `None` if there is none.
-    pub(crate) fn new(bands: &[SkyBand], seed: u64, medium: &Medium, starlight: &Starlight) -> Option<Self> {
+    pub(crate) fn new(bands: &[SkyBand], starlight: &Starlight) -> Option<Self> {
         // The model's own light at the Sun, per requested slot (W at 10 pc, per pc³) and per grid band.
         let densities = model::densities(model::SUN, true);
         let mut grid_light = [0.; GRID_BANDS];
@@ -135,7 +139,6 @@ impl Scattering {
                 weighted.push((j, d));
             }
         }
-        let tau_perpendicular = starlight.vertical_tau_v();
         let mut out = Vec::new();
         for (k, &band) in bands.iter().enumerate() {
             let lambda = match band {
@@ -151,13 +154,13 @@ impl Scattering {
             let mut weight = [0.; CHANNELS];
             let Some(slot) = sky_slot(band) else {
                 // A line band: the grid's Hα light times the galaxy's ratio of the band's lines to Hα.
-                let luminosity = crate::nebulae::galaxy_line_luminosity(seed, medium);
+                let luminosity = starlight.line_luminosity();
                 let in_band = lines::weights(band);
                 let h_alpha = luminosity[Line::HAlpha.index()];
                 if h_alpha > 0. {
                     weight[H_ALPHA] = ALL_LINES.iter().map(|l| in_band[l.index()] * luminosity[l.index()]).sum::<f64>() / h_alpha;
                 }
-                out.push(Scatterer::new(k, lambda, relative, weight, tau_perpendicular));
+                out.push(Scatterer::new(k, lambda, relative, weight));
                 continue;
             };
             let slot_light: f64 = weighted
@@ -172,7 +175,7 @@ impl Scattering {
                     weight[b] = share * slot_light / grid_light[b];
                 }
             }
-            out.push(Scatterer::new(k, lambda, relative, weight, tau_perpendicular));
+            out.push(Scatterer::new(k, lambda, relative, weight));
         }
         (!out.is_empty()).then_some(Self { bands: out })
     }
@@ -194,23 +197,21 @@ impl Scattering {
             return;
         }
         let (u, m) = starlight.raw_field(mid);
-        let p2 = 0.5 * (3. * d[2] * d[2] - 1.);
+        let boost = starlight.scattering_boost(mid);
+        // Light travels along −d.
+        let legendre = vertical_legendre(-d[2]);
         for (b, o) in self.bands.iter().zip(out.iter_mut()) {
             if av_before > b.limit_av {
                 continue;
             }
-            let (mut j, mut toward, mut planar) = (0., 0., 0.);
-            for q in 0..CHANNELS {
-                j += b.weight[q] * u[q];
-                toward += b.weight[q] * (m[q][0] * d[0] + m[q][1] * d[1] + m[q][2] * d[2]);
-                planar += b.weight[q] * m[q][3];
-            }
-            // Light travels along −d: the dipole term is 3g a·(−d), and P₂ is even.
             let g = b.asymmetry;
-            let phase = j - 3. * g * toward + 5. * g * g * planar * p2;
-            let source = phase.max(0.) * C_CM / (4. * std::f64::consts::PI) * 1e-3;
+            let mut phase = 0.;
+            for q in 0..CHANNELS {
+                phase += b.weight[q] * boost[q] * turned(u[q], &m[q], g, d, &legendre);
+            }
+            let source = phase * C_CM / (4. * std::f64::consts::PI) * 1e-3;
             let (tau, before) = (av * b.relative / MAG_PER_TAU, av_before * b.relative / MAG_PER_TAU);
-            *o += b.albedo * b.boost * source * -(-tau).exp_m1() * (-before).exp();
+            *o += b.albedo * source * -(-tau).exp_m1() * (-before).exp();
         }
     }
 
@@ -261,5 +262,34 @@ mod tests {
         // Series and closed form meet at y = 2.
         assert!((lower_gamma(3, 2. - 1e-9) - lower_gamma(3, 2.)).abs() < 1e-8);
         assert!((lower_gamma(2, 3.) - (2. - (-3f64).exp() * 17.)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn light_streaming_up_from_the_plane_scatters_as_henyey_and_greenstein_have_it() {
+        // Light spread evenly in azimuth and between 10° and 50° above the horizontal, as high
+        // dust sees the disc, summed directly over its directions.
+        let (n, g) = (200, 0.55);
+        let mut m = [0.; MOMENTS];
+        let mut rays = Vec::new();
+        for i in 0..n {
+            let z = 10f64.to_radians().sin() + (50f64.to_radians().sin() - 10f64.to_radians().sin()) * (f64::from(i) + 0.5) / f64::from(n);
+            for k in 0..n {
+                let phi = std::f64::consts::TAU * (f64::from(k) + 0.5) / f64::from(n);
+                let r = (1. - z * z).sqrt();
+                let ray = [r * phi.cos(), r * phi.sin(), z];
+                let p = vertical_legendre(z);
+                for (a, b) in m.iter_mut().zip([ray[0], ray[1], ray[2], p[0], p[1], p[2]]) {
+                    *a += b / f64::from(n * n);
+                }
+                rays.push(ray);
+            }
+        }
+        for latitude in [30f64, 45., 60., 90.] {
+            let b = latitude.to_radians();
+            let d = [b.cos(), 0., b.sin()];
+            let exact = rays.iter().map(|r| -(r[0] * d[0] + r[1] * d[1] + r[2] * d[2])).map(|c| (1. - g * g) / (1. + g * g - 2. * g * c).powf(1.5)).sum::<f64>() / rays.len() as f64;
+            let grid = turned(1., &m, g, d, &vertical_legendre(-d[2]));
+            assert!((grid - exact).abs() < 0.05, "{latitude}°: {grid} against {exact}");
+        }
     }
 }

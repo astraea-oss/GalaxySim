@@ -1054,7 +1054,7 @@ pub fn bake(r: &Request) -> Bake {
         starlight: &starlight,
         bands: bands.infrared.iter().map(|&(out, band)| (out, band, bands.relative_extinction[out])).collect(),
     });
-    let scattering = Scattering::new(&r.bands, r.seed, &m, &starlight);
+    let scattering = Scattering::new(&r.bands, &starlight);
     let warm = bands.any_lines().then(|| nebulae::Diffuse::new(&m));
     // Line bands render the radiative supernova remnants, whose canonical index takes seconds to
     // build on one thread: build it alongside the extinction grid rather than after it.

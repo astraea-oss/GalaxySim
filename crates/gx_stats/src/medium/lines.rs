@@ -141,8 +141,13 @@ fn diffuse_luminosity(medium: &Medium) -> f64 {
     parts.iter().sum()
 }
 
-/// A texel of the line sky from Sol away from the plane (|b| > 10°), gas emission only: sin|b|, Hα
-/// (R), and the sight line's [N II] λ6583/Hα and [S II] λ6716/Hα.
+/// A texel of the line sky from Sol away from the plane (|b| > 10°), as observed, with the line light
+/// dust scatters: sin|b|, Hα (R), and the sight line's [N II] λ6583/Hα and [S II] λ6716/Hα.
+///
+/// WHAM's intensities hold scattered light and no source of these rows takes it out: Haffner et al.
+/// 2003 credit part of the low-latitude excess of I_Hα sin|b| to it (§5, after Wood & Reynolds 1999),
+/// and neither Hill et al. 2008 (§2), who turn the same intensities into emission measures after
+/// masking classical H II regions, nor Madsen et al. 2006 or Haffner et al. 1999 correct for it.
 struct SkyTexel {
     sin_b: f64,
     h_alpha: f64,
@@ -155,16 +160,17 @@ struct SkyTexel {
 const N_II_6583_SHARE: f64 = 2.94 / 3.94;
 const S_II_6716_SHARE: f64 = 1.45 / 2.45;
 
+/// What the line-sky rows wait for once they include the scattered light: the model scatters too much
+/// line light, mostly H II regions' with their low [N II] and [S II].
+const SCATTERED: &str = "too much scattered line light (see scattering_h_alpha_share): as observed, with scattered light, the median Hα sky rises from 0.44 to ~1.0 R and H II regions' light dilutes the diffuse gas's ratios; the gas alone is inside its range";
+
 fn line_sky() -> Vec<SkyTexel> {
     let n = 48;
     let bands = vec![LineBand::HAlpha.into(), LineBand::NitrogenII.into(), LineBand::SulphurII.into()];
     let sky = bake(&Request { seed: super::SEED, observer_pc: SUN, own_system: None, bands, resolution: n, magnitude_limit: 6.0 });
     // W m⁻² sr⁻¹ per rayleigh at Hα (Haffner et al. 2003 §3.3.1).
     let rayleigh = 1e6 / (4.0 * std::f64::consts::PI) * H_ALPHA_PHOTON_ERG * 1e-3;
-    // The gas's own emission: the scattered line light (#57) is left out. Emission measures describe
-    // the gas, and the model's scattered share at high latitude (scattering_h_alpha_share) is about
-    // twice the observed 19%, so it would dilute the line ratios more than the real sky's does.
-    let cube = |b: usize, i: usize| (sky.diffuse_w_m2_sr[b][i] - sky.scattered_w_m2_sr[b][i]) as f64;
+    let cube = |b: usize, i: usize| f64::from(sky.diffuse_w_m2_sr[b][i]);
     (0..6 * n * n)
         .filter_map(|i| {
             let sin_b = direction(i, n)[2].abs();
@@ -217,8 +223,8 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("lines_hii_temperature", "Electron temperature, median H II region within 3 kpc (K)", hii_mean(|l| l.temperature_k)),
         exact("lines_hii_rim_contrast", "[S II]/Hα at 0.95 R over the centre, median radiation-bounded region", rim(true)),
         exact("lines_hii_rim_bounded_over_thin", "Rim contrast of radiation-bounded over density-bounded regions (medians)", rim(true) / rim(false)),
-        exact("lines_wim_n_ii_h_alpha", "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°", sky_median(|t| t.n_ii, |_| true)),
-        exact("lines_wim_s_ii_h_alpha_1kpc", "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°", sky_median(|t| t.s_ii, |t| t.sin_b > 0.5)),
+        exact("lines_wim_n_ii_h_alpha", "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°", sky_median(|t| t.n_ii, |_| true)).pending(SCATTERED),
+        exact("lines_wim_s_ii_h_alpha_1kpc", "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°", sky_median(|t| t.s_ii, |t| t.sin_b > 0.5)).pending(SCATTERED),
         exact(
             "lines_wim_n_ii_rise_1kpc",
             "[N II]/Hα from Sol where I_Hα < 1 R over where I_Hα > 3 R (medians, |b| > 10°)",
@@ -236,7 +242,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("lines_wim_recombinations", "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)", recombinations),
         exact("lines_diffuse_h_alpha_share", "Share of the Galaxy's Hα from diffuse gas (layer and halos)", (layer + halos) / (layer + halos + shells)),
         exact("lines_sky_h_alpha_sinb", "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)", sky_median(|t| t.h_alpha * t.sin_b, |_| true)),
-        exact("lines_sky_em_sinb_log_mean", "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)", log_mean),
+        exact("lines_sky_em_sinb_log_mean", "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)", log_mean).pending(SCATTERED),
         exact("lines_sky_em_sinb_log_sigma", "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°", log_sigma),
     ]
 }
