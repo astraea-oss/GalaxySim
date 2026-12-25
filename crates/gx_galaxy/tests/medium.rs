@@ -1483,7 +1483,10 @@ fn the_central_molecular_zone_holds_its_named_clouds_and_dense_turbulent_warm_ga
         let first = |m: &Medium| m.molecular_clouds().find(|c| c.zone == Some(zone) && !c.catalogued);
         let (fa, fb) = (first(&a).expect("every inner zone seeds clouds"), first(&b).unwrap());
         assert_ne!(fa, fb, "{zone:?} clouds depend on the seed");
-        assert!(a.sample(fa.centre_pc, 0.0).molecular_cloud == Some(fa.id));
+        // Its centre lies in it, or in a denser cloud overlapping it there.
+        let found = a.molecular_cloud(a.sample(fa.centre_pc, 0.0).molecular_cloud.expect("molecular gas at a cloud's centre")).unwrap();
+        let apart = (0..3).map(|i| (found.centre_pc[i] - fa.centre_pc[i]).powi(2)).sum::<f64>().sqrt();
+        assert!(apart < found.radius_pc, "{zone:?}: {found:?} at the centre of {fa:?}");
     }
 }
 
