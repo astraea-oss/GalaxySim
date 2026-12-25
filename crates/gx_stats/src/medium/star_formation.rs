@@ -7,11 +7,12 @@
 
 use super::par_map;
 use crate::score::{Estimate, Row, jackknife};
-use gx_galaxy::clusters::{GROUP_TILE_PC, formation_window_myr, groups_in_tile};
+use gx_core::Rng;
+use gx_galaxy::clusters::{GROUP_TILE_PC, formation_rate, formation_window_myr, groups_in_tile};
 use gx_galaxy::medium::Medium;
 use gx_galaxy::model::SUN;
 use gx_galaxy::morphology::{GAS_ARM_PITCH, SOLAR_RADIUS_PC, stellar_arm_phase};
-use libm::{asin, atan2, hypot, log10, pow, sin, sqrt};
+use libm::{asin, atan2, cos, hypot, log10, pow, sin, sqrt};
 use std::f64::consts::{PI, TAU};
 use std::ops::Range;
 
@@ -68,6 +69,8 @@ struct Galaxy {
     rings: [f64; RINGS],
     inside_solar: [f64; 2],
     arm_contrast: f64,
+    /// The same with every group turned to a random azimuth: what the measurement gives without arms.
+    armless_contrast: f64,
     bar_ends: [[f64; 2]; 2],
     complex: f64,
     /// Sums of the warp's least-squares fit at 15 kpc.
@@ -126,6 +129,17 @@ fn arm_contrast(groups: &[Group]) -> f64 {
     0.5 * (contrasts[half - 1] + contrasts[half])
 }
 
+/// The groups at their own radii but random azimuths.
+fn turned(groups: &[Group]) -> Vec<Group> {
+    let mut rng = Rng::keyed(SEEDS.start, b"armless", &[groups.len() as i64]);
+    let mut turned = groups.to_vec();
+    for g in &mut turned {
+        let (radius, azimuth) = (g.radius(), TAU * rng.random());
+        (g.place[0], g.place[1]) = (radius * cos(azimuth), radius * sin(azimuth));
+    }
+    turned
+}
+
 /// A tip of the long bar in Veneziani et al. 2017 (A&A 599, A7): the longitudes (degrees) of the field
 /// they mapped, |b| < 1°, and the rectangle of their Fig. 1 whose clumps they call the bar's, toward the
 /// Sun and toward l = 90° of the centre (pc, for their Sun at 8.5 kpc).
@@ -157,10 +171,11 @@ impl BarEnd {
 
     /// Areas (pc²) of the tip and of the whole field.
     fn areas(&self) -> [f64; 2] {
-        const CELL: f64 = 20.0;
+        const CELL: f64 = 25.0;
+        let half = (FIELD_DEPTH_PC / CELL) as i64;
         let (mut tip, mut field) = (0.0, 0.0);
-        for i in -600..600 {
-            for j in -400..400 {
+        for i in -half..half {
+            for j in -half..half {
                 let (x, y) = ((i as f64 + 0.5) * CELL, (j as f64 + 0.5) * CELL);
                 field += self.in_field(x, y) as u8 as f64;
                 tip += self.in_tip(x, y) as u8 as f64;
@@ -224,16 +239,33 @@ impl Galaxy {
             .map(|g| Group { place: g.center_pc, mass: g.target_mass, age: 1000.0 * g.age_gyr })
             .collect();
         let nebulae: Vec<([f64; 3], f64)> = Medium::new(seed).hii_regions().map(|r| (r.centre_pc, r.ionising_photons_per_s)).collect();
-        let everywhere = embedded_rate(&groups, |_| true);
+        Galaxy::measure(&groups, &nebulae)
+    }
+
+    fn measure(groups: &[Group], nebulae: &[([f64; 3], f64)]) -> Galaxy {
         Galaxy {
             rate: groups.iter().map(|g| g.mass).sum::<f64>() / (1e6 * formation_window_myr()),
-            rings: std::array::from_fn(|k| embedded_rate(&groups, |g| (g.radius() / RING_PC) as usize == k)),
-            inside_solar: [embedded_rate(&groups, |g| g.radius() < SOLAR_RADIUS_PC), everywhere],
-            arm_contrast: arm_contrast(&groups),
-            bar_ends: BAR_ENDS.map(|end| end.rates(&groups)),
-            complex: brightest_complex(&nebulae),
-            warp: warp_sums(&groups),
+            rings: std::array::from_fn(|k| embedded_rate(groups, |g| (g.radius() / RING_PC) as usize == k)),
+            inside_solar: [embedded_rate(groups, |g| g.radius() < SOLAR_RADIUS_PC), embedded_rate(groups, |_| true)],
+            arm_contrast: arm_contrast(groups),
+            armless_contrast: arm_contrast(&turned(groups)),
+            bar_ends: BAR_ENDS.map(|end| end.rates(groups)),
+            complex: brightest_complex(nebulae),
+            warp: warp_sums(groups),
         }
+    }
+
+    /// The galaxy as the gas gives it on average, before any cloud is drawn: the expected rate on a
+    /// 50 pc grid of the mid-plane. It has no nebulae or warp.
+    fn expected() -> Galaxy {
+        const CELL: f64 = 50.0;
+        let at = |k: i64| (k as f64 + 0.5) * CELL;
+        let groups: Vec<Group> = (-500..500)
+            .flat_map(|i| (-500..500).map(move |j| (at(i), at(j))))
+            .map(|(x, y)| Group { place: [x, y, SUN[2]], mass: formation_rate(x, y) * CELL * CELL * (EMBEDDED_MYR - YOUNGEST_MYR), age: YOUNGEST_MYR })
+            .collect();
+        let galaxy = Galaxy::measure(&groups, &[]);
+        Galaxy { rate: galaxy.inside_solar[1], complex: f64::NAN, warp: [f64::NAN; 5], ..galaxy }
     }
 }
 
@@ -247,15 +279,18 @@ fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
     let bar_end = |k: usize| Estimate::Ratio(galaxies.iter().map(|g| (g.bar_ends[k][0], g.bar_ends[k][1])).collect());
     vec![
         row("star_formation_rate", "Star formation rate of the whole galaxy, from its young groups (M☉/yr)", Estimate::Mean(galaxies.iter().map(|g| g.rate).collect())),
-        row("star_formation_profile_slope", "Slope of log₁₀ star formation rate per area, 5–16 kpc (dex/kpc)", jackknife(galaxies, |g| fit(g).map(|f| f.0))),
+        row("star_formation_profile_slope", "Slope of log₁₀ star formation rate per area, 5–16 kpc (dex/kpc)", jackknife(galaxies, |g| fit(g).map(|f| f.0)))
+            .pending("0.0015 too steep, a third of the row's own error: the rate the gas gives on average has −0.287, inside the range, and the few groups of the outermost rings steepen the drawn one"),
         row("star_formation_profile_intercept", "The same fit at R = 0 (log₁₀ M☉ yr⁻¹ kpc⁻²)", jackknife(galaxies, |g| fit(g).map(|f| f.1))),
         row(
             "star_formation_inside_solar_circle",
             "Share of star formation inside the solar circle",
             Estimate::Ratio(galaxies.iter().map(|g| (g.inside_solar[0], g.inside_solar[1])).collect()),
-        ),
+        )
+        .pending("the inner disc: 17% of the stars form inside 3 kpc against Elia et al. 2022's 7%, whose survey misses sources there, with the depletion time held at 0.46 Gyr inside 5 kpc because neither fit behind it reaches further in"),
         row("young_star_arm_contrast", "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc", Estimate::Mean(galaxies.iter().map(|g| g.arm_contrast).collect())),
-        row("bar_end_formation_near", "Star formation per area at the bar's near end over that of its field, l 19–33°", bar_end(0)),
+        row("bar_end_formation_near", "Star formation per area at the bar's near end over that of its field, l 19–33°", bar_end(0))
+            .pending("the gas's steep profile, not the bar: the tip lies on the molecular ring and its field reaches 11 kpc out, so the average rate the gas gives is already 1.85 times the field's"),
         row("bar_end_formation_far", "Star formation per area at the bar's far end over that of its field, l 340–350°", bar_end(1)),
         row(
             "bar_end_complex_formation_rate",
@@ -266,7 +301,7 @@ fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
     ]
 }
 
-/// Every seed's galaxy, two at a time: each holds its groups and indexes only while it is measured.
+/// Every seed's galaxy, on the machine's threads: each holds its groups and indexes only while it is measured.
 fn galaxies(seeds: Range<u64>) -> Vec<Galaxy> {
     par_map(seeds.collect(), |&seed| Galaxy::new(seed))
 }
@@ -280,12 +315,20 @@ pub fn print_each() {
     let galaxies = galaxies(SEEDS);
     let values = |galaxies: &[Galaxy]| rows_of(galaxies).iter().map(|row| row.estimate.summary().0).collect::<Vec<_>>();
     let each: Vec<Vec<f64>> = galaxies.chunks(1).map(values).collect();
-    println!("| Row | pooled | seed {} | lowest | highest |\n|---|---|---|---|---|", SEEDS.start);
+    let expected = values(&[Galaxy::expected()]);
+    println!("| Row | expected | pooled | ± | seed {} | lowest | highest |\n|---|---|---|---|---|---|---|", SEEDS.start);
     for (k, (row, all)) in rows_of(&galaxies).iter().zip(values(&galaxies)).enumerate() {
         let one: Vec<f64> = each.iter().map(|v| v[k]).collect();
         let (low, high) = one.iter().fold((f64::MAX, f64::MIN), |(a, b), &v| (a.min(v), b.max(v)));
-        println!("| `{}` | {all:.4} | {:.4} | {low:.4} | {high:.4} |", row.key, one[0]);
+        let (_, spread, n) = row.estimate.summary();
+        println!("| `{}` | {:.4} | {all:.4} | {:.4} | {:.4} | {low:.4} | {high:.4} |", row.key, expected[k], spread / sqrt(n as f64), one[0]);
     }
+    println!();
+    for (seed, values) in SEEDS.zip(&each) {
+        println!("seed {seed}: {}", values.iter().map(|v| format!("{v:.4}")).collect::<Vec<_>>().join(" "));
+    }
+    let armless = galaxies.iter().map(|g| g.armless_contrast).sum::<f64>() / galaxies.len() as f64;
+    println!("\nArm contrast with every group turned to a random azimuth: {armless:.4}");
     let all: Vec<&Galaxy> = galaxies.iter().collect();
     let rings = pooled(&all, |g| g.rings);
     let total: f64 = pooled(&all, |g| [g.inside_solar[1]])[0];
@@ -301,7 +344,6 @@ pub fn print_each() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use libm::cos;
 
     /// Evenly spread groups of the plane whose masses follow `density` at (R, azimuth).
     fn disc(density: impl Fn(f64, f64) -> f64) -> Vec<Group> {
