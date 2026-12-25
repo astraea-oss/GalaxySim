@@ -1141,7 +1141,7 @@
       "label": "GALEX diffuse FUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "pending": "293 against 454 (376 before #64, inside the range by offsetting errors). The drop came with young groups born from the gas, likely because few lie near Sol in this galaxy; the cause was not isolated. The phase series is 15–40% high at 0.15 µm, while the model lacks the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. (Follow-up: a longer phase series in the FUV, then add the two-photon and H₂ light, and an isotropic term for the rest)",
       "published": 454.0,
-      "rust": 292.7682411402109,
+      "rust": 292.7702954385252,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1171,7 +1171,7 @@
       "label": "GALEX diffuse FUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.7–2.7 times too bright even after the scattering and starlight-colour fixes, which took 1–6% off (FUV 5140 and 3490 against 2560 and 1590; NUV 7360, 6730, 4030 and 1710 against 3310, 2510, 1880 and 1010). The phase series, still 15–40% high at 0.15 µm above 35°, may add to it; nearer the plane its error is not measured. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
       "published": 1590.0,
-      "rust": 2431.466050648501,
+      "rust": 2431.612056312226,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1185,7 +1185,7 @@
       "key": "galex_fuv_upper",
       "label": "GALEX diffuse FUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "published": 868.0,
-      "rust": 698.55994767474,
+      "rust": 698.5581419318778,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1199,7 +1199,7 @@
       "key": "galex_nuv_high",
       "label": "GALEX diffuse NUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "published": 708.0,
-      "rust": 701.2995644302307,
+      "rust": 701.3013585928115,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1229,7 +1229,7 @@
       "label": "GALEX diffuse NUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.7–2.7 times too bright even after the scattering and starlight-colour fixes, which took 1–6% off (FUV 5140 and 3490 against 2560 and 1590; NUV 7360, 6730, 4030 and 1710 against 3310, 2510, 1880 and 1010). The phase series, still 15–40% high at 0.15 µm above 35°, may add to it; nearer the plane its error is not measured. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
       "published": 1880.0,
-      "rust": 3093.0824492950674,
+      "rust": 3093.1872699015466,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1244,7 +1244,7 @@
       "label": "GALEX diffuse NUV, 150° < l < 210°, |b| < 5° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.7–2.7 times too bright even after the scattering and starlight-colour fixes, which took 1–6% off (FUV 5140 and 3490 against 2560 and 1590; NUV 7360, 6730, 4030 and 1710 against 3310, 2510, 1880 and 1010). The phase series, still 15–40% high at 0.15 µm above 35°, may add to it; nearer the plane its error is not measured. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
       "published": 3310.0,
-      "rust": 5620.76237749674,
+      "rust": 5617.061462133968,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1259,7 +1259,7 @@
       "label": "GALEX diffuse NUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
       "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.7–2.7 times too bright even after the scattering and starlight-colour fixes, which took 1–6% off (FUV 5140 and 3490 against 2560 and 1590; NUV 7360, 6730, 4030 and 1710 against 3310, 2510, 1880 and 1010). The phase series, still 15–40% high at 0.15 µm above 35°, may add to it; nearer the plane its error is not measured. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
       "published": 1010.0,
-      "rust": 1480.6061182403744,
+      "rust": 1480.604540880106,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -4007,7 +4007,7 @@
       "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
       "pending": "excess high-latitude starlight (follow-up to #49): at the top of its range with the Local Bubble's dust cleared, and median bins above 15° are 0.10–0.27 mag brighter than Gaia's",
       "published": 40.0,
-      "rust": 48.684369738162324,
+      "rust": 48.68436973044193,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -4021,7 +4021,7 @@
       "key": "sky_dgl_share",
       "label": "Diffuse galactic light / starlight",
       "published": 0.25,
-      "rust": 0.27512649711771175,
+      "rust": 0.2751264971334575,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -4063,7 +4063,7 @@
       "key": "sky_integrated_v",
       "label": "Integrated V of all starlight (mag)",
       "published": -6.64,
-      "rust": -6.765667087973853,
+      "rust": -6.7656670878821865,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
