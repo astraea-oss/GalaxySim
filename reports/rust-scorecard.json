@@ -990,7 +990,6 @@
       "inside": true,
       "key": "gamma_index_plane_inner",
       "label": "Fermi diffuse photon index 1–100 GeV, |l| < 30°, |b| < 5°",
-      "pending": "#56's radiation-field grid for inverse Compton, and the inner Galaxy's harder cosmic-ray protons (Acero et al. 2016), which #53's spectrum lacks",
       "published": 2.5,
       "rust": 2.5991157343028592,
       "rust_seeds": 1,
@@ -1005,7 +1004,7 @@
       "inside": false,
       "key": "gamma_index_plane_outer",
       "label": "Fermi diffuse photon index 1–100 GeV, 150° < l < 210°, |b| < 5°",
-      "pending": "#56's radiation-field grid for inverse Compton: the local emissivity alone (Casandjian 2015) is 2.75–2.8",
+      "pending": "the outer Galaxy's γ-ray emissivity (follow-up): the local one alone (Casandjian 2015) is 2.75–2.8 and #53's protons soften outward, while inverse Compton on #56's starlight grid leaves the index where a smooth stand-in had it (2.793 to 2.798)",
       "published": 2.65,
       "rust": 2.7979107817401987,
       "rust_seeds": 1,
@@ -1480,12 +1479,12 @@
         0.73
       ],
       "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
-      "inside": false,
+      "inside": true,
       "key": "ir_dirbe_100um_per_hydrogen",
       "label": "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 0.61,
-      "rust": 0.46465593923691195,
+      "rust": 0.5256659458075421,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1500,7 +1499,7 @@
       "label": "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: PAH charge balance",
       "published": 0.029,
-      "rust": 0.014403386789122157,
+      "rust": 0.015922286058737644,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1510,12 +1509,12 @@
         1.01
       ],
       "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
-      "inside": false,
+      "inside": true,
       "key": "ir_dirbe_240um_per_hydrogen",
       "label": "250 µm (DIRBE 240 µm) emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 0.84,
-      "rust": 0.6413684815309246,
+      "rust": 0.6810480663567308,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1529,7 +1528,7 @@
       "key": "ir_dust_power_per_hydrogen",
       "label": "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)",
       "published": 3.4,
-      "rust": 3.581046528017828,
+      "rust": 3.958480015496106,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1543,7 +1542,7 @@
       "key": "ir_dust_temperature_inner",
       "label": "Dust colour temperature in H I, 1.5–4.2 kpc ring (β = 1.8, 100–500 µm; K)",
       "published": 24.0,
-      "rust": 22.92533596761615,
+      "rust": 24.221728149470586,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1558,7 +1557,7 @@
       "label": "Dust colour temperature in H I, 9.8–25 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 13.9,
-      "rust": 15.74046680070861,
+      "rust": 15.695057860877949,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1573,7 +1572,7 @@
       "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 17.6,
-      "rust": 19.122006816665454,
+      "rust": 19.565120242133453,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
