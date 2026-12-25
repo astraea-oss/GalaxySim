@@ -643,7 +643,7 @@
       "inside": false,
       "key": "dust_gc_extinction_ks",
       "label": "Ks extinction toward the Galactic centre (mag)",
-      "pending": "an inner-Galaxy extinction law: at R_V = 3.1 the smooth disc in front of the bar region alone gives A_Ks ≈ 2.7, and this exact sightline also crosses two seeded clouds of the 1.3–3 kpc depression",
+      "pending": "the clouds on this one sight line, and an inner-Galaxy extinction law (R_V = 3.1 here): seeded molecular clouds give 2.8 of its A_Ks 3.6 and smooth gas only 0.8",
       "published": 2.42,
       "rust": 3.641394148972622,
       "rust_seeds": 1,
@@ -715,7 +715,7 @@
       "inside": false,
       "key": "dust_polar_reddening",
       "label": "E(B−V) toward the Galactic poles (mag)",
-      "pending": "smooth layers above the Local Bubble (follow-up to #49)",
+      "pending": "smooth layers above the Local Bubble (follow-up to #49): with the bubble cleared the poles still have E(B−V) 0.026, twice SFD's",
       "published": 0.012,
       "rust": 0.025793216395542842,
       "rust_seeds": 1,
@@ -1434,7 +1434,7 @@
       "inside": false,
       "key": "inner_hot_mass_3kpc",
       "label": "Hot hydrogen (hot disc and hot halo gas) inside R = 3 kpc, |z| < 5 kpc (M☉)",
-      "pending": "an inner hot-gas profile: the hot halo β-model alone puts ≈ 3.9×10⁷ M☉ inside 3 kpc, ~3× Almy et al.'s X-ray bulge",
+      "pending": "an inner hot-gas profile: 5.2×10⁷ M☉, ~4× Almy et al.'s X-ray bulge, of which the hot halo β-model is ≈ 3.4×10⁷, the Fermi and eROSITA bubbles' gas (#53) ≈ 1.4×10⁷ and the hot disc ≈ 0.4×10⁷",
       "published": 12000000.0,
       "rust": 52166529.52811777,
       "rust_seeds": 1,
@@ -1762,7 +1762,7 @@
       "key": "lines_sky_em_sinb_log_mean",
       "label": "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)",
       "published": 0.146,
-      "rust": 0.05481251484511031,
+      "rust": 0.0548125132189272,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1776,7 +1776,7 @@
       "key": "lines_sky_em_sinb_log_sigma",
       "label": "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°",
       "published": 0.19,
-      "rust": 0.1837841790565142,
+      "rust": 0.18378417761527924,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2013,14 +2013,13 @@
         200.0
       ],
       "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937); Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "inside": false,
+      "inside": true,
       "key": "molecular_centroid_14kpc",
-      "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
-      "pending": "#41 gas warp",
+      "label": "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)",
       "published": 150.0,
-      "rust": 533.8019942488672,
-      "rust_seeds": 1,
-      "standard_error": 0.0
+      "rust": 123.5285804033692,
+      "rust_seeds": 64,
+      "standard_error": 8.354884407589356
     },
     "molecular_cloud_count": {
       "accepted": [
@@ -2356,7 +2355,7 @@
       "key": "og_lmc_bv",
       "label": "LMC: integrated B − V from Sol, through our dust",
       "published": 0.51,
-      "rust": 0.5120085027742427,
+      "rust": 0.5115065358659711,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2384,7 +2383,7 @@
       "key": "og_lmc_v",
       "label": "LMC: integrated V from Sol, through our dust (mag)",
       "published": 0.4,
-      "rust": 0.3642584384789156,
+      "rust": 0.3648399357761154,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2398,7 +2397,7 @@
       "key": "og_m31_bv",
       "label": "Andromeda: integrated B − V from Sol, through our dust",
       "published": 0.92,
-      "rust": 0.9488342296698153,
+      "rust": 0.9465900561463725,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2412,7 +2411,7 @@
       "key": "og_m31_r25",
       "label": "Andromeda: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
       "published": 95.3,
-      "rust": 94.85816128525421,
+      "rust": 95.07479992550158,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2426,7 +2425,7 @@
       "key": "og_m31_v",
       "label": "Andromeda: integrated V from Sol, through our dust (mag)",
       "published": 3.44,
-      "rust": 3.5511813145416973,
+      "rust": 3.523720752444933,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2440,7 +2439,7 @@
       "key": "og_m33_bv",
       "label": "Triangulum: integrated B − V from Sol, through our dust",
       "published": 0.55,
-      "rust": 0.5798428382293634,
+      "rust": 0.5790455877063145,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2468,7 +2467,7 @@
       "key": "og_m33_v",
       "label": "Triangulum: integrated V from Sol, through our dust (mag)",
       "published": 5.72,
-      "rust": 5.789074401027682,
+      "rust": 5.793170301374284,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2482,7 +2481,7 @@
       "key": "og_smc_bv",
       "label": "SMC: integrated B − V from Sol, through our dust",
       "published": 0.45,
-      "rust": 0.45453703632794573,
+      "rust": 0.4545370341529651,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2510,7 +2509,7 @@
       "key": "og_smc_v",
       "label": "SMC: integrated V from Sol, through our dust (mag)",
       "published": 2.25,
-      "rust": 2.2415857650753654,
+      "rust": 2.2415857686744856,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3163,7 +3162,7 @@
       "inside": false,
       "key": "sky_coalsack",
       "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
-      "pending": "#48 catalogued clouds near Sol",
+      "pending": "the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 1.02 mag deep against 0.46, 0.8 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.3 to 4 kpc (2.7–2.9 beside it)",
       "published": 0.46,
       "rust": 1.0243280668941104,
       "rust_seeds": 1,
@@ -3178,9 +3177,9 @@
       "inside": true,
       "key": "sky_cosecant_s10",
       "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
-      "pending": "high-latitude starlight once the Local Bubble clears its dust (follow-up to #49)",
+      "pending": "excess high-latitude starlight (follow-up to #49): at the top of its range with the Local Bubble's dust cleared, and median bins above 15° are 0.10–0.27 mag brighter than Gaia's",
       "published": 40.0,
-      "rust": 49.58661224195907,
+      "rust": 49.58665124677046,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3237,7 +3236,7 @@
       "key": "sky_integrated_v",
       "label": "Integrated V of all starlight (mag)",
       "published": -6.64,
-      "rust": -6.806184333729427,
+      "rust": -6.806185529819264,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -4206,7 +4205,7 @@
       "inside": false,
       "key": "wmap23_plane_outer",
       "label": "WMAP 22.8 GHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
-      "pending": "the warm ionised gas's free-free toward the anticentre (follow-up to #42): running YMW16's arm gas over its full tracks raised this row from 1340 to 1820 µK, against 1190 ± 30%",
+      "pending": "free-free and spinning dust toward the anticentre (follow-up): 2080 µK against 1190 ± 30%, of which the diffuse ionised gas's free-free is 1040 (YMW16's arm gas over its full tracks), spinning dust 670, smooth H II regions 240, synchrotron 120 and remnants 30",
       "published": 1190.0,
       "rust": 2076.852568449918,
       "rust_seeds": 1,
