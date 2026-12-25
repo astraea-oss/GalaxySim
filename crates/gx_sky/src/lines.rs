@@ -225,16 +225,23 @@ pub(crate) struct Ionisation {
     pub temperature: f64,
 }
 
-fn log_interpolate(nodes: &[f64], values: &[f64], x: f64) -> f64 {
-    let lx = x.max(nodes[0]).ln();
-    let i = nodes.partition_point(|&n| n.ln() <= lx).clamp(1, nodes.len() - 1) - 1;
-    let t = ((lx - nodes[i].ln()) / (nodes[i + 1].ln() - nodes[i].ln())).clamp(0., 1.);
-    values[i] + t * (values[i + 1] - values[i])
+/// The interval of [`DENSITY_NODES`] holding a density, and how far along it in log density it lies.
+fn density_place(electrons: f64) -> (usize, f64) {
+    static LOGS: LazyLock<[f64; DENSITY_NODES.len()]> = LazyLock::new(|| DENSITY_NODES.map(f64::ln));
+    let logs = &*LOGS;
+    let x = electrons.max(DENSITY_NODES[0]).ln();
+    let i = logs.partition_point(|&n| n <= x).clamp(1, logs.len() - 1) - 1;
+    (i, ((x - logs[i]) / (logs[i + 1] - logs[i])).clamp(0., 1.))
 }
 
 /// Every line's emissivity relative to Hα (energy units) in gas of this ionisation, electron
 /// density (cm⁻³) and abundances (O, N, S per H).
 pub(crate) fn ratios(state: &Ionisation, electrons: f64, abundance: [f64; 3]) -> [f64; LINES] {
+    quenched(thin_ratios(state, abundance), electrons)
+}
+
+/// [`ratios`] in the thinnest gas, where no collision quenches a line: all that depends on the state.
+pub(crate) fn thin_ratios(state: &Ionisation, abundance: [f64; 3]) -> [f64; LINES] {
     let t = state.temperature.max(1000.) * 1e-4;
     let hydrogen = state.fractions[Ion::HII as usize].max(1e-6);
     ALL_LINES.map(|line| {
@@ -246,9 +253,14 @@ pub(crate) fn ratios(state: &Ionisation, electrons: f64, abundance: [f64; 3]) ->
             Kind::Helium => HELIUM * state.fractions[Ion::HeII as usize] / hydrogen,
             Kind::Forbidden(element, ion) => abundance[element as usize] * state.fractions[ion as usize] / hydrogen,
         };
-        let density = spec.density.map_or(1., |d| log_interpolate(&DENSITY_NODES, &d, electrons));
-        shape * per_ion * density
+        shape * per_ion
     })
+}
+
+/// [`thin_ratios`] at an electron density (cm⁻³).
+pub(crate) fn quenched(thin: [f64; LINES], electrons: f64) -> [f64; LINES] {
+    let (i, t) = density_place(electrons);
+    std::array::from_fn(|k| thin[k] * ALL_LINES[k].spec().density.map_or(1., |d| d[i] + t * (d[i + 1] - d[i])))
 }
 
 // ---------------------------------------------------------------------------------------------

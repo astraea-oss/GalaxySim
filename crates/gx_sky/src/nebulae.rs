@@ -36,7 +36,7 @@
 //!   shocks need non-radiative shock physics the grid lacks, and superbubbles, whose walls the H II
 //!   regions and diffuse gas already light, add nothing.
 use gx_core::units::{GAS_PER_HYDROGEN, PC_CM};
-use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, ratios};
+use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, quenched, ratios, thin_ratios};
 use crate::{direction, index, paint::{GlowSource, Glows}, solid_angle};
 use gx_galaxy::medium::{HiiRegion, HiiRegionId, IonisedRim, Medium, Phase, Remnant, RemnantId, RemnantStage};
 
@@ -388,6 +388,8 @@ impl LitShell {
         let abundance = abundances(galactic_radius);
         let mut cumulative = 0.;
         let mut temperature = (0., 0.);
+        // Neighbouring nodes mostly share a bin, and so its state.
+        let mut held: Option<(usize, Ionisation, f64, [f64; LINES])> = None;
         let emissivity = nodes
             .iter()
             .zip(&weights)
@@ -395,15 +397,19 @@ impl LitShell {
                 let within = (cumulative + 0.5 * w) / total;
                 cumulative += w;
                 let q = self.absorbed * if self.lit.is_some() { 1. - within } else { within };
-                let bin = &bins[edges.partition_point(|&e| e < q).min(bins.len() - 1)];
-                let state = Ionisation { fractions: std::array::from_fn(|k| bin[k]), temperature: bin[IONS] };
+                let k = edges.partition_point(|&e| e < q).min(bins.len() - 1);
+                let (_, state, h_alpha_per_square, thin) = held.filter(|h| h.0 == k).unwrap_or_else(|| {
+                    let state = Ionisation { fractions: std::array::from_fn(|f| bins[k][f]), temperature: bins[k][IONS] };
+                    (k, state, h_alpha_emissivity(state.temperature), thin_ratios(&state, abundance))
+                });
+                held = Some((k, state, h_alpha_per_square, thin));
                 let n = density(x);
                 let protons = n * state.fractions[Ion::HII as usize];
                 let electrons = n * (state.fractions[Ion::HII as usize] + HELIUM * state.fractions[Ion::HeII as usize]);
-                let h_alpha = protons * electrons * h_alpha_emissivity(state.temperature);
+                let h_alpha = protons * electrons * h_alpha_per_square;
                 temperature.0 += h_alpha * x * x * state.temperature;
                 temperature.1 += h_alpha * x * x;
-                ratios(&state, electrons, abundance).map(|k| k * h_alpha)
+                quenched(thin, electrons).map(|r| r * h_alpha)
             })
             .collect();
         let sphere = Sphere { lit: self.lit, centre: self.centre, radius: big_r, inner: a, nodes, emissivity };
