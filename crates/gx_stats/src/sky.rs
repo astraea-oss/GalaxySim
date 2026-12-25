@@ -144,16 +144,11 @@ pub fn rows() -> Vec<Row> {
         ));
     }
     for l in (0..360).step_by(30) {
-        let sector = row(
+        rows.push(row(
             format!("sky_longitude_{l:03}"),
             format!("Median integrated V, l {l}–{}°, |b| < 5° (mag/arcsec²)", l + 30),
             mu(&sky.band(l as f64, l as f64 + 30., 0., 5.)),
-        );
-        // Of #46's 0.17 mag, 0.12 is the clumping inside molecular clouds, which leaves more of the
-        // sky between clumps clear, and which has too much of its mass in dense gas
-        // (`turb_molecular_dense_share`). Splitting clouds by the share their −2.7 spectrum asks for
-        // (`clouds::hierarchy`) gives back 0.06.
-        rows.push(if l == 30 { sector.pending("#47: molecular clouds hold too much of their dust in dense clumps (turb_molecular_dense_share)") } else { sector });
+        ));
     }
     // 60° windows every 30°, labelled by their centre.
     let window = |c: i32| mu(&sky.band((c - 30) as f64, (c + 30) as f64, 0., 5.));

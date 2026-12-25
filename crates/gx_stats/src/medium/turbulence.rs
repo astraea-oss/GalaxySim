@@ -5,8 +5,12 @@
 //! Computable here: molecular column-density PDFs, tails, dense-gas fractions and power spectra;
 //! the atomic power spectrum, cirrus contrast and sight-line scatter; the warm ionised
 //! emission-measure distribution, sight-line scatter and structure function. Not computable from a
-//! density field: velocity statistics, filaments and cores (#47), star-formation-dependent PDF tails
-//! (#64), hot-gas patchiness, and H II bubble relations (#50, #51).
+//! density field: velocity statistics, hot-gas patchiness, and H II bubble relations (#50, #51).
+//! Filaments' widths and profiles and prestellar cores are in [`super::filaments`].
+//!
+//! Molecular clouds are sampled by the state of their star formation, as the observers' were: the
+//! nearest star-forming clouds (Taurus, Ophiuchus, Orion, Aquila) and quiescent ones (Polaris, the
+//! Pipe) have different column-density tails.
 
 use super::{atomic_sum, from_sun};
 use crate::score::{Estimate, Row};
@@ -20,7 +24,7 @@ use std::f64::consts::TAU;
 const HYDROGEN_PER_AV: f64 = 5.8e21 / 3.1;
 
 /// A deterministic uniform deviate in [0, 1) for index `i` (splitmix64).
-fn uniform(i: u64) -> f64 {
+pub(super) fn uniform(i: u64) -> f64 {
     let mut z = i.wrapping_add(0x9e37_79b9_7f4a_7c15);
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
@@ -118,18 +122,50 @@ fn power_index(map: &[f64], side: usize, k_range: (f64, f64)) -> f64 {
     least_squares_slope(&points)
 }
 
-/// Molecular column map (hydrogen nuclei cm⁻²) of a cloud seen along z, `side` pixels of `pixel_pc`
-/// centred on it.
-fn cloud_map(medium: &Medium, cloud: &MolecularCloud, side: usize, pixel_pc: f64) -> Vec<f64> {
-    let [cx, cy, cz] = cloud.centre_pc;
-    let depth = cloud.radius_pc * 1.01;
-    (0..side * side)
-        .map(|p| {
-            let x = cx + ((p % side) as f64 + 0.5 - 0.5 * side as f64) * pixel_pc;
-            let y = cy + ((p / side) as f64 + 0.5 - 0.5 * side as f64) * pixel_pc;
-            medium.column([x, y, cz - depth], [x, y, cz + depth]).phase[Phase::Molecular]
-        })
-        .collect()
+/// Molecular column map (hydrogen nuclei cm⁻²) of a cloud seen along z, on square pixels centred on
+/// it, with the part of each column in filaments.
+struct CloudMap {
+    column: Vec<f64>,
+    in_filaments: Vec<f64>,
+    side: usize,
+}
+
+/// Pixels per side of a cloud's map.
+const MAP_SIDE: usize = 256;
+
+impl CloudMap {
+    /// A map at a resolution of `beam_pc`, or as fine as shows the whole cloud.
+    fn new(medium: &Medium, cloud: &MolecularCloud, beam_pc: f64) -> CloudMap {
+        let pixel_pc = (2.0 * cloud.radius_pc / MAP_SIDE as f64).max(beam_pc);
+        let [cx, cy, cz] = cloud.centre_pc;
+        let depth = cloud.radius_pc * 1.01;
+        let at = |k: usize| (k as f64 + 0.5 - 0.5 * MAP_SIDE as f64) * pixel_pc;
+        let rows = super::par_map((0..MAP_SIDE).collect(), |&row| {
+            (0..MAP_SIDE)
+                .map(|col| {
+                    let (x, y) = (cx + at(col), cy + at(row));
+                    if at(col) * at(col) + at(row) * at(row) >= cloud.radius_pc * cloud.radius_pc {
+                        return (0.0, 0.0);
+                    }
+                    let (from, to) = ([x, y, cz - depth], [x, y, cz + depth]);
+                    (medium.column(from, to).phase[Phase::Molecular], medium.filament_column(from, to))
+                })
+                .collect::<Vec<_>>()
+        });
+        let (column, in_filaments) = rows.into_iter().flatten().unzip();
+        CloudMap { column, in_filaments, side: MAP_SIDE }
+    }
+
+    /// Power-spectrum index between 2 pixels and a quarter of the map (Miville-Deschênes et al. 2010).
+    fn power_index(&self) -> f64 {
+        power_index(&self.column, self.side, (4.0, 0.5 * self.side as f64))
+    }
+
+    /// Share of the mass in pixels of A_V above `threshold` that lies in filaments.
+    fn filament_share(&self, threshold: f64) -> f64 {
+        let pixels = || self.column.iter().zip(&self.in_filaments).filter(|(n, _)| **n > threshold * HYDROGEN_PER_AV);
+        pixels().map(|(_, f)| f).sum::<f64>() / pixels().map(|(n, _)| n).sum::<f64>()
+    }
 }
 
 /// Column-density PDF statistics of one cloud's map: the lognormal width σ_η of η = ln(N/⟨N⟩) fitted
@@ -158,7 +194,7 @@ impl ColumnPdf {
         }
         let points: Vec<(f64, f64)> =
             (0..BODY_BINS).filter(|&b| body[b] > 0).map(|b| (-0.45 + 0.1 * b as f64, log(body[b] as f64))).collect();
-        let width = sqrt(-0.5 / quadratic_coefficient(&points));
+        let width = sqrt(-0.5 / parabola(&points)[2]);
         // Tail: dN/dlog₁₀N in 0.1 dex bins above A_V = 2, bins holding at least ten pixels.
         let threshold = 2.0 * HYDROGEN_PER_AV;
         let mut tail = vec![0usize; 40];
@@ -176,8 +212,8 @@ impl ColumnPdf {
     }
 }
 
-/// The x² coefficient of the least-squares parabola through `points`.
-fn quadratic_coefficient(points: &[(f64, f64)]) -> f64 {
+/// The coefficients of 1, x and x² of the least-squares parabola through `points`.
+pub(super) fn parabola(points: &[(f64, f64)]) -> [f64; 3] {
     let mut a = [[0.0; 3]; 3];
     let mut b = [0.0; 3];
     for &(x, y) in points {
@@ -189,12 +225,25 @@ fn quadratic_coefficient(points: &[(f64, f64)]) -> f64 {
             b[i] += basis[i] * y;
         }
     }
-    super::solve_3x3(a, b).map_or(f64::NAN, |c| c[2])
+    super::solve_3x3(a, b).unwrap_or([f64::NAN; 3])
 }
 
-/// Seeded molecular clouds whose mass is nearest `mass_solar`, outside the catalogue's reach.
-fn clouds_near_mass(medium: &Medium, mass_solar: f64, count: usize) -> Vec<MolecularCloud> {
-    let mut clouds: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued).collect();
+/// How much of a cloud is dense gas forming stars: a cloud of the most active kind, or one with next
+/// to none (the least active fifth).
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Activity {
+    StarForming,
+    Quiescent,
+}
+
+/// Seeded disc molecular clouds of one kind whose mass is nearest `mass_solar`.
+pub(super) fn clouds_near_mass(medium: &Medium, activity: Activity, mass_solar: f64, count: usize) -> Vec<MolecularCloud> {
+    let wanted = |c: &MolecularCloud| match activity {
+        Activity::StarForming => c.dense_share > 0.08,
+        Activity::Quiescent => c.dense_share < 0.003,
+    };
+    let mut clouds: Vec<MolecularCloud> =
+        medium.molecular_clouds().filter(|c| !c.catalogued && !c.zone.is_some_and(gx_galaxy::medium::InnerZone::central) && wanted(c)).collect();
     clouds.sort_by(|a, b| (log(a.mass_solar / mass_solar)).abs().total_cmp(&(log(b.mass_solar / mass_solar)).abs()).then(a.id.cmp(&b.id)));
     clouds.truncate(count);
     clouds
@@ -343,11 +392,14 @@ fn atomic_map(medium: &Medium) -> Vec<f64> {
 
 /// Every turbulence row's key, for the medium rows' completeness test.
 #[cfg(test)]
-pub const KEYS: [&str; 13] = [
+pub const KEYS: [&str; 16] = [
     "turb_molecular_pdf_width",
     "turb_molecular_pdf_width_giant",
     "turb_molecular_pdf_tail_slope",
+    "turb_molecular_pdf_tail_slope_quiescent",
     "turb_molecular_dense_share",
+    "filament_mass_share",
+    "filament_dense_share",
     "turb_molecular_power_index",
     "turb_atomic_power_index",
     "turb_cirrus_contrast",
@@ -359,38 +411,48 @@ pub const KEYS: [&str; 13] = [
     "turb_warm_ionised_structure_slope",
 ];
 
-pub fn rows(medium: &Medium) -> Vec<Row> {
-    let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
+fn exact(key: &str, label: &str, value: f64) -> Row {
+    Row::new(key, label, Estimate::Value(value, 0.0), 1)
+}
 
-    // Nearby clouds at 0.1 pc (Kainulainen et al. 2009's sample, 10³–10⁴ M☉): two seeded clouds of
-    // 5×10³ M☉ mapped on 256² pixels of 0.1 pc, PDF statistics averaged.
-    let small: Vec<(ColumnPdf, f64)> = clouds_near_mass(medium, 5.0e3, 2)
-        .iter()
-        .map(|cloud| {
-            let pixel = (2.0 * cloud.radius_pc / 256.0).max(0.1);
-            let map = cloud_map(medium, cloud, 256, pixel);
-            // Power spectrum between 2 pixels and a quarter of the map (Miville-Deschênes et al. 2010).
-            (ColumnPdf::measure(&map), power_index(&map, 256, (4.0, 128.0)))
-        })
-        .collect();
-    let average = |f: &dyn Fn(&(ColumnPdf, f64)) -> f64| small.iter().map(f).sum::<f64>() / small.len() as f64;
-    // A giant molecular cloud at 0.6 pc (Kainulainen et al. 2009's Orion, Perseus, California).
-    let giant = clouds_near_mass(medium, 1.0e5, 1).remove(0);
-    let giant_pdf = ColumnPdf::measure(&cloud_map(medium, &giant, 256, (2.0 * giant.radius_pc / 256.0).max(0.6)));
-    let (em_mean, em_width) = emission_measure(medium);
-    let atomic = atomic_map(medium);
+pub fn rows(medium: &Medium) -> Vec<Row> {
+    let mut rows = molecular_rows(medium);
+    rows.extend(diffuse_rows(medium));
+    rows
+}
+
+/// The column-density statistics of molecular clouds.
+pub(super) fn molecular_rows(medium: &Medium) -> Vec<Row> {
+    // Nearby clouds at 0.1 pc (Kainulainen et al. 2009's sample, 10³–10⁴ M☉, 13 of its 18 forming
+    // stars): seeded clouds of 5×10³ M☉ of each kind.
+    let survey = |activity, mass_solar, count, beam_pc| -> Vec<(ColumnPdf, CloudMap)> {
+        let clouds = clouds_near_mass(medium, activity, mass_solar, count);
+        clouds.iter().map(|cloud| CloudMap::new(medium, cloud, beam_pc)).map(|map| (ColumnPdf::measure(&map.column), map)).collect()
+    };
+    let mean = |clouds: &[(ColumnPdf, CloudMap)], f: &dyn Fn(&(ColumnPdf, CloudMap)) -> f64| clouds.iter().map(f).sum::<f64>() / clouds.len() as f64;
+    let forming = survey(Activity::StarForming, 5.0e3, 5, 0.1);
+    let quiescent = survey(Activity::Quiescent, 5.0e3, 5, 0.1);
+    let width = (13.0 * mean(&forming, &|c| c.0.width) + 5.0 * mean(&quiescent, &|c| c.0.width)) / 18.0;
+    // Giant molecular clouds at 0.6 pc (Kainulainen et al. 2009's Orion, Perseus, Cepheus, California).
+    let giant = survey(Activity::StarForming, 1.0e5, 3, 0.6);
 
     vec![
-        exact("turb_molecular_pdf_width", "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc", average(&|s| s.0.width))
-        .pending("#46 follow-up: hierarchical clumps give a flat-topped column PDF, not a lognormal body (fit fails)"),
-        exact("turb_molecular_pdf_width_giant", "Giant molecular cloud column-density PDF lognormal width σ_η at 0.6 pc", giant_pdf.width)
-        .pending("#46 follow-up: hierarchical clumps give a flat-topped column PDF, not a lognormal body (fit fails)"),
-        exact("turb_molecular_pdf_tail_slope", "Molecular cloud column-density PDF power-law tail slope above A_V 2", average(&|s| s.0.tail_slope))
-        .pending("#46 follow-up: the fixed per-level share gives too shallow a tail; ties to star-formation state (#64) and cores (#47)"),
-        exact("turb_molecular_dense_share", "Share of molecular cloud mass above A_V 7", average(&|s| s.0.dense_share))
-        .pending("#46 follow-up: too much mass above A_V 7 with the fixed per-level share; cores (#47)"),
-        exact("turb_molecular_power_index", "Molecular cloud 2D column power-spectrum index, 0.2–6 pc", average(&|s| s.1))
-        .pending("#46 follow-up: the cloud's own envelope flattens the in-cloud spectrum; fit after removing it"),
+        exact("turb_molecular_pdf_width", "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc", width),
+        exact("turb_molecular_pdf_width_giant", "Giant molecular cloud column-density PDF lognormal width σ_η at 0.6 pc", mean(&giant, &|c| c.0.width)),
+        exact("turb_molecular_pdf_tail_slope", "Star-forming cloud column-density PDF power-law tail slope above A_V 2", mean(&forming, &|c| c.0.tail_slope)),
+        exact("turb_molecular_pdf_tail_slope_quiescent", "Quiescent cloud column-density PDF power-law tail slope above A_V 2", mean(&quiescent, &|c| c.0.tail_slope)),
+        exact("turb_molecular_dense_share", "Share of star-forming molecular cloud mass above A_V 7", mean(&forming, &|c| c.0.dense_share)),
+        exact("filament_mass_share", "Share of star-forming molecular cloud mass in filaments", mean(&forming, &|c| c.1.filament_share(0.0))),
+        exact("filament_dense_share", "Share of star-forming cloud gas above A_V 7.5 (N_H₂ 7×10²¹ cm⁻²) in filaments", mean(&forming, &|c| c.1.filament_share(7.5))),
+        exact("turb_molecular_power_index", "Quiescent cloud 2D column power-spectrum index, 0.2–6 pc", mean(&quiescent, &|c| c.1.power_index())),
+    ]
+}
+
+/// The atomic and warm ionised gas's statistics.
+fn diffuse_rows(medium: &Medium) -> Vec<Row> {
+    let (em_mean, em_width) = emission_measure(medium);
+    let atomic = atomic_map(medium);
+    vec![
         exact("turb_atomic_power_index", "Atomic column 2D power-spectrum index, face-on, 10–130 pc", power_index(&atomic, 256, (1280.0 / 130.0, 128.0)))
         .pending("cold atomic gas, built to its own measured −3.6 ± 0.2 (diffuse 21 cm; Miville-Deschênes et al. 2003), holds nearly all the power at these scales; warm atomic gas alone gives −4.1"),
         exact("turb_cirrus_contrast", "Dust column contrast σ/⟨E(B−V)⟩ on 12.5° high-latitude fields", cirrus_contrast(medium))

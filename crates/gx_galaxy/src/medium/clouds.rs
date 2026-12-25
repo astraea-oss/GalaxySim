@@ -14,9 +14,12 @@
 //! uses only basic `f64` arithmetic and `libm` (ADR 0005).
 
 mod complexes;
+mod filaments;
 mod hierarchy;
 
 pub(super) use complexes::Population;
+pub use filaments::{CRITICAL_LINE_MASS, Filament, FilamentId, PrestellarCore, PrestellarCoreId};
+use filaments::{DenseHit, StarFormation};
 
 use super::catalogue::{Catalogue, heliocentric};
 use super::inner::{self, NAMED_CLOUDS, Zone};
@@ -138,6 +141,13 @@ pub struct MolecularCloud {
     /// One-dimensional velocity dispersion of its molecular gas (km/s), from the size–linewidth
     /// relation of its zone: about 4× larger at 10 pc in the **central molecular zone**.
     pub velocity_dispersion_km_s: f64,
+    /// Star formation rate (M☉ yr⁻¹) its dense gas sustains (Lada, Lombardi & Alves 2010; a tenth of
+    /// that in the **central molecular zone**). Its **filaments** follow from it: quiescent clouds
+    /// have few and light ones, active clouds many supercritical ones with **prestellar cores**.
+    pub star_formation_rate: f64,
+    /// Share of its mass in supercritical filaments, the dense gas that forms its stars, on average
+    /// over clouds with its star formation; at most 0.09.
+    pub dense_share: f64,
     /// The published name of a named cloud: the **central molecular zone**'s (e.g. "Sgr B2") or a
     /// known **Bok globule** (e.g. "CB 68").
     pub name: Option<&'static str>,
@@ -202,6 +212,8 @@ impl CloudGas {
 pub(super) struct PointMolecular {
     pub total: CloudGas,
     pub molecular_cloud: Option<MolecularCloudId>,
+    pub filament: Option<FilamentId>,
+    pub prestellar_core: Option<PrestellarCoreId>,
 }
 
 /// Axis-aligned 3D integration bounds in galactocentric parsecs.
@@ -378,6 +390,8 @@ struct CloudRecord {
     total_h_vol: f64,
     /// Interstellar dust per H relative to fully depleted gas at R₀ (already includes radial metallicity scale).
     dust_per_h: f64,
+    /// The state of a molecular cloud's star formation, which sets its filaments; none in other gas.
+    stars: StarFormation,
 }
 
 impl CloudRecord {
@@ -394,7 +408,13 @@ impl CloudRecord {
             central_n_h: total_h_vol * (105.0 / (32.0 * PI * r3)),
             total_h_vol,
             dust_per_h: DUST_PER_HYDROGEN[phase as usize] * dust_metallicity_scale(hypot(centre_pc[0], centre_pc[1])),
+            stars: StarFormation::default(),
         }
+    }
+
+    /// The molecular gas of a cloud, with the filaments its star formation gives it.
+    fn molecular(seed: u64, id: MolecularCloudId, centre_pc: [f64; 3], radius_pc: f64, mass_solar: f64) -> CloudRecord {
+        CloudRecord { stars: StarFormation::of(seed, id, radius_pc), ..CloudRecord::new(id, Phase::Molecular, centre_pc, radius_pc, mass_solar) }
     }
 
     fn seeded_summary(&self) -> MolecularCloud {
@@ -408,6 +428,8 @@ impl CloudRecord {
             envelope_mass_solar: 0.0,
             catalogued: self.id.named_index().is_some(),
             velocity_dispersion_km_s: inner::velocity_dispersion(self.radius_pc, self.id.is_central()),
+            star_formation_rate: self.stars.rate(self.mass_solar, self.id.is_central()),
+            dense_share: self.stars.dense_share,
             name: self.id.named_index().map(|index| NAMED_CLOUDS[index].name),
             zone: self.id.zone(),
         }
@@ -680,6 +702,7 @@ impl CloudIndex {
         let mut catalogued_by_tile: Vec<Vec<usize>> = vec![Vec::new(); GRID_SIDE * GRID_SIDE];
         let mut catalogued = Vec::with_capacity(catalogue.clouds.len());
         for (index, c) in catalogue.clouds.iter().enumerate() {
+            let stars = StarFormation::of(seed, MolecularCloudId::catalogued(index), c.molecular_radius_pc);
             let (tx, ty) = (floor(c.centre_pc[0] / CLOUD_TILE_PC) as i32, floor(c.centre_pc[1] / CLOUD_TILE_PC) as i32);
             assert!(in_grid(tx, ty), "catalogued cloud {index} outside the cloud grid");
             catalogued_by_tile[tile_slot(tx, ty)].push(index);
@@ -692,6 +715,8 @@ impl CloudIndex {
                 envelope_mass_solar: c.mass_solar - c.molecular_mass_solar,
                 catalogued: true,
                 velocity_dispersion_km_s: inner::velocity_dispersion(c.molecular_radius_pc, false),
+                star_formation_rate: stars.rate(c.molecular_mass_solar, false),
+                dense_share: stars.dense_share,
                 name: c.name.as_deref(),
                 zone: None,
             });
@@ -702,7 +727,7 @@ impl CloudIndex {
             let centre = c.centre_pc();
             let (tx, ty) = (floor(centre[0] / CLOUD_TILE_PC) as i32, floor(centre[1] / CLOUD_TILE_PC) as i32);
             named_by_tile[tile_slot(tx, ty)].push(index);
-            named.push(CloudRecord::new(MolecularCloudId::named(index), Phase::Molecular, centre, c.radius_pc, c.hydrogen_mass()));
+            named.push(CloudRecord::molecular(seed, MolecularCloudId::named(index), centre, c.radius_pc, c.hydrogen_mass()));
         }
         let inner_law = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
         let outer_law = MassLaw::new(MASS_OUTER_SLOPE, MASS_OUTER_MAX_SOLAR);
@@ -789,7 +814,7 @@ impl CloudIndex {
                     tile_min_z = tile_min_z.min(z - radius_pc);
                     tile_max_z = tile_max_z.max(z + radius_pc);
 
-                    let record = CloudRecord::new(MolecularCloudId::seeded(tx, ty, index as u32), Phase::Molecular, [x, y, z], radius_pc, mass_solar);
+                    let record = CloudRecord::molecular(seed, MolecularCloudId::seeded(tx, ty, index as u32), [x, y, z], radius_pc, mass_solar);
                     summaries.push(record.seeded_summary());
                     clouds.push(record);
                 }
@@ -816,7 +841,10 @@ impl CloudIndex {
                         tile_max_radius = tile_max_radius.max(radius_pc);
                         tile_min_z = tile_min_z.min(c.centre_pc[2] - radius_pc);
                         tile_max_z = tile_max_z.max(c.centre_pc[2] + radius_pc);
-                        clouds.push(CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar));
+                        clouds.push(match phase {
+                            Phase::Molecular => CloudRecord::molecular(seed, id, c.centre_pc, radius_pc, mass_solar),
+                            _ => CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar),
+                        });
                     }
                     summaries.push(catalogued[index]);
                 }
@@ -879,6 +907,56 @@ impl CloudIndex {
             .map(|pos| slice[pos].seeded_summary())
     }
 
+    /// The molecular gas of one cloud, or none if it has no core.
+    fn molecular_record(&self, id: MolecularCloudId) -> Option<&CloudRecord> {
+        let centre = self.molecular_cloud(id)?.centre_pc;
+        let (tx, ty) = (floor(centre[0] / CLOUD_TILE_PC) as i32, floor(centre[1] / CLOUD_TILE_PC) as i32);
+        self.tiles[tile_slot(tx, ty)].slice(&self.clouds).iter().find(|c| c.id == id && c.phase == Phase::Molecular)
+    }
+
+    /// Every **filament** of one molecular cloud, in canonical order.
+    pub fn filaments(&self, id: MolecularCloudId) -> Vec<Filament> {
+        let mut found = Vec::new();
+        if let Some(record) = self.molecular_record(id) {
+            hierarchy::filaments(self.seed, record, &|_, _, _| true, &mut |f| found.push(f));
+        }
+        found
+    }
+
+    /// One **filament** by its id.
+    pub fn filament(&self, id: FilamentId) -> Option<Filament> {
+        let record = self.molecular_record(id.cloud)?;
+        // A clump on the way to the filament has the leading digits of its path.
+        let length = |path: u32| u32::BITS - path.leading_zeros();
+        let leads = |_, _, path: u32| path != 0 && length(path) <= length(id.path) && id.path >> (length(id.path) - length(path)) == path;
+        let mut found = None;
+        hierarchy::filaments(self.seed, record, &leads, &mut |f| found = Some(f));
+        found.filter(|f| f.id == id)
+    }
+
+    /// Every **filament** passing within `radius_pc` of `centre_pc`, in canonical order.
+    pub fn filaments_within(&self, centre_pc: [f64; 3], radius_pc: f64) -> Vec<Filament> {
+        let near = |c: [f64; 3], r: f64| {
+            let d = [c[0] - centre_pc[0], c[1] - centre_pc[1], c[2] - centre_pc[2]];
+            d[0] * d[0] + d[1] * d[1] + d[2] * d[2] <= (r + radius_pc) * (r + radius_pc)
+        };
+        let mut found = Vec::new();
+        for tx in self.tile_span(centre_pc[0] - radius_pc, centre_pc[0] + radius_pc) {
+            for ty in self.tile_span(centre_pc[1] - radius_pc, centre_pc[1] + radius_pc) {
+                for cloud in self.tiles[tile_slot(tx, ty)].slice(&self.clouds) {
+                    if cloud.phase == Phase::Molecular && near(cloud.centre_pc, cloud.radius_pc) {
+                        hierarchy::filaments(self.seed, cloud, &|c, r, _| near(c, r), &mut |f| {
+                            if f.distance_pc(centre_pc) <= radius_pc {
+                                found.push(f);
+                            }
+                        });
+                    }
+                }
+            }
+        }
+        found
+    }
+
     /// Every seeded **molecular cloud** in canonical order.
     pub fn molecular_clouds(&self) -> impl Iterator<Item = MolecularCloud> + '_ {
         self.summaries.iter().copied()
@@ -909,6 +987,7 @@ impl CloudIndex {
 
         let mut total = CloudGas::default();
         let mut best: Option<(f64, MolecularCloudId)> = None;
+        let mut hit = DenseHit::default();
 
         for tx in tx_span {
             let x0 = tx as f64 * CLOUD_TILE_PC;
@@ -925,7 +1004,7 @@ impl CloudIndex {
                     continue;
                 }
                 for cloud in tile.slice(&self.clouds) {
-                    let n_h = hierarchy::density(self.seed, cloud, p);
+                    let n_h = hierarchy::density(self.seed, cloud, p, &mut hit);
                     if n_h > 0.0 {
                         total.add_scaled(cloud.phase, n_h, cloud.dust_per_h);
                         let better = match best {
@@ -942,19 +1021,26 @@ impl CloudIndex {
         PointMolecular {
             total,
             molecular_cloud: best.map(|(_, id)| id),
+            filament: hit.filament.map(|(_, id)| id),
+            prestellar_core: hit.core.map(|(_, id)| id),
         }
     }
 
     /// Molecular hydrogen and interstellar dust equivalent line integral (cm⁻³ pc) along `from → to`,
     /// summed in canonical order.
     pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> CloudGas {
+        self.columns(from, to, length).0
+    }
+
+    /// [`CloudIndex::column`], and the part of its molecular hydrogen in filaments.
+    pub fn columns(&self, from: [f64; 3], to: [f64; 3], length: f64) -> (CloudGas, f64) {
         if self.clouds.is_empty() || length <= 0.0 {
-            return CloudGas::default();
+            return Default::default();
         }
         let z_min = from[2].min(to[2]);
         let z_max = from[2].max(to[2]);
         if z_min > self.global_max_z || z_max < self.global_min_z {
-            return CloudGas::default();
+            return Default::default();
         }
 
         let (x0, y0, z0) = (from[0], from[1], from[2]);
@@ -964,10 +1050,11 @@ impl CloudIndex {
 
         let tx_span = self.tile_span(x0.min(to[0]), x0.max(to[0]));
         if tx_span.is_empty() {
-            return CloudGas::default();
+            return Default::default();
         }
 
         let mut total = CloudGas::default();
+        let mut in_filaments = 0.0;
 
         for tx in tx_span {
             let col_x0 = tx as f64 * CLOUD_TILE_PC;
@@ -997,14 +1084,14 @@ impl CloudIndex {
                     continue;
                 }
                 for cloud in tile.slice(&self.clouds) {
-                    let chord_column = hierarchy::chord(self.seed, cloud, from, dir, length);
+                    let chord_column = hierarchy::chord(self.seed, cloud, from, dir, length, &mut in_filaments);
                     if chord_column > 0.0 {
                         total.add_scaled(cloud.phase, chord_column, cloud.dust_per_h);
                     }
                 }
             }
         }
-        total
+        (total, in_filaments)
     }
 
     /// Mean molecular hydrogen density (cm⁻³) and interstellar dust equivalent (depleted H cm⁻³ at R₀)
@@ -1112,7 +1199,7 @@ fn seed_zones(seed: u64, tx: i32, ty: i32, laws: &ZoneLaws, midplane_pc: &impl F
             let (height, sigma_z) = zone.centre_height(x, y, midplane_pc(x, y));
             let dz = rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
             let id = MolecularCloudId::zone_seeded(tx, ty, zone, index as u32);
-            records.push(CloudRecord::new(id, Phase::Molecular, [x, y, height + dz], radius_pc, mass_solar));
+            records.push(CloudRecord::molecular(seed, id, [x, y, height + dz], radius_pc, mass_solar));
         }
     }
     records

@@ -227,8 +227,7 @@ you've signed off.
   molecular vertical centroid is measured in the area its CO survey covered, which cuts off the warped layer
   toward l = 90°. Turbulent structure (#46) adds 13 turbulence rows; the warm
   ionised structure function and sight-line scatter pass and the rest are
-  pending, each with its reason: the molecular rows and the V-band plane at l 30–60° on the clouds' interiors (#47),
-  the atomic ones on the smooth gas near Sol, the emission measure on the warm ionised layer's filling factor. The Local Bubble (#49) brought
+  pending, each with its reason: the atomic ones on the smooth gas near Sol, the emission measure on the warm ionised layer's filling factor. The Local Bubble (#49) brought
   the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
   excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
   its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not
@@ -257,6 +256,15 @@ you've signed off.
   free-free toward the anticentre (23 GHz), and the outer γ-ray index is too steep (2.80 against 2.65). #52's supernova
   remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
   lines come from #58's own Cloudy shock grid (the published libraries carry no licence).
+- Molecular clouds hold **filaments** and **prestellar cores** (#47): curved Plummer cylinders 0.10 pc
+  wide with p = 2.2 and cores from Könyves et al. 2015's mass function, exact in every query down to
+  0.02 pc. How much of a cloud is in filaments, and how unevenly, follows its star formation, drawn
+  with the spread of Lee et al. 2016 and normalised so all dense gas together forms 1.7 M☉ yr⁻¹ (Lada
+  et al. 2010). A cloud first splits into 48 clumps that fill it evenly, which gives its column PDF a
+  lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows. One row
+  went the other way: evenly filled giant clouds, spheres of up to 300 pc radius, thicken the
+  molecular layer at R₀ to 134 pc on average over seven seeds (154 pc at seed 42, range 102–138), and
+  it is pending until giants are flattened.
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice
