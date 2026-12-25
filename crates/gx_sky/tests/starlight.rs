@@ -46,3 +46,22 @@ fn young_groups_heat_their_surroundings_and_clouds_shield_their_insides() {
     let shielded = s.cloud_shielding().iter().copied().fold(1f64, f64::min);
     assert!(shielded < 0.8 && shielded > 0., "{shielded}");
 }
+
+#[test]
+fn the_model_s_own_starlight_at_the_sun_is_near_the_observed_field() {
+    // Before normalisation, against Mathis, Mezger & Panagia 1983's solar-neighbourhood field. The
+    // stars are fitted to counts and colours, not to this, so a factor of two is all it promises;
+    // a miscounted luminosity function shows up as several.
+    let raw = Starlight::of(42).raw_solar_intensity();
+    assert!((0.5..2.0).contains(&raw), "{raw}");
+}
+
+#[test]
+fn starlight_keeps_fading_beyond_the_grid() {
+    let s = Starlight::of(42);
+    let total = |p: [f64; 3]| s.diffuse_energy_density(p).iter().sum::<f64>();
+    let edge = total([0., 0., 8000.]);
+    // Far from the galaxy its light falls as the inverse square, joining the grid at its edge.
+    assert!((total([0., 0., 8001.]) / edge - 1.).abs() < 1e-3);
+    assert!((total([0., 0., 16000.]) / edge - 0.25).abs() < 1e-3);
+}

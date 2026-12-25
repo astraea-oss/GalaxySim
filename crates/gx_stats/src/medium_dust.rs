@@ -207,10 +207,9 @@ pub fn rows(medium: &Medium, starlight: &Starlight) -> Vec<Row> {
     // DL07's grains reach a β = 1.8 colour temperature of 18.7 K at U = 1, about 1 K warmer than
     // Planck finds dust in H I at the solar circle: their far-infrared emissivity is too low for
     // their absorption (Planck Intermediate Results 2016 XXIX), so the solar and outer rings run
-    // warm. The same model cannot meet DIRBE's 100 and 240 µm per H (which want U ≈ 1 at high
-    // latitude) and Planck's power per H (U ≈ 0.8) together; the model's high-latitude dust sees
-    // U ≈ 0.88 at 0.91 of DL07's dust-to-gas ratio, meeting the power and falling ~7% short of
-    // DIRBE. Both wait on dust with a higher far-infrared emissivity (THEMIS), not on tuning.
+    // warm. They wait on dust with a higher far-infrared emissivity (THEMIS), not on tuning. The
+    // same emissivity leaves DIRBE's 100 and 240 µm per H below their central values and Planck's
+    // power per H above its own, all three inside their ranges.
     const EMISSIVITY: &str = "follow-up to #56: far-IR grain emissivity (THEMIS)";
     vec![
         exact("ir_dust_temperature_inner", "Dust colour temperature in H I, 1.5–4.2 kpc ring (β = 1.8, 100–500 µm; K)", temperature(INNER_RING_KPC)),
@@ -219,9 +218,8 @@ pub fn rows(medium: &Medium, starlight: &Starlight) -> Vec<Row> {
         exact("ir_dust_power_per_hydrogen", "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)", high.power / high.hydrogen / 1e-31),
         exact("ir_dirbe_12um_per_hydrogen", "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[0], dirbe[0]))
             .pending("follow-up to #56: PAH charge balance"),
-        exact("ir_dirbe_100um_per_hydrogen", "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[1], dirbe[1])).pending(EMISSIVITY),
-        exact("ir_dirbe_240um_per_hydrogen", "250 µm (DIRBE 240 µm) emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[2], dirbe[2]))
-            .pending(EMISSIVITY),
+        exact("ir_dirbe_100um_per_hydrogen", "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[1], dirbe[1])),
+        exact("ir_dirbe_240um_per_hydrogen", "250 µm (DIRBE 240 µm) emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[2], dirbe[2])),
     ]
 }
 

@@ -58,17 +58,19 @@ requests never build the starlight grid, so the 60 s optical bake costs nothing 
   the same power with 1.75× the big grains' far-infrared emissivity, so it
   emits colder. Each phase's dust counts as hydrogen at the table's
   dust-to-gas ratio, so the model's dust gradient shows.
-- **The starlight grid** (`Starlight::of(seed)`, cached per seed, ~40 s to
-  build once on 24 threads) bins the model's own stars into five bands from 912 Å to 10 µm.
+- **The starlight grid** (`Starlight::of(seed)`, ~40 s to build on 24 threads and
+  about 110 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
   Its sources are the field luminosity functions plus every young group explicitly, with
   their ionising light reprocessed as Case B line light. It convolves them by
   FFT with a kernel dimmed by the medium's diffuse dust at the solar circle.
   The fine grid is 125 pc (±16 kpc × ±2 kpc) and the coarse grid 500 pc beyond it.
   U is the absorbed power relative to Mathis, Mezger & Panagia 1983, scaled
-  to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value). Dipole
+  to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value, 1.19 for
+  seed 42). Dipole
   terms give the field's direction (`anisotropy`). Young groups add point
   heating within tens of pc (U > 1 out to ~11 pc × (L/10⁵ L☉)^½) and warm dust
-  drawn as extended sources. Molecular clouds shield their insides.
+  drawn as extended sources. Molecular clouds shield their insides. The γ-ray
+  bands' inverse Compton scattering reads the same grid (`radio::Emission::radiation_field`).
 - **Stars** in infrared bands are photospheres: a blackbody at the star's
   Teff scaled to its Ks magnitude, in AB magnitudes on 3631 Jy × the band's
   frequency width.
