@@ -555,10 +555,29 @@ fn glow(sphere: &Sphere, o: Vec3, n: usize) -> Option<(Vec<[f32; LINES]>, Vec<(u
 /// Add every H II region, halo, ionised rim and radiative remnant to the glows; the nearest distance
 /// (pc) to any of them.
 pub(crate) fn add(m: &Medium, o: Vec3, n: usize, glows: &mut Glows) -> f64 {
+    add_in_range(m, o, n, crate::DistanceRange { near_pc: 0.0, far_pc: f64::INFINITY }, glows)
+}
+
+/// Like [`add`], but skips H II regions, halos, remnants and pillar rims outside `range`.
+pub(crate) fn add_in_range(m: &Medium, o: Vec3, n: usize, range: crate::DistanceRange, glows: &mut Glows) -> f64 {
+    let overlaps = |c: Vec3, r: f64| -> bool {
+        let d = ((c[0] - o[0]).powi(2) + (c[1] - o[1]).powi(2) + (c[2] - o[2]).powi(2)).sqrt();
+        d + r >= range.near_pc && d - r <= range.far_pc
+    };
     let hardness = leaked_temperature(m);
-    let regions: Vec<HiiRegion> = m.hii_regions().collect();
-    let remnants: Vec<Remnant> = m.remnants().collect();
-    let rims: Vec<IonisedRim> = m.ionised_rims().collect();
+    let regions: Vec<HiiRegion> = m
+        .hii_regions()
+        .filter(|r| overlaps(r.centre_pc, r.halo_radius_pc.max(r.radius_pc)))
+        .collect();
+    let remnants: Vec<Remnant> = m
+        .remnants()
+        .filter(|r| overlaps(r.centre_pc, r.radius_pc))
+        .collect();
+    let rims: Vec<IonisedRim> = if range.near_pc == 0.0 && range.far_pc.is_infinite() {
+        m.ionised_rims().collect()
+    } else {
+        m.ionised_rims_in_range(o, range.near_pc, range.far_pc)
+    };
     let tasks = 2 * regions.len() + remnants.len() + rims.len();
     let found = crate::galaxies::queue(tasks, |t| {
         let sphere = if t < regions.len() {

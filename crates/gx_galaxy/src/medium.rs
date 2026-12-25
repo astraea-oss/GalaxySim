@@ -1745,6 +1745,37 @@ impl Medium {
             .chain(self.hii_index().cloud_rims().rims().iter().copied())
     }
 
+    /// Ionised rims whose region or cloud sphere overlaps the shell `[near_pc, far_pc)` around
+    /// `observer_pc`. Avoids computing pillars for distant H II regions when baking a near layer.
+    pub fn ionised_rims_in_range(&self, observer_pc: [f64; 3], near_pc: f64, far_pc: f64) -> Vec<IonisedRim> {
+        let overlaps = |c: [f64; 3], r: f64| -> bool {
+            let d = sqrt(
+                (c[0] - observer_pc[0]).powi(2)
+                    + (c[1] - observer_pc[1]).powi(2)
+                    + (c[2] - observer_pc[2]).powi(2),
+            );
+            d + r >= near_pc && d - r <= far_pc
+        };
+        let regions = self.hii_index().regions();
+        let mut out = Vec::new();
+        for (idx, region) in regions.iter().enumerate() {
+            let (c, r) = clouds::region_bound(region);
+            if overlaps(c, r) {
+                let rs = self.region_shadows(idx);
+                out.extend(rs.rims.rims().iter().copied().filter(|rim| overlaps(rim.centre_pc, rim.outer_radius_pc)));
+            }
+        }
+        out.extend(
+            self.hii_index()
+                .cloud_rims()
+                .rims()
+                .iter()
+                .copied()
+                .filter(|rim| overlaps(rim.centre_pc, rim.outer_radius_pc)),
+        );
+        out
+    }
+
     /// Look up one **H II region** by its [`HiiRegionId`].
     pub fn hii_region(&self, id: HiiRegionId) -> Option<HiiRegion> {
         self.hii_index().region(id)

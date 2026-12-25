@@ -232,6 +232,7 @@ pub(crate) struct Veil<'a> {
     observer: Vec3,
     n: usize,
     edges: &'a [f64],
+    min_pc: f64,
     bodies: Vec<DustBody<'a>>,
     /// The bodies in view of each tile, by [`Veil::slot`].
     in_view: Vec<Vec<u32>>,
@@ -445,6 +446,11 @@ impl<'a> Veil<'a> {
     /// `edges` are the distances (pc) between the shells, the first starting at the observer; `n` is
     /// the texels per face edge.
     pub fn new(m: &'a Medium, seed: u64, observer: Vec3, n: usize, edges: &'a [f64]) -> Self {
+        Self::new_range(m, seed, observer, n, edges, 0.)
+    }
+
+    /// Like [`Veil::new`], but skips all dust closer than `min_pc` (for distance-layer bakes).
+    pub fn new_range(m: &'a Medium, seed: u64, observer: Vec3, n: usize, edges: &'a [f64], min_pc: f64) -> Self {
         let bodies = m.dust_bodies();
         let tiles = n.div_ceil(TILE);
         let farthest = *edges.last().unwrap();
@@ -455,7 +461,7 @@ impl<'a> Veil<'a> {
                 let (centre, radius) = body.bound();
                 let c: Vec3 = std::array::from_fn(|k| centre[k] - observer[k]);
                 let distance = length(c);
-                if distance - radius > farthest {
+                if distance - radius > farthest || distance + radius < min_pc {
                     continue;
                 }
                 // The widest it is drawn: its own smallest pieces can be spread past its edge.
@@ -478,7 +484,7 @@ impl<'a> Veil<'a> {
         for (slot, body) in found.into_iter().flatten() {
             in_view[slot as usize].push(body);
         }
-        Self { observer, n, edges, bodies, in_view, tiles, smooth: SmoothDust::of(m, seed), rest: Rest::new(m, observer, n, edges) }
+        Self { observer, n, edges, min_pc, bodies, in_view, tiles, smooth: SmoothDust::of(m, seed), rest: Rest::new(m, observer, n, edges) }
     }
 
     /// The dust in front of a tile, whose texels look along `directions`.
@@ -493,6 +499,20 @@ impl<'a> Veil<'a> {
         // Where a wall's swept gas and the layer it left are sampled apart, their sum can dip below none.
         canvas.dust.av.iter_mut().chain(&mut canvas.dust.ionised).for_each(|v| *v = v.max(0.));
         canvas.dust.molecular.iter_mut().zip(&canvas.dust.av).for_each(|(m, a)| *m = m.clamp(0., *a));
+        if self.min_pc > 0. {
+            let texels = directions.len();
+            for (k, &edge) in self.edges.iter().enumerate() {
+                if edge <= self.min_pc {
+                    canvas.dust.av[k * texels..(k + 1) * texels].fill(0.);
+                    if !canvas.dust.molecular.is_empty() {
+                        canvas.dust.molecular[k * texels..(k + 1) * texels].fill(0.);
+                    }
+                    if !canvas.dust.ionised.is_empty() {
+                        canvas.dust.ionised[k * texels..(k + 1) * texels].fill(0.);
+                    }
+                }
+            }
+        }
         canvas.dust
     }
 
@@ -510,12 +530,17 @@ impl<'a> Veil<'a> {
         let cos = corners.iter().map(|c| (0..3).map(|k| c[k] * axis[k]).sum::<f64>()).fold(1., f64::min);
         let sin = (1. - cos * cos).sqrt();
         let texel = 2. / self.n as f64;
+        let farthest = *self.edges.last().unwrap();
+        let min_pc = self.min_pc;
         let view = |centre: Vec3, radius: f64| {
             let c: Vec3 = std::array::from_fn(|k| centre[k] - self.observer[k]);
             let square = c[0] * c[0] + c[1] * c[1] + c[2] * c[2];
             let along = c[0] * axis[0] + c[1] * axis[1] + c[2] * axis[2];
             let across = (square - along * along).max(0.).sqrt();
             let distance = square.sqrt();
+            if distance + radius < min_pc || distance - radius > farthest {
+                return None;
+            }
             let reach = radius.max(SMALLEST_TEXELS * texel * distance);
             // How far the centre is outside the cone.
             (across * cos - along * sin < reach && along > -reach).then(|| (distance - radius).max(0.) * texel)

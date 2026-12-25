@@ -798,6 +798,178 @@ pub fn extinction_cube(seed: u64, observer_pc: Vec3, resolution: usize, distance
     cubes.into_iter().map(|c| averaged(c, n, resolution).into_iter().map(|v| v as f32).collect()).collect()
 }
 
+/// Distance interval (pc) of a sky layer: `[near_pc, far_pc)`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DistanceRange {
+    pub near_pc: f64,
+    pub far_pc: f64,
+}
+
+impl DistanceRange {
+    pub fn contains(self, distance_pc: f64) -> bool {
+        distance_pc >= self.near_pc && distance_pc < self.far_pc
+    }
+}
+
+/// Default four-layer split for travelling ships (up to 500 ly jumps):
+/// - Near (`0 .. 64 pc` ≈ `0 .. 208 ly`): nearby stars and local dust; redone per jump.
+/// - Inner-middle (`64 .. 1000 pc` ≈ `208 .. 3,260 ly`): nearby nebulae, clouds, young groups.
+/// - Outer-middle (`1000 .. 3000 pc` ≈ `3,260 .. 9,780 ly`): arm dust & clouds; reused on short jumps.
+/// - Far (`3000 .. ∞ pc` ≈ `> 9,780 ly`): Galactic centre, distant arms, other galaxies; sector-level.
+pub const DEFAULT_LAYERS: [DistanceRange; 4] = [
+    DistanceRange { near_pc: 0.0, far_pc: FIELD_RADIUS_PC },
+    DistanceRange { near_pc: FIELD_RADIUS_PC, far_pc: GROUP_RADIUS },
+    DistanceRange { near_pc: GROUP_RADIUS, far_pc: 3000.0 },
+    DistanceRange { near_pc: 3000.0, far_pc: f64::INFINITY },
+];
+
+/// One distance layer of a sky bake, carrying both its diffuse radiance and its dust transmittance
+/// so layers composite front-to-back as `L_total = L_near + T_near * L_far`.
+pub struct LayerBake {
+    pub resolution: usize,
+    pub range: DistanceRange,
+    /// Diffuse radiance (W m⁻² sr⁻¹) emitted within `range`, dimmed only by dust inside `range`.
+    pub diffuse_w_m2_sr: Vec<Vec<f32>>,
+    /// Dust transmittance (0..=1) through `range`, per requested band.
+    pub transmittance: Vec<Vec<f32>>,
+    /// Resolved stars strictly brighter than `magnitude_limit` lying in `range` (dimmed by total
+    /// foreground dust from the observer so they can be drawn directly).
+    pub resolved: Vec<ResolvedStar>,
+    /// Parallax validity distance (pc) for this layer's closest content.
+    pub validity_pc: f64,
+}
+
+/// Composite a front-to-back sequence of [`LayerBake`]s of matching resolution and band count into
+/// total diffuse radiance per band: `L = L_0 + T_0 * (L_1 + T_1 * (...))`.
+pub fn stack_layers(layers: &[&LayerBake]) -> Vec<Vec<f32>> {
+    assert!(!layers.is_empty(), "at least one layer is required");
+    let bands = layers[0].diffuse_w_m2_sr.len();
+    let texels = layers[0].diffuse_w_m2_sr[0].len();
+    let mut total = vec![vec![0f32; texels]; bands];
+    let mut trans = vec![vec![1f32; texels]; bands];
+    for layer in layers {
+        assert_eq!(layer.diffuse_w_m2_sr.len(), bands);
+        for b in 0..bands {
+            for i in 0..texels {
+                total[b][i] += trans[b][i] * layer.diffuse_w_m2_sr[b][i];
+                trans[b][i] *= layer.transmittance[b][i];
+            }
+        }
+    }
+    total
+}
+
+/// Bake a single distance layer `[range.near_pc, range.far_pc)` of the sky, returning both its
+/// diffuse radiance and its dust transmittance so layers can be cached and refreshed independently
+/// as the observer travels.
+pub fn bake_layer(r: &Request, range: DistanceRange) -> LayerBake {
+    assert!(range.near_pc >= 0.0 && range.far_pc > range.near_pc, "invalid DistanceRange {range:?}");
+    let bands = Bands::new(&r.bands);
+    let n = r.resolution;
+    assert!(n > 0 && r.magnitude_limit.is_finite() && r.observer_pc.iter().all(|v| v.is_finite()));
+    let o = r.observer_pc;
+    let m = Medium::shared(r.seed);
+    let (shells, start_shell) = shells_for_range(o, range);
+    let starlight = Starlight::of(r.seed);
+    let drawn = drawn_at(n);
+    let scattering = Scattering::new(&r.bands, &starlight);
+    let include_galaxies = range.far_pc.is_infinite();
+    let view = galaxies::View { seed: r.seed, observer: o, n: drawn, local_group: m.local_group() };
+    let (veil, lights) = std::thread::scope(|scope| {
+        if bands.any_lines() {
+            scope.spawn(|| m.remnants().next());
+        }
+        let lights = if include_galaxies {
+            galaxies::lights(&view)
+        } else {
+            galaxies::Lights { lights: Vec::new(), floor: galaxies::Light::empty() }
+        };
+        (Veil::new_range(&m, r.seed, o, drawn, &shells.edges, range.near_pc), lights)
+    });
+    let stars = sources(r, &bands, &m);
+    let mut glows = Glows::default();
+    if !bands.infrared.is_empty() {
+        add_warm_dust(o, drawn, &bands, &starlight, &mut glows);
+    }
+    if let Some(s) = &scattering {
+        s.nebulae(&starlight, o, |direction, radius, distance, radiance| {
+            if range.contains(distance) {
+                let over = spread(drawn, direction, radius);
+                glows.add(GlowSource::Bands { radiance, scattered: true }, over.into_iter().map(|(i, share)| (i, distance, share)));
+            }
+        });
+        add_star_nebulae(o, drawn, &bands, &m, &starlight, s, &stars, &mut glows);
+    }
+    let nebulae = if bands.any_lines() { nebulae::add_in_range(&m, o, drawn, range, &mut glows).max(1e-3) } else { f64::INFINITY };
+    glows.glows.retain(|g| range.contains(f64::from(g.distance)));
+    let unresolved = unresolved_light(r, &bands, &shells);
+    let painter = Painter::new(
+        r,
+        drawn,
+        &m,
+        &bands,
+        &shells,
+        &veil,
+        &unresolved,
+        (&starlight, scattering.as_ref()),
+        glows,
+        lights,
+        start_shell,
+        include_galaxies,
+    );
+    let painted = painter.paint();
+    let mut diffuse: Vec<Vec<f64>> = painted.light.into_iter().map(|c| averaged(c, drawn, n)).collect();
+    let transmittance: Vec<Vec<f32>> = painted
+        .transmittance
+        .into_iter()
+        .map(|c| averaged(c, drawn, n).into_iter().map(|v| v as f32).collect())
+        .collect();
+    let mut resolved = Vec::new();
+    let mut nearest = range.near_pc.max(nearest_diffuse_pc(o));
+    for Source { distance_pc, star, .. } in stars {
+        if !range.contains(distance_pc) {
+            continue;
+        }
+        nearest = nearest.min(distance_pc);
+        if star.apparent_v < r.magnitude_limit {
+            resolved.push(star);
+        } else {
+            star.add_to_cubes(&mut diffuse, n);
+        }
+    }
+    if include_galaxies {
+        nearest = nearest.min(galaxies::nearest(&view).max(range.near_pc.max(FIELD_RADIUS_PC)));
+    }
+    if range.contains(nebulae) {
+        nearest = nearest.min(nebulae);
+    }
+    LayerBake {
+        resolution: n,
+        range,
+        diffuse_w_m2_sr: diffuse.into_iter().map(|c| c.into_iter().map(|v| v as f32).collect()).collect(),
+        transmittance,
+        resolved,
+        validity_pc: validity_pc(nearest.max(range.near_pc), n),
+    }
+}
+
+fn shells_for_range(observer: Vec3, range: DistanceRange) -> (Shells, usize) {
+    let mut edges = shells(observer).edges;
+    if range.near_pc > 0.0 && !edges.iter().any(|&e| (e - range.near_pc).abs() < 1e-9) {
+        let pos = edges.partition_point(|&e| e < range.near_pc);
+        edges.insert(pos, range.near_pc);
+    }
+    if range.far_pc.is_finite() {
+        if !edges.iter().any(|&e| (e - range.far_pc).abs() < 1e-9) {
+            let pos = edges.partition_point(|&e| e < range.far_pc);
+            edges.insert(pos, range.far_pc);
+        }
+        edges.retain(|&e| e <= range.far_pc + 1e-9);
+    }
+    let start_shell = edges.partition_point(|&e| e <= range.near_pc + 1e-9);
+    (Shells { edges }, start_shell)
+}
+
 /// Bake the sky in the requested bands. Stars strictly brighter than the V cut are resolved.
 /// The number of resolved stars grows rapidly for limits fainter than naked-eye V. The galaxy's
 /// [`Starlight`] grid (built on first use, then shared by every bake of the seed) heats the
@@ -837,7 +1009,7 @@ pub fn bake(r: &Request) -> Bake {
     }
     let nebulae = if bands.any_lines() { nebulae::add(&m, o, drawn, &mut glows).max(1e-3) } else { f64::INFINITY };
     let unresolved = unresolved_light(r, &bands, &shells);
-    let painter = Painter::new(r, drawn, &m, &bands, &shells, &veil, &unresolved, (&starlight, scattering.as_ref()), glows, lights);
+    let painter = Painter::new(r, drawn, &m, &bands, &shells, &veil, &unresolved, (&starlight, scattering.as_ref()), glows, lights, 0, true);
     let painted = painter.paint();
     let mut diffuse: Vec<Vec<f64>> = painted.light.into_iter().map(|c| averaged(c, drawn, n)).collect();
     let scattered = painted.scattered.into_iter().map(|c| averaged(c, drawn, n));
@@ -1169,5 +1341,52 @@ mod tests {
             }
         }
         assert!(total > 100, "{total} stars");
+    }
+
+    #[test]
+    fn distance_layers_stack_to_match_full_bake() {
+        let req = Request {
+            seed: 42,
+            observer_pc: model::SUN,
+            own_system: None,
+            bands: vec![Band::LandoltR.into(), Band::LandoltV.into(), Band::LandoltB.into()],
+            resolution: 256,
+            magnitude_limit: 6.5,
+        };
+        let t0 = std::time::Instant::now();
+        let full = bake(&req);
+        eprintln!("full 256x256 R/V/B bake: {:.2}s ({} resolved)", t0.elapsed().as_secs_f64(), full.resolved.len());
+
+        let mut layers = Vec::new();
+        for &range in &DEFAULT_LAYERS {
+            let tl = std::time::Instant::now();
+            let layer = bake_layer(&req, range);
+            eprintln!(
+                "layer [{:.0}, {:.0}) pc: {:.2}s ({} resolved, validity {:.4} pc)",
+                range.near_pc,
+                range.far_pc,
+                tl.elapsed().as_secs_f64(),
+                layer.resolved.len(),
+                layer.validity_pc,
+            );
+            layers.push(layer);
+        }
+        let refs: Vec<&LayerBake> = layers.iter().collect();
+        let stacked = stack_layers(&refs);
+
+        let total_resolved: usize = layers.iter().map(|l| l.resolved.len()).sum();
+        assert_eq!(total_resolved, full.resolved.len(), "resolved star count must match");
+
+        for b in 0..3 {
+            let mut sum_full = 0.0f64;
+            let mut sum_diff = 0.0f64;
+            for (&a, &c) in full.diffuse_w_m2_sr[b].iter().zip(&stacked[b]) {
+                sum_full += f64::from(a);
+                sum_diff += f64::from((a - c).abs());
+            }
+            let rel = sum_diff / sum_full.max(1e-30);
+            eprintln!("band {b}: relative L1 diff = {:.4}%", rel * 100.0);
+            assert!(rel < 0.02, "band {b} stacked layers diverge from full bake: {:.2}%", rel * 100.0);
+        }
     }
 }
