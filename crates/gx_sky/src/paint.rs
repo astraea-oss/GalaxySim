@@ -12,7 +12,7 @@ use crate::scatter::Scattering;
 use crate::nebulae::EmissionTable;
 use crate::veil::{Lattice, TILE, Tile, TileDust, Veil, Wanted, directions, tiles, transmission};
 use crate::{
-    Bands, CellStructures, DISC_RADIUS_PC, HALF_HEIGHT_PC, LUMINOSITY_FUNCTIONS, Request, Shells, Starlight, Vec3, WORKERS, dust::{DustState, dust_to_hydrogen_mass_ratio, emission_per_hydrogen},
+    Bands, CellStructures, DISC_RADIUS_PC, HALF_HEIGHT_PC, LUMINOSITY_FUNCTIONS, Request, Shells, Starlight, Vec3, dust::{DustState, dust_to_hydrogen_mass_ratio, emission_per_hydrogen},
     lines::{ALL_LINES, LINES}, luminosity_functions_along, mirrored, model, parallel_with, ray, ray_position,
 };
 use gx_galaxy::{extinction::Band, medium::Medium};
@@ -472,6 +472,5 @@ pub(crate) fn paint_extinction(n: usize, shells: &Shells, veil: &Veil, distances
 
 fn each_tile(n: usize, f: impl Fn(Tile) + Sync) {
     let all: Vec<Tile> = tiles(n).into_iter().flat_map(|(a, b)| std::iter::once(a).chain(b)).collect();
-    debug_assert!(WORKERS > 0);
     crate::galaxies::queue(all.len(), |k| f(all[k]));
 }

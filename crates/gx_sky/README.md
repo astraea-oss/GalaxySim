@@ -129,10 +129,44 @@ Changing the resolution leaves these positions alone.
 
 The explicit tail extends to the fainter of V=6 and the requested limit
 before extinction. The marcher integrates only the complementary faint
-population, using cumulative medium columns on a 32-cell grid per face.
+population behind the dust in front of each texel (see Dust).
 Each explicit source goes through one final cut after extinction. A source
 at or below the brightness threshold contributes its flux to the cubes.
 Moving a naked-eye cut therefore transfers the same light between outputs.
+
+## Dust
+
+Every texel has its own column of dust, shell by shell along its line, in every
+band `bake` makes (`src/veil.rs`, `src/paint.rs`). Asking `Medium::column` for each would take
+hours, so the medium hands over its dust in parts (`Medium::dust_bodies` and the two queries
+beside it) that add up to that column:
+
+- **Clouds, complexes, globules, pillars' shadows and H II regions' gas** are drawn on the
+  texels they cover. A cloud's clumps are opened until they are a texel across, and a clump left
+  closed holds all the gas inside it, so an image of any size keeps the mass. Balls under 1.5 texels
+  in radius are spread to that.
+- **The smooth layers** come from a table of their density, along lines at most 0.45° apart.
+- **The Local Bubble, Loop I and the warm clouds near Sol** are integrated along lines about 5 pc
+  apart at their distance.
+
+Faces under 256² are drawn at a multiple of their size of at least 256 and averaged, so a
+coarse texel holds the light that gets through the gaps between clouds, not the light behind their mean
+column. The starlight falling on the dust is taken from lines 1.4° apart (its own grid is 125 pc).
+
+Against `Medium::column` averaged over the texel at 1024² (`cargo run --release -p gx_sky
+--example dust_check -- error 42 sol 1024`), |error| of A_V, median and ninth decile, with the
+32-cell grid of sight lines used before for comparison:
+
+| Seed 42 | Now | 32-cell grid |
+|---|---|---|
+| Sol, whole sky, to 60 kpc | 0.3 %, 1.2 % | 0.9 %, 22 % |
+| Sol, within 3° of the plane, to 60 kpc | 0.6 %, 7.1 % | 26 %, 204 % |
+| Sol, through cloud centres within 3 kpc, to 3 kpc | 4.4 %, 26 % | 46 %, 72 % |
+| Sol, through globules within 1.5 kpc, to 3 kpc | 6.5 %, 21 % | 27 %, 106 % |
+| 30 kpc above the centre, disc within 12 kpc | 5.7 %, 29 % | 22 %, 79 % |
+| 30 kpc away at 37° to the plane, the same | 5.6 %, 28 % | 21 %, 64 % |
+
+The reference is a mean of 16 lines, itself uncertain where clumps are smaller than a texel.
 
 ## Nebular lines
 
@@ -149,9 +183,8 @@ its own wavelength.
   own Cloudy grid (`data/nebular_lines.json`, see data/README.md). [O III] sits
   inside H II regions; [S II] and [N II] peak at the rims of radiation-bounded
   ones.
-- **Diffuse gas** is integrated along the extinction grid's rays (32 cells per
-  face, so its structure is that coarse). It uses the medium's warm ionised
-  density less the H II gas, clumped by the medium's filling factor but no
+- **Diffuse gas** has its own column at every texel, drawn as the dust is. It is the
+  medium's warm ionised gas less the H II regions', clumped by the medium's filling factor but no
   denser than thermal pressure balance allows (Wolfire et al. 2003). Its
   ionisation is a Cloudy model at log U = −3.25, its light softening with
   height (fitted to WHAM's [O III]).
@@ -163,7 +196,7 @@ its own wavelength.
 
 `bake` adds the other galaxies to its cubes, and `other_galaxies(seed, observer, bands,
 resolution)` returns them alone in three layers. Every layer is dimmed by the Milky Way's
-dust through the bake's extinction grid, at the distance its light comes from, so a galaxy
+dust on each texel's line, at the distance its light comes from, so a galaxy
 between the observer and the Milky Way is not dimmed by dust behind it.
 
 - **Local Group galaxies.** The LMC, SMC, Andromeda and Triangulum come from the medium's
@@ -204,14 +237,12 @@ scattered starlight (#57), and light shortward of 912 Å is not counted as absor
 The statistical model cannot recover individual distant field stars.
 A moving observer can still see changes at the 64 pc and 1 kpc handoffs.
 Validity estimates parallax only. Deep cuts are expensive and change where
-the explicit sample gives way to expected radiance. Interpolation smooths
-small features in interstellar dust. No scattered light yet (#57). Nebular
+the explicit sample gives way to expected radiance. The medium's clouds are
+balls of balls, and where one is opaque its round outline shows. From outside, the medium
+has only weak dust lanes: most of the arms' dust is in separate clouds. Nebular
 lines are missing from the face-on outside view, from remnants still in free
 expansion or the Sedov phase (Balmer-dominated shocks), from the Magellanic
-Stream, and from other Local Group lines than Hα. Other galaxies are
-dimmed by the 32-cell extinction grid, so dust features smaller than about 3°
-do not show against them. Background galaxies are points without shapes. Infrared
-dust light is sampled on the same grid, so clouds smaller than ~3° blur, and
+Stream, and from other Local Group lines than Hα. Background galaxies are points without shapes.
 `face_on` has no infrared bands, and other galaxies are dark in them. PAH emission at 12 µm is about half DIRBE's
 per H, and the grains run ~1 K warm against Planck (see the `medium`
 scorecard's `ir_` rows).

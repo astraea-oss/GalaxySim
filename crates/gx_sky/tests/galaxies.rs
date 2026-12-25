@@ -1,7 +1,7 @@
 //! Other galaxies: the Local Group, catalogued dwarfs, seeded background galaxies and the
 //! extragalactic background light, all dimmed by the Milky Way's dust.
 use gx_galaxy::{extinction::Band, medium::{LocalGroupGalaxy, Medium}, model::SUN};
-use gx_sky::{index, other_galaxies, solid_angle, zero_flux_w_m2};
+use gx_sky::{direction, index, other_galaxies, solid_angle, zero_flux_w_m2};
 
 fn unit(d: [f64; 3]) -> [f64; 3] {
     let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
@@ -66,12 +66,25 @@ fn the_extragalactic_background_is_dimmed_by_our_dust() {
     let n = 32;
     let sky = other_galaxies(42, SUN, &[Band::LandoltV, Band::TwoMassKs], n);
     let pole = sky.background[0][index([0., 0., 1.], n)];
-    let centre = sky.background[0][index([-1., 0., 0.], n)];
-    assert!(pole > 0. && centre < 1e-3 * pole, "pole {pole:e}, Galactic centre {centre:e}");
+    let i = index([-1., 0., 0.], n);
+    let centre = sky.background[0][i];
+    // A little gets through between the clouds: as much as the medium's own columns let through.
+    let medium = Medium::shared(42);
+    let (fine, row, column) = (32, i / n % n, i % n);
+    let av = |d: [f64; 3]| medium.column(SUN, std::array::from_fn(|k| SUN[k] + 60_000. * d[k])).extinction(Band::LandoltV);
+    let texel = (0..fine * fine).map(|q| direction(((i / n / n * n + row) * fine + q / fine) * n * fine + column * fine + q % fine, n * fine));
+    let columns: Vec<f64> = texel.map(av).collect();
+    let expected = |band: Band| {
+        let through = |av: f64| 10f64.powf(-0.4 * av * band.extinction_per_reddening() / Band::LandoltV.extinction_per_reddening());
+        columns.iter().map(|&a| through(a)).sum::<f64>() / columns.len() as f64 / through(av([0., 0., 1.]))
+    };
+    let ratio = f64::from(centre / pole);
+    let v = expected(Band::LandoltV);
+    assert!(pole > 0. && ratio < 0.03 && (0.6..1.7).contains(&(ratio / v)), "Galactic centre over pole {ratio:e}, through the medium {v:e}");
     // Ks sees much deeper through the dust than V.
-    let ks_centre = sky.background[1][index([-1., 0., 0.], n)];
-    let ks_pole = sky.background[1][index([0., 0., 1.], n)];
-    assert!(ks_centre / ks_pole > 100. * centre / pole);
+    let ks_ratio = f64::from(sky.background[1][i] / sky.background[1][index([0., 0., 1.], n)]);
+    let ks = expected(Band::TwoMassKs);
+    assert!(ks_ratio > 10. * ratio && (0.6..1.7).contains(&(ks_ratio / ks)), "Galactic centre over pole {ks_ratio:e} in Ks, through the medium {ks:e}");
 }
 
 #[test]

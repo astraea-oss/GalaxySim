@@ -782,7 +782,13 @@ pub fn bake(r: &Request) -> Bake {
     let scattering = Scattering::new(&r.bands, &starlight);
     // The dust, and what it is in front of.
     let view = galaxies::View { seed: r.seed, observer: o, n: drawn, local_group: m.local_group() };
-    let veil = Veil::new(&m, r.seed, o, drawn, &shells.edges);
+    let (veil, lights) = std::thread::scope(|scope| {
+        // The medium finds its remnants on first use, on one thread: start now, for the nebulae below.
+        if bands.any_lines() {
+            scope.spawn(|| m.remnants().next());
+        }
+        (Veil::new(&m, r.seed, o, drawn, &shells.edges), galaxies::lights(&view))
+    });
     let mut glows = Glows::default();
     if !bands.infrared.is_empty() {
         add_warm_dust(o, drawn, &bands, &starlight, &mut glows);
@@ -795,7 +801,7 @@ pub fn bake(r: &Request) -> Bake {
     }
     let nebulae = if bands.any_lines() { nebulae::add(&m, o, drawn, &mut glows).max(1e-3) } else { f64::INFINITY };
     let unresolved = unresolved_light(r, &bands, &shells);
-    let painter = Painter::new(r, drawn, &m, &bands, &shells, &veil, &unresolved, (&starlight, scattering.as_ref()), glows, galaxies::lights(&view));
+    let painter = Painter::new(r, drawn, &m, &bands, &shells, &veil, &unresolved, (&starlight, scattering.as_ref()), glows, lights);
     let painted = painter.paint();
     let mut diffuse: Vec<Vec<f64>> = painted.light.into_iter().map(|c| averaged(c, drawn, n)).collect();
     let scattered = painted.scattered.into_iter().map(|c| averaged(c, drawn, n));
