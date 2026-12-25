@@ -843,7 +843,7 @@
       "key": "fermi_bubble_gamma_index",
       "label": "Fermi bubbles' photon index, 1–100 GeV",
       "published": 2.02,
-      "rust": 1.996713059417086,
+      "rust": 1.9967130622644944,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -857,7 +857,7 @@
       "key": "fermi_bubble_gamma_intensity",
       "label": "Fermi bubbles' mean E² dN/dE at 1–10 GeV, |b| > 10° (GeV cm⁻² s⁻¹ sr⁻¹)",
       "published": 5.11e-7,
-      "rust": 5.988764959815438e-7,
+      "rust": 5.988764846264272e-7,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -885,7 +885,7 @@
       "key": "fermi_bubble_gamma_luminosity",
       "label": "Fermi bubbles' γ-ray luminosity, 0.1–500 GeV, |b| > 10° (erg/s)",
       "published": 4.4e+37,
-      "rust": 5.404048694232546e+37,
+      "rust": 5.404048576165646e+37,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1114,7 +1114,7 @@
       "key": "gamma_high",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, |b| > 50° (W m⁻² sr⁻¹)",
       "published": 6.3e-12,
-      "rust": 5.743884879486452e-12,
+      "rust": 5.7438848730506806e-12,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1128,7 +1128,7 @@
       "key": "gamma_index_plane_inner",
       "label": "Fermi diffuse photon index 1–100 GeV, |l| < 30°, |b| < 5°",
       "published": 2.5,
-      "rust": 2.5959163561378205,
+      "rust": 2.595916357300133,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1143,7 +1143,7 @@
       "label": "Fermi diffuse photon index 1–100 GeV, 150° < l < 210°, |b| < 5°",
       "pending": "the outer Galaxy's γ-ray emissivity (follow-up): the local one alone (Casandjian 2015) is 2.75–2.8 and #53's protons soften outward, while inverse Compton on #56's starlight grid leaves the index where a smooth stand-in had it (2.793 to 2.798)",
       "published": 2.65,
-      "rust": 2.797744804494024,
+      "rust": 2.7977448045906717,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1157,7 +1157,7 @@
       "key": "gamma_mid_outer",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, 90° < l < 270°, 10° < |b| < 30° (W m⁻² sr⁻¹)",
       "published": 2.04e-11,
-      "rust": 2.0223591194126854e-11,
+      "rust": 2.0223591190902875e-11,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1171,7 +1171,7 @@
       "key": "gamma_plane_inner",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, |l| < 30°, |b| < 5° (W m⁻² sr⁻¹)",
       "published": 3.87e-10,
-      "rust": 4.256997692600174e-10,
+      "rust": 4.2569976838447775e-10,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1185,7 +1185,7 @@
       "key": "gamma_plane_outer",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, 150° < l < 210°, |b| < 5° (W m⁻² sr⁻¹)",
       "published": 8.5e-11,
-      "rust": 8.510265882081959e-11,
+      "rust": 8.510265881828703e-11,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1618,7 +1618,7 @@
       "key": "ir_dirbe_100um_per_hydrogen",
       "label": "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "published": 0.61,
-      "rust": 0.5125463017791911,
+      "rust": 0.5125462992418849,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1633,7 +1633,7 @@
       "label": "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: PAH charge balance",
       "published": 0.029,
-      "rust": 0.015590343246590178,
+      "rust": 0.01559034318376789,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1647,7 +1647,7 @@
       "key": "ir_dirbe_240um_per_hydrogen",
       "label": "250 µm (DIRBE 240 µm) emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "published": 0.84,
-      "rust": 0.67203296498095,
+      "rust": 0.672032963349041,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1661,7 +1661,7 @@
       "key": "ir_dust_power_per_hydrogen",
       "label": "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)",
       "published": 3.4,
-      "rust": 3.8760105087116603,
+      "rust": 3.8760104930982413,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1690,7 +1690,7 @@
       "label": "Dust colour temperature in H I, 9.8–25 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 13.9,
-      "rust": 15.64794235618849,
+      "rust": 15.647942356554537,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1705,7 +1705,7 @@
       "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 17.6,
-      "rust": 19.509772842669747,
+      "rust": 19.50977271561751,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1902,7 +1902,7 @@
       "key": "lines_sky_em_sinb_log_mean",
       "label": "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)",
       "published": 0.146,
-      "rust": 0.05408172042795488,
+      "rust": 0.054081720291477293,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1916,7 +1916,7 @@
       "key": "lines_sky_em_sinb_log_sigma",
       "label": "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°",
       "published": 0.19,
-      "rust": 0.18402468496052765,
+      "rust": 0.18402468462600077,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1930,7 +1930,7 @@
       "key": "lines_sky_h_alpha_sinb",
       "label": "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)",
       "published": 0.68,
-      "rust": 0.44036104753273814,
+      "rust": 0.44036101286009516,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1944,7 +1944,7 @@
       "key": "lines_wim_n_ii_h_alpha",
       "label": "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°",
       "published": 0.5,
-      "rust": 0.4146066307851291,
+      "rust": 0.41460653349666543,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2043,7 +2043,7 @@
       "key": "lines_wim_s_ii_h_alpha_1kpc",
       "label": "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°",
       "published": 0.3,
-      "rust": 0.2897079809171823,
+      "rust": 0.28970801300556936,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2057,7 +2057,7 @@
       "key": "lines_wim_s_ii_n_ii",
       "label": "[S II] λ6716/[N II] λ6583 from Sol, median sight line at |b| > 10°",
       "published": 0.66,
-      "rust": 0.680276673542541,
+      "rust": 0.6802766735425411,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2909,12 +2909,11 @@
         0.22
       ],
       "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
-      "inside": false,
+      "inside": true,
       "key": "outside_absorbed_fraction",
       "label": "Share of stellar luminosity absorbed by dust",
-      "pending": "#57 scattered starlight",
       "published": 0.16,
-      "rust": 0.10627026939549454,
+      "rust": 0.14066166737478641,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3266,6 +3265,65 @@
       "standard_error": 0.0,
       "tolerance": 0.0
     },
+    "scattering_100um_b": {
+      "accepted": [
+        1.0,
+        4.5
+      ],
+      "citation": "Matsuoka et al. 2011, ApJ 736, 119 (Pioneer 10/11, |b| > 35°): 2.1 ± 0.1 at 0.44 µm, as compiled in Ienaka et al. 2013, ApJ 767, 80, Table 3",
+      "inside": false,
+      "key": "scattering_100um_b",
+      "label": "Scattered B light per 100 µm emission, I_ν ratio at |b| > 35° (×10⁻³)",
+      "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
+      "published": 2.1,
+      "rust": 4.640528042670301,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "scattering_colour_rb": {
+      "accepted": [
+        1.6,
+        2.6
+      ],
+      "citation": "Ienaka et al. 2013, ApJ 767, 80, Table 3: b(R)/b(B) 2.1 (MBM32), 2.0 (Witt et al. 2008), 2.2 (Matsuoka et al. 2011), 1.9 (Brandt & Draine 2012), 1.7–2.3 elsewhere",
+      "inside": false,
+      "key": "scattering_colour_rb",
+      "label": "Scattered light colour b(R)/b(B) at |b| > 35°",
+      "pending": "follow-up to #57: red excess of scattered starlight (extended red emission or grains)",
+      "published": 2.0,
+      "rust": 1.5661579778956694,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "scattering_h_alpha_share": {
+      "accepted": [
+        0.11,
+        0.27
+      ],
+      "citation": "Brandt & Draine 2012, ApJ 744, 129 (arXiv:1109.4175), abstract: 19 ± 4% of high-latitude Hα is scattered light, from the Hα correlation of 92,000 SDSS sky spectra with 100 µm emission",
+      "inside": false,
+      "key": "scattering_h_alpha_share",
+      "label": "Scattered share of Hα at |b| > 30°",
+      "pending": "follow-up to #57: high-latitude scattered light ~2× the observed (Hα share, b(B))",
+      "published": 0.19,
+      "rust": 0.4049797951119423,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "scattering_share_high_latitude": {
+      "accepted": [
+        0.1,
+        0.2
+      ],
+      "citation": "Leinert et al. 1998, A&AS 127, 1, Table 39 (from Toller 1981), as read by Zagury 2007 (arXiv:0709.0826) §4.2 and §6: diffuse galactic light / integrated starlight below 0.2 at |b| ≥ 30°, 0.15–0.20 at high latitude; Masana et al. 2021, MNRAS 501, 5443, Table 4: 10 against 75 nW m⁻² sr⁻¹ at the zenith (0.13)",
+      "inside": true,
+      "key": "scattering_share_high_latitude",
+      "label": "Scattered V light / starlight at |b| > 30°",
+      "published": 0.15,
+      "rust": 0.11246428289509744,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "sky_aquila_rift": {
       "accepted": [
         0.5,
@@ -3276,7 +3334,7 @@
       "key": "sky_aquila_rift",
       "label": "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)",
       "published": 0.95,
-      "rust": 0.8867321241880184,
+      "rust": 0.8867322016923112,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3305,7 +3363,7 @@
       "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
       "pending": "the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 1.02 mag deep against 0.46, 0.8 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.3 to 4 kpc (2.7–2.9 beside it)",
       "published": 0.46,
-      "rust": 0.6610028451389702,
+      "rust": 0.6610027584073421,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3320,7 +3378,7 @@
       "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
       "pending": "excess high-latitude starlight (follow-up to #49): at the top of its range with the Local Bubble's dust cleared, and median bins above 15° are 0.10–0.27 mag brighter than Gaia's",
       "published": 40.0,
-      "rust": 49.543195383507765,
+      "rust": 49.54319535729775,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3330,12 +3388,11 @@
         0.35
       ],
       "citation": "Leinert et al. 1998 via Masana et al. 2021, MNRAS 501, 5443 (arXiv:2101.01500), §5.2; Toller 1981 cap 0.35; project targets #37.",
-      "inside": false,
+      "inside": true,
       "key": "sky_dgl_share",
       "label": "Diffuse galactic light / starlight",
-      "pending": "#57 scattered starlight",
       "published": 0.25,
-      "rust": 0.0,
+      "rust": 0.25777255608359806,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3363,7 +3420,7 @@
       "key": "sky_inner_anticentre_bv",
       "label": "Plane B − V, l 330–30° minus 150–210°",
       "published": 0.5,
-      "rust": 0.23400426803970542,
+      "rust": 0.23400435152681365,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3377,7 +3434,7 @@
       "key": "sky_integrated_v",
       "label": "Integrated V of all starlight (mag)",
       "published": -6.64,
-      "rust": -6.788167624399195,
+      "rust": -6.788167625044417,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3405,7 +3462,7 @@
       "key": "sky_latitude_02_05",
       "label": "Median integrated V, |b| 2–5° (mag/arcsec²)",
       "published": 21.96,
-      "rust": 21.9189189983237,
+      "rust": 21.918918932768904,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3433,7 +3490,7 @@
       "key": "sky_latitude_10_15",
       "label": "Median integrated V, |b| 10–15° (mag/arcsec²)",
       "published": 22.42,
-      "rust": 22.315975209640307,
+      "rust": 22.315975304139258,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3489,7 +3546,7 @@
       "key": "sky_latitude_40_50",
       "label": "Median integrated V, |b| 40–50° (mag/arcsec²)",
       "published": 23.64,
-      "rust": 23.48430478826004,
+      "rust": 23.48430471896554,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3531,7 +3588,7 @@
       "key": "sky_latitude_70_80",
       "label": "Median integrated V, |b| 70–80° (mag/arcsec²)",
       "published": 24.0,
-      "rust": 23.812689614219185,
+      "rust": 23.812689707986774,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3615,7 +3672,7 @@
       "key": "sky_longitude_120",
       "label": "Median integrated V, l 120–150°, |b| < 5° (mag/arcsec²)",
       "published": 22.51,
-      "rust": 22.161674178396282,
+      "rust": 22.16167409641654,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3629,7 +3686,7 @@
       "key": "sky_longitude_150",
       "label": "Median integrated V, l 150–180°, |b| < 5° (mag/arcsec²)",
       "published": 22.41,
-      "rust": 22.20807402526121,
+      "rust": 22.20807393970206,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3643,7 +3700,7 @@
       "key": "sky_longitude_180",
       "label": "Median integrated V, l 180–210°, |b| < 5° (mag/arcsec²)",
       "published": 22.15,
-      "rust": 22.119190651382397,
+      "rust": 22.119190730216324,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3657,7 +3714,7 @@
       "key": "sky_longitude_210",
       "label": "Median integrated V, l 210–240°, |b| < 5° (mag/arcsec²)",
       "published": 21.95,
-      "rust": 22.036431716151856,
+      "rust": 22.03643157005545,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3671,7 +3728,7 @@
       "key": "sky_longitude_240",
       "label": "Median integrated V, l 240–270°, |b| < 5° (mag/arcsec²)",
       "published": 21.88,
-      "rust": 21.87159052282567,
+      "rust": 21.871590648342835,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3713,7 +3770,7 @@
       "key": "sky_longitude_330",
       "label": "Median integrated V, l 330–360°, |b| < 5° (mag/arcsec²)",
       "published": 21.74,
-      "rust": 21.486316218781987,
+      "rust": 21.486316306804426,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3727,7 +3784,7 @@
       "key": "sky_ophiuchus_split",
       "label": "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)",
       "published": 1.2,
-      "rust": 1.8331724213254077,
+      "rust": 1.8331724628550354,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3811,7 +3868,7 @@
       "key": "sky_south_minus_north",
       "label": "South minus north median V, |b| 2–10° (mag)",
       "published": -0.25,
-      "rust": -0.20243318333326243,
+      "rust": -0.2024331071944232,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
