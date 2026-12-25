@@ -312,18 +312,15 @@ fn bubbles(seed: u64) -> Bubbles {
     Bubbles { luminosity_erg_s: power.iter().sum(), intensity_1_10, index, edge_latitude: edge }
 }
 
-const ATOMIC_DISC: &str = "the medium's atomic disc in the plane (follow-up): its column there is 1.45×10²² cm⁻² toward |l| < 30° and 7.9×10²¹ toward the anticentre, 2.1 and 1.7 times HI4PI, more than the 24% that cold-gas self-absorption takes off";
 const SYNCHROTRON: &str = "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)";
 
 /// Rows that trace to other work, and what they wait for.
-const PENDING: [(&str, &str); 10] = [
-    ("hi21_plane_inner", ATOMIC_DISC),
-    ("hi21_plane_outer", ATOMIC_DISC),
-    ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 0.56 K km/s even before X_CO's outward rise would be ~1, against 2.6"),
+const PENDING: [(&str, &str); 8] = [
+    ("hi21_plane_outer", "the local atomic normalisation (follow-up): 1.26× HI4PI toward the anticentre at every |b| < 5°, as at |b| > 50° (1.23×, inside); the model's 21 cm keeps only ~2% self-absorption out of the disc, against the 1.3 opacity factor folded into its local surface density (McKee et al. 2015 §5.2.1)"),
+    ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 3.7×10²⁰ H cm⁻² in clouds, 0.93 K km/s at the disc X_CO before its outward rise, against 2.6; 85% of it lies beyond 1.5 kpc, so the 1.9 kpc scale length beyond R₀ and whether the rise double-counts a constant-X_CO fit both need checking"),
     ("haslam_plane_inner", SYNCHROTRON),
-    ("gamma_plane_inner", "the medium's atomic disc in the plane (follow-up): atomic gas is over half the hydrogen there, and at HI4PI's column with MPH15's opacity correction the row would fall ~20%, inside"),
     ("haslam_plane_outer", SYNCHROTRON),
-    ("wmap23_plane_inner", "the medium's atomic disc in the plane (spinning dust follows its dust, 40% of the excess) and the smooth H II regions' share of free-free beyond 1 kpc (follow-up)"),
+    ("wmap23_plane_inner", "spinning dust and free-free in the inner plane (follow-up): with the inner atomic disc after Marasco et al. 2017 the row is still 2.6× WMAP; spinning dust and the smooth H II regions' share of free-free beyond 1 kpc are the candidates"),
     ("wmap23_plane_outer", "the warm ionised gas's free-free toward the anticentre (follow-up to #42): running YMW16's arm gas over its full tracks raised this row from 1340 to 1820 µK, against 1190 ± 30%"),
     ("gamma_index_plane_inner", "#56's radiation-field grid for inverse Compton, and the inner Galaxy's harder cosmic-ray protons (Acero et al. 2016), which #53's spectrum lacks"),
     ("gamma_index_plane_outer", "#56's radiation-field grid for inverse Compton: the local emissivity alone (Casandjian 2015) is 2.75–2.8"),
