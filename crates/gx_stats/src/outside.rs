@@ -1,10 +1,18 @@
 //! `outside_view`: the Milky Way as an outside observer would see it face-on (seed 42).
 use crate::score::{Estimate, Row};
 use gx_galaxy::extinction::Band;
-use gx_sky::{FaceOn, face_on, zero_flux_w_m2, zero_radiance};
+use gx_sky::{FaceOn, SkyBand, UltravioletBand, face_on, zero_radiance};
 
-const BANDS: [Band; 7] =
-    [Band::LandoltU, Band::LandoltB, Band::LandoltV, Band::LandoltI, Band::TwoMassKs, Band::SdssG, Band::SdssR];
+const BANDS: [SkyBand; 8] = [
+    SkyBand::Optical(Band::LandoltU),
+    SkyBand::Optical(Band::LandoltB),
+    SkyBand::Optical(Band::LandoltV),
+    SkyBand::Optical(Band::LandoltI),
+    SkyBand::Optical(Band::TwoMassKs),
+    SkyBand::Optical(Band::SdssG),
+    SkyBand::Optical(Band::SdssR),
+    SkyBand::Ultraviolet(UltravioletBand::Nuv),
+];
 const PIXEL_PC: f64 = 250.;
 const HALF_WIDTH_PC: f64 = 20000.;
 /// Blanton & Roweis 2007 (AJ 133, 734), Table 1: 2MASS Ks(AB) − Ks(Vega).
@@ -15,7 +23,8 @@ struct View {
 }
 
 impl View {
-    fn band(b: Band) -> usize {
+    fn band(b: impl Into<SkyBand>) -> usize {
+        let b = b.into();
         BANDS.iter().position(|&x| x == b).unwrap()
     }
     fn radius(&self, i: usize) -> f64 {
@@ -35,7 +44,7 @@ impl View {
         }
         sum / n
     }
-    fn total(&self, b: Band, keep: impl Fn(f64, f64) -> bool) -> f64 {
+    fn total(&self, b: impl Into<SkyBand>, keep: impl Fn(f64, f64) -> bool) -> f64 {
         self.face.radiance_w_m2_sr[Self::band(b)]
             .iter()
             .enumerate()
@@ -47,9 +56,10 @@ impl View {
             .sum()
     }
     /// Face-on absolute magnitude: every pixel's flux at 10 pc.
-    fn absolute(&self, b: Band) -> f64 {
+    fn absolute(&self, b: impl Into<SkyBand>) -> f64 {
+        let b = b.into();
         let flux = self.total(b, |_, _| true) * PIXEL_PC * PIXEL_PC / 100.;
-        -2.5 * (flux / zero_flux_w_m2(b).unwrap()).log10()
+        -2.5 * (flux / b.zero_flux_w_m2()).log10()
     }
     fn surface_brightness(&self, b: Band, keep: impl Fn(f64, f64) -> bool) -> f64 {
         -2.5 * (self.mean(b, false, keep) / zero_radiance(b).unwrap()).log10()
@@ -109,6 +119,7 @@ pub fn rows() -> Vec<Row> {
         row("outside_color_bv", "Integrated B − V (Vega)", m(LandoltB) - m(LandoltV)),
         row("outside_color_gr", "Integrated g − r (AB)", m(SdssG) - m(SdssR)),
         row("outside_color_uv", "Integrated U − V (Vega)", m(LandoltU) - m(LandoltV)),
+        row("outside_color_nuv_r", "Integrated NUV − r (AB)", view.absolute(UltravioletBand::Nuv) - m(SdssR)),
         row("outside_scale_length_v", "Face-on V disc scale length, 5–11 kpc (kpc)", view.scale_length(LandoltV) / 1000.),
         row("outside_scale_length_ks", "Face-on Ks disc scale length, 5–11 kpc (kpc)", view.scale_length(TwoMassKs) / 1000.),
         row(

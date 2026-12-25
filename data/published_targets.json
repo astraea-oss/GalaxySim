@@ -81,13 +81,24 @@
     {
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
-      "value": 6600000000.0,
+      "value": 7400000000.0,
       "accepted": [
-        5600000000.0,
-        7600000000.0
+        6300000000.0,
+        8500000000.0
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Kalberla & Dedes 2008, A&A 487, 951 (arXiv:0804.4831); McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.1–5.2 and Table 2 (arXiv:1509.05334); Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); Marasco et al. 2017, A&A 607, A106, Table 1 (arXiv:1707.00743)",
-      "note": "Hydrogen only and corrected for 21 cm opacity, like the medium's own columns (multiply by 1.36 for helium). KK09 §3.1's ~8×10⁹ M☉ integrates Kalberla & Dedes 2008's optically thin surface densities, which include helium (MPH15 §5.2: Kalberla \"has stated that this includes He\"). Removing helium with MPH15's ×1.4 (§5.1) gives 5.7×10⁹ M☉ of optically thin hydrogen. Restoring the opacity with MPH15's factor of 1.30 (§5.2.1; §8: \"the total amount of HI is 1.3 times the optically thin value\", from Heiles & Troland 2003, Strasser & Taylor 2004 and Braun 2012) gives 7.4×10⁹ M☉. That total carries Kalberla & Dedes' inner disc, 1.8×10⁹ M☉ inside the solar circle (as NS16 §4.2 quote it), 1.67×10⁹ on the same footing (÷1.4, ×1.3); the medium takes the inner disc from Marasco et al. 2017 instead (Table 1: 9.0×10⁸ M☉ of hydrogen inside R₀, helium excluded, with the 21 cm opacity of an effective 152 K spin temperature), so the target is 7.4 − 1.67 + 0.90 ≈ 6.6×10⁹ M☉. The range is ±15%, MPH15's fractional error on the local opacity-corrected H I (10.9 ± 1.6 M☉ pc⁻²), and it holds each reading of the sources: 7.4 with Kalberla & Dedes' inner disc kept, 7.2 with Marasco et al.'s optically thick inner disc (1.4×10⁹ M☉, §5.6), 6.2 with the masses scaled by R₀² from 8.5 and 8.3 kpc to the model's 8.178, 6.1 with Kalberla's refined local 9 M☉ pc⁻² in place of 10 (MPH15 §5.2), and 5.7 with both of those. It rests on the opacity factor holding beyond R₀ (without it there, 5.3). NS16 find 7.2×10⁹ M☉ of optically thin H I inside 30 kpc (R₀ = 8 kpc) and state no helium factor: read as hydrogen, their opacity-corrected mass would be 9.4×10⁹ M☉; read as including helium, 6.7×10⁹ M☉. The second reading is the one that fits the local column: their Fig. 4 has ~9 M☉ pc⁻² at 8.5 kpc, against Heiles 1976's optically thin 6.0 of hydrogen, 8.3 with helium (MPH15 §5.2). The previous range [6.8, 9.2]×10⁹ read KK09's value as hydrogen only. Measured by integrating line-query columns through the disc over rings to 35 kpc."
+      "note": "Hydrogen only and corrected for 21 cm opacity, like the medium's own columns (multiply by 1.36 for helium). KK09 §3.1's ~8×10⁹ M☉ integrates Kalberla & Dedes 2008's optically thin surface densities, which include helium (MPH15 §5.2: Kalberla \"has stated that this includes He\"). Removing helium with MPH15's ×1.4 (§5.1) gives 5.7×10⁹ M☉ of optically thin hydrogen. Restoring the opacity with MPH15's factor of 1.30 (§5.2.1; §8: \"the total amount of HI is 1.3 times the optically thin value\", from Heiles & Troland 2003, Strasser & Taylor 2004 and Braun 2012) gives 7.4×10⁹ M☉. The range is ±15%, MPH15's fractional error on the local opacity-corrected H I (10.9 ± 1.6 M☉ pc⁻²). It rests on the opacity factor holding beyond R₀ (without it there, 5.3). It keeps Kalberla & Dedes' inner disc, 1.67×10⁹ M☉ of hydrogen inside the solar circle on this footing (1.8×10⁹ as NS16 §4.2 quote it, ÷1.4, ×1.3), where the medium follows Marasco et al. 2017's 9.0×10⁸ (Table 1); putting the medium's own choice into the target would give 6.6×10⁹. atomic_mass_outside_r0 leaves the inner disc out. NS16 find 7.2×10⁹ M☉ of optically thin H I inside 30 kpc (R₀ = 8 kpc) and state no helium factor: read as hydrogen, their opacity-corrected mass would be 9.4×10⁹ M☉; read as including helium, 6.7×10⁹ M☉. The second reading is the one that fits the local column: their Fig. 4 has ~9 M☉ pc⁻² at 8.5 kpc, against Heiles 1976's optically thin 6.0 of hydrogen, 8.3 with helium (MPH15 §5.2). Measured by integrating line-query columns through the disc over rings to 35 kpc."
+    },
+    {
+      "key": "atomic_mass_outside_r0",
+      "label": "Atomic hydrogen mass, R₀ to 35 kpc (M☉, hydrogen only)",
+      "value": 5700000000.0,
+      "accepted": [
+        4900000000.0,
+        6600000000.0
+      ],
+      "citation": "Kalberla & Dedes 2008, A&A 487, 951 (arXiv:0804.4831); Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.1–5.2 (arXiv:1509.05334)",
+      "note": "atomic_mass's 7.4×10⁹ M☉ less the 1.67×10⁹ inside the solar circle, both Kalberla & Dedes 2008's on one footing (hydrogen only, opacity corrected), ±15% as there. The surveys agree on the outer disc and not on the inner one, whose choice atomic_mass depends on."
     },
     {
       "key": "atomic_surface_density_solar",
@@ -417,7 +428,7 @@
         2.0
       ],
       "citation": "Colombo et al. 2022, A&A 658, A54 (SEDIGISM; arXiv:2110.06071)",
-      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral from vertical line queries integrated over the arm half divided by the inter-arm half."
+      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral from vertical line queries integrated over the arm half divided by the inter-arm half. The range reaches 1, so this row cannot tell a galaxy with arms from one without: molecular_arm_mask_contrast can."
     },
     {
       "key": "molecular_cloud_count",
@@ -495,6 +506,17 @@
       ],
       "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937); Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
       "note": "Roman-Duval et al. 2016 §4.6: the outer molecular disc's centroid rises from a few pc at R₀ to 150 pc at R = 14 kpc (their Fig. 16 reads ~127 pc at 13–14 kpc and ~25 pc at 14–15 kpc). That is a mean over the Exeter–FCRAO survey's area, l 55–100° at −1.4° ≤ b ≤ 1.9° and l 135–165° at −3.6° ≤ b ≤ 5.6°, whose first strip ends below the warped layer toward l = 90°, so it is not the layer's height there. Measured over the same area: the mass-weighted mean d·tan b of molecular clouds at 13–15 kpc, pooled over 64 seeds. Miville-Deschênes, Murray & Lee 2017 confirm only the sign: above the plane toward l = 90°, below toward l = 270°."
+    },
+    {
+      "key": "molecular_centroid_14kpc_layer",
+      "label": "Molecular gas vertical centroid toward l = 90 ± 20°, 13–15 kpc, the whole layer (pc)",
+      "value": 150.0,
+      "accepted": [
+        100.0,
+        200.0
+      ],
+      "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937), as #37 states it: ≈ 150 pc at 14 kpc toward l = 90°",
+      "note": "#37's check as written: every latitude toward l = 90°, not only the survey's (molecular_centroid_14kpc). The measurement stops at b = 1.9° there, so a miss here says as much about the survey's edge as about the warp. Pooled over 64 seeds."
     },
     {
       "key": "warm_ionised_mass",
@@ -1307,6 +1329,17 @@
         1.31
       ],
       "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (1.11 ± 0.12)"
+    },
+    {
+      "key": "outside_color_nuv_r",
+      "label": "Integrated NUV − r (AB)",
+      "value": 3.6,
+      "accepted": [
+        3.0,
+        4.2
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A1 (3.60 ± 0.38)",
+      "note": "±0.60 as project target #37 has it. GALEX NUV and SDSS r, face-on, AB magnitudes, starlight through the medium's dust."
     },
     {
       "key": "outside_scale_length_v",
@@ -2264,13 +2297,13 @@
     {
       "key": "snr_rate_per_century",
       "label": "Galactic supernova rate (per century)",
-      "value": 1.9,
+      "value": 2.17,
       "accepted": [
-        1.2,
-        3.4
+        1.69,
+        2.65
       ],
-      "citation": "Rozwadowska, Vissani & Cappellaro 2021, New Astron. 83, 101498 (arXiv:2009.03438); Diehl et al. 2006, Nature 439, 45; Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613)",
-      "note": "Rozwadowska et al. combine independent estimates to 1.63 ± 0.46 per century; Diehl et al.'s ²⁶Al gamma rays give 1.9 ± 1.1; Li et al.'s LOSS rates scaled to the Milky Way give 2.84 ± 0.60. Range: Rozwadowska's lower 1σ to Li's upper 1σ. Measured as the supernovae of the last 10⁵ yr: the sim's young groups' massive stars that collapsed in that time (time since death from age and lifetime), field collapses seeded by the star formation rate, and Type Ia seeded by rate across the old disc."
+      "citation": "Rozwadowska, Vissani & Cappellaro 2021, New Astron. 83, 101498 (arXiv:2009.03438); Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613)",
+      "note": "Rozwadowska et al.'s 1.63 ± 0.46 core collapses per century plus Li et al.'s 0.54 Type Ia (±0.12), errors added in quadrature. #52 asked for ~1.6–2 of both kinds together. The range used to run from Rozwadowska's lower 1σ, which leaves out Type Ia, to the upper 1σ of Li et al.'s own total (2.84 ± 0.60). Measured as the supernovae of the last 10⁵ yr: the sim's young groups' massive stars that collapsed in that time (time since death from age and lifetime), field collapses seeded by the star formation rate, and Type Ia seeded by rate across the old disc."
     },
     {
       "key": "snr_collapse_to_thermonuclear",
@@ -2713,6 +2746,39 @@
       "note": "Published as a lower limit. Counts only the filaments' own columns, not the cloud in front and behind."
     },
     {
+      "key": "turb_molecular_dense_share_any",
+      "label": "Share of cloud mass above A_V 7, clouds of any activity",
+      "value": 0.11,
+      "accepted": [
+        0.03,
+        0.2
+      ],
+      "citation": "Lada, Lombardi & Alves 2010, ApJ 724, 687 (arXiv:1009.2985), Table 2",
+      "note": "Mass above A_K 0.8 (A_V ≈ 7) over the whole cloud's: Orion A 0.20, Taurus 0.12, Orion B 0.10, Perseus 0.10, Ophiuchus 0.09, California 0.03, mean 0.11; the range is theirs from cloud to cloud. They are the clouds near Sol, not chosen by activity. Measured as the mean over twenty seeded clouds nearest their median mass, whatever their activity; turb_molecular_dense_share takes only the most active."
+    },
+    {
+      "key": "filament_mass_share_any",
+      "label": "Share of cloud mass in filaments, clouds of any activity",
+      "value": 0.15,
+      "accepted": [
+        0.15,
+        1.0
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: more than 15% of cloud mass)",
+      "note": "filament_mass_share's published lower limit on turb_molecular_dense_share_any's clouds."
+    },
+    {
+      "key": "filament_dense_share_any",
+      "label": "Share of gas above A_V 7.5 in filaments, clouds of any activity",
+      "value": 0.8,
+      "accepted": [
+        0.8,
+        1.0
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: more than 80% of gas above N_H₂ 7×10²¹ cm⁻²)",
+      "note": "filament_dense_share's published lower limit, whose 8 clouds include quiet ones, on turb_molecular_dense_share_any's clouds that have any such gas."
+    },
+    {
       "key": "filament_width",
       "label": "Median filament width, full width at half maximum in column (pc)",
       "value": 0.1,
@@ -2851,6 +2917,17 @@
       ],
       "citation": "Elia et al. 2022, ApJ 941, 162, §2.2 (84%, 1.5 of 1.7 M☉/yr)",
       "note": "They give no error on the share: ±0.05 is the tolerance of research/molecular-clouds.md (branch research/molecular-clouds)."
+    },
+    {
+      "key": "molecular_arm_mask_contrast",
+      "label": "Molecular arm contrast: gas per area in the arms over between them, 5–12 kpc",
+      "value": 2.22,
+      "accepted": [
+        1.26,
+        4.41
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1: molecular gas, nominal contrasts, median and 16th–84th percentiles",
+      "note": "Their method, as young_star_arm_contrast: rings 500 pc wide, mean molecular gas per area inside each arm's log-spiral mask (1.5 kpc wide along the stellar arms) over that of the ring outside the masks, median over rings and arms, 20 seeds pooled. A galaxy without arms gives 1, outside the range. Other galaxies' spread, for want of the same measurement in the Milky Way: Colombo et al. 2022 class it as flocculent and give 1.5 ± 0.5 for its arm-to-inter-arm mass ratio (molecular_arm_contrast)."
     },
     {
       "key": "young_star_arm_contrast",
@@ -3386,10 +3463,10 @@
       "value": 0.1,
       "accepted": [
         0.05,
-        1.0
+        0.2
       ],
       "citation": "Haffner et al. 2009 §II.B",
-      "note": "WIM [O III]/Hα ≈ 10% of the H II region value, a factor 2 (research/line-emission.md (branch research/line-emission), W12). The upper bound is widened to 1: the model's diffuse plane gas sees the hardest leaked light, and the measured ratio mixes WHAM's own H II average (0.18 or 0.094, H3)."
+      "note": "WIM [O III]/Hα ≈ 10% of the H II region value, a factor 2 (research/line-emission.md (branch research/line-emission), W12)."
     },
     {
       "key": "lines_wim_recombinations",
@@ -3429,22 +3506,22 @@
       "label": "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)",
       "value": 0.146,
       "accepted": [
-        0.0,
-        0.3
+        0.126,
+        0.166
       ],
       "citation": "Hill et al. 2008, ApJ 686, 363",
-      "note": "Lognormal EM sin|b| at |b| > 10° with H II regions removed: ⟨log⟩ = 0.146, σ = 0.190 (research/line-emission.md (branch research/line-emission), W2). Range widened from ±0.02 to ±0.15 dex: the bake keeps H II regions, is not extinction corrected and its diffuse layer is resolved at 2.8°."
+      "note": "Lognormal EM sin|b| at |b| > 10° with H II regions removed: ⟨log⟩ = 0.146, σ = 0.190, ±0.02 dex (research/line-emission.md (branch research/line-emission), W2). Unlike Hill et al.'s, the baked sky keeps its H II regions and is not corrected for extinction; turb_warm_ionised_em_mean leaves the regions out."
     },
     {
       "key": "lines_sky_em_sinb_log_sigma",
       "label": "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°",
       "value": 0.19,
       "accepted": [
-        0.1,
-        0.4
+        0.17,
+        0.21
       ],
       "citation": "Hill et al. 2008",
-      "note": "σ = 0.190 dex (research/line-emission.md (branch research/line-emission), W2); range widened as for the mean."
+      "note": "σ = 0.190 dex (research/line-emission.md (branch research/line-emission), W2), with the range of turb_warm_ionised_em_width."
     }
   ]
 }

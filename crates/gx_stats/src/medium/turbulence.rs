@@ -229,11 +229,12 @@ pub(super) fn parabola(points: &[(f64, f64)]) -> [f64; 3] {
 }
 
 /// How much of a cloud is dense gas forming stars: a cloud of the most active kind, or one with next
-/// to none (the least active fifth).
+/// to none (the least active fifth). Or any cloud, as a volume of space holds them.
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Activity {
     StarForming,
     Quiescent,
+    Any,
 }
 
 /// Seeded disc molecular clouds of one kind whose mass is nearest `mass_solar`, leaving out those that
@@ -242,6 +243,7 @@ pub(super) fn clouds_near_mass(medium: &Medium, activity: Activity, mass_solar: 
     let wanted = |c: &MolecularCloud| match activity {
         Activity::StarForming => c.dense_share > 0.08,
         Activity::Quiescent => c.dense_share < 0.003,
+        Activity::Any => true,
     };
     let mut clouds: Vec<MolecularCloud> =
         medium.molecular_clouds().filter(|c| !c.catalogued && !c.zone.is_some_and(gx_galaxy::medium::InnerZone::central) && wanted(c)).collect();
@@ -398,7 +400,7 @@ fn atomic_map(medium: &Medium) -> Vec<f64> {
 
 /// Every turbulence row's key, for the medium rows' completeness test.
 #[cfg(test)]
-pub const KEYS: [&str; 16] = [
+pub const KEYS: [&str; 19] = [
     "turb_molecular_pdf_width",
     "turb_molecular_pdf_width_giant",
     "turb_molecular_pdf_tail_slope",
@@ -406,6 +408,9 @@ pub const KEYS: [&str; 16] = [
     "turb_molecular_dense_share",
     "filament_mass_share",
     "filament_dense_share",
+    "turb_molecular_dense_share_any",
+    "filament_mass_share_any",
+    "filament_dense_share_any",
     "turb_molecular_power_index",
     "turb_atomic_power_index",
     "turb_cirrus_contrast",
@@ -443,6 +448,9 @@ pub(super) fn molecular_rows(medium: &Medium) -> Vec<Row> {
     let width = (13.0 * mean(&forming, &|c| c.0.width) + 5.0 * mean(&quiescent, &|c| c.0.width)) / 18.0;
     // Giant molecular clouds at 0.6 pc (Kainulainen et al. 2009's Orion, Perseus, Cepheus, California).
     let giant = survey(Activity::StarForming, 1.0e5, 8, 0.6);
+    // Clouds taken as they come, of the median mass of Lada, Lombardi & Alves 2010's nearby ones
+    // (1.5×10⁴ M☉ with helium): the samples above leave out the many between their two kinds.
+    let any = survey(Activity::Any, 1.1e4, 20, 0.2);
 
     vec![
         exact("turb_molecular_pdf_width", "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc", width),
@@ -453,6 +461,15 @@ pub(super) fn molecular_rows(medium: &Medium) -> Vec<Row> {
         exact("turb_molecular_dense_share", "Share of star-forming molecular cloud mass above A_V 7", mean(&forming, &|c| c.0.dense_share)),
         exact("filament_mass_share", "Share of star-forming molecular cloud mass in filaments", mean(&forming, &|c| c.1.filament_share(0.0))),
         exact("filament_dense_share", "Share of star-forming cloud gas above A_V 7.5 (N_H₂ 7×10²¹ cm⁻²) in filaments", mean(&forming, &|c| c.1.filament_share(7.5))),
+        exact("turb_molecular_dense_share_any", "Share of cloud mass above A_V 7, clouds of any activity", mean(&any, &|c| c.0.dense_share)),
+        exact("filament_mass_share_any", "Share of cloud mass in filaments, clouds of any activity", mean(&any, &|c| c.1.filament_share(0.0)))
+            .pending("filaments follow a cloud's star formation, so clouds of middling activity have fewer than the most active ones filament_mass_share takes"),
+        exact("filament_dense_share_any", "Share of gas above A_V 7.5 in filaments, clouds of any activity", {
+            // Quiet clouds have no such gas to share.
+            let shares: Vec<f64> = any.iter().map(|c| c.1.filament_share(7.5)).filter(|share| share.is_finite()).collect();
+            shares.iter().sum::<f64>() / shares.len() as f64
+        })
+        .pending("in clouds of middling activity turbulent clumps likely pass A_V 7.5 without a filament in them: the most active ones have the published share (filament_dense_share)"),
         exact("turb_molecular_power_index", "Quiescent cloud 2D column power-spectrum index, 0.2–6 pc", mean(&quiescent, &|c| c.1.power_index())),
     ]
 }

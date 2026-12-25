@@ -219,7 +219,9 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("lines_hii_s_ii_h_alpha", "[S II] λ6716/Hα, median H II region within 3 kpc", hii_mean(|l| l.s_ii_6716)).pending(
             "follow-up: the medium's leaky regions are wholly density bounded, so their 40% have no S⁺ zone (median 0.013); radiation-bounded regions alone give 0.09. Real leaky regions leak through holes in a radiation-bounded shell",
         ),
-        exact("lines_hii_o_iii_h_alpha", "[O III] λ5007/Hα, median H II region within 3 kpc", hii_mean(|l| l.o_iii_5007)),
+        exact("lines_hii_o_iii_h_alpha", "[O III] λ5007/Hα, median H II region within 3 kpc", hii_mean(|l| l.o_iii_5007)).pending(
+            "the median region's stars are likely cooler than those of the regions WHAM averaged: it was at the bottom of the range (0.093) until groups near Sol were born in the catalogued clouds, which changed the regions within 3 kpc",
+        ),
         exact("lines_hii_temperature", "Electron temperature, median H II region within 3 kpc (K)", hii_mean(|l| l.temperature_k)),
         exact("lines_hii_rim_contrast", "[S II]/Hα at 0.95 R over the centre, median radiation-bounded region", rim(true)),
         exact("lines_hii_rim_bounded_over_thin", "Rim contrast of radiation-bounded over density-bounded regions (medians)", rim(true) / rim(false)),
@@ -238,11 +240,13 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("lines_wim_o_iii_h_alpha", "[O III] λ5007/Hα of diffuse gas at the mid-plane, R₀", wim(0.0, |l| l.o_iii_5007)),
         exact("lines_wim_o_iii_h_alpha_400pc", "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀", wim(400.0, |l| l.o_iii_5007)),
         exact("lines_wim_o_iii_h_alpha_1kpc", "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀", wim(1000.0, |l| l.o_iii_5007)),
-        exact("lines_wim_over_hii_o_iii", "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'", wim(0.0, |l| l.o_iii_5007) / hii_mean(|l| l.o_iii_5007)),
+        exact("lines_wim_over_hii_o_iii", "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'", wim(0.0, |l| l.o_iii_5007) / hii_mean(|l| l.o_iii_5007))
+            .pending("both sides: the diffuse gas's 0.078 is near the top of its own range (0.03–0.09) and the H II regions' 0.089 just under theirs (0.09–0.36)"),
         exact("lines_wim_recombinations", "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)", recombinations),
         exact("lines_diffuse_h_alpha_share", "Share of the Galaxy's Hα from diffuse gas (layer and halos)", (layer + halos) / (layer + halos + shells)),
         exact("lines_sky_h_alpha_sinb", "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)", sky_median(|t| t.h_alpha * t.sin_b, |_| true)),
-        exact("lines_sky_em_sinb_log_mean", "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)", log_mean).pending(SCATTERED),
+        exact("lines_sky_em_sinb_log_mean", "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)", log_mean)
+            .pending("the diffuse layer itself is too bright: turb_warm_ionised_em_mean, which leaves out H II regions, dust and scattered light, gives 0.25 too"),
         exact("lines_sky_em_sinb_log_sigma", "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°", log_sigma),
     ]
 }

@@ -823,23 +823,36 @@ fn size_mass_fit(clouds: &[MolecularCloud]) -> (f64, f64) {
 /// 2016 (§2.4) measured the outer molecular disc in.
 const EXFC_WINDOWS: [([f64; 2], [f64; 2]); 2] = [([55.0, 100.0], [-1.4, 1.9]), ([135.0, 165.0], [-3.6, 5.6])];
 
-/// Mass-weighted vertical centroid (pc) of the molecular clouds at `R ∈ [13, 15] kpc` as Roman-Duval
-/// et al. 2016 measured the gas: height d·tan b above the Sun's plane, inside [`EXFC_WINDOWS`]. Toward
-/// l = 90° the warped layer (Levine et al. 2006: ~560 pc up at 14 kpc) is mostly above the survey's
-/// b = 1.9°, so this is far below the layer's own centroid (~450 pc over the same longitudes). A few
-/// clouds of one galaxy fall in the windows, so 64 seeds are pooled.
-fn molecular_centroid_14kpc() -> Estimate {
+/// Longitudes (degrees) of the whole layer's own centroid: toward l = 90°, where the warp is highest.
+const WARP_LONGITUDES: [f64; 2] = [70.0, 110.0];
+
+/// Mass-weighted vertical centroid (pc) of the molecular clouds at `R ∈ [13, 15] kpc`: height d·tan b
+/// above the Sun's plane. First as Roman-Duval et al. 2016 measured the gas, inside [`EXFC_WINDOWS`];
+/// then the whole layer's, at every latitude in [`WARP_LONGITUDES`]. Toward l = 90° the warped layer
+/// (Levine et al. 2006: ~560 pc up at 14 kpc) is mostly above the survey's b = 1.9°, so the first says
+/// little about the warp. A few clouds of one galaxy fall in the windows, so 64 seeds are pooled.
+fn molecular_centroids_14kpc() -> [Estimate; 2] {
     let moments = |seed: u64| {
         let medium = Medium::new(seed);
-        medium.molecular_clouds().fold((0.0, 0.0), |(mz, m), cloud| {
+        let mut sums = [(0.0, 0.0); 2];
+        for cloud in medium.molecular_clouds() {
             let [x, y, z] = cloud.centre_pc;
             let (l, distance, height) = (atan2(y, SUN[0] - x).to_degrees(), hypot(x - SUN[0], y), z - SUN[2]);
             let b = atan2(height, distance).to_degrees();
             let surveyed = EXFC_WINDOWS.iter().any(|(ls, bs)| (ls[0]..=ls[1]).contains(&l) && (bs[0]..=bs[1]).contains(&b));
-            if surveyed && (13_000.0..15_000.0).contains(&hypot(x, y)) { (mz + cloud.mass_solar * height, m + cloud.mass_solar) } else { (mz, m) }
-        })
+            if !(13_000.0..15_000.0).contains(&hypot(x, y)) {
+                continue;
+            }
+            for (sum, counts) in sums.iter_mut().zip([surveyed, (WARP_LONGITUDES[0]..=WARP_LONGITUDES[1]).contains(&l)]) {
+                if counts {
+                    *sum = (sum.0 + cloud.mass_solar * height, sum.1 + cloud.mass_solar);
+                }
+            }
+        }
+        sums
     };
-    Estimate::Ratio((SEED..SEED + 64).map(moments).collect())
+    let seeds: Vec<[(f64, f64); 2]> = (SEED..SEED + 64).map(moments).collect();
+    [0, 1].map(|k| Estimate::Ratio(seeds.iter().map(|sums| sums[k]).collect()))
 }
 
 /// Hydrogen mass (M☉) of one phase over a cube of side `box_pc` centred on the Galactic centre, from
@@ -1091,9 +1104,12 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
     let ring_25kpc = ring_midplane(&medium, 25_000.0);
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
+    let [centroid, layer_centroid] = molecular_centroids_14kpc();
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     vec![
-        exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
+        exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic)
+            .pending("the inner disc: the medium follows Marasco et al. 2017 there, 0.8×10⁹ M☉ below the Kalberla & Dedes 2008 disc this total holds; atomic_mass_outside_r0 is inside its range"),
+        exact("atomic_mass_outside_r0", "Atomic hydrogen mass, R₀ to 35 kpc (M☉, hydrogen only)", disc.atomic - disc_integral(r0, |radius| ring_columns(&medium, radius)).atomic),
         exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
         exact(
@@ -1141,7 +1157,9 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         exact("molecular_mass_slope_outer", "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)", mass_function_slope(&outer_masses, 3.0e4, 6.0e5, 8)),
         exact("molecular_size_mass_exponent", "Molecular cloud size–mass exponent β in M = A R^β", size_mass_beta),
         exact("molecular_size_mass_norm", "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)", size_mass_norm),
-        Row::new("molecular_centroid_14kpc", "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)", molecular_centroid_14kpc(), 1),
+        Row::new("molecular_centroid_14kpc", "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)", centroid, 1),
+        Row::new("molecular_centroid_14kpc_layer", "Molecular gas vertical centroid toward l = 90 ± 20°, 13–15 kpc, the whole layer (pc)", layer_centroid, 1)
+            .pending("the gas warp the clouds ride, Levine et al. 2006's, stands ~560 pc high here; the published 150 pc is a survey's that stops at b = 1.9°, below it (likely the reason: molecular_centroid_14kpc has the same area)"),
         exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
         exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
         exact(
@@ -1203,6 +1221,7 @@ mod tests {
         let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         for key in [
             "atomic_mass",
+            "atomic_mass_outside_r0",
             "atomic_surface_density_solar",
             "atomic_outer_scale_length",
             "atomic_midplane_density_solar",
@@ -1240,6 +1259,7 @@ mod tests {
             "molecular_size_mass_exponent",
             "molecular_size_mass_norm",
             "molecular_centroid_14kpc",
+            "molecular_centroid_14kpc_layer",
             "warm_ionised_mass",
             "warm_ionised_perpendicular_column",
             "warm_ionised_midplane_density_solar",

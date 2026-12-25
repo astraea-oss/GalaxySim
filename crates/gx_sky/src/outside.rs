@@ -175,7 +175,7 @@ pub(crate) fn e2(x: f64) -> f64 {
     (-x).exp() - x * e1
 }
 
-/// The galaxy face-on in the requested bands (any of [`crate::BANDS`]), pixels of `pixel_pc` over
+/// The galaxy face-on in the requested bands (any of [`crate::BANDS`] or [`crate::UltravioletBand::ALL`]), pixels of `pixel_pc` over
 /// ±`half_width_pc`. Light comes from the model's densities and luminosity functions (no resolved
 /// stars: every star counts), dimmed by the medium's columns.
 ///
@@ -186,7 +186,7 @@ pub(crate) fn e2(x: f64) -> f64 {
 /// ([`multiple_scattering_boost`]). Stellar spectra are
 /// blackbodies at each star's temperature; light shortward of the Lyman limit counts towards the
 /// total but is not absorbed by dust.
-pub fn face_on(seed: u64, bands: &[Band], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
+pub fn face_on(seed: u64, bands: &[impl Into<crate::SkyBand> + Copy], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
     let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<crate::SkyBand>>());
     let m = Medium::shared(seed);
     let width = (2. * half_width_pc / pixel_pc).round() as usize;
