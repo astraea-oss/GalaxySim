@@ -145,13 +145,16 @@ struct Published {
     /// (RC3 (B−V)_T less the Galactic reddening A_g/4.1), both with the galaxy's own dust.
     absolute_v: f64,
     b_minus_v: f64,
+    /// Total V corrected for Galactic extinction (RC3 B_T − (B−V)_T − A_g × 3.1/4.1), which the
+    /// model's light is set to: it comes back only if its internal attenuation is right.
+    rc3_v: f64,
 }
 
 const PUBLISHED: [Published; 4] = [
-    Published { galaxy: LocalGroupGalaxy::LargeMagellanicCloud, distance: 49_590.0, r25_arcmin: 322.8, axis_ratio: 0.85, absolute_v: -18.1, b_minus_v: 0.44 },
-    Published { galaxy: LocalGroupGalaxy::SmallMagellanicCloud, distance: 62_440.0, r25_arcmin: 158.1, axis_ratio: 0.59, absolute_v: -16.8, b_minus_v: 0.41 },
-    Published { galaxy: LocalGroupGalaxy::Andromeda, distance: 761_000.0, r25_arcmin: 95.3, axis_ratio: 0.32, absolute_v: -21.2, b_minus_v: 0.84 },
-    Published { galaxy: LocalGroupGalaxy::Triangulum, distance: 809_000.0, r25_arcmin: 35.4, axis_ratio: 0.59, absolute_v: -18.8, b_minus_v: 0.50 },
+    Published { galaxy: LocalGroupGalaxy::LargeMagellanicCloud, distance: 49_590.0, r25_arcmin: 322.8, axis_ratio: 0.85, absolute_v: -18.1, b_minus_v: 0.44, rc3_v: 0.196 },
+    Published { galaxy: LocalGroupGalaxy::SmallMagellanicCloud, distance: 62_440.0, r25_arcmin: 158.1, axis_ratio: 0.59, absolute_v: -16.8, b_minus_v: 0.41, rc3_v: 2.114 },
+    Published { galaxy: LocalGroupGalaxy::Andromeda, distance: 761_000.0, r25_arcmin: 95.3, axis_ratio: 0.32, absolute_v: -21.2, b_minus_v: 0.84, rc3_v: 3.190 },
+    Published { galaxy: LocalGroupGalaxy::Triangulum, distance: 809_000.0, r25_arcmin: 35.4, axis_ratio: 0.59, absolute_v: -18.8, b_minus_v: 0.50, rc3_v: 5.576 },
 ];
 
 fn centre_of(medium: &Medium, galaxy: LocalGroupGalaxy) -> [f64; 3] {
@@ -172,15 +175,21 @@ fn the_four_galaxies_have_their_published_brightness_colour_and_size() {
     for p in PUBLISHED {
         let basis = sky_basis(centre_of(&medium, p.galaxy));
         let reach = 3.0 * p.distance;
-        // Integrated light over ±1.6 R25.
+        // Integrated light over ±1.6 R25, at offsets half·u³ with u uniform: a uniform 31 × 31 grid
+        // is 2 kpc coarse at Andromeda, whose inclined disc and bulge are thinner than that, and read
+        // it 0.3 mag too bright. This one is within 0.001 mag of 124 × 124.
         let (n, half) = (31, 1.6 * (p.r25_arcmin / 60.0).to_radians());
-        let pixel = (2.0 * half / n as f64) * (2.0 * half / n as f64) * p.distance * p.distance;
+        let offset = |i: usize| {
+            let u = -1.0 + (i as f64 + 0.5) * 2.0 / n as f64;
+            (half * u * u * u, 3.0 * half * u * u * 2.0 / n as f64)
+        };
         let (mut b, mut v) = (0.0, 0.0);
         let mut raw = [0.0; 3];
         let mut att = [0.0; 3];
         for i in 0..n {
             for j in 0..n {
-                let (x, y) = (-half + (i as f64 + 0.5) * 2.0 * half / n as f64, -half + (j as f64 + 0.5) * 2.0 * half / n as f64);
+                let ((x, dx), (y, dy)) = (offset(i), offset(j));
+                let pixel = dx * dy * p.distance * p.distance;
                 let column = lg.column(SUN, sight_line(basis, x, y, reach));
                 for k in 0..3 { raw[k] += column.starlight[k] * pixel; att[k] += column.attenuated_starlight[k] * pixel; }
                 b += column.attenuated_starlight[1] * pixel;
@@ -189,6 +198,8 @@ fn the_four_galaxies_have_their_published_brightness_colour_and_size() {
         }
         let (absolute_v, colour) = (-2.5 * v.log10(), -2.5 * (b / v).log10());
         eprintln!("{:?} internal attenuation U B V: {:?}", p.galaxy, (0..3).map(|k| 2.5 * (raw[k] / att[k]).log10()).collect::<Vec<_>>());
+        let apparent_v = absolute_v + 5.0 * p.distance.log10() - 5.0;
+        check((apparent_v - p.rc3_v).abs() < 0.01, format!("{:?}: V {apparent_v} against RC3's {}", p.galaxy, p.rc3_v));
         check((absolute_v - p.absolute_v).abs() < 0.35, format!("{:?}: M_V {absolute_v} against {}", p.galaxy, p.absolute_v));
         check((colour - p.b_minus_v).abs() < 0.12, format!("{:?}: B−V {colour} against {}", p.galaxy, p.b_minus_v));
         // The 25 B mag arcsec⁻² isophote: its largest and smallest radius over 24 directions.

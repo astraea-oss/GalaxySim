@@ -251,19 +251,18 @@ pub(super) fn clouds_near_mass(medium: &Medium, activity: Activity, mass_solar: 
 
 /// σ of log₁₀ of the mean density along sight lines from the Sun, at |b| in `latitudes` (degrees)
 /// and distances in `distances` (pc), for `phase_sum` of the line's columns.
-fn sightline_scatter(medium: &Medium, latitudes: (f64, f64), distances: (f64, f64), phase_sum: impl Fn(&gx_galaxy::medium::Column) -> f64, key: u64) -> f64 {
-    const LINES: u64 = 400;
-    let values: Vec<f64> = (0..LINES)
-        .map(|i| {
-            let k = key * 1_000_000 + 4 * i;
-            let l = 360.0 * uniform(k);
-            let sign = if uniform(k + 1) < 0.5 { -1.0 } else { 1.0 };
-            let b = sign * (latitudes.0 + (latitudes.1 - latitudes.0) * uniform(k + 2));
-            let d = distances.0 + (distances.1 - distances.0) * uniform(k + 3);
-            let column = medium.column(SUN, from_sun(l, b, d));
-            log10(phase_sum(&column) / (d * gx_core::units::PC_CM))
-        })
-        .collect();
+fn sightline_scatter(medium: &Medium, latitudes: (f64, f64), distances: (f64, f64), phase_sum: impl Fn(&gx_galaxy::medium::Column) -> f64 + Sync, key: u64) -> f64 {
+    /// σ is known to σ/√(2 LINES), 0.002–0.003 dex, well inside the published ranges.
+    const LINES: u64 = 16_384;
+    let values = super::par_map((0..LINES).collect(), |&i| {
+        let k = key * 1_000_000 + 4 * i;
+        let l = 360.0 * uniform(k);
+        let sign = if uniform(k + 1) < 0.5 { -1.0 } else { 1.0 };
+        let b = sign * (latitudes.0 + (latitudes.1 - latitudes.0) * uniform(k + 2));
+        let d = distances.0 + (distances.1 - distances.0) * uniform(k + 3);
+        let column = medium.column(SUN, from_sun(l, b, d));
+        log10(phase_sum(&column) / (d * gx_core::units::PC_CM))
+    });
     mean_and_deviation(&values).1
 }
 
@@ -291,58 +290,89 @@ fn cirrus_contrast(medium: &Medium) -> f64 {
     0.5 * (contrasts[9] + contrasts[10])
 }
 
+/// Density (H cm⁻³) of the diffuse warm ionised gas at a point: H II regions' bubbles and halos (#50),
+/// hundreds of times denser, are taken out, as the measurements below leave them out.
+fn diffuse_ionised(medium: &Medium, p: [f64; 3]) -> f64 {
+    medium.sample(p, 0.0).density[Phase::WarmIonised] - medium.hii_density(p)
+}
+
 /// Hill et al. 2008's emission-measure distribution: the lognormal mean and σ of log₁₀(EM sin|b|)
-/// (EM in pc cm⁻⁶) over |b| > 10°. EM = ∫ n_e² dl through clumps of density n/f filling f of the
-/// volume is ∫ n²/f dl, with n_e the warm ionised gas's hydrogen (helium stays neutral there).
+/// (EM in pc cm⁻⁶) over |b| > 10°, H II regions removed, each the mean over WHAM's 1° beam. EM =
+/// ∫ n_e² dl through clumps of density n/f filling f of the volume is ∫ n²/f dl, with n_e the warm
+/// ionised gas's hydrogen (helium stays neutral there).
 fn emission_measure(medium: &Medium) -> (f64, f64) {
     const LINES: u64 = 300;
-    let values: Vec<f64> = (0..LINES)
-        .map(|i| {
-            let k = 7_000_000 + 3 * i;
-            let l = 360.0 * uniform(k);
-            let sin_b = 0.1736 + (1.0 - 0.1736) * uniform(k + 1);
-            let b = libm::asin(sin_b).to_degrees() * if uniform(k + 2) < 0.5 { -1.0 } else { 1.0 };
-            let (mut em, mut s) = (0.0, 0.0);
-            let mut step = 2.0;
-            while s < 20_000.0 {
-                let p = from_sun(l, b, s + 0.5 * step);
-                let sample = medium.sample(p, 0.0);
-                let (n, f) = (sample.density[Phase::WarmIonised], sample.filling_factor[Phase::WarmIonised]);
-                if n > 0.0 && f > 0.0 {
-                    em += n * n / f * step;
-                }
-                s += step;
-                step = (step * 1.01).min(25.0);
+    // Seven sight lines share a 1° beam's solid angle: its centre and a ring at 0.36°.
+    const BEAM_RING: usize = 6;
+    const BEAM_RING_DEG: f64 = 0.36;
+    let measure = |l: f64, b: f64| {
+        let (mut em, mut s, mut step) = (0.0, 0.0, 2.0);
+        while s < 20_000.0 {
+            let p = from_sun(l, b, s + 0.5 * step);
+            let n = diffuse_ionised(medium, p);
+            if n > 0.0 {
+                em += n * n / medium.warm_ionised_conditions(p, n).1 * step;
             }
-            log10(em * sin_b)
-        })
-        .collect();
+            s += step;
+            step = (step * 1.01).min(25.0);
+        }
+        em
+    };
+    let values = super::par_map((0..LINES).collect(), |&i| {
+        let k = 7_000_000 + 3 * i;
+        let l = 360.0 * uniform(k);
+        let sin_b = 0.1736 + (1.0 - 0.1736) * uniform(k + 1);
+        let b = libm::asin(sin_b).to_degrees() * if uniform(k + 2) < 0.5 { -1.0 } else { 1.0 };
+        let ring: f64 = (0..BEAM_RING)
+            .map(|j| {
+                let a = TAU * j as f64 / BEAM_RING as f64;
+                // Close to a pole the ring's longitudes are stretched, not its size.
+                measure(l + BEAM_RING_DEG * cos(a) / cos(b.to_radians()).max(0.01), b + BEAM_RING_DEG * sin(a))
+            })
+            .sum();
+        log10((measure(l, b) + ring) / (1 + BEAM_RING) as f64 * sin_b)
+    });
     mean_and_deviation(&values)
 }
 
-/// Slope of the warm ionised density structure function D(r) = ⟨(n(x + r) − n(x))²⟩ ∝ r^m over
-/// 32–256 pc (Kolmogorov: m = 2/3), sampled at the mid-plane around the solar circle.
+/// Slope of the diffuse warm ionised density structure function D(r) = ⟨(n(x + r) − n(x))²⟩ ∝ r^m
+/// (Kolmogorov: m = 2/3) over 8–64 pc, between 7 and 14 kpc from the centre, where the thick disc's
+/// density depends on height alone.
+///
+/// The power law holds only between the structure's 3.2 pc floor, below which D ∝ r², and its 512 pc
+/// outer scale, near which D levels off, so the lags keep clear of both. Each short line along the plane
+/// (the layer's own fall with height is not turbulence) gives every lag, so that they share their
+/// scatter. D is set by a few dense clumps, hence the wide annulus: one of 2 kpc around the solar circle
+/// holds only ~100 complexes, and its slope scatters by ±0.15.
 fn structure_function_slope(medium: &Medium) -> f64 {
-    const PAIRS: u64 = 6000;
-    let lags = [32.0, 64.0, 128.0, 256.0];
-    let n = |p: [f64; 3]| medium.sample(p, 0.0).density[Phase::WarmIonised];
-    let mut sums = [0.0; 4];
-    for i in 0..PAIRS {
-        let k = 9_000_000 + 5 * i;
+    const LINES: u64 = 120_000;
+    const RADII_PC: (f64, f64) = (7000.0, 14_000.0);
+    const HALF_HEIGHT_PC: f64 = 800.0;
+    const STEP_PC: f64 = 8.0;
+    /// Lags of 1, 2, 4 and 8 steps.
+    const LAGS: usize = 4;
+    const POINTS: usize = (1 << (LAGS - 1)) + 1;
+    let (inner, outer) = (RADII_PC.0 * RADII_PC.0, RADII_PC.1 * RADII_PC.1);
+    let lines = super::par_map((0..LINES).collect(), |&i| {
+        let k = 90_000_000 + 4 * i;
         let phi = TAU * uniform(k);
-        let r = super::SOLAR_RADIUS_PC + 2000.0 * (uniform(k + 1) - 0.5);
+        let r = sqrt(inner + (outer - inner) * uniform(k + 1));
         let (x, y) = (r * cos(phi), r * sin(phi));
-        let z = medium.midplane_pc(x, y) + 400.0 * (uniform(k + 2) - 0.5);
-        let (theta, cos_t) = (TAU * uniform(k + 3), 2.0 * uniform(k + 4) - 1.0);
-        let sin_t = sqrt(1.0 - cos_t * cos_t);
-        let d = [sin_t * cos(theta), sin_t * sin(theta), cos_t];
-        let base = n([x, y, z]);
-        for (j, lag) in lags.iter().enumerate() {
-            let diff = n([x + lag * d[0], y + lag * d[1], z + lag * d[2]]) - base;
-            sums[j] += diff * diff;
-        }
-    }
-    let points: Vec<(f64, f64)> = lags.iter().zip(sums).map(|(lag, s)| (log(*lag), log(s))).collect();
+        let height = HALF_HEIGHT_PC * (2.0 * uniform(k + 2) - 1.0);
+        let theta = TAU * uniform(k + 3);
+        let density: [f64; POINTS] = std::array::from_fn(|j| {
+            let s = STEP_PC * j as f64;
+            let (u, v) = (x + s * cos(theta), y + s * sin(theta));
+            diffuse_ionised(medium, [u, v, medium.midplane_pc(u, v) + height])
+        });
+        std::array::from_fn::<f64, LAGS, _>(|lag| {
+            let apart = 1 << lag;
+            let squares = (apart..POINTS).map(|j| (density[j] - density[j - apart]) * (density[j] - density[j - apart]));
+            squares.sum::<f64>() / (POINTS - apart) as f64
+        })
+    });
+    let points: Vec<(f64, f64)> =
+        (0..LAGS).map(|lag| (log(STEP_PC * (1 << lag) as f64), log(lines.iter().map(|d| d[lag]).sum::<f64>()))).collect();
     least_squares_slope(&points)
 }
 
@@ -352,14 +382,12 @@ fn atomic_map(medium: &Medium) -> Vec<f64> {
     const SIDE: usize = 256;
     const PIXEL_PC: f64 = 5.0;
     let (cx, cy) = (SUN[0] - 2500.0, 0.0);
-    (0..SIDE * SIDE)
-        .map(|p| {
-            let x = cx + ((p % SIDE) as f64 + 0.5 - 0.5 * SIDE as f64) * PIXEL_PC;
-            let y = cy + ((p / SIDE) as f64 + 0.5 - 0.5 * SIDE as f64) * PIXEL_PC;
-            let z = medium.midplane_pc(x, y);
-            atomic_sum(medium.column([x, y, z - 3000.0], [x, y, z + 3000.0]).phase)
-        })
-        .collect()
+    super::par_map((0..SIDE * SIDE).collect(), |&p| {
+        let x = cx + ((p % SIDE) as f64 + 0.5 - 0.5 * SIDE as f64) * PIXEL_PC;
+        let y = cy + ((p / SIDE) as f64 + 0.5 - 0.5 * SIDE as f64) * PIXEL_PC;
+        let z = medium.midplane_pc(x, y);
+        atomic_sum(medium.column([x, y, z - 3000.0], [x, y, z + 3000.0]).phase)
+    })
 }
 
 /// Every turbulence row's key, for the medium rows' completeness test.
@@ -426,31 +454,31 @@ fn diffuse_rows(medium: &Medium) -> Vec<Row> {
     let atomic = atomic_map(medium);
     vec![
         exact("turb_atomic_power_index", "Atomic column 2D power-spectrum index, face-on, 10–130 pc", power_index(&atomic, 256, (1280.0 / 130.0, 128.0)))
-        .pending("#46 follow-up: warm complexes stop at 50 pc, short of the 6–130 pc range"),
+        .pending("cold atomic gas, built to its own measured −3.6 ± 0.2 (diffuse 21 cm; Miville-Deschênes et al. 2003), holds nearly all the power at these scales; warm atomic gas alone gives −4.1"),
         exact("turb_cirrus_contrast", "Dust column contrast σ/⟨E(B−V)⟩ on 12.5° high-latitude fields", cirrus_contrast(medium))
-        .pending("#49 Local Bubble: a smooth foreground dominates high-latitude dust columns"),
+        .pending("smooth atomic gas: within 1.25 kpc of Sol all of it outside the catalogued clouds, which add the dust map's excess over the smooth layers but not its gaps (#48); not the Local Bubble, as the Sun's ring elsewhere gives 0.10 too"),
         exact(
             "turb_atomic_sightline_scatter_low",
             "σ of log₁₀ sight-line mean atomic density to stars at |b| < 5°",
             sightline_scatter(medium, (0.0, 5.0), (300.0, 3000.0), |c| atomic_sum(c.phase), 1),
         )
-        .pending("#46 follow-up: atomic complex share too low for the observed scatter"),
+        .pending("smooth atomic gas within the catalogue's 1.25 kpc of Sol (#48); putting all other cold gas and half the warm in complexes does not raise it"),
         exact(
             "turb_atomic_sightline_scatter_high",
             "σ of log₁₀ sight-line mean atomic density to stars at |b| ≥ 5°",
             sightline_scatter(medium, (5.0, 60.0), (100.0, 1500.0), |c| atomic_sum(c.phase), 2),
-        ),
+        )
+        .pending("smooth atomic gas near Sol (#48): the same without #46's spectra and floors; 400 sight lines had put it at 0.470 by chance"),
         exact(
             "turb_warm_ionised_sightline_scatter",
             "σ of log₁₀ sight-line mean warm ionised density to pulsars",
             sightline_scatter(medium, (0.0, 40.0), (300.0, 4000.0), |c| c.phase[Phase::WarmIonised], 3),
         ),
         exact("turb_warm_ionised_em_mean", "Mean log₁₀ EM sin|b| at |b| > 10° (pc cm⁻⁶)", em_mean)
-        .pending("#50 H II regions (Hill et al. remove them) and #42's filling factor"),
+        .pending("#42's warm ionised layer: without any structure (#46) or H II regions (#50) its density and filling factor already give 0.22; 0.04 ± 0.01 (Gaensler et al. 2008) alone allows ±0.11"),
         exact("turb_warm_ionised_em_width", "σ of log₁₀ EM sin|b| at |b| > 10° (dex)", em_width)
-        .pending("#50 H II regions (Hill et al. remove them) and #42's filling factor"),
-        exact("turb_warm_ionised_structure_slope", "Warm ionised density structure-function slope, 32–256 pc", structure_function_slope(medium))
-        .pending("#46 follow-up: complexes' smooth profiles flatten D(r) between 32 and 256 pc"),
+        .pending("#46's warm ionised complexes: 0.13 without them; their share stands for a sonic Mach number of 2–3 against Hill et al.'s 1.4–2.4"),
+        exact("turb_warm_ionised_structure_slope", "Warm ionised density structure-function slope, 8–64 pc", structure_function_slope(medium)),
     ]
 }
 

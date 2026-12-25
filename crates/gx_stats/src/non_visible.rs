@@ -321,7 +321,7 @@ const PENDING: [(&str, &str); 7] = [
     ("haslam_plane_inner", SYNCHROTRON),
     ("haslam_plane_outer", SYNCHROTRON),
     ("wmap23_plane_inner", "spinning dust and free-free in the inner plane (follow-up): with the inner atomic disc after Marasco et al. 2017 the row is still 2.6× WMAP; spinning dust and the smooth H II regions' share of free-free beyond 1 kpc are the candidates"),
-    ("wmap23_plane_outer", "the warm ionised gas's free-free toward the anticentre (follow-up to #42): running YMW16's arm gas over its full tracks raised this row from 1340 to 1820 µK, against 1190 ± 30%"),
+    ("wmap23_plane_outer", "free-free and spinning dust toward the anticentre (follow-up): 2080 µK against 1190 ± 30%, of which the diffuse ionised gas's free-free is 1040 (YMW16's arm gas over its full tracks), spinning dust 670, smooth H II regions 240, synchrotron 120 and remnants 30"),
     ("gamma_index_plane_outer", "the outer Galaxy's γ-ray emissivity (follow-up): the local one alone (Casandjian 2015) is 2.75–2.8 and #53's protons soften outward, while inverse Compton on #56's starlight grid leaves the index where a smooth stand-in had it (2.793 to 2.798)"),
 ];
 

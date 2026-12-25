@@ -146,10 +146,10 @@ pub fn rows() -> Vec<Row> {
         cosecant.iter().sum::<f64>() / cosecant.len() as f64,
     )
     // A mean flux, led by bright nearby stars: the Local Bubble (#49) cleared their foreground dust
-    // (polar E(B−V) 0.049 → 0.026 mag, still twice SFD's), which took it from 47.2 to 50.3. Every
-    // median latitude bin stays inside its range, but all of them from 15° up are 0.03–0.12 mag
-    // brighter than Gaia's, which the excess dust had hidden.
-    .pending("high-latitude starlight once the Local Bubble clears its dust (follow-up to #49)"));
+    // (polar E(B−V) 0.049 → 0.026 mag, still twice SFD's), which took it from 47.2 to 50.3 (49.6
+    // now). Every median latitude bin stays inside its range, but all of them from 15° up are 0.10–0.27
+    // mag brighter than Gaia's, which the excess dust had hidden.
+    .pending("excess high-latitude starlight (follow-up to #49): at the top of its range with the Local Bubble's dust cleared, and median bins above 15° are 0.10–0.27 mag brighter than Gaia's"));
     for (lo, hi) in LATITUDE_BINS {
         rows.push(row(
             format!("sky_latitude_{lo:02}_{hi:02}"),
@@ -199,7 +199,8 @@ pub fn rows() -> Vec<Row> {
         "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)".into(),
         mu(&sky.region(300., 305., -3., 3.)) - mu(&flanks),
     )
-    .pending("#48 catalogued clouds near Sol"));
+    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.44, 21.60, 21.30.
+    .pending("the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 1.02 mag deep against 0.46, 0.8 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.3 to 4 kpc (2.7–2.9 beside it)"));
     rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
     rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
     rows

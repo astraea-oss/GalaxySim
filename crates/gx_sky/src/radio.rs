@@ -66,9 +66,9 @@ use gx_galaxy::model::{self, SUN};
 use gx_galaxy::morphology::{SOLAR_RADIUS_PC, disc_structure};
 use gx_galaxy::nebulae::{emission_nebula, massive_members};
 use gx_galaxy::stellar::StellarGrid;
-use gx_core::units::PC_CM;
+use gx_core::{PerSeed, units::PC_CM};
 use libm::{exp, expm1, hypot, log, sqrt};
-use std::sync::{Arc, LazyLock, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 type Vec3 = [f64; 3];
 
@@ -266,7 +266,8 @@ struct HiiLight {
     reference_dust_per_hydrogen: f64,
 }
 
-static HII: LazyLock<Mutex<Vec<(u64, Arc<HiiLight>)>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+/// How many galaxy seeds' H II light and lepton tables stay in memory between uses: as many as media.
+const SEEDS_KEPT: usize = 4;
 /// Radius (pc) of the disc around the Sun whose young groups set the mean ionising output.
 const HII_SAMPLE_RADIUS_PC: f64 = 3000.0;
 /// Within this distance of the observer H II regions are the sim's own nebulae.
@@ -277,9 +278,11 @@ const CASE_B: f64 = 2.6e-13;
 
 impl HiiLight {
     fn get(seed: u64) -> Arc<HiiLight> {
-        if let Some((_, h)) = HII.lock().unwrap().iter().find(|(s, _)| *s == seed) {
-            return h.clone();
-        }
+        static CACHE: PerSeed<OnceLock<Arc<HiiLight>>> = PerSeed::new(SEEDS_KEPT);
+        CACHE.get(seed, OnceLock::new).get_or_init(|| Arc::new(HiiLight::build(seed))).clone()
+    }
+
+    fn build(seed: u64) -> HiiLight {
         let groups = groups_in_sphere(seed, SUN, HII_SAMPLE_RADIUS_PC);
         let grid = StellarGrid::get();
         let photons: f64 = groups
@@ -292,12 +295,10 @@ impl HiiLight {
         let atomic = [Phase::ColdAtomic, Phase::WarmAtomic];
         let dust: f64 = atomic.iter().map(|&p| polar.dust[p]).sum();
         let hydrogen: f64 = atomic.iter().map(|&p| polar.phase[p]).sum();
-        let built = Arc::new(HiiLight {
+        HiiLight {
             photons_per_group: photons / groups.len().max(1) as f64,
             reference_dust_per_hydrogen: dust / hydrogen,
-        });
-        HII.lock().unwrap().push((seed, built.clone()));
-        built
+        }
     }
 
     /// Ionising photons per second per cm³ at `p`: young groups per pc² times the mean output, spread

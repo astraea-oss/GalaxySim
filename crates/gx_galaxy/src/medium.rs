@@ -43,7 +43,7 @@
 //! every query stays scale-consistent: each molecular cloud, and each **complex** of cold atomic,
 //! warm atomic and warm ionised gas (seeded spheres holding a share of those phases, whose smooth
 //! layers keep the rest), splits into five sub-clumps of half its radius, recursively down to its
-//! phase's floor (0.1 pc for molecular gas, the sonic scale for the diffuse phases), each level
+//! phase's floor (0.1 pc for molecular gas, 0.5 to 6 pc for the diffuse phases), each level
 //! handing on the share of mass that gives the phase's measured power spectrum and fractal dimension
 //! (`clouds::hierarchy`). Hot gas is subsonic and stays smooth. Within the catalogue's 1.25 kpc
 //! reach of Sol the catalogued clouds are the atomic gas's structure: they hold the dust map's excess
@@ -843,6 +843,14 @@ impl DustRing {
     }
 }
 
+/// The **dust lanes**' modulation of dust per hydrogen at (x, y), 1 on average around a ring: what
+/// the smooth layers' dust carries there, and that of a complex drawn from them.
+fn dust_lane_contrast(x: f64, y: f64) -> f64 {
+    let (radius, azimuth) = (hypot(x, y), atan2(y, x));
+    let fade = morphology::solar_fade(radius, azimuth, SOLAR_RADIUS_PC, DUST_LANE_SOLAR_FADE_PC);
+    morphology::ArmLaneRing::new(radius, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC).contrast(azimuth, fade)
+}
+
 impl Ring {
     fn new(radius: f64) -> Ring {
         Ring { atomic: AtomicRing::new(radius), ionised: IonisedRing::new(radius), hot_disc: hot_disc_column(radius), dust: DustRing::new(radius) }
@@ -1165,10 +1173,13 @@ fn warm_ionised_thick_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
 
 /// **Complexes** (#46): the share of each diffuse phase that carries its turbulent structure, as
 /// seeded spheres splitting into sub-clumps down to the phase's floor (`clouds::hierarchy`); the
-/// smooth layers keep the rest. Half of each phase: complexes then hold the sightline scatter of
-/// mean atomic density and of the warm ionised emission measure near the published values (scored
-/// in `gx_stats`). The share fades to nothing between 22 and 24 kpc, inside the 25 kpc reach of the
-/// seeding grid.
+/// smooth layers keep the rest. A complex starts at its layer's mean density, so a share s gives the
+/// phase a density variance ⟨δ²⟩ = s⟨n²⟩/⟨n⟩² taken inside one: about 4 in cold atomic, 1.3 in warm
+/// atomic and 1.1 in warm ionised gas. Turbulence gives ⟨δ²⟩ = b²M² (b = 1/3 solenoidal to ~1/2 mixed
+/// forcing; Federrath et al. 2010; Price, Federrath & Brunt 2011), so the warm ionised share stands
+/// for a sonic Mach number of 2.1–3.1, against the 1.4–2.4 Hill et al. 2008 infer: at the top of what
+/// is measured. The atomic shares have no such measurement behind them. The share fades to nothing
+/// between 22 and 24 kpc, inside the 25 kpc reach of the seeding grid.
 const COLD_COMPLEX_SHARE: f64 = 0.5;
 const WARM_COMPLEX_SHARE: f64 = 0.25;
 const WIM_COMPLEX_SHARE: f64 = 0.15;

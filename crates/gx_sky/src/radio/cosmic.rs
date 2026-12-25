@@ -11,10 +11,11 @@
 //! term); a test checks the tables against direct queries.
 
 use crate::starlight;
+use gx_core::PerSeed;
 use gx_galaxy::medium::{CosmicRays, Medium, lis};
 use gx_galaxy::model::SUN;
 use libm::{exp, log, pow, sqrt};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 /// Lepton kinetic energies (GeV): 24 log-spaced from 30 MeV to 3 TeV.
 pub(super) const LEPTON_ENERGIES: usize = 24;
@@ -69,21 +70,12 @@ impl LeptonSpectrum {
     }
 }
 
-static TABLES: LazyLock<Mutex<Vec<(u64, Arc<Leptons>)>>> = LazyLock::new(|| Mutex::new(Vec::new()));
-
 impl Leptons {
-    /// The tables of a seed, built once per process (about a second on eight threads).
+    /// The tables of a seed, built on first use (about a second on eight threads). The last few
+    /// seeds used stay in memory.
     pub fn get(medium: &Medium, seed: u64) -> Arc<Leptons> {
-        if let Some((_, t)) = TABLES.lock().unwrap().iter().find(|(s, _)| *s == seed) {
-            return t.clone();
-        }
-        let built = Arc::new(Leptons::build(medium));
-        let mut tables = TABLES.lock().unwrap();
-        if tables.len() >= 4 {
-            tables.remove(0);
-        }
-        tables.push((seed, built.clone()));
-        built
+        static CACHE: PerSeed<OnceLock<Arc<Leptons>>> = PerSeed::new(super::SEEDS_KEPT);
+        CACHE.get(seed, OnceLock::new).get_or_init(|| Arc::new(Leptons::build(medium))).clone()
     }
 
     fn build(medium: &Medium) -> Leptons {
