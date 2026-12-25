@@ -2809,6 +2809,105 @@
       "note": "The Milky Way's own, as #37 gives it; nearby galaxies' ~2 Gyr (Leroy et al. 2013) is not the target."
     },
     {
+      "key": "star_formation_rate",
+      "label": "Star formation rate of the whole galaxy, from its young groups (M☉/yr)",
+      "value": 1.65,
+      "accepted": [
+        1.46,
+        2.7
+      ],
+      "citation": "Licquia & Newman 2015, ApJ 806, 96 (1.65 ± 0.19); Elia et al. 2022, ApJ 941, 162 (2.0 ± 0.7)",
+      "note": "The range spans both measurements (ADR 0006), less Elia et al.'s low side. Mass of every young group over the 29 Myr they formed in."
+    },
+    {
+      "key": "star_formation_profile_slope",
+      "label": "Slope of log₁₀ star formation rate per area, 5–16 kpc (dex/kpc)",
+      "value": -0.28,
+      "accepted": [
+        -0.29,
+        -0.27
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, eq. 2 and Fig. 6 (−0.28 ± 0.01)",
+      "note": "As they measure it: rates of the embedded (protostellar) population in rings 0.5 kpc wide, the logarithm fitted from 5 kpc to the edge of their profile. The depletion time is Miville-Deschênes et al. 2017's gas over this very fit, so the row checks that clouds and groups hand the profile down, not that the gas foretells it."
+    },
+    {
+      "key": "star_formation_profile_intercept",
+      "label": "The same fit at R = 0 (log₁₀ M☉ yr⁻¹ kpc⁻²)",
+      "value": -0.3,
+      "accepted": [
+        -0.46,
+        -0.14
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, eq. 2 and Fig. 6 (−0.30 ± 0.16)",
+      "note": "See star_formation_profile_slope."
+    },
+    {
+      "key": "star_formation_inside_solar_circle",
+      "label": "Share of star formation inside the solar circle",
+      "value": 0.84,
+      "accepted": [
+        0.79,
+        0.89
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, §2.2 (84%, 1.5 of 1.7 M☉/yr)",
+      "note": "They give no error on the share: ±0.05 is the tolerance of research/molecular-clouds.md (branch research/molecular-clouds)."
+    },
+    {
+      "key": "young_star_arm_contrast",
+      "label": "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc",
+      "value": 2.0,
+      "accepted": [
+        1.06,
+        4.08
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1 and Fig. 4: spirals that are not grand design, median and quartiles",
+      "note": "Their nominal method (§2.7): rings 500 pc wide, mean rate per area inside each arm's log-spiral mask (1–2 kpc wide along the stellar arms; 1.5 kpc here) over that of the ring outside the masks, median over rings and arms. Their rates are from Hα, so groups younger than 10 Myr. No such number is published for the Milky Way: Elia et al. 2022 (§3.5, Fig. 10) see the arms in star formation but give no ratio, and find the same star formation per gas in and between arms, while Colombo et al. 2022 put 1.5 times the gas in the arms and class the Milky Way as flocculent, not grand design, hence the class. Their 16th–84th percentiles (0.86–5.15) would pass a galaxy without arms; the quartiles do not. Grand-design spirals: 3.12 (1.53–6.30)."
+    },
+    {
+      "key": "bar_end_formation_near",
+      "label": "Star formation per area at the bar's near end over that of its field, l 19–33°",
+      "value": 1.33,
+      "accepted": [
+        0.88,
+        1.78
+      ],
+      "citation": "Veneziani et al. 2017, A&A 599, A7, Table 3 (1.2 ± 0.3 over 0.9 ± 0.2 ×10⁻³ M☉ yr⁻¹ kpc⁻²)",
+      "note": "Protostellar clumps, so embedded groups, |b| < 1°, in the rectangle of their Fig. 1 over the whole field to 18 kpc from the Sun, both scaled to R₀. Their rates per area are some ten times lower than Elia et al. 2022's, so only the ratio is compared, its errors added in quadrature. W43 is in this rectangle."
+    },
+    {
+      "key": "bar_end_formation_far",
+      "label": "Star formation per area at the bar's far end over that of its field, l 340–350°",
+      "value": 1.88,
+      "accepted": [
+        1.28,
+        2.48
+      ],
+      "citation": "Veneziani et al. 2017, A&A 599, A7, Table 3 (1.5 ± 0.3 over 0.8 ± 0.2 ×10⁻³ M☉ yr⁻¹ kpc⁻²)",
+      "note": "See bar_end_formation_near."
+    },
+    {
+      "key": "bar_end_complex_formation_rate",
+      "label": "Star formation rate the H II regions of the brightest W43-sized complex at the bar's near end show (M☉/yr)",
+      "value": null,
+      "accepted": [
+        0.01,
+        0.1
+      ],
+      "citation": "Nguyen Luong et al. 2011, A&A 529, A41 (W43: 0.01 M☉/yr from its glow, 0.1 from its molecular gas)",
+      "note": "The ionising light of the H II regions within 140 pc (W43's diameter), times Kennicutt 1998's 1.08×10⁻⁵³ M☉/yr per photon/s; W43's own 10⁵¹ photons/s (Smith et al. 1978) give 0.011."
+    },
+    {
+      "key": "cepheid_warp_15kpc",
+      "label": "Warp amplitude of young stars at 15 kpc (kpc)",
+      "value": 0.85,
+      "accepted": [
+        0.7225,
+        0.9775
+      ],
+      "citation": "Chen et al. 2019, Nature Astronomy 3, 320 (arXiv:1902.00998), Table 1: 0.148 (R − 9.26) kpc; tolerance 15% (#37)",
+      "note": "Their model, z = A sin(φ − φ_w), fitted to the young groups of the 1 kpc ring at 15 kpc; their power law gives 0.84. Cepheids are 20–250 Myr old and the groups 1–30: the sim's older Cepheids are field stars, which follow the stellar warp, itself Chen et al.'s fit, so only the groups' warp, inherited from the gas, is a test. Chen et al. find Cepheids and H I agree to 50 pc out to 15 kpc."
+    },
+    {
       "key": "pillar_count",
       "label": "Pillars ≥ 0.1 pc wide and 0.6 pc long per H II region that has any",
       "value": 7,
