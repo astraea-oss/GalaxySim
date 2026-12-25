@@ -316,7 +316,7 @@ const SYNCHROTRON: &str = "#53's field and electrons, used as they are: the same
 
 /// Rows that trace to other work, and what they wait for.
 const PENDING: [(&str, &str); 8] = [
-    ("hi21_plane_outer", "the local atomic normalisation (follow-up): 1.26× HI4PI toward the anticentre at every |b| < 5°, as at |b| > 50° (1.23×, inside); the model's 21 cm keeps only ~2% self-absorption out of the disc, against the 1.3 opacity factor folded into its local surface density (McKee et al. 2015 §5.2.1)"),
+    ("hi21_plane_outer", "the local atomic normalisation (follow-up): 1.26× HI4PI toward the anticentre at every |b| < 5°, as at |b| > 50° (1.23×, inside); the model's 21 cm keeps only ~2% self-absorption out of the disc, while its local 6.9 M☉ pc⁻² is 1.15× the optically thin 6.0 (Heiles 1976, via McKee et al. 2015 §5.2)"),
     ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 3.7×10²⁰ H cm⁻² in clouds, 0.93 K km/s at the disc X_CO before its outward rise, against 2.6; 85% of it lies beyond 1.5 kpc, so the 1.9 kpc scale length beyond R₀ and whether the rise double-counts a constant-X_CO fit both need checking"),
     ("haslam_plane_inner", SYNCHROTRON),
     ("haslam_plane_outer", SYNCHROTRON),

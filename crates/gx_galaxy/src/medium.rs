@@ -96,9 +96,11 @@
 //!   Beyond 13.7 kpc, where it is smaller, the profile is 30·e^{−(R−R₀)/3.75 kpc} (KK09 §3.1.3;
 //!   Kalberla & Dedes 2008, A&A 487, 951), joined by a smooth minimum. The rise and the join are
 //!   smooth so that cube means nest (ADR 0004). About 6.5×10⁹ M☉ inside 35 kpc.
-//! - The plateau is the measured local value, 6.9 ± 1.1 M☉ pc⁻² hydrogen only (McKee, Parravano &
-//!   Hollenbach 2015, ApJ 814, 13, "MPH15", Table 1: 9.7 ± 1.5 with helium and heavier elements,
-//!   ×1.4, and the cold gas's 21 cm opacity corrected), not the ~10 of KK09 §3.1.3 that #37 quotes.
+//! - The plateau is the adopted local value, 6.9 M☉ pc⁻² hydrogen only, not the ~10 of KK09 §3.1.3
+//!   that #37 quotes. It lies between Heiles 1976's optically thin 6.0 and the opacity-corrected
+//!   7.8 ± 1.1 of McKee, Parravano & Hollenbach 2015 (ApJ 814, 13, "MPH15", Table 2: a column of
+//!   (9.7 ± 1.5)×10²⁰ cm⁻², or 10.9 ± 1.6 M☉ pc⁻² with helium and heavier elements, ×1.4). The 6.9
+//!   itself came from reading that 9.7 column as M☉ pc⁻² with helium.
 //!   MPH15 report (from Kalberla, private communication) that the Kalberla & Dedes surface densities
 //!   behind that 10 include helium; read as hydrogen only, 10 gave a polar 21 cm column from the Sun
 //!   of 5.8×10²⁰ cm⁻², against 3.7×10²⁰ outside the Local Bubble from Heiles 1976's fit (via MPH15
@@ -1963,7 +1965,7 @@ mod tests {
         // Marasco et al. 2017, Table 1: 4.5 M☉ pc⁻² of hydrogen over 3 kpc < R < R₀.
         let inner = mean_atomic_surface_density(3000.0, SOLAR_RADIUS_PC);
         assert!((inner - 4.5).abs() < 0.05, "mean over 3 kpc–R₀: {inner}");
-        // MPH15's local 6.9 at R₀, and the plateau beyond R₀ unchanged up to the outer exponential.
+        // The adopted local 6.9 at R₀, and the plateau beyond R₀ unchanged up to the outer exponential.
         assert!((atomic_surface_density(SOLAR_RADIUS_PC) - 6.9).abs() < 1e-9, "{}", atomic_surface_density(SOLAR_RADIUS_PC));
         for r in [9000.0, 10_000.0, 12_000.0] {
             assert!((atomic_surface_density(r) / 6.9 - 1.0).abs() < 0.015, "Σ({r}) = {}", atomic_surface_density(r));
