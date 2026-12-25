@@ -1282,6 +1282,61 @@ fn point_queries_report_the_filament_and_prestellar_core_they_lie_in() {
 }
 
 #[test]
+fn nearby_clouds_form_stars_at_their_published_rates() {
+    let (a, b) = (shared_medium(GOLDEN_SEED), shared_medium(OTHER_SEED));
+    // Catalogued clouds centred in a box of Galactic longitude, latitude and distance.
+    let rate = |medium: &Medium, l: (f64, f64), b: (f64, f64), d: (f64, f64)| -> f64 {
+        medium
+            .molecular_clouds()
+            .filter(|c| c.catalogued && c.zone.is_none())
+            .filter(|c| {
+                let h = [SUN[0] - c.centre_pc[0], c.centre_pc[1] - SUN[1], c.centre_pc[2] - SUN[2]];
+                let r = (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt();
+                let (lon, lat) = (h[1].atan2(h[0]).to_degrees().rem_euclid(360.0), (h[2] / r).asin().to_degrees());
+                (l.0..l.1).contains(&lon) && (b.0..b.1).contains(&lat) && (d.0..d.1).contains(&r)
+            })
+            .map(|c| c.star_formation_rate * 1.0e6)
+            .sum()
+    };
+    for medium in [a, b] {
+        // Lada, Lombardi & Alves 2010, Table 2 (10⁻⁶ M☉/yr): Orion A forms stars ten times as fast as
+        // California, a cloud as massive.
+        let orion_a = rate(medium, (205.0, 217.0), (-22.0, -16.5), (340.0, 480.0));
+        let california = rate(medium, (154.0, 170.0), (-15.0, -4.0), (380.0, 560.0));
+        assert!((orion_a - 715.0).abs() < 1e-6 && (california - 70.0).abs() < 1e-6, "{orion_a}, {california}");
+    }
+    // The other clouds' rates are the galaxy's own.
+    let unmeasured = |medium: &Medium| medium.molecular_clouds().filter(|c| c.catalogued && c.zone.is_none()).map(|c| c.star_formation_rate).sum::<f64>();
+    assert_ne!(unmeasured(a), unmeasured(b));
+}
+
+#[test]
+fn giant_clouds_are_as_compact_as_the_milky_way_s_and_keep_to_the_mid_plane() {
+    let medium = shared_medium(GOLDEN_SEED);
+    let seeded: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued && c.zone.is_none()).collect();
+    let median_radius = |low: f64, high: f64| {
+        let mut radii: Vec<f64> = seeded.iter().filter(|c| (low..high).contains(&c.mass_solar)).map(|c| c.radius_pc).collect();
+        radii.sort_by(f64::total_cmp);
+        radii[radii.len() / 2]
+    };
+    // Medians of Miville-Deschênes, Murray & Lee 2017's Table 1: 96 pc for 73 clouds of 2–5×10⁶ M☉ and
+    // 33 pc for 776 of 1–2×10⁵ M☉.
+    let (giant, ordinary) = (median_radius(2.0e6, 5.0e6), median_radius(1.0e5, 2.0e5));
+    assert!((giant / 96.0 - 1.0).abs() < 0.2 && (ordinary / 33.0 - 1.0).abs() < 0.2, "{giant} pc, {ordinary} pc");
+    // Their centres' dispersion about the mid-plane at 7–8 kpc: 38–41 pc above 10⁵ M☉, 50–52 pc below.
+    let height = |low: f64, high: f64| {
+        let z: Vec<f64> = seeded
+            .iter()
+            .filter(|c| (low..high).contains(&c.mass_solar) && (6000.0..9000.0).contains(&c.centre_pc[0].hypot(c.centre_pc[1])))
+            .map(|c| c.centre_pc[2] - medium.midplane_pc(c.centre_pc[0], c.centre_pc[1]))
+            .collect();
+        (z.iter().map(|z| z * z).sum::<f64>() / z.len() as f64).sqrt()
+    };
+    let (giant, ordinary) = (height(1.0e6, 1.0e8), height(1.0e4, 1.0e5));
+    assert!(giant < 0.95 * ordinary && (45.0..56.0).contains(&ordinary), "{giant} pc, {ordinary} pc");
+}
+
+#[test]
 fn a_cloud_s_filaments_follow_its_star_formation() {
     let medium = shared_medium(GOLDEN_SEED);
     // Seeded clouds of 10⁴–10⁵ M☉, the least and the most active.

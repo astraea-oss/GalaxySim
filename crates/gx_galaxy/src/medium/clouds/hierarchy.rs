@@ -55,9 +55,11 @@ pub(in crate::medium) struct Shape {
 
 /// Each phase's split; in the diffuse phases `f = √(5 · 2^{−β})` from its 3D density power spectrum
 /// P ∝ k^{−β}:
-/// - **molecular gas**: f = 0.77, β ≈ 3 for the turbulent clumps alone. Their **filaments**, narrower
-///   than the clumps holding them, add small-scale power and bring a quiescent cloud's column
-///   spectrum to the Polaris Flare's −2.7 ± 0.1 from 0.01 to 8 pc (Miville-Deschênes et al. 2010).
+/// - **molecular gas**: β = 2.8, the Polaris Flare in CO (Stutzki et al. 1998), which traces the
+///   turbulent gas but little of the dense filaments. Its children's masses are unequal, so
+///   `f = √(2^{−β} / ⟨Σ m²⟩)` = 0.776 for relative masses m (Σ m = 1; ⟨Σ m²⟩ = 0.2384, not the 1/5 of
+///   equal ones). Their **filaments**, narrower than the clumps holding them, add the small-scale power
+///   that makes a quiescent cloud's dust column spectrum −2.7 ± 0.1 (Miville-Deschênes et al. 2010).
 ///   Floor 0.1 pc across: the sonic scale at 10–15 K, where turbulence hands over to coherent
 ///   filaments and cores, which carry the structure on to 0.02 pc (ADR 0004).
 /// - **cold atomic gas**: β = 3.6, diffuse 21 cm emission (Miville-Deschênes et al. 2003, as quoted
@@ -73,7 +75,7 @@ pub(in crate::medium) struct Shape {
 ///   spectrum has been measured for them (the research note's §4–5).
 pub(in crate::medium) fn shape(phase: Phase) -> Shape {
     match phase {
-        Phase::Molecular => Shape { share: 0.77, floor_radius_pc: 0.05, spread: MASS_SPREAD },
+        Phase::Molecular => Shape { share: 0.776_019, floor_radius_pc: 0.05, spread: MASS_SPREAD },
         Phase::ColdAtomic => Shape { share: 0.642_142, floor_radius_pc: 0.25, spread: MASS_SPREAD },
         Phase::WarmAtomic => Shape { share: 0.559_017, floor_radius_pc: 25.0, spread: MASS_SPREAD },
         Phase::WarmIonised => Shape { share: 0.627_475, floor_radius_pc: 16.0, spread: MASS_SPREAD },
@@ -690,6 +692,22 @@ mod tests {
             let share = sqrt(CHILDREN as f64 * pow(2.0, -beta));
             assert!((shape(phase).share - share).abs() < 1e-6, "{phase:?}: {share}");
         }
+    }
+
+    #[test]
+    fn molecular_clumps_have_their_spectral_index_with_unequal_children() {
+        // Each level carries Σ (f m)² of the power of the one above at twice its wavenumber.
+        const CLUMPS: u64 = 200_000;
+        let square = (0..CLUMPS)
+            .map(|key| {
+                let (draws, weights) = draw_children(mix(key, 47), MASS_SPREAD);
+                draws.iter().map(|(_, w)| (w / weights) * (w / weights)).sum::<f64>()
+            })
+            .sum::<f64>()
+            / CLUMPS as f64;
+        let share = shape(Phase::Molecular).share;
+        let index = -libm::log2(share * share * square);
+        assert!((index - 2.8).abs() < 0.005, "{index}, with mean square share {square}");
     }
 
     #[test]

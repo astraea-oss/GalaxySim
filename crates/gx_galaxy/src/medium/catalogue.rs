@@ -8,6 +8,9 @@
 //! molecular core (the gas behind more than the table's `molecular_av` of extinction) and an atomic
 //! envelope (the rest, cold atomic gas), so dust-derived masses respect ADR 0001.
 //!
+//! Clouds of the regions whose young stars have been counted form stars at the published rate
+//! (`data/cloud_star_formation.json`), shared among a region's clouds by molecular mass.
+//!
 //! Each catalogue has a footprint (a distance range, and the directions it covers) and detects a
 //! cloud when its solid angle is at least Ω_min and its mean surface density at least Σ_min. Inside
 //! the footprint every cloud of mass M ≥ M_min(d, l, b) = Σ_min Ω_min d² is therefore catalogued,
@@ -18,12 +21,13 @@
 
 use crate::model::SUN;
 use gx_core::healpix;
-use libm::sqrt;
+use libm::{asin, atan2, sqrt};
 use serde_json::Value;
 use std::sync::OnceLock;
 
 const TABLE: &str = include_str!("../../../../data/catalogued_clouds.json");
 const LOCAL_TABLE: &str = include_str!("../../../../data/local_clouds.json");
+const STAR_FORMATION_TABLE: &str = include_str!("../../../../data/cloud_star_formation.json");
 
 /// One catalogue's footprint and detection thresholds.
 #[derive(Debug)]
@@ -61,6 +65,8 @@ pub(super) struct CataloguedCloud {
     pub molecular_radius_pc: f64,
     /// The name of a named cloud (a known Bok globule).
     pub name: Option<String>,
+    /// Published star formation rate (M☉ yr⁻¹) of its molecular core, where it has been measured.
+    pub star_formation_rate: Option<f64>,
 }
 
 #[derive(Debug)]
@@ -114,6 +120,7 @@ impl Catalogue {
                     molecular_mass_solar: v(mm),
                     molecular_radius_pc: v(mr),
                     name: None,
+                    star_formation_rate: None,
                 }
             })
             .collect();
@@ -132,7 +139,34 @@ impl Catalogue {
                 molecular_mass_solar: mass,
                 molecular_radius_pc: radius,
                 name: Some(g["name"].as_str().expect("globule name").to_string()),
+                star_formation_rate: None,
             });
+        }
+        self
+    }
+
+    /// Give the clouds of each region with a published star formation rate their shares of it, by
+    /// molecular mass.
+    fn with_star_formation(mut self, text: &str) -> Catalogue {
+        let table: Value = serde_json::from_str(text).expect("cloud_star_formation.json is valid JSON");
+        for region in table["clouds"].as_array().expect("clouds") {
+            let v = |k: usize| region[k].as_f64().unwrap_or_else(|| panic!("cloud_star_formation.json: column {k} of {region}"));
+            let mut members: Vec<&mut CataloguedCloud> = self
+                .clouds
+                .iter_mut()
+                .filter(|c| {
+                    let h = heliocentric(c.centre_pc);
+                    let d = sqrt(h[0] * h[0] + h[1] * h[1] + h[2] * h[2]);
+                    let (l, b) = (atan2(h[1], h[0]).to_degrees(), asin(h[2] / d).to_degrees());
+                    let past = l - v(1);
+                    let within = past - 360.0 * libm::floor(past / 360.0) < v(2) - v(1);
+                    within && (v(3)..v(4)).contains(&b) && (v(5)..v(6)).contains(&d) && c.molecular_mass_solar > 0.0
+                })
+                .collect();
+            let mass: f64 = members.iter().map(|c| c.molecular_mass_solar).sum();
+            for cloud in &mut members {
+                cloud.star_formation_rate = Some(1.0e-6 * v(7) * cloud.molecular_mass_solar / mass);
+            }
         }
         self
     }
@@ -140,7 +174,7 @@ impl Catalogue {
     /// The catalogue, parsed once.
     pub fn get() -> &'static Catalogue {
         static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
-        CATALOGUE.get_or_init(|| Catalogue::parse(TABLE).with_globules(LOCAL_TABLE))
+        CATALOGUE.get_or_init(|| Catalogue::parse(TABLE).with_star_formation(STAR_FORMATION_TABLE).with_globules(LOCAL_TABLE))
     }
 
     /// M_min (M☉) at the heliocentric Galactic Cartesian offset `h` (pc): Σ_min Ω_min d² of the

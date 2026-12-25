@@ -717,19 +717,20 @@ fn molecular_fwhm(medium: &Medium, r_lo: f64, r_hi: f64) -> f64 {
     const Z_STEP_PC: f64 = 20.0;
     const Z_MAX_PC: f64 = 440.0;
     const HALF_BINS: usize = (Z_MAX_PC / Z_STEP_PC) as usize;
+    /// Fine enough for the measured width to settle to 2 pc; at 145 pc it scatters by 8 pc.
+    const LINE_SPACING_PC: f64 = 18.0;
     const RADIAL_SUBSTEP_PC: f64 = 1000.0;
     let n_z = 2 * HALF_BINS + 1;
 
     let mean_r = 0.5 * (r_lo + r_hi);
-    let az_per_sector = (((TAU * mean_r / SECTORS as f64) / 145.0).ceil() as usize).max(24);
+    let az_per_sector = (((TAU * mean_r / SECTORS as f64) / LINE_SPACING_PC).ceil() as usize).max(24);
     let radial_steps = ((r_hi - r_lo) / RADIAL_SUBSTEP_PC).ceil().max(1.0) as usize;
     let dr = (r_hi - r_lo) / radial_steps as f64;
     let sector_width = TAU / SECTORS as f64;
     let dphi = sector_width / az_per_sector as f64;
 
-    let mut profiles = vec![vec![0.0_f64; n_z]; SECTORS];
-
-    for (s, prof) in profiles.iter_mut().enumerate() {
+    let profiles = par_map((0..SECTORS).collect(), |&s| {
+        let mut prof = vec![0.0_f64; n_z];
         let phi0 = s as f64 * sector_width;
         for ip in 0..az_per_sector {
             let phi = phi0 + (ip as f64 + 0.5) * dphi;
@@ -752,7 +753,8 @@ fn molecular_fwhm(medium: &Medium, r_lo: f64, r_hi: f64) -> f64 {
                 za = zb;
             }
         }
-    }
+        prof
+    });
 
     SectorVerticalProfile {
         profiles,
@@ -1089,8 +1091,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
         exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak()),
-        exact("molecular_fwhm_solar", "Molecular layer full width at half maximum at R₀ (pc)", molecular_fwhm(&medium, r0 - 1000.0, r0 + 1000.0))
-            .pending("follow-up to #47: giant clouds are spheres of up to 300 pc radius, thicker than the layer, and now fill their volume evenly; seven seeds average 134 pc, but this one's ten largest hold 35% of its ring. Flatten the giants, then re-derive the centres' heights"),
+        exact("molecular_fwhm_solar", "Molecular layer full width at half maximum at R₀ (pc)", molecular_fwhm(&medium, r0 - 1000.0, r0 + 1000.0)),
         exact("molecular_fwhm_outer", "Molecular layer full width at half maximum, 12–15 kpc (pc)", molecular_fwhm(&medium, 12_000.0, 15_000.0)),
         exact("molecular_arm_contrast", "Molecular arm-to-inter-arm mass ratio, 5–12 kpc", molecular_rings.arm_contrast),
         exact("molecular_cloud_count", "Total seeded molecular cloud count", molecular_cloud_count),

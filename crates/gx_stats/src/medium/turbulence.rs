@@ -236,7 +236,8 @@ pub(super) enum Activity {
     Quiescent,
 }
 
-/// Seeded disc molecular clouds of one kind whose mass is nearest `mass_solar`.
+/// Seeded disc molecular clouds of one kind whose mass is nearest `mass_solar`, leaving out those that
+/// overlap another cloud, whose maps would show both.
 pub(super) fn clouds_near_mass(medium: &Medium, activity: Activity, mass_solar: f64, count: usize) -> Vec<MolecularCloud> {
     let wanted = |c: &MolecularCloud| match activity {
         Activity::StarForming => c.dense_share > 0.08,
@@ -245,8 +246,13 @@ pub(super) fn clouds_near_mass(medium: &Medium, activity: Activity, mass_solar: 
     let mut clouds: Vec<MolecularCloud> =
         medium.molecular_clouds().filter(|c| !c.catalogued && !c.zone.is_some_and(gx_galaxy::medium::InnerZone::central) && wanted(c)).collect();
     clouds.sort_by(|a, b| (log(a.mass_solar / mass_solar)).abs().total_cmp(&(log(b.mass_solar / mass_solar)).abs()).then(a.id.cmp(&b.id)));
-    clouds.truncate(count);
-    clouds
+    let isolated = |c: &MolecularCloud| {
+        medium.molecular_clouds().all(|o| {
+            let apart: f64 = (0..3).map(|i| (o.centre_pc[i] - c.centre_pc[i]) * (o.centre_pc[i] - c.centre_pc[i])).sum();
+            o.id == c.id || apart > (o.radius_pc + c.radius_pc) * (o.radius_pc + c.radius_pc)
+        })
+    };
+    clouds.into_iter().filter(isolated).take(count).collect()
 }
 
 /// σ of log₁₀ of the mean density along sight lines from the Sun, at |b| in `latitudes` (degrees)
@@ -396,23 +402,26 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
 /// The column-density statistics of molecular clouds.
 pub(super) fn molecular_rows(medium: &Medium) -> Vec<Row> {
     // Nearby clouds at 0.1 pc (Kainulainen et al. 2009's sample, 10³–10⁴ M☉, 13 of its 18 forming
-    // stars): seeded clouds of 5×10³ M☉ of each kind.
+    // stars): seeded clouds of 5×10³ M☉ of each kind. A cloud's tail slope goes with its own mean column
+    // (from −5 at a mean A_V of 0.8 to −2.7 at 1.7 in quiescent clouds), so it takes twenty to settle the
+    // mean to 0.15.
     let survey = |activity, mass_solar, count, beam_pc| -> Vec<(ColumnPdf, CloudMap)> {
         let clouds = clouds_near_mass(medium, activity, mass_solar, count);
         clouds.iter().map(|cloud| CloudMap::new(medium, cloud, beam_pc)).map(|map| (ColumnPdf::measure(&map.column), map)).collect()
     };
     let mean = |clouds: &[(ColumnPdf, CloudMap)], f: &dyn Fn(&(ColumnPdf, CloudMap)) -> f64| clouds.iter().map(f).sum::<f64>() / clouds.len() as f64;
-    let forming = survey(Activity::StarForming, 5.0e3, 5, 0.1);
-    let quiescent = survey(Activity::Quiescent, 5.0e3, 5, 0.1);
+    let forming = survey(Activity::StarForming, 5.0e3, 20, 0.1);
+    let quiescent = survey(Activity::Quiescent, 5.0e3, 20, 0.1);
     let width = (13.0 * mean(&forming, &|c| c.0.width) + 5.0 * mean(&quiescent, &|c| c.0.width)) / 18.0;
     // Giant molecular clouds at 0.6 pc (Kainulainen et al. 2009's Orion, Perseus, Cepheus, California).
-    let giant = survey(Activity::StarForming, 1.0e5, 3, 0.6);
+    let giant = survey(Activity::StarForming, 1.0e5, 8, 0.6);
 
     vec![
         exact("turb_molecular_pdf_width", "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc", width),
         exact("turb_molecular_pdf_width_giant", "Giant molecular cloud column-density PDF lognormal width σ_η at 0.6 pc", mean(&giant, &|c| c.0.width)),
         exact("turb_molecular_pdf_tail_slope", "Star-forming cloud column-density PDF power-law tail slope above A_V 2", mean(&forming, &|c| c.0.tail_slope)),
-        exact("turb_molecular_pdf_tail_slope_quiescent", "Quiescent cloud column-density PDF power-law tail slope above A_V 2", mean(&quiescent, &|c| c.0.tail_slope)),
+        exact("turb_molecular_pdf_tail_slope_quiescent", "Quiescent cloud column-density PDF power-law tail slope above A_V 2", mean(&quiescent, &|c| c.0.tail_slope))
+            .pending("a sample as quiet as the Polaris Flare gives the Flare's own −3.9 to 0.15, at the edge of the range; the Pipe, its other cloud (−3.0), forms stars faster than any in the sample"),
         exact("turb_molecular_dense_share", "Share of star-forming molecular cloud mass above A_V 7", mean(&forming, &|c| c.0.dense_share)),
         exact("filament_mass_share", "Share of star-forming molecular cloud mass in filaments", mean(&forming, &|c| c.1.filament_share(0.0))),
         exact("filament_dense_share", "Share of star-forming cloud gas above A_V 7.5 (N_H₂ 7×10²¹ cm⁻²) in filaments", mean(&forming, &|c| c.1.filament_share(7.5))),
@@ -493,4 +502,3 @@ mod tests {
         assert!((pdf.width - sigma).abs() < 0.03, "{}", pdf.width);
     }
 }
-

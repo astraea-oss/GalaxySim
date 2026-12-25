@@ -13,6 +13,7 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `published_targets.json` | `gx_stats scorecard` | Published value (null for a consistency check), accepted range and citation for scorecard rows judged against the literature rather than Python's card. A row listed here passes when it is inside its range, unless the scorecard marks it pending on later work (then it is reported but does not fail the card). |
 | `debris_reference.json` | `gx_stats` | DEBRIS 100 µm photometry (Sibthorpe et al. 2018, Table A1) for the debris forward model. |
 | `catalogued_clouds.json` | `gx_galaxy::medium` | Catalogued clouds near Sol (ADR 0002): our own segmentation of Edenhofer et al. 2024, written by `gx_stats reduce-clouds`. See [Catalogued clouds](#catalogued-clouds-adr-0002-adr-0003) below. |
+| `cloud_star_formation.json` | `gx_galaxy::medium` | Published star formation rates of 19 nearby cloud regions (Lada et al. 2010, Evans et al. 2014). See [Star formation in catalogued clouds](#star-formation-in-catalogued-clouds) below. |
 | `catalogued_remnants.json` | `gx_galaxy::medium` | Catalogued supernova remnants (ADR 0002): Green's catalogue with Ranasinghe & Leahy distances, written by `gx_stats reduce-remnants`. See [Catalogued supernova remnants](#catalogued-supernova-remnants-adr-0002-adr-0003) below. |
 | `local_group_mcconnachie2012.json` | `gx_galaxy::medium` | The 101 galaxies other than the Milky Way in McConnachie 2012 (AJ 144, 4) tables 1–5: positions, distances, velocities, magnitudes, sizes, masses and metallicities. Numbers only. See below. |
 | `local_bubble.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Bubble's shell per N_side 32 direction (inner, peak and outer edges; excess hydrogen column), written by `gx_stats reduce-bubble`. See [Local Bubble](#local-bubble-adr-0002-adr-0003) below. |
@@ -142,6 +143,23 @@ inner edge (and inside Loop I beyond it) and lays that column between the edges 
   `curl` if missing) and `catalogued_clouds.json`, and rewrites the table deterministically. Run by
   hand, never in CI. **Re-run it after `reduce-clouds`, and whenever the smooth layers or the
   dust-to-gas scale change.**
+
+## Star formation in catalogued clouds
+
+`cloud_star_formation.json` gives the star formation rates of the nearby clouds whose young stars have
+been counted, transcribed by hand from two papers' tables (numbers only):
+
+* **Lada, C. J., Lombardi, M. & Alves, J. F. 2010, ApJ 724, 687** (arXiv:1009.2985), Table 2: Orion A
+  and B, California, Perseus, Taurus, Ophiuchus, Corona Australis, the Pipe, and Lupus 1, 3 and 4.
+* **Evans, N. J., Heiderman, A. & Vutisalchavakul, N. 2014, ApJ 782, 114** (arXiv:1401.3287), Table 1,
+  for clouds not in the first: Aquila with Serpens (one cloud in the dust map), Chamaeleon I–III, Musca,
+  IC 5146, Lupus 5 and 6 (joined to Lupus 3), and the sums of Ophiuchus North 1–6 and Cepheus 1–4.
+
+Both take the number of young stellar objects × 0.5 M☉ / 2 Myr, so the rates do not depend on distance;
+Evans et al. put them within a factor of about 2. Each row also has a box of Galactic longitude, latitude
+and distance, drawn by us around the region's clouds in `catalogued_clouds.json`. The medium shares a
+region's rate among the catalogued clouds centred in its box, by molecular mass; a longitude past 360°
+continues from 0°. Every other cloud's rate is seeded.
 
 ## Local clouds (ADR 0002, ADR 0003)
 
