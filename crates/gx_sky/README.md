@@ -44,6 +44,10 @@ stars) and the start of diffuse emission. Outside the model cylinder
 (35 kpc radius, 15 kpc half-height), the distance to that volume can
 exceed the local field radius.
 
+**Reflection nebulae** surround each young group and each field star brighter than apparent V = 6,
+out to where its own light falls to the starlight grid's level, and are drawn in every band that
+dust scatters. An observer inside one sees only the grid's level of it.
+
 ## Infrared bands
 
 `SkyBand::Infrared(InfraredBand)` adds dust emission at 3.3 and 7.7 µm (PAH),

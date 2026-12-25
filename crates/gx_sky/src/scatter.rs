@@ -31,10 +31,13 @@
 //!   is added and nothing is counted twice. Dust of extinction x per unit length around it
 //!   scatters ω L ∫₀^{r_c} (1 − r²/r_c²) x e^{−xr} dr of it, which, the dust being spread evenly
 //!   about the group, leaves equally in every direction; it is seen through the observer's column
-//!   to the group as a disc of the scattering-weighted mean radius in V.
+//!   to the group as a disc of the scattering-weighted mean radius in V. Naked-eye field stars get the
+//!   same, out to where each one's own light falls to the grid's: under a parsec for the Sun's
+//!   kind, tens for supergiants. An observer inside a nebula sees only the grid's level of it.
 use crate::lines::{self, ALL_LINES, Line};
-use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, CHANNELS, H_ALPHA, MOMENTS, cell_radius_pc, light_per_draw, vertical_legendre};
+use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, CHANNELS, H_ALPHA, MOMENTS, cell_radius_pc, chords, light_per_draw, vertical_legendre};
 use crate::{LUMINOSITY_FUNCTIONS, SkyBand, Starlight, luminosity_functions_at, model, outside, photometry::sky_slot};
+use gx_galaxy::{extinction::Band, medium::Medium};
 
 type Vec3 = [f64; 3];
 const C_CM: f64 = 2.997_924_58e10;
@@ -54,6 +57,14 @@ struct Scatterer {
     relative: f64,
     /// Watts in this band per watt in each grid channel, times its interpolation weight.
     weight: [f64; CHANNELS],
+}
+
+/// The reflection nebula of one star in one band, before the dust in front of it.
+pub(crate) struct StarNebula {
+    /// Index of the band in the request.
+    pub band: usize,
+    pub radius_pc: f64,
+    pub flux_w_m2: f64,
 }
 
 pub(crate) struct Scattering {
@@ -220,11 +231,50 @@ impl Scattering {
             emit(direction, (radius / distance).atan(), distance, flux.collect());
         }
     }
+
+    /// The reflection nebula of a star at `centre` in each scattered band, given its `flux` (W m⁻² per
+    /// requested band) at `distance` without dust.
+    ///
+    /// Its light beats the grid's inside the radius where L/(4πr²c) falls to the grid's energy density, so
+    /// that takes r_c's place, up to r_c itself. The dust inside it is the medium's own, clouds and all.
+    pub(crate) fn star_nebulae(&self, starlight: &Starlight, medium: &Medium, centre: Vec3, distance: f64, flux: &[f64]) -> Vec<StarNebula> {
+        let (u, _) = starlight.raw_field(centre);
+        let boost = starlight.scattering_boost(centre);
+        self.bands
+            .iter()
+            .filter(|b| flux[b.out] > 0.)
+            .filter_map(|b| {
+                let grid = (0..CHANNELS).map(|q| b.weight[q] * boost[q] * u[q]).sum::<f64>();
+                // The star's flux at 1 pc (erg s⁻¹ cm⁻²) over the grid's cu.
+                let radius = (flux[b.out] * 1e3 * distance * distance / (C_CM * grid.max(1e-300))).sqrt().min(cell_radius_pc());
+                if distance < radius {
+                    return None;
+                }
+                let depth = chords(medium, centre, radius).map(|c| c.extinction(Band::LandoltV)).iter().sum::<f64>() / 6. * b.relative / MAG_PER_TAU;
+                let (share, mean) = nebula(depth);
+                (share > 0.).then(|| StarNebula { band: b.out, radius_pc: mean * radius, flux_w_m2: b.albedo * flux[b.out] * share })
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_star_s_nebula_ends_where_the_grid_outshines_it() {
+        let (medium, starlight) = (Medium::shared(42), Starlight::of(42));
+        let scattering = Scattering::new(&[Band::LandoltV.into()], &starlight).unwrap();
+        let cloud = medium.molecular_clouds().filter(|c| c.mass_solar > 0. && c.catalogued).max_by(|a, b| a.mass_solar.total_cmp(&b.mass_solar)).unwrap();
+        let nebula = |flux: f64, distance: f64| scattering.star_nebulae(&starlight, &medium, cloud.centre_pc, distance, &[flux]).pop().unwrap();
+        let (near, bright, far) = (nebula(1e-9, 200.), nebula(4e-9, 200.), nebula(0.25e-9, 400.));
+        // Never more light than the star sends into the dust, over a radius that goes as √L.
+        assert!(near.flux_w_m2 > 0. && near.flux_w_m2 < 1e-9, "{}", near.flux_w_m2);
+        assert!(near.radius_pc < bright.radius_pc && bright.radius_pc <= 2.1 * near.radius_pc, "{} {}", near.radius_pc, bright.radius_pc);
+        // The same star seen from twice as far.
+        assert!((far.radius_pc / near.radius_pc - 1.).abs() < 1e-9 && (far.flux_w_m2 / near.flux_w_m2 - 0.25).abs() < 1e-9);
+    }
 
     #[test]
     fn an_optically_thin_nebula_scatters_two_thirds_of_its_depth_at_three_eighths_of_its_radius() {

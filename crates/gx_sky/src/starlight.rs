@@ -213,6 +213,15 @@ pub(crate) fn cell_radius_pc() -> f64 {
     static R: LazyLock<f64> = LazyLock::new(|| FINE_PC / (4. * std::f64::consts::PI * self_term()).sqrt());
     *R
 }
+/// What lies along the three chords of length 2 `radius` (pc) through `centre`, one along each axis.
+pub(crate) fn chords(medium: &Medium, centre: [f64; 3], radius: f64) -> [gx_galaxy::medium::Column; 3] {
+    std::array::from_fn(|k| {
+        let (mut a, mut b) = (centre, centre);
+        a[k] -= radius;
+        b[k] += radius;
+        medium.column(a, b)
+    })
+}
 /// ∫ over a unit cube centred on the target of d³s / (4π s²), by 32³ midpoints.
 fn self_term() -> f64 {
     let n = 32;
@@ -887,11 +896,7 @@ impl Starlight {
             let c = s.centre_pc;
             // Dust around the group, as hydrogen at the local dust-to-gas ratio, from three chords.
             let (mut dust, mut av) = (0., 0.);
-            for k in 0..3 {
-                let (mut a, mut b) = (c, c);
-                a[k] -= r_c;
-                b[k] += r_c;
-                let column = medium.column(a, b);
+            for column in chords(medium, c, r_c) {
                 dust += column.dust.total();
                 av += column.extinction(gx_galaxy::extinction::Band::LandoltV);
             }
