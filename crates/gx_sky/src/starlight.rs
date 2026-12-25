@@ -1,6 +1,7 @@
 //! The **starlight grid**: the interstellar radiation field of one galaxy, built once from the
 //! model's own stars and young groups (visual-only, ADR 0005 and 0007; nothing canonical reads it).
-//! It heats the interstellar dust of the infrared bands.
+//! It heats the interstellar dust of the infrared bands, and cosmic-ray electrons scatter it to
+//! γ rays (`radio`).
 //!
 //! - **Sources.** The model's stellar densities times the bake's luminosity functions (thick disc,
 //!   halo, bulge and the thin disc's radius–height grid), each star a blackbody at its own
@@ -42,6 +43,7 @@
 use crate::dust::{DustState, InfraredBand, TABLE, emission_per_hydrogen};
 use crate::fft::{Complex, fft3};
 use crate::{Component, LUMINOSITY_FUNCTIONS, LuminosityFunction, WORKERS, luminosity_functions_at, outside::planck_above, parallel, photometry};
+use gx_core::PerSeed;
 use gx_galaxy::{
     clusters::{GROUP_TILE_PC, YoungGroup, groups_in_tile, member_births},
     extinction::{R_V, relative_extinction},
@@ -49,7 +51,7 @@ use gx_galaxy::{
     model::{self, SUN},
 };
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, OnceLock};
 
 type Vec3 = [f64; 3];
 pub(crate) const BANDS: usize = 5;
@@ -212,8 +214,8 @@ fn coarse_layout() -> Layout {
     Layout { cell_pc: COARSE_PC, n: [128, 128, 32], origin: [-32000., -32000., -8000.] }
 }
 
-type Cell = Arc<std::sync::OnceLock<Arc<Starlight>>>;
-static CACHE: LazyLock<Mutex<HashMap<u64, Cell>>> = LazyLock::new(Default::default);
+/// How many galaxy seeds' grids (about 110 MB each) stay in memory between uses.
+const SEEDS_KEPT: usize = 2;
 
 /// Radius (pc) at which a source of bolometric luminosity L (L☉) with the local (MMP83) spectrum
 /// reaches U = 1 on its own: √(L / (4π c u_MMP)).
@@ -601,11 +603,12 @@ fn young_groups(seed: u64) -> Vec<(YoungGroup, [f64; CHANNELS])> {
 }
 
 impl Starlight {
-    /// The starlight grid of a galaxy seed, built on first use (seconds) and cached.
+    /// The starlight grid of a galaxy seed, built on first use (seconds). The last few seeds used
+    /// stay in memory.
     pub fn of(seed: u64) -> Arc<Starlight> {
+        static CACHE: PerSeed<OnceLock<Arc<Starlight>>> = PerSeed::new(SEEDS_KEPT);
         // One build per seed, even when several threads ask at once.
-        let cell = CACHE.lock().unwrap().entry(seed).or_default().clone();
-        cell.get_or_init(|| Arc::new(Starlight::build(seed))).clone()
+        CACHE.get(seed, OnceLock::new).get_or_init(|| Arc::new(Starlight::build(seed))).clone()
     }
 
     fn build(seed: u64) -> Starlight {
@@ -785,7 +788,11 @@ impl Starlight {
         } else {
             let l = &self.coarse_all.layout;
             let clamped = std::array::from_fn(|k| p[k].clamp(l.origin[k], l.origin[k] + l.n[k] as f64 * l.cell_pc - 1e-6));
-            self.coarse_all.at(clamped)
+            // Beyond the coarse grid the galaxy is far enough to dim as the inverse square.
+            let square = |v: Vec3| v.iter().map(|x| x * x).sum::<f64>();
+            let (u, f) = self.coarse_all.at(clamped);
+            let dimming = square(clamped) / square(p);
+            (u.map(|v| v * dimming), f.map(|b| b.map(|v| v * dimming)))
         }
     }
 

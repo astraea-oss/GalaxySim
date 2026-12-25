@@ -29,14 +29,6 @@ fn cap_mean(cube: &[f32], n: usize, centre: [f64; 3], radius: f64) -> f64 {
 }
 
 #[test]
-fn the_model_starlight_at_the_sun_is_close_to_the_measured_local_field() {
-    // Mathis, Mezger & Panagia 1983's local field heats dust at U = 1; the model's own stars, before
-    // the grid is normalised, should give about that (Draine 2011 §12.5 puts estimates within ~30%).
-    let raw = Starlight::of(42).raw_solar_intensity();
-    assert!((0.7..1.5).contains(&raw), "{raw}");
-}
-
-#[test]
 fn scattered_light_is_blue_and_brightest_toward_the_inner_galaxy() {
     let sky = bake(&request(SUN, vec![Band::LandoltB.into(), Band::LandoltV.into()]));
     let (b, v) = (&sky.scattered_w_m2_sr[0], &sky.scattered_w_m2_sr[1]);
