@@ -78,8 +78,8 @@ const SPHERE_WIDTH: f64 = 1.082_392_200_292_394;
 
 /// The state of a cloud's star formation, and the filament settings that follow from it.
 ///
-/// Clouds convert gas into stars through their dense gas at a fixed rate (Lada, Lombardi & Alves
-/// 2010), so a cloud's star formation *is* its dense share. It is drawn lognormally with the spread
+/// Clouds convert gas into stars through their dense gas (Lada, Lombardi & Alves 2010), so among clouds
+/// at one radius star formation goes as the dense share ([`super::formation::rate`]). It is drawn lognormally with the spread
 /// of star-formation efficiency from cloud to cloud, 0.79 dex (Lee, Miville-Deschênes & Murray 2016),
 /// up to the most active clouds' share. The median makes the galaxy's clouds together hold the ~3%
 /// dense gas that forms the Milky Way's 1.65–2 M☉ yr⁻¹ (Licquia & Newman 2015; Elia et al. 2022);
@@ -110,10 +110,12 @@ const FILAMENT_SCATTER: (f64, f64) = (0.9, 1.6);
 /// The dense share a cloud's settings give grows as this power of the way from one to the other.
 const DENSE_SHARE_POWER: f64 = 2.5;
 
-/// Star formation rate per unit of dense gas (yr⁻¹; Lada, Lombardi & Alves 2010, ApJ 724, 687), and
-/// its suppression in the **central molecular zone** (an order of magnitude: Longmore et al. 2013).
+/// Mean dense share of the clouds: that of the lognormal, capped.
+pub(super) const DENSE_SHARE_MEAN: f64 = 0.028_235_846_851;
+
+/// Star formation rate per unit of dense gas of nearby clouds (yr⁻¹; Lada, Lombardi & Alves 2010, ApJ
+/// 724, 687), which turns a published rate into a dense share.
 const DENSE_GAS_RATE_PER_YR: f64 = 4.6e-8;
-const CENTRAL_SUPPRESSION: f64 = 0.1;
 
 impl StarFormation {
     /// The state of the molecular cloud with this id and radius (pc).
@@ -153,12 +155,9 @@ impl StarFormation {
         }
     }
 
-    /// Star formation rate (M☉ yr⁻¹) of a cloud of hydrogen mass `mass_solar`.
-    pub fn rate(&self, mass_solar: f64, central: bool) -> f64 {
-        if let Some(rate) = self.published_rate {
-            return rate;
-        }
-        DENSE_GAS_RATE_PER_YR * self.dense_share * mass_solar * TOTAL_PER_HYDROGEN * if central { CENTRAL_SUPPRESSION } else { 1.0 }
+    /// The cloud's published star formation rate (M☉ yr⁻¹), if it has one.
+    pub fn published_rate(&self) -> Option<f64> {
+        self.published_rate
     }
 }
 

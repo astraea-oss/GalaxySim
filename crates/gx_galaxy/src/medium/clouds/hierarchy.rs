@@ -401,6 +401,48 @@ fn draw_from(spread: f64, mut next: impl FnMut() -> u64) -> Draws {
     (draws, weights)
 }
 
+/// How many filaments a young group's birthplace is looked for in before settling for the one of the
+/// highest line mass among them: all of a quiescent cloud's may be subcritical and hold no core.
+const BIRTHPLACE_TRIES: usize = 32;
+
+/// Where a **young group** is born in a molecular cloud: a **prestellar core** drawn by mass from the
+/// cloud's **filaments**, themselves drawn by mass from those that hold cores. Filaments are found by
+/// following their mass down the clumps, so no other clump is opened. Without a core within reach it is
+/// the middle of the heaviest filament found, and in a cloud too small for filaments its centre.
+pub(super) fn birthplace(seed: u64, record: &CloudRecord, mut uniform: impl FnMut() -> f64) -> [f64; 3] {
+    let root = Clump::root(seed, record);
+    let mut heaviest: Option<(f64, [f64; 3])> = None;
+    for _ in 0..BIRTHPLACE_TRIES {
+        let mut clump = root;
+        while !clump.hosts() {
+            let mut left = uniform() * clump.filaments;
+            let mut next = None;
+            clump.for_children(|_, _| true, |child| {
+                if left >= 0.0 && child.filaments > 0.0 {
+                    next = Some(*child);
+                    left -= child.filaments;
+                }
+            });
+            match next {
+                Some(child) => clump = child,
+                None => return record.centre_pc,
+            }
+        }
+        let Some(thread) = clump.thread(|_, _, _, _| true) else { continue };
+        let mut left = uniform() * thread.cores.iter().map(|core| core.mass_solar).sum::<f64>();
+        for core in &thread.cores {
+            left -= core.mass_solar;
+            if left < 0.0 {
+                return core.centre_pc;
+            }
+        }
+        if heaviest.is_none_or(|(mass, _)| thread.line_mass > mass) {
+            heaviest = Some((thread.line_mass, thread.crest.at(0.0)));
+        }
+    }
+    heaviest.map_or(record.centre_pc, |(_, centre)| centre)
+}
+
 /// Hydrogen density (cm⁻³) of a sphere of cloud gas, its sub-clumps and its filaments at `p`, noting
 /// the densest **filament** and **prestellar core** there in `hit`.
 pub(super) fn density(seed: u64, record: &CloudRecord, p: [f64; 3], hit: &mut DenseHit) -> f64 {

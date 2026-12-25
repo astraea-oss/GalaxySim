@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 pub const SUN: [f64; 3] = [SOLAR_RADIUS_PC, 0.0, 20.0];
 pub const CELL_PC: f64 = 16.0;
 pub const HYDROGEN_LIMIT: f64 = 0.075;
-pub const MODEL_VERSION: u32 = 33;
+pub const MODEL_VERSION: u32 = 34;
 pub const YOUNG_GROUP_AGE_GYR: f64 = 0.030;
 
 // ---------------------------------------------------------------------------------------------

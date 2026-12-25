@@ -2788,14 +2788,25 @@
     },
     {
       "key": "dense_gas_star_formation_rate",
-      "label": "Star formation rate the dense gas of every molecular cloud sustains (M☉/yr)",
+      "label": "Star formation rate today of every molecular cloud (M☉/yr)",
       "value": 1.65,
       "accepted": [
         1.46,
         2.7
       ],
       "citation": "Licquia & Newman 2015, ApJ 806, 96 (1.65 ± 0.19); Elia et al. 2022, ApJ 941, 162 (2.0 ± 0.7)",
-      "note": "Lada, Lombardi & Alves 2010's rate per dense gas mass; the range spans both measurements (ADR 0006)."
+      "note": "Every cloud's gas over its depletion time, scaled by its dense share; the range spans both measurements (ADR 0006)."
+    },
+    {
+      "key": "molecular_depletion_time",
+      "label": "Molecular gas, helium included, over the star formation rate today (Gyr)",
+      "value": 0.8,
+      "accepted": [
+        0.6,
+        1.0
+      ],
+      "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (gas); Licquia & Newman 2015, ApJ 806, 96 and Elia et al. 2022, ApJ 941, 162 (rate)",
+      "note": "The Milky Way's own, as #37 gives it; nearby galaxies' ~2 Gyr (Leroy et al. 2013) is not the target."
     },
     {
       "key": "pillar_count",

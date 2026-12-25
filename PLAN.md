@@ -213,6 +213,15 @@ you've signed off.
 - **v34:** star formation derived from the gas (ADR 0006): young groups are born in the dense
   structure of molecular clouds. Rows this moves are judged on their published ranges, and the young
   lineage's golden entries are re-baselined.
+  - As built (#64, ADR 0008): a cloud forms stars at its gas over a depletion time of 0.46 Gyr at 5 kpc,
+    0.73 at the Sun and 2.0 at 15, held at 0.46 inside 5 kpc, and 0.53 in the central molecular zone.
+    Nothing is scaled to a total: the clouds make 2.4 M☉/yr (2.1–2.8 over 20 seeds), 0.53–0.58 Gyr
+    galaxy-wide, above Licquia & Newman 2015's 1.65 ± 0.19 and inside Elia et al. 2022's 2.0 ± 0.7.
+  - The way dense gas forms stars then varies with radius (1.5 times Lada et al. 2010's rate at 5 kpc,
+    1.05 at the Sun, 0.4 at 15 kpc), because clouds' dense shares do not.
+  - Young groups cover ages 1–30 Myr and field stars start at 30 Myr, so stars under 1 Myr are in
+    neither. The field disc's own recent star formation is far higher than the groups'; changing it
+    would move field stars, and waits for its own decision.
 - The medium follows measurements where they conflict with #37's numbers. The local atomic plateau
   is 6.9 M☉ pc⁻² hydrogen only (McKee, Parravano & Hollenbach 2015), not ~10, which reads a value
   with helium as hydrogen only. Interstellar dust follows each gas phase through that phase's **depletion**:
@@ -295,7 +304,7 @@ you've signed off.
   n counts every particle, so hydrogen is 0.61/1.36 of it); hot halo gas Miller & Bregman 2015's β
   model normalised to their 3.8×10⁹ M☉ within 50 kpc. Temperatures, ionisation state and filling
   factors are derived at query time, never stored.
-- H II regions (#50) stay those of the fitted formation rate, so no star moves. Each blows a bubble
+- H II regions (#50) are those of the young groups, born in molecular clouds since v34. Each blows a bubble
   into its parent clump (Hosokawa–Inutsuka expansion, stalled by the clump's turbulent pressure,
   StarBench), with an ionised shell 0.25–0.4 of its radius thick. A region whose clump is too small
   to absorb its light is density bounded: it leaks the rest (its **leak fraction**, ≥ 40%

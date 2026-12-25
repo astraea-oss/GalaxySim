@@ -1,3 +1,4 @@
+use gx_galaxy::medium::smooth_gas_warp_pc;
 use gx_galaxy::model::SUN;
 use gx_sky::{Starlight, point_heating_radius_pc};
 
@@ -7,7 +8,13 @@ fn starlight_is_unit_at_the_sun_and_fades_outward_and_upward() {
     assert!((s.intensity(SUN) - 1.).abs() < 1e-6);
     let at = |r: f64, z: f64| s.intensity([r, 0., z]);
     assert!(at(4000., 0.) > at(SUN[0], 0.) && at(SUN[0], 0.) > at(12000., 0.) && at(12000., 0.) > at(16000., 0.));
-    assert!(at(SUN[0], 1500.) < at(SUN[0], 0.));
+    // Around the solar circle: the Sun itself may sit between young groups, where the plane is no brighter
+    // than the sky above it.
+    let around = |z: f64| {
+        let ring = (0..36).map(|k| f64::from(k) * 10f64.to_radians()).map(|a| [SUN[0] * a.cos(), SUN[0] * a.sin()]);
+        ring.map(|[x, y]| s.intensity([x, y, smooth_gas_warp_pc(x, y) + z])).sum::<f64>() / 36.
+    };
+    assert!(around(1500.) < 0.9 * around(0.) && around(3000.) < 0.9 * around(1500.));
     // Beyond the fine grid the coarse grid takes over smoothly.
     assert!(at(20000., 0.) > 0. && at(20000., 0.) < at(16000., 0.));
 }

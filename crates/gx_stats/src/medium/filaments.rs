@@ -11,7 +11,7 @@ use libm::{cos, exp, log, log10, pow, sin, sqrt};
 use std::f64::consts::{LN_10, TAU};
 
 #[cfg(test)]
-pub const KEYS: [&str; 8] = [
+pub const KEYS: [&str; 9] = [
     "filament_width",
     "filament_plummer_index",
     "core_mass_peak",
@@ -20,6 +20,7 @@ pub const KEYS: [&str; 8] = [
     "core_supercritical_share",
     "core_star_mass_ratio",
     "dense_gas_star_formation_rate",
+    "molecular_depletion_time",
 ];
 
 type Vector = [f64; 3];
@@ -162,6 +163,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
     let (peak, sigma) = lognormal_fit(&masses, 0.1, 1.0);
     let supercritical = cores.iter().filter(|c| c.1 >= CRITICAL_LINE_MASS).count() as f64 / cores.len() as f64;
     let rate: f64 = medium.molecular_clouds().map(|c| c.star_formation_rate).sum();
+    let gas: f64 = medium.molecular_clouds().map(|c| 1.37 * c.mass_solar).sum();
 
     vec![
         exact("filament_width", "Median filament width, full width at half maximum in column (pc)", median(widths.clone()), widths.len()),
@@ -171,7 +173,9 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("core_mass_slope", "Prestellar core mass function slope dN/dlog M, 1–5 M☉", mass_slope(&masses, 1.0, 5.0), masses.len()),
         exact("core_supercritical_share", "Share of prestellar cores on filaments above 16 M☉/pc", supercritical, masses.len()),
         exact("core_star_mass_ratio", "Peak of the stellar mass function over the peak of the core mass function", star_mass_peak() / peak, masses.len()),
-        exact("dense_gas_star_formation_rate", "Star formation rate the dense gas of every molecular cloud sustains (M☉/yr)", rate, 1),
+        exact("dense_gas_star_formation_rate", "Star formation rate today of every molecular cloud (M☉/yr)", rate, 1),
+        exact("molecular_depletion_time", "Molecular gas, helium included, over the star formation rate today (Gyr)", gas / rate / 1e9, 1)
+            .pending("the measured gas over Elia et al. 2022's measured rate, which sets it by radius, is 0.46 Gyr in the molecular ring where most of the gas is; Licquia & Newman 2015's total rate would give 0.85"),
     ]
 }
 

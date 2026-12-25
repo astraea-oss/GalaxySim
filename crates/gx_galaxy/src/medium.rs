@@ -260,6 +260,9 @@ pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroup
 pub use rims::IonisedRim;
 pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 
+pub(crate) use clouds::formation;
+pub(crate) use hii::KM_S_PC_MYR;
+
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, GasDust, CloudIndex, PointMolecular, Population, ShadowIndex};
@@ -692,6 +695,14 @@ fn warp_azimuth(x: f64, y: f64) -> f64 {
 /// **gas phase**, **interstellar dust** and the Galactic magnetic-field disc.
 pub fn smooth_gas_warp_pc(x: f64, y: f64) -> f64 {
     WarpRing::new((x * x + y * y) * 1e-6).map_or(0.0, |ring| ring.smooth_height(warp_azimuth(x, y)))
+}
+
+/// See [`Medium::midplane_pc`].
+fn midplane_height(ripples: &MidplaneRipples, x: f64, y: f64) -> f64 {
+    WarpRing::new((x * x + y * y) * 1e-6).map_or(0.0, |ring| {
+        let phi = warp_azimuth(x, y);
+        ring.smooth_height(phi) + ripples.height_pc(&ring, x, y, phi)
+    })
 }
 
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
@@ -1669,10 +1680,7 @@ impl Medium {
     /// **interstellar dust**, and available to the Galactic magnetic-field disc. **Hot halo gas**
     /// does not warp, and the **stellar warp** in [`morphology`] is separate.
     pub fn midplane_pc(&self, x: f64, y: f64) -> f64 {
-        WarpRing::new((x * x + y * y) * 1e-6).map_or(0.0, |ring| {
-            let phi = warp_azimuth(x, y);
-            ring.smooth_height(phi) + self.ripples.height_pc(&ring, x, y, phi)
-        })
+        midplane_height(&self.ripples, x, y)
     }
 
     fn point(&self, p: [f64; 3]) -> Contents {

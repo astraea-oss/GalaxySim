@@ -1,9 +1,9 @@
-//! Milky Way stellar arms, young-group ridges and the present-day thin-disc warp
+//! Milky Way stellar arms, the observed ridges of young stars and the present-day thin-disc warp
 //! (Python `morphology.py`; sources there and in the README).
 
 use libm::{acos, atan2, cos, exp, floor, hypot, log, sin, sqrt, tan};
 use std::collections::HashMap;
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::PI;
 use std::sync::OnceLock;
 
 /// Angle of the bar's near end from the Sun–centre line (Hunt & Vasiliev 2025: 25 ± 5°).
@@ -32,13 +32,7 @@ const STELLAR_ARM_OUTER_LIMIT_PC: f64 = 18500.0;
 const SOLAR_SPIRAL_GUARD_PC: f64 = 225.0;
 const SOLAR_SPIRAL_TAPER_PC: f64 = 625.0;
 
-pub const ARM_TILE_PC: f64 = 1000.0;
-const RING_SAMPLE_PC: f64 = 40.0;
-pub const GROUP_ARM_WIDTH: f64 = 0.72;
-pub const GROUP_ARM_SHARE: f64 = 0.72;
-pub const MIN_ARM_RING_MEAN: f64 = 0.10;
-const ARM_DIPOLE_REDUCTION: f64 = 0.65;
-const MIN_GROUP_INTERARM_FACTOR: f64 = 0.15;
+const ARM_TILE_PC: f64 = 1000.0;
 
 const WARP_START_PC: f64 = 9260.0;
 const WARP_NODE: f64 = 17.4 * (PI / 180.0);
@@ -355,69 +349,11 @@ fn arm_tiles() -> &'static ArmTiles {
     })
 }
 
-/// Whether a 1 kpc arm tile holds any ridge segment (for group density bounds).
-pub fn arm_tile_exists(ix: i64, iy: i64) -> bool {
-    arm_tiles().all.contains_key(&(ix, iy))
-}
-
-/// Squared arm distance in width units, including the taper of free ends.
+/// Squared distance from the observed ridges of young stars and masers in width units, including the
+/// taper of free ends. A map to check the arms against: young groups follow the gas.
 pub fn arm_distance_squared(x: f64, y: f64, include_inferred: bool) -> f64 {
     let tiles = arm_tiles();
     ridge_distance_squared(x, y, if include_inferred { &tiles.all } else { &tiles.fitted })
-}
-
-fn arm_signal(x: f64, y: f64, width: f64) -> f64 {
-    let distance = arm_distance_squared(x, y, true);
-    if distance < 16.0 { exp(-0.5 * distance / (width * width)) } else { 0.0 }
-}
-
-const RING_COUNT: usize = 20000 / RING_SAMPLE_PC as usize + 2;
-
-fn ring_moments(ring: usize, width: f64) -> [f64; 4] {
-    let radius = ring as f64 * RING_SAMPLE_PC;
-    let (mut mean, mut dipole_x, mut dipole_y) = (0.0, 0.0, 0.0);
-    for index in 0..240 {
-        let angle = index as f64 * TAU / 240.0;
-        let (x, y) = (cos(angle), sin(angle));
-        let signal = arm_signal(radius * x, radius * y, width);
-        mean += signal;
-        dipole_x += signal * x;
-        dipole_y += signal * y;
-    }
-    mean /= 240.0;
-    dipole_x /= 120.0;
-    dipole_y /= 120.0;
-    let magnitude = hypot(dipole_x, dipole_y);
-    let damping = if magnitude != 0.0 { ARM_DIPOLE_REDUCTION.min(0.8 * mean / magnitude) } else { 0.0 };
-    let normalization = MIN_ARM_RING_MEAN
-        .max(mean)
-        .max(GROUP_ARM_SHARE * (mean + damping * magnitude) / (1.0 - MIN_GROUP_INTERARM_FACTOR));
-    [mean, damping * dipole_x, damping * dipole_y, normalization]
-}
-
-fn ring_table(width: f64) -> &'static [[f64; 4]] {
-    static UNIT: OnceLock<Vec<[f64; 4]>> = OnceLock::new();
-    static GROUP: OnceLock<Vec<[f64; 4]>> = OnceLock::new();
-    let cell = if width == 1.0 {
-        &UNIT
-    } else if width == GROUP_ARM_WIDTH {
-        &GROUP
-    } else {
-        panic!("arm excess is tabulated for widths 1 and {GROUP_ARM_WIDTH} only")
-    };
-    cell.get_or_init(|| (0..RING_COUNT).map(|ring| ring_moments(ring, width)).collect())
-}
-
-/// Normalised young-ridge excess at (x, y) for a ridge width (1 or GROUP_ARM_WIDTH).
-pub fn arm_excess(x: f64, y: f64, width: f64) -> f64 {
-    let radius = hypot(x, y);
-    if !(1400.0..=20000.0).contains(&radius) {
-        return 0.0;
-    }
-    let ring = round_half_even(radius / RING_SAMPLE_PC) as usize;
-    let [mean, dipole_x, dipole_y, normalization] = ring_table(width)[ring];
-    let dipole = (dipole_x * x + dipole_y * y) / radius;
-    (arm_signal(x, y, width) - mean - dipole) / normalization
 }
 
 /// Azimuth of the crest leaving the arm anchor (today the positive end of the bar).

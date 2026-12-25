@@ -10,8 +10,8 @@
 //! - **Collapse supernovae of older field stars.** Stars of 8 M☉ live 42 Myr, longer than the
 //!   30 Myr young-group window, so the youngest field stars (8 M☉ up to the mass whose lifetime is
 //!   the window, ~9.2 M☉, about 16% of collapses) die among the field population, which cannot be
-//!   enumerated galaxy-wide. They are seeded at the same formation rate (the Elia profile with its
-//!   arm and central terms, steady over the last 42 Myr) and IMF, with a neutron star but no link to
+//!   enumerated galaxy-wide. They are seeded at the young groups' formation rate (molecular gas over its
+//!   depletion time, taken as steady over the last 42 Myr) and IMF, with a neutron star but no link to
 //!   a field star record.
 //! - **Type Ia supernovae**, seeded across the old disc and bulge at 0.54 ± 0.12 per century (Li et
 //!   al. 2011, MNRAS 412, 1473, the Milky Way as an Sbc of its mass). The rate per stellar mass
@@ -85,9 +85,8 @@
 
 use super::catalogue::{galactocentric, heliocentric};
 use super::{GAS_PER_HYDROGEN, IONISED_FRACTION, Medium, State};
-use crate::clusters::{GROUP_TILE_PC, central_formation_rate, disc_formation_rate, groups_in_tile, member_births};
+use crate::clusters::{GROUP_TILE_PC, formation_rate, group_max_drift_pc, groups_in_tile, member_births};
 use crate::model::{BULGE_SCALES_PC, DISCS, YOUNG_GROUP_AGE_GYR, bar_cos_sin, disk_flare_factors, imf_cdf, initial_mass, thin_disc_iron_offset};
-use crate::morphology::{GROUP_ARM_SHARE, GROUP_ARM_WIDTH, arm_excess};
 use crate::sampler::{Birth, SystemId};
 use crate::stellar::{Kind, StellarGrid};
 use gx_core::{PerSeed, Rng};
@@ -270,7 +269,7 @@ const IA_SHARES: [f64; 3] = [0.80, 0.055, 0.145];
 const SEEDED_WINDOW_YR: f64 = 1.5e7;
 /// Explosions are logged for the rate over this many years.
 const LOG_WINDOW_YR: f64 = 1e6;
-/// Young groups and seeded collapses lie within this radius (pc).
+/// Seeded collapses lie, and young groups are followed, within this radius (pc).
 const DISC_LIMIT_PC: f64 = 22_000.0;
 /// Formation-rate grid (pc) for seeding field collapses.
 const RATE_GRID_PC: f64 = 200.0;
@@ -510,12 +509,13 @@ fn spin_down(key: &[u8; 16], age_s: f64) -> (f64, f64) {
 /// `injected_erg`, inside a remnant of `remnant_cm`: van der Swaluw et al. 2001's nebula sweeping up
 /// the freely expanding ejecta, until the reverse shock confines it to pressure balance with the
 /// Sedov interior, where it grows as R_snr (L t / E)^{1/3} ∝ t^{11/15} (their coefficient is of
-/// order unity; taken as 1). Their constant luminosity's L t is the injected energy here.
+/// order unity; taken as 1). Their constant luminosity's L t is the injected energy here. A wind that has
+/// put in as much energy as the explosion fills the remnant as far as its shell.
 fn pulsar_wind_nebula(injected_erg: f64, ejecta_g: f64, t: f64, remnant_cm: f64) -> f64 {
     let v0 = sqrt(10.0 * ERG_PER_SUPERNOVA / (3.0 * ejecta_g));
     let energy = injected_erg / ERG_PER_SUPERNOVA;
     let free = PWN_COEFF * pow(energy, 0.2) * v0 * t;
-    free.min(remnant_cm * cbrt(energy)) / PC_CM
+    free.min(remnant_cm * cbrt(energy).min(1.0 - SHELL_FRACTION)) / PC_CM
 }
 
 /// One supernova to become (perhaps) a remnant.
@@ -553,10 +553,13 @@ fn group_deaths(seed: u64, tiles_x: std::ops::Range<i64>, half: i64) -> Vec<Grou
         for ty in -half..half {
             let (x0, y0) = (tx as f64 * GROUP_TILE_PC, ty as f64 * GROUP_TILE_PC);
             let near = hypot(x0.abs().min((x0 + GROUP_TILE_PC).abs()), y0.abs().min((y0 + GROUP_TILE_PC).abs()));
-            if near > DISC_LIMIT_PC {
+            if near > DISC_LIMIT_PC + group_max_drift_pc() {
                 continue;
             }
             for group in groups_in_tile(seed, [tx, ty]) {
+                if hypot(group.center_pc[0], group.center_pc[1]) > DISC_LIMIT_PC {
+                    continue;
+                }
                 // No star collapses before 3 Myr (120 M☉ lives 3.2 Myr).
                 if group.age_gyr < 0.003 {
                     continue;
@@ -579,7 +582,7 @@ fn group_deaths(seed: u64, tiles_x: std::ops::Range<i64>, half: i64) -> Vec<Grou
 /// Every young group's dead massive members, in tile order, scanned on a few threads that take
 /// tile columns in turn.
 fn all_group_deaths(seed: u64) -> Vec<GroupDeaths> {
-    let half = (DISC_LIMIT_PC / GROUP_TILE_PC) as i64 + 1;
+    let half = ((DISC_LIMIT_PC + group_max_drift_pc()) / GROUP_TILE_PC) as i64 + 1;
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).min(8);
     let next = std::sync::atomic::AtomicI64::new(-half);
     let mut columns: Vec<(i64, Vec<GroupDeaths>)> = std::thread::scope(|scope| {
@@ -881,12 +884,6 @@ fn tile_slot(x: f64, y: f64) -> Option<usize> {
         .then(|| ((tx + INDEX_HALF) as usize) * INDEX_SIDE + (ty + INDEX_HALF) as usize)
 }
 
-/// Star formation rate per area (M☉ yr⁻¹ pc⁻²) of the young groups at (x, y).
-fn formation_rate(x: f64, y: f64) -> f64 {
-    let radius = hypot(x, y);
-    (disc_formation_rate(radius) * (1.0 + GROUP_ARM_SHARE * arm_excess(x, y, GROUP_ARM_WIDTH)) + central_formation_rate(radius)) * 1e-6
-}
-
 /// The birth mass (M☉) whose lifetime equals the young-group window, at solar metallicity.
 fn window_mass(grid: &StellarGrid) -> f64 {
     let lifetime = |m: f64| {
@@ -925,7 +922,7 @@ fn seeded_field_collapses(seed: u64, medium: &Medium, grid: &StellarGrid) -> Vec
             if hypot(x, y) > DISC_LIMIT_PC {
                 continue;
             }
-            total += formation_rate(x, y) * RATE_GRID_PC * RATE_GRID_PC;
+            total += 1e-6 * formation_rate(x, y) * RATE_GRID_PC * RATE_GRID_PC;
             cells.push((total, ix, iy));
         }
     }

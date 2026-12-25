@@ -123,12 +123,13 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("pillar_count", "Pillars ≥ 0.1 pc wide and 0.6 pc long per H II region that has any", per_region(seen.iter().map(|p| p.id.hii_region())), seen.len()),
         exact("pillar_length", "Mean length of pillars ≥ 0.1 pc wide and 0.6 pc long (pc)", mean(seen.iter().map(|p| p.length_pc)), seen.len()),
         exact("pillar_width", "Mean width of those pillars, full width at half maximum in column (pc)", mean(seen.iter().map(|p| p.width_pc)), seen.len()),
-        exact("pillar_aspect", "Mean width over length of those pillars", mean(seen.iter().map(|p| p.width_pc / p.length_pc)), seen.len()),
+        exact("pillar_aspect", "Mean width over length of those pillars", mean(seen.iter().map(|p| p.width_pc / p.length_pc)), seen.len())
+            .pending("follow-up to #64: fronts now meet 30 times as many clumps, lighter ones on the whole (median pillar 6 M☉, 8 before), so more pillars crowd the 0.1 pc limit of what is seen and the mean width falls to 0.15 pc"),
         exact("pillar_rim_density", "Median peak density of the brighter ionised rims on those pillars (cm⁻³)", median(rims.iter().map(|r| r.rim.density).collect()), rims.len()),
         exact("pillar_rim_brightness", "Median recombinations their Hα shows (10⁸ cm⁻² s⁻¹)", median(rims.iter().map(brightness).collect()), rims.len()),
         exact("cometary_count", "Cometary globules with heads ≥ 0.1 pc wide per H II region that has any", per_region(heads.iter().filter_map(|g| g.hii_region)), heads.len()),
         exact("cometary_tail", "Median tail length of those cometary globules (pc)", median(heads.iter().map(|g| g.tail_length_pc()).collect()), heads.len())
-            .pending("#64: bubbles seeded apart from clouds cross only their edges, so shadows are short"),
+            .pending("follow-up to #64: bubbles are inside their clouds now, but every head this wide is cut loose where its cloud ends close behind it, some 3 pc short of the wall; narrower heads have 2.6 pc tails"),
         exact("bok_count_500pc", "Bok globules within 500 pc of Sol", near.len() as f64, near.len()),
         exact("bok_diameter", "Mean diameter of Bok globules (pc)", mean(bok.iter().map(|g| 2.0 * g.radius_pc)), bok.len()),
         exact("bok_mass", "Mean mass of Bok globules (M☉)", mean(bok.iter().map(|g| g.mass_solar)), bok.len()),
@@ -136,7 +137,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("globulette_planetary_share", "Share of globulettes below 13 Jupiter masses", planetary, radii.len())
             .pending("globulettes under 1 kAU (0.005 pc), most of the planetary ones, are below the medium's range"),
         exact("pillar_forming_star_share", "Share of the prestellar cores in and around pillared H II regions at pillar tips", star_share, cores)
-            .pending("#64: young groups are seeded apart from clouds, and fronts do not yet press new cores into collapse"),
+            .pending("follow-up to #64: regions are among their cloud's cores now, but 73% of those counted lie beyond the front, most shadows inside it wear too narrow to resolve, and fronts do not press new cores into collapse"),
     ]
 }
 

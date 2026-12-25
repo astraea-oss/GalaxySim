@@ -120,6 +120,11 @@ fn cmz_area() -> f64 {
     })
 }
 
+/// Molecular hydrogen surface density (M☉ pc⁻²) of the central molecular zone, named clouds included.
+pub(super) fn cmz_surface_density(x: f64, y: f64) -> f64 {
+    CMZ_MOLECULAR_MASS / cmz_area() * cmz_shape(x, y)
+}
+
 /// The sim's **seeded** central molecular zone clouds follow a size–mass relation M = A R^2.2, the
 /// exponent of the disc's (Miville-Deschênes, Murray & Lee 2017), with A the geometric mean of the
 /// named clouds' M/R^2.2 (≈ 7100 M☉ pc^−2.2, hydrogen; Kauffmann et al. 2017 Table 1). At a given
