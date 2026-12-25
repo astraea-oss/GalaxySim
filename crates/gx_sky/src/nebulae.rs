@@ -33,7 +33,7 @@
 //!   shocks need non-radiative shock physics the grid lacks, and superbubbles, whose walls the H II
 //!   regions and diffuse gas already light, add nothing.
 use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, ratios};
-use crate::{Bands, ExtinctionGrid, Shells, direction, index, solid_angle};
+use crate::{direction, index, paint::{GlowSource, Glows}, solid_angle};
 use gx_galaxy::medium::{HiiRegion, HiiRegionId, IonisedRim, Medium, Phase, Remnant, RemnantId, RemnantStage};
 
 type Vec3 = [f64; 3];
@@ -385,27 +385,29 @@ fn remnant_sphere(r: &Remnant) -> Option<Sphere> {
     Some(Sphere { lit: None, centre: r.centre_pc, radius: r.radius_pc, inner, nodes, emissivity })
 }
 
-/// Line radiance (erg s⁻¹ cm⁻² sr⁻¹ per line, before extinction) a sphere adds to each texel it
-/// covers seen from `o`, with its total flux kept.
-fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
+/// A sphere seen from `o`: its line radiance (W m⁻² sr⁻¹ per line, before extinction) at positions
+/// along a profile, and each texel it covers with its distance (pc) and position on the profile. Its
+/// total flux is kept.
+fn glow(sphere: &Sphere, o: Vec3, n: usize) -> Option<(Vec<[f32; LINES]>, Vec<(usize, f64, f64)>)> {
     let delta: Vec3 = std::array::from_fn(|k| sphere.centre[k] - o[k]);
     let d = delta.iter().map(|x| x * x).sum::<f64>().sqrt();
     if d < 1e-6 {
-        return Vec::new();
+        return None;
     }
     let toward = delta.map(|x| x / d);
-    let four_pi = 4. * std::f64::consts::PI;
-    let luminosity = sphere.luminosity();
-    let flux: [f64; LINES] = luminosity.map(|l| l / (four_pi * (d * PC_CM).powi(2)));
+    // erg s⁻¹ cm⁻² over 4π sr to W m⁻² sr⁻¹.
+    let unit = 1e-3 / (4. * std::f64::consts::PI);
+    let flux: [f64; LINES] = sphere.luminosity().map(|l| unit * l / (d * PC_CM).powi(2));
     let texel = std::f64::consts::FRAC_PI_2 / n as f64;
     let inside = d <= sphere.radius;
     let angle = if inside { std::f64::consts::PI } else { (sphere.radius / d).asin() };
     if angle < 0.75 * texel {
         let i = index(toward, n);
-        return vec![(i, flux.map(|f| f / solid_angle(i, n)))];
+        return Some((vec![flux.map(|f| (f / solid_angle(i, n)) as f32)], vec![(i, d, 0.)]));
     }
-    let profile = (!inside && sphere.lit.is_none()).then(|| sphere.profile());
-    let mut out = Vec::new();
+    let shared = (!inside && sphere.lit.is_none()).then(|| sphere.profile());
+    let mut own: Vec<[f64; LINES]> = Vec::new();
+    let mut over = Vec::new();
     for i in crate::galaxies::texels_near(toward, angle + texel, n) {
         let u = direction(i, n);
         let along = (0..3).map(|k| u[k] * delta[k]).sum::<f64>();
@@ -413,46 +415,50 @@ fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
         if b >= sphere.radius || (!inside && along <= 0.) {
             continue;
         }
-        let column = match &profile {
-            Some(p) => {
-                let x = (b / sphere.radius * IMPACTS as f64 - 0.5).clamp(0., (IMPACTS - 1) as f64);
-                let k = (x as usize).min(IMPACTS - 2);
-                let t = x - k as f64;
-                std::array::from_fn(|l| p[k][l] * (1. - t) + p[k + 1][l] * t)
-            }
+        let half = (sphere.radius * sphere.radius - b * b).max(0.).sqrt();
+        let at = if shared.is_some() {
+            (b / sphere.radius * IMPACTS as f64 - 0.5).clamp(0., (IMPACTS - 1) as f64)
+        } else {
             // From the near side, or the observer (at −along from the closest approach), to the far side.
-            None => {
-                let half = (sphere.radius * sphere.radius - b * b).max(0.).sqrt();
-                sphere.sight(std::array::from_fn(|k| along * u[k] - delta[k]), u, (-along).max(-half), half)
-            }
+            own.push(sphere.sight(std::array::from_fn(|k| along * u[k] - delta[k]), u, (-along).max(-half), half));
+            (own.len() - 1) as f64
         };
-        out.push((i, column.map(|c| c / four_pi)));
+        // The middle of the stretch of line inside it.
+        over.push((i, 0.5 * ((along - half).max(0.) + along + half), at));
     }
+    let mut profile = shared.unwrap_or(own);
+    if profile.is_empty() {
+        return None;
+    }
+    let mut scale = unit;
     // Keep the flux: the profile is sampled at texel centres.
     if !inside {
-        let seen: f64 = out.iter().map(|(i, c)| c[Line::HAlpha.index()] * solid_angle(*i, n)).sum();
-        let total = flux[Line::HAlpha.index()];
-        if seen > 0. && total > 0. {
-            for (_, c) in &mut out {
-                for x in c.iter_mut() {
-                    *x *= total / seen;
-                }
-            }
+        let h_alpha = Line::HAlpha.index();
+        let seen: f64 = over
+            .iter()
+            .map(|&(i, _, at)| {
+                let k = at as usize;
+                let (a, b) = (profile[k][h_alpha], profile[(k + 1).min(profile.len() - 1)][h_alpha]);
+                (a + (at - k as f64) * (b - a)) * solid_angle(i, n)
+            })
+            .sum();
+        if seen > 0. && flux[h_alpha] > 0. {
+            scale = flux[h_alpha] / seen;
         }
     }
-    out
+    profile.iter_mut().flatten().for_each(|x| *x *= scale);
+    Some((profile.into_iter().map(|p| p.map(|x| x as f32)).collect(), over))
 }
 
-/// Add every H II region, halo, ionised rim and radiative remnant to the cubes, each dimmed by the dust in front
-/// of its centre; the nearest distance (pc) to any of them.
-pub(crate) fn render(m: &Medium, o: Vec3, n: usize, bands: &Bands, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) -> f64 {
+/// Add every H II region, halo, ionised rim and radiative remnant to the glows; the nearest distance
+/// (pc) to any of them.
+pub(crate) fn add(m: &Medium, o: Vec3, n: usize, glows: &mut Glows) -> f64 {
     let hardness = leaked_temperature(m);
     let regions: Vec<HiiRegion> = m.hii_regions().collect();
     let remnants: Vec<Remnant> = m.remnants().collect();
     let rims: Vec<IonisedRim> = m.ionised_rims().collect();
     let tasks = 2 * regions.len() + remnants.len() + rims.len();
-    let nb = bands.slots.len();
-    let results = crate::galaxies::queue(tasks, |t| {
+    let found = crate::galaxies::queue(tasks, |t| {
         let sphere = if t < regions.len() {
             hii_sphere(&regions[t]).map(|s| s.0)
         } else if t < 2 * regions.len() {
@@ -461,33 +467,14 @@ pub(crate) fn render(m: &Medium, o: Vec3, n: usize, bands: &Bands, grid: &Extinc
             remnant_sphere(&remnants[t - 2 * regions.len()])
         } else {
             rim_sphere(&rims[t - 2 * regions.len() - remnants.len()]).map(|s| s.0)
-        };
-        let Some(sphere) = sphere else { return (f64::INFINITY, Vec::new()) };
-        let delta: Vec3 = std::array::from_fn(|k| sphere.centre[k] - o[k]);
-        let d = delta.iter().map(|x| x * x).sum::<f64>().sqrt();
-        let nearest = (d - sphere.radius).max(0.);
-        let av = if d > 0. { grid.av_at(index(delta.map(|x| x / d), n), n, &shells.edges, d) } else { 0. };
-        let texels = splat(&sphere, o, n)
-            .into_iter()
-            .filter_map(|(i, per_line)| {
-                let mut values = vec![0.; nb];
-                // erg s⁻¹ cm⁻² sr⁻¹ to W m⁻² sr⁻¹.
-                bands.fold_lines(&per_line.map(|x| x * 1e-3), av, &mut values);
-                values.iter().any(|&v| v > 0.).then_some((i, values))
-            })
-            .collect::<Vec<_>>();
-        (nearest, texels)
+        }?;
+        let distance = (0..3).map(|k| (sphere.centre[k] - o[k]).powi(2)).sum::<f64>().sqrt();
+        glow(&sphere, o, n).map(|g| ((distance - sphere.radius).max(0.), g))
     });
     let mut nearest = f64::INFINITY;
-    for (near, texels) in results {
-        if !texels.is_empty() {
-            nearest = nearest.min(near);
-        }
-        for (i, values) in texels {
-            for (cube, v) in cubes.iter_mut().zip(values) {
-                cube[i] += v;
-            }
-        }
+    for (near, (profile, over)) in found.into_iter().flatten() {
+        nearest = nearest.min(near);
+        glows.add(GlowSource::Lines(profile), over);
     }
     nearest
 }
@@ -742,14 +729,15 @@ mod tests {
         let from: Vec3 = std::array::from_fn(|k| rim.centre_pc[k] + d * side[k] / length);
         let n = 128;
         let (mut near, mut far, mut flux) = (0., 0., 0.);
-        for (i, lines) in splat(&sphere, from, n) {
-            let light = lines[Line::HAlpha.index()] * solid_angle(i, n);
+        let (profile, over) = glow(&sphere, from, n).unwrap();
+        for (i, _, at) in over {
+            let light = f64::from(profile[at as usize][Line::HAlpha.index()]) * solid_angle(i, n);
             let u = direction(i, n);
             if (0..3).map(|k| u[k] * star[k]).sum::<f64>() > 0. { near += light } else { far += light }
             flux += light;
         }
         assert!(near > 5. * far, "{near} on the stars' side against {far} behind");
-        let expected = luminosity[Line::HAlpha.index()] / (4. * std::f64::consts::PI * (d * PC_CM).powi(2));
-        assert!((flux / expected - 1.).abs() < 1e-9, "{flux} of {expected}");
+        let expected = 1e-3 * luminosity[Line::HAlpha.index()] / (4. * std::f64::consts::PI * (d * PC_CM).powi(2));
+        assert!((flux / expected - 1.).abs() < 1e-6, "{flux} of {expected}");
     }
 }

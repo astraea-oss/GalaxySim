@@ -16,7 +16,9 @@ use gx_galaxy::{
     stellar::StellarGrid,
 };
 use std::sync::LazyLock;
+use paint::{GlowSource, Glows, Painter};
 use scatter::Scattering;
+use veil::Veil;
 
 mod dust;
 mod fft;
@@ -24,10 +26,12 @@ mod galaxies;
 mod lines;
 mod nebulae;
 mod outside;
+mod paint;
 mod photometry;
 mod scatter;
 mod starlight;
 mod ultraviolet;
+mod veil;
 pub use dust::{DustState, InfraredBand, dust_to_hydrogen_mass_ratio, emission_per_hydrogen, power_per_hydrogen};
 pub mod radio;
 pub mod xray;
@@ -230,8 +234,6 @@ struct Bands {
     slots: Vec<Option<usize>>,
     relative_extinction: Vec<f64>,
     line_weights: Vec<[f64; lines::LINES]>,
-    /// A_V at which the most transparent band reaches [`OPAQUE`].
-    opaque_av: f64,
     /// Requested infrared bands with their output index.
     infrared: Vec<(usize, InfraredBand)>,
 }
@@ -250,12 +252,10 @@ impl Bands {
             .filter_map(|(i, b)| if let SkyBand::Infrared(ir) = b { Some((i, *ir)) } else { None })
             .collect();
         let relative_extinction: Vec<f64> = bands.iter().map(|b| b.extinction_per_av()).collect();
-        let clearest = relative_extinction.iter().copied().fold(1f64, f64::min);
         Self {
             slots,
             relative_extinction,
             line_weights: bands.iter().map(|&b| lines::weights(b)).collect(),
-            opaque_av: OPAQUE / clearest,
             infrared,
         }
     }
@@ -575,9 +575,6 @@ fn extinction(m: &Medium, a: Vec3, b: Vec3) -> f64 {
     m.column(a, b).extinction(Band::LandoltV)
 }
 
-// Share line integrals across nearby rays. Sample the face edges too so both
-// sides of a cube seam interpolate the same column.
-const EXTINCTION_GRID_SIZE: usize = 32;
 fn parallel<T: Send>(items: &mut [T], f: impl Fn(usize, &mut T) + Sync) {
     parallel_with(items, || (), |(), i, item| f(i, item));
 }
@@ -626,8 +623,8 @@ impl CellStructures {
 }
 
 struct Shells {
+    /// Distances (pc) between them; the first shell starts at the observer.
     edges: Vec<f64>,
-    exterior_step: Option<f64>,
 }
 fn shells(observer: Vec3) -> Shells {
     let exterior_step = (observer[2].abs() > 5000.).then_some(100.);
@@ -645,180 +642,7 @@ fn shells(observer: Vec3) -> Shells {
         };
         edges.push(s);
     }
-    Shells {
-        edges,
-        exterior_step,
-    }
-}
-
-struct ExtinctionRay {
-    direction: Vec3,
-    av: Vec<f64>,
-    /// Diffuse warm ionised gas's line emission along the whole ray, per requested band, after
-    /// extinction (W m⁻² sr⁻¹).
-    lines: Vec<f64>,
-    /// Dust emission along the whole ray in each requested infrared band (W m⁻² sr⁻¹).
-    dust: Vec<f64>,
-    /// Scattered starlight along the ray in each scattered band (W m⁻² sr⁻¹).
-    scattered: Vec<f64>,
-}
-
-/// What the rays need to integrate dust emission.
-struct DustLight<'a> {
-    starlight: &'a Starlight,
-    /// Output index, band and extinction relative to A_V.
-    bands: Vec<(usize, InfraredBand, f64)>,
-}
-impl DustLight<'_> {
-    /// Emission of a segment's dust in each band, dimmed to the observer (W m⁻² sr⁻¹): each phase's
-    /// dust as hydrogen at the table's dust-to-gas ratio, times its emission per H at the
-    /// segment's starlight (molecular gas shielded, with dense grains).
-    fn segment(&self, column: &gx_galaxy::medium::Column, mid: Vec3, av_before: f64, out: &mut [f64]) {
-        let dust_per_h = dust_to_hydrogen_mass_ratio() * 1.673_557_5e-24;
-        let u = self.starlight.diffuse_intensity(mid);
-        let shielded = u * self.starlight.molecular_shielding(mid);
-        let av = av_before + 0.5 * column.extinction(Band::LandoltV);
-        for (phase, dust) in column.dust.iter() {
-            if dust <= 0. {
-                continue;
-            }
-            let hydrogen = dust / dust_per_h;
-            let (state, u) = if phase == gx_galaxy::medium::Phase::Molecular { (DustState::Dense, shielded) } else { (DustState::Diffuse, u) };
-            for (k, &(_, band, relative)) in self.bands.iter().enumerate() {
-                out[k] += hydrogen * 1e4 * emission_per_hydrogen(band, u, state) * band.log_width() * 10f64.powf(-0.4 * av * relative);
-            }
-        }
-    }
-}
-
-struct ExtinctionGrid {
-    columns: Vec<ExtinctionRay>,
-}
-impl ExtinctionGrid {
-    fn new(
-        m: &Medium,
-        o: Vec3,
-        edges: &[f64],
-        opaque_av: f64,
-        dust: Option<&DustLight>,
-        lines: Option<(&nebulae::Diffuse, &Bands)>,
-        scatter: Option<(&Scattering, &Starlight)>,
-    ) -> Self {
-        // Sample a little farther to interpolate columns straddling the opacity cut.
-        let column_limit = opaque_av + 2.;
-        let mut columns: Vec<_> = (0..6 * (EXTINCTION_GRID_SIZE + 1).pow(2))
-            .map(|_| ExtinctionRay {
-                direction: [0.; 3],
-                av: Vec::new(),
-                lines: vec![0.; lines.map_or(0, |(_, b)| b.slots.len())],
-                dust: vec![0.; dust.map_or(0, |d| d.bands.len())],
-                scattered: vec![0.; scatter.map_or(0, |s| s.0.len())],
-            })
-            .collect();
-        parallel(&mut columns, |i, col| {
-            let w = EXTINCTION_GRID_SIZE + 1;
-            let coord = |j: usize| 2. * j as f64 / EXTINCTION_GRID_SIZE as f64 - 1.;
-            let d = ray(i / w / w, coord(i % w), coord(i / w % w));
-            col.direction = d;
-            let mut last = o;
-            let mut av = 0.;
-            for &s in edges {
-                let end = ray_position(o, d, s);
-                // Infrared rays see through the whole Galaxy, so dust needs every column.
-                if av < column_limit || dust.is_some() {
-                    let column = m.column(last, end);
-                    let mid = std::array::from_fn(|k| 0.5 * (last[k] + end[k]));
-                    let within = column.extinction(Band::LandoltV);
-                    if let Some(dust) = dust {
-                        dust.segment(&column, mid, av, &mut col.dust);
-                    }
-                    if let Some((diffuse, bands)) = lines {
-                        bands.fold_lines(&diffuse.segment(&column, last, end), av + 0.5 * within, &mut col.lines);
-                    }
-                    if let Some((scatter, starlight)) = scatter {
-                        scatter.segment(starlight, mid, d, within, av, &mut col.scattered);
-                    }
-                    av += within;
-                }
-                col.av.push(av);
-                last = end;
-            }
-        });
-        Self { columns }
-    }
-
-    /// A_V from the observer to `distance` pc along texel i, from the same interpolated columns.
-    fn av_at(&self, i: usize, n: usize, edges: &[f64], distance: f64) -> f64 {
-        self.av_capped(i, n, edges, distance, f64::INFINITY)
-    }
-
-    /// [`ExtinctionGrid::av_at`] with each column capped at `cap` before interpolating, so a band
-    /// that stops at `cap` sees the same value whether or not a clearer band kept the columns going.
-    fn av_capped(&self, i: usize, n: usize, edges: &[f64], distance: f64, cap: f64) -> f64 {
-        let k = edges.partition_point(|&e| e <= distance);
-        self.corners(i, n)
-            .iter()
-            .map(|(c, w)| {
-                let av = &c.av;
-                w * cap.min(if k == 0 {
-                    av[0] * (distance / edges[0]).clamp(0., 1.)
-                } else if k >= av.len() {
-                    av[av.len() - 1]
-                } else {
-                    let t = (distance - edges[k - 1]) / (edges[k] - edges[k - 1]);
-                    av[k - 1] + t * (av[k] - av[k - 1])
-                })
-            })
-            .sum()
-    }
-
-    fn corners(&self, i: usize, n: usize) -> [(&ExtinctionRay, f64); 4] {
-        let coord = |j| (uv(j, n) + 1.) * 0.5 * EXTINCTION_GRID_SIZE as f64;
-        let (x, y) = (coord(i % n), coord(i / n % n));
-        let w = EXTINCTION_GRID_SIZE + 1;
-        let a = (i / n / n * w + y as usize) * w + x as usize;
-        let (u, v) = (x.fract(), y.fract());
-        [
-            (&self.columns[a], (1. - u) * (1. - v)),
-            (&self.columns[a + 1], u * (1. - v)),
-            (&self.columns[a + w], (1. - u) * v),
-            (&self.columns[a + w + 1], u * v),
-        ]
-    }
-}
-
-struct RayColumns<'a> {
-    corners: [(&'a ExtinctionRay, f64); 4],
-    shells: &'a Shells,
-    dir_z: f64,
-}
-impl RayColumns<'_> {
-    fn midpoint_extinction(&self, shell: usize, distance_pc: f64) -> f64 {
-        let Self {
-            corners,
-            shells,
-            dir_z,
-        } = *self;
-        // For external views interpolate at the same height above the disc.
-        // At equal distance even adjacent rays may lie on opposite sides of it.
-        corners
-            .iter()
-            .map(|(c, w)| {
-                let values = &c.av;
-                let value = if let Some(step) = shells.exterior_step
-                    && dir_z * c.direction[2] > 0.01
-                {
-                    let x = ((distance_pc * dir_z / c.direction[2] - shells.edges[0]) / step)
-                        .clamp(0., (values.len() - 1) as f64);
-                    let a = x as usize;
-                    values[a] + x.fract() * (values[(a + 1).min(values.len() - 1)] - values[a])
-                } else {
-                    (values[shell] + values[shell + 1]) * 0.5
-                };
-                w * value
-            })
-            .sum()
-    }
+    Shells { edges }
 }
 
 /// Per shell, luminosity function and requested band: the unresolved flux per star at 10 pc
@@ -855,137 +679,21 @@ fn mirrored(i: usize, n: usize) -> usize {
     }
 }
 
-/// One texel's ray through the shells.
-struct Ray<'a> {
-    direction: Vec3,
-    columns: RayColumns<'a>,
-    light: Vec<f64>,
-    opaque: bool,
-}
-impl<'a> Ray<'a> {
-    fn new(grid: &'a ExtinctionGrid, shells: &'a Shells, bands: &Bands, i: usize, n: usize) -> Self {
-        let direction = direction(i, n);
-        let columns = RayColumns { corners: grid.corners(i, n), shells, dir_z: direction[2] };
-        Self { direction, columns, light: vec![0.; bands.slots.len()], opaque: false }
-    }
-}
-
-/// Starlight along the rays of texels that share their path over the plane (one, or two mirrored in
-/// it), whose stellar densities share every factor that does not depend on height.
-fn march(r: &Request, bands: &Bands, unresolved: &[Vec<f64>], shells: &Shells, structures: &mut CellStructures, rays: &mut [Ray]) {
-    let o = r.observer_pc;
-    let nb = bands.slots.len();
-    let mut transmission = vec![0.; nb];
-    for (h, pair) in shells.edges.windows(2).enumerate() {
-        let s = (pair[0] + pair[1]) * 0.5;
-        let ds = pair[1] - pair[0];
-        let [x, y, _] = ray_position(o, rays[0].direction, s);
-        if x * x + y * y > DISC_RADIUS_PC.powi(2) {
-            continue;
-        }
-        let mut line = None;
-        for ray in rays.iter_mut().filter(|ray| !ray.opaque) {
-            let z = ray_position(o, ray.direction, s)[2];
-            if z.abs() > HALF_HEIGHT_PC {
-                continue;
-            }
-            let av = ray.columns.midpoint_extinction(h, s);
-            if av > bands.opaque_av {
-                ray.opaque = true;
-                continue;
-            }
-            // Each band stops where it alone turns opaque.
-            for (t, k) in transmission.iter_mut().zip(&bands.relative_extinction) {
-                *t = if av * k > OPAQUE { 0. } else { 10f64.powf(-0.4 * av * k) };
-            }
-            let (densities, functions) = line.get_or_insert_with(|| {
-                let structure = structures.at(x, y);
-                (model::VerticalLine::new(x, y, structure), luminosity_functions_along(x, y, structure.1))
-            });
-            let densities = densities.densities(z);
-            for (j, weight) in functions(z) {
-                let density = weight * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
-                if density == 0. {
-                    continue;
-                }
-                // Inverse square cancels shell area. Fluxes are defined at 10 pc.
-                let per_star = &unresolved[h][j * nb..(j + 1) * nb];
-                for ((light, f), t) in ray.light.iter_mut().zip(per_star).zip(&transmission) {
-                    *light += density * ds * 100. * t * f;
-                }
-            }
-        }
-        if rays.iter().all(|ray| ray.opaque) {
-            break;
-        }
-    }
-    for Ray { columns, light, .. } in rays {
-        for (out, l) in light.iter_mut().enumerate().filter(|_| !columns.corners[0].0.lines.is_empty()) {
-            *l += columns.corners.iter().map(|(c, w)| w * c.lines[out]).sum::<f64>();
-        }
-        for (k, &(out, _)) in bands.infrared.iter().enumerate() {
-            light[out] += columns.corners.iter().map(|(c, w)| w * c.dust[k]).sum::<f64>();
-        }
-    }
-}
-
-/// The diffuse light of every texel in every requested band.
-fn march_all(r: &Request, bands: &Bands, grid: &ExtinctionGrid, shells: &Shells) -> Vec<Vec<f64>> {
-    let n = r.resolution;
-    let unresolved = unresolved_light(r, bands, shells);
-    // One item per row of texels, holding the lights of the rays it marches: a texel marches its
-    // mirror image with it, or leaves the pair to the mirror image when that comes first.
-    let mut rows: Vec<Vec<(usize, Vec<f64>)>> = vec![Vec::new(); 6 * n];
-    parallel_with(&mut rows, CellStructures::new, |structures, row, out| {
-        for i in row * n..(row + 1) * n {
-            let j = mirrored(i, n);
-            let ray = |i| Ray::new(grid, shells, bands, i, n);
-            let [x, y, z] = direction(i, n);
-            // Off powers of two, rounding can keep the pair from mirroring exactly.
-            let exact = direction(j, n) == [x, y, -z];
-            if exact && j < i {
-                continue;
-            }
-            let mut rays = vec![ray(i)];
-            if exact && j != i {
-                rays.push(ray(j));
-            }
-            march(r, bands, &unresolved, shells, structures, &mut rays);
-            out.extend([i, j].into_iter().zip(rays).map(|(i, ray)| (i, ray.light)));
-        }
-    });
-    let mut cubes = vec![vec![0.; 6 * n * n]; bands.slots.len()];
-    for (i, light) in rows.into_iter().flatten() {
-        for (cube, l) in cubes.iter_mut().zip(light) {
-            cube[i] = f64::from(l as f32);
-        }
-    }
-    cubes
-}
-
-/// Spread a source's flux (W m⁻² per band) evenly over the texels within an angular radius of its
-/// direction, or into one texel when it is smaller than a texel.
-fn splat(cubes: &mut [Vec<f64>], n: usize, direction: Vec3, angular_radius: f64, flux: &[(usize, f64)]) {
+/// The texels within an angular radius of a direction, or the one holding it when that is smaller
+/// than a texel, each with its share per sr of a flux spread evenly over them.
+fn spread(n: usize, direction: Vec3, angular_radius: f64) -> Vec<(usize, f64)> {
     let texel = std::f64::consts::FRAC_PI_2 / n as f64;
     if angular_radius < texel {
         let i = index(direction, n);
-        for &(b, f) in flux {
-            cubes[b][i] += f / solid_angle(i, n);
-        }
-        return;
+        return vec![(i, 1. / solid_angle(i, n))];
     }
+    let cap = angular_radius.min(std::f64::consts::PI).cos();
     if angular_radius > 4. * texel {
         // Too many texels for a few sampled directions to reach: light every one whose centre is inside.
-        let cap = angular_radius.min(std::f64::consts::PI).cos();
         let mut inside = galaxies::texels_near(direction, angular_radius, n);
         inside.retain(|&i| self::direction(i, n).iter().zip(direction).map(|(a, b)| a * b).sum::<f64>() >= cap);
         let area: f64 = inside.iter().map(|&i| solid_angle(i, n)).sum();
-        for i in inside {
-            for &(b, f) in flux {
-                cubes[b][i] += f / area;
-            }
-        }
-        return;
+        return inside.into_iter().map(|i| (i, 1. / area)).collect();
     }
     // Directions spread evenly over the cap (a Fibonacci spiral).
     let samples = 64;
@@ -993,60 +701,67 @@ fn splat(cubes: &mut [Vec<f64>], n: usize, direction: Vec3, angular_radius: f64,
     let cross = |a: Vec3, b: Vec3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     let e1 = unit(cross(direction, helper));
     let e2 = cross(direction, e1);
-    let cap = angular_radius.min(std::f64::consts::PI).cos();
     let golden = std::f64::consts::PI * (3. - 5f64.sqrt());
-    for k in 0..samples {
-        let c = 1. - (1. - cap) * (k as f64 + 0.5) / samples as f64;
-        let sn = (1. - c * c).max(0.).sqrt();
-        let phi = golden * k as f64;
-        let d: Vec3 = std::array::from_fn(|q| c * direction[q] + sn * (phi.cos() * e1[q] + phi.sin() * e2[q]));
-        let i = index(d, n);
-        for &(b, f) in flux {
-            cubes[b][i] += f / samples as f64 / solid_angle(i, n);
-        }
-    }
+    (0..samples)
+        .map(|k| {
+            let c = 1. - (1. - cap) * (k as f64 + 0.5) / samples as f64;
+            let sn = (1. - c * c).max(0.).sqrt();
+            let phi = golden * k as f64;
+            let i = index(std::array::from_fn(|q| c * direction[q] + sn * (phi.cos() * e1[q] + phi.sin() * e2[q])), n);
+            (i, 1. / samples as f64 / solid_angle(i, n))
+        })
+        .collect()
 }
 
 const PC_M: f64 = 3.085_677_581e16;
 
 /// The warm dust each young group heats above the starlight grid's level, as extended sources.
-fn add_warm_dust(r: &Request, bands: &Bands, starlight: &Starlight, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) {
-    let o = r.observer_pc;
-    let n = r.resolution;
+fn add_warm_dust(o: Vec3, n: usize, bands: &Bands, starlight: &Starlight, glows: &mut Glows) {
     for s in starlight.young_sources() {
         let delta: Vec3 = std::array::from_fn(|k| s.centre_pc[k] - o[k]);
         let distance = length(delta);
         if distance < 1e-3 || s.warm_w_sr.iter().all(|&v| v <= 0.) {
             continue;
         }
-        let direction = unit(delta);
-        let av = grid.av_at(index(direction, 4 * EXTINCTION_GRID_SIZE), 4 * EXTINCTION_GRID_SIZE, &shells.edges, distance);
-        let flux: Vec<(usize, f64)> = bands
-            .infrared
-            .iter()
-            .map(|&(out, band)| {
-                let t = 10f64.powf(-0.4 * av * bands.relative_extinction[out]);
-                (out, s.warm_w_sr[band.index()] / (distance * PC_M).powi(2) * band.log_width() * t)
-            })
-            .collect();
-        splat(cubes, n, direction, (s.warm_radius_pc / distance).atan(), &flux);
+        let radiance = bands.infrared.iter().map(|&(out, band)| (out, s.warm_w_sr[band.index()] / (distance * PC_M).powi(2) * band.log_width())).collect();
+        let over = spread(n, unit(delta), (s.warm_radius_pc / distance).atan());
+        glows.add(GlowSource::Bands { radiance, scattered: false }, over.into_iter().map(|(i, share)| (i, distance, share)));
     }
 }
 
-/// Scattered starlight, interpolated per texel from the extinction grid's rays, and the
-/// reflection nebulae of young groups.
-fn add_scattered(r: &Request, scattering: &Scattering, starlight: &Starlight, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) {
-    let n = r.resolution;
-    for (k, out) in scattering.outputs().enumerate() {
-        parallel(&mut cubes[out], |i, v| *v = grid.corners(i, n).iter().map(|(c, w)| w * c.scattered[k]).sum());
+/// Least texels per face edge the sky is drawn with. Dust dims by the exponent of its column, so a
+/// texel's light is the mean over the detail inside it, not what its mean column lets through: a
+/// coarser request is drawn this fine and averaged.
+const FINEST: usize = 256;
+
+/// The resolution a request of `n` texels per edge is drawn at: a whole multiple of it.
+fn drawn_at(n: usize) -> usize {
+    n * FINEST.div_ceil(n)
+}
+
+/// A cube of `from` texels per edge averaged over solid angle to `n`, which divides it.
+fn averaged(cube: Vec<f64>, from: usize, n: usize) -> Vec<f64> {
+    if from == n {
+        return cube;
     }
-    let fine = 4 * EXTINCTION_GRID_SIZE;
-    scattering.nebulae(
-        starlight,
-        r.observer_pc,
-        |d, distance, cap| grid.av_capped(index(d, fine), fine, &shells.edges, distance, cap),
-        |direction, radius, flux| splat(cubes, n, direction, radius, flux),
-    );
+    let (k, mut out) = (from / n, vec![(0., 0.); 6 * n * n]);
+    for (i, v) in cube.into_iter().enumerate() {
+        let (face, row, column) = (i / from / from, i / from % from, i % from);
+        let (sum, area) = &mut out[(face * n + row / k) * n + column / k];
+        *sum += v * solid_angle(i, from);
+        *area += solid_angle(i, from);
+    }
+    out.into_iter().map(|(sum, area)| sum / area).collect()
+}
+
+/// A_V (Landolt V) of the dust in front of each of `distances_pc`, as [`bake`] draws it: a cube for
+/// each, to compare with the medium's own `column`.
+pub fn extinction_cube(seed: u64, observer_pc: Vec3, resolution: usize, distances_pc: &[f64]) -> Vec<Vec<f32>> {
+    let m = Medium::shared(seed);
+    let (shells, n) = (shells(observer_pc), drawn_at(resolution));
+    let veil = Veil::new(&m, seed, observer_pc, n, &shells.edges);
+    let cubes = paint::paint_extinction(n, &shells, &veil, distances_pc);
+    cubes.into_iter().map(|c| averaged(c, n, resolution).into_iter().map(|v| v as f32).collect()).collect()
 }
 
 /// Bake the sky in the requested bands. Stars strictly brighter than the V cut are resolved.
@@ -1063,34 +778,28 @@ pub fn bake(r: &Request) -> Bake {
     let m = Medium::shared(r.seed);
     let shells = shells(o);
     let starlight = Starlight::of(r.seed);
-    let dust = (!bands.infrared.is_empty()).then(|| DustLight {
-        starlight: &starlight,
-        bands: bands.infrared.iter().map(|&(out, band)| (out, band, bands.relative_extinction[out])).collect(),
-    });
+    let drawn = drawn_at(n);
     let scattering = Scattering::new(&r.bands, &starlight);
-    let warm = bands.any_lines().then(|| nebulae::Diffuse::new(&m));
-    // Line bands render the radiative supernova remnants, whose canonical index takes seconds to
-    // build on one thread: build it alongside the extinction grid rather than after it.
-    let extinction_grid = std::thread::scope(|scope| {
-        if warm.is_some() {
-            scope.spawn(|| m.remnants().next());
-        }
-        let scatter = scattering.as_ref().map(|s| (s, &*starlight));
-        ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av, dust.as_ref(), warm.as_ref().map(|d| (d, &bands)), scatter)
-    });
-    let mut diffuse = march_all(r, &bands, &extinction_grid, &shells);
-    if dust.is_some() {
-        add_warm_dust(r, &bands, &starlight, &extinction_grid, &shells, &mut diffuse);
+    // The dust, and what it is in front of.
+    let view = galaxies::View { seed: r.seed, observer: o, n: drawn, local_group: m.local_group() };
+    let veil = Veil::new(&m, r.seed, o, drawn, &shells.edges);
+    let mut glows = Glows::default();
+    if !bands.infrared.is_empty() {
+        add_warm_dust(o, drawn, &bands, &starlight, &mut glows);
     }
-    let mut scattered = vec![vec![0f64; 6 * n * n]; bands.slots.len()];
     if let Some(s) = &scattering {
-        add_scattered(r, s, &starlight, &extinction_grid, &shells, &mut scattered);
-        for (d, c) in diffuse.iter_mut().zip(&scattered) {
-            for (a, b) in d.iter_mut().zip(c) {
-                *a += b;
-            }
-        }
+        s.nebulae(&starlight, o, |direction, radius, distance, radiance| {
+            let over = spread(drawn, direction, radius);
+            glows.add(GlowSource::Bands { radiance, scattered: true }, over.into_iter().map(|(i, share)| (i, distance, share)));
+        });
     }
+    let nebulae = if bands.any_lines() { nebulae::add(&m, o, drawn, &mut glows).max(1e-3) } else { f64::INFINITY };
+    let unresolved = unresolved_light(r, &bands, &shells);
+    let painter = Painter::new(r, drawn, &m, &bands, &shells, &veil, &unresolved, (&starlight, scattering.as_ref()), glows, galaxies::lights(&view));
+    let painted = painter.paint();
+    let mut diffuse: Vec<Vec<f64>> = painted.light.into_iter().map(|c| averaged(c, drawn, n)).collect();
+    let scattered = painted.scattered.into_iter().map(|c| averaged(c, drawn, n));
+    let scattered: Vec<Vec<f32>> = scattered.map(|c| c.into_iter().map(|v| v as f32).collect()).collect();
     let mut resolved = Vec::new();
     // The diffuse march starts at the field radius inside the Galaxy.
     // Outside, no shell can contribute before reaching the bounding cylinder.
@@ -1105,25 +814,7 @@ pub fn bake(r: &Request) -> Bake {
             star.add_to_cubes(&mut diffuse, n);
         }
     }
-    let view = galaxies::View {
-        seed: r.seed,
-        observer: o,
-        n,
-        bands: &bands,
-        local_group: m.local_group(),
-        grid: &extinction_grid,
-        shells: &shells,
-    };
-    nearest = nearest.min(galaxies::nearest(&view).max(FIELD_RADIUS_PC));
-    if warm.is_some() {
-        let nebulae = nebulae::render(&m, o, n, &bands, &extinction_grid, &shells, &mut diffuse);
-        nearest = nearest.min(nebulae.max(1e-3));
-    }
-    galaxies::render(&view, &mut |_, i, values| {
-        for (cube, v) in diffuse.iter_mut().zip(values) {
-            cube[i] += v;
-        }
-    });
+    nearest = nearest.min(galaxies::nearest(&view).max(FIELD_RADIUS_PC)).min(nebulae);
     // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
@@ -1131,7 +822,7 @@ pub fn bake(r: &Request) -> Bake {
             .into_iter()
             .map(|c| c.into_iter().map(|v| v as f32).collect())
             .collect(),
-        scattered_w_m2_sr: scattered.into_iter().map(|c| c.into_iter().map(|v| v as f32).collect()).collect(),
+        scattered_w_m2_sr: scattered,
         resolved,
         validity_pc: nearest / n as f64,
     }
@@ -1141,26 +832,15 @@ pub fn bake(r: &Request) -> Bake {
 /// dwarfs, and background galaxies with the extragalactic background light, each after the Milky
 /// Way's dust between them and the observer. Panics on a band outside [`BANDS`].
 pub fn other_galaxies(seed: u64, observer_pc: Vec3, bands: &[impl Into<SkyBand> + Copy], resolution: usize) -> OtherGalaxies {
-    let n = resolution;
+    let n = drawn_at(resolution);
     let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<SkyBand>>());
     let m = Medium::shared(seed);
     let shells = shells(observer_pc);
-    let grid = ExtinctionGrid::new(&m, observer_pc, &shells.edges, bands.opaque_av, None, None, None);
-    let view = galaxies::View { seed, observer: observer_pc, n, bands: &bands, local_group: m.local_group(), grid: &grid, shells: &shells };
-    let empty = || vec![vec![0f64; 6 * n * n]; bands.slots.len()];
-    let (mut local_group, mut dwarfs, mut background) = (empty(), empty(), empty());
-    galaxies::render(&view, &mut |layer, i, values| {
-        let cubes = match layer {
-            galaxies::Layer::LocalGroup => &mut local_group,
-            galaxies::Layer::Dwarfs => &mut dwarfs,
-            galaxies::Layer::Background => &mut background,
-        };
-        for (cube, v) in cubes.iter_mut().zip(values) {
-            cube[i] += v;
-        }
-    });
-    let narrow = |c: Vec<Vec<f64>>| c.into_iter().map(|c| c.into_iter().map(|v| v as f32).collect()).collect();
-    OtherGalaxies { resolution: n, local_group: narrow(local_group), dwarfs: narrow(dwarfs), background: narrow(background) }
+    let veil = Veil::new(&m, seed, observer_pc, n, &shells.edges);
+    let lights = galaxies::lights(&galaxies::View { seed, observer: observer_pc, n, local_group: m.local_group() });
+    let narrow = |c: Vec<Vec<f64>>| c.into_iter().map(|c| averaged(c, n, resolution).into_iter().map(|v| v as f32).collect()).collect();
+    let [local_group, dwarfs, background] = paint::paint_galaxies(n, &bands, &shells, &veil, &lights).map(narrow);
+    OtherGalaxies { resolution, local_group, dwarfs, background }
 }
 
 fn cells(o: Vec3, width: f64, radius: f64) -> Vec<[i64; 3]> {
@@ -1373,12 +1053,12 @@ mod tests {
         let (n, radius) = (256, 8f64.to_radians());
         // Across a cube edge, where the texels of two faces meet.
         let d = unit([1., 0.95, 0.2]);
-        let mut cubes = vec![vec![0.; 6 * n * n]];
-        splat(&mut cubes, n, d, radius, &[(0, 3.)]);
-        let total: f64 = cubes[0].iter().enumerate().map(|(i, v)| v * solid_angle(i, n)).sum();
+        let mut cube = vec![0.; 6 * n * n];
+        spread(n, d, radius).into_iter().for_each(|(i, share)| cube[i] += 3. * share);
+        let total: f64 = cube.iter().enumerate().map(|(i, v)| v * solid_angle(i, n)).sum();
         assert!((total - 3.).abs() < 1e-9, "{total}");
         let even = 3. / (std::f64::consts::TAU * (1. - radius.cos()));
-        for (i, v) in cubes[0].iter().enumerate() {
+        for (i, v) in cube.iter().enumerate() {
             let inside = direction(i, n).iter().zip(d).map(|(a, b)| a * b).sum::<f64>() >= radius.cos();
             assert!(if inside { (v / even - 1.).abs() < 0.01 } else { *v == 0. }, "texel {i}: {v} against {even}");
         }
