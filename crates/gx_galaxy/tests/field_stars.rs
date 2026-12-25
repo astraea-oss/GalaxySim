@@ -32,8 +32,7 @@ fn hash(birth: &Birth) -> u64 {
 
 #[test]
 fn field_stars_keep_their_hashes() {
-    let mut changed = Vec::new();
-    for (name, centre, radius, counts, stored) in PLACES {
+    let found = |centre: [f64; 3], radius: f64| {
         let (mut found, mut sum) = ([0; 4], 0u64);
         for seed in SEEDS {
             for birth in neighbourhood(seed, radius, centre).iter().filter(|b| b.group_id.is_none()) {
@@ -41,9 +40,17 @@ fn field_stars_keep_their_hashes() {
                 sum = sum.wrapping_add(hash(birth));
             }
         }
-        if (found, sum) != (counts, stored) {
-            changed.push(format!("{name}: {found:?}, {sum:#x}"));
-        }
-    }
+        (found, sum)
+    };
+    let changed: Vec<String> = std::thread::scope(|scope| {
+        let places = PLACES.map(|(name, centre, radius, counts, stored)| (name, (counts, stored), scope.spawn(move || found(centre, radius))));
+        places
+            .into_iter()
+            .filter_map(|(name, stored, place)| {
+                let (found, sum) = place.join().expect("a place's stars");
+                ((found, sum) != stored).then(|| format!("{name}: {found:?}, {sum:#x}"))
+            })
+            .collect()
+    });
     assert!(changed.is_empty(), "field stars moved:\n{}", changed.join("\n"));
 }
