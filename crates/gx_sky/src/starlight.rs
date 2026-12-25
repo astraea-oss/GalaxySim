@@ -798,6 +798,12 @@ impl Starlight {
 
     fn build(seed: u64) -> Starlight {
         let medium = Medium::shared(seed);
+        // The medium builds its remnants and pillars when first asked for them. Neither needs the other, so
+        // ask for both at once: the columns below want them all.
+        std::thread::scope(|scope| {
+            scope.spawn(|| medium.remnants().count());
+            medium.pillars().count();
+        });
         let light = function_light();
         let fine = fine_layout();
         let coarse = coarse_layout();
