@@ -95,15 +95,15 @@ bilinearly. Young light is split out of the thin disc, so within 1 kpc groups
 replace only that contribution.
 
 Each function's light is an expectation, so its sampling is built to keep the
-noise down. A fifth of the mass draws are stratified in the IMF and the rest in
-log mass from 0.5 to 120 M☉, weighted back to the IMF, because the turnoff,
-giants and massive stars carry most of the light. Thin-disc nodes draw ages
+noise down. A fifth of the mass draws are stratified in the IMF, two fifths
+crowd just below the heaviest star still alive at the draw's age and [Fe/H], and
+the rest are stratified in log mass from 0.5 to 120 M☉, all weighted back to the
+IMF, because the turnoff, giants and massive stars carry most of the light and
+the brightest giants (TP-AGB) span under 0.1 % of mass. Thin-disc nodes draw ages
 only from their own window (younger or older than the young-group age),
 stratified, from the generator's age density, and count each draw as 1/share
-of a star. Two independent samplings of a node agree to about 5 % in U, B and V
-and about 20 % in Ks, where a few TP-AGB stars carry the light. Before, they
-could differ by up to 70 times in the young functions and by about 30 % in V
-in the old ones.
+of a star. Between sampling seeds a node's light scatters by about 1 % in B and V
+and 3–5 % in Ks (12–24 % without the evolved draws).
 
 The distant bright tail is a visual approximation (`source = None`). Each fixed
 100 pc Galactic cell uses its centre density. It also uses the nearest thin-disc
@@ -220,19 +220,11 @@ longitude bin, the faintest sector, north–south asymmetry, the Aquila Rift and
 integrated V.
 These fail:
 
-- The integrated colours are 0.2–0.3 too blue (polar B − V 0.60 against
-  0.78, plane 0.68 against 0.99). Single-age populations match standard
-  population synthesis (10 Gyr solar: B − V 0.98, V − Ks 3.1). Two references
-  disagree on the polar colour. The local disc column is B − V 0.58 (thin 0.53,
-  thick 0.89; Flynn et al. 2006, MNRAS 372, 1149, Table 5), and the model sits
-  close to that. The Gaia map's pixel median is 0.78. Discrete stars down to
-  V = 9 do not move the model's pixel median, so pixel statistics do not
-  explain the gap.
-- The inner Galaxy is 0.20 redder than the anticentre, against 0.5. Along the
-  plane the model is about 0.2 bluer than the map towards l = 180–240°, the
-  same offset as at the poles. Towards l = 330–30° it is 0.4–0.75 bluer, so
-  about 0.5 mag of reddening towards the inner Galaxy is missing even with the
-  catalogued clouds. That is the dust columns, not the stars.
+- Polar B − V is 0.68 against 0.78 (0.70–0.86). The colour rows repeat the study's own
+  measurement: BP − RP of the *summed* light, put through Gaia's relations for single
+  stars. Those are curved, so a mix of blue and red stars reads too red: the model's
+  solar column has B − V 0.51 but reads 0.64. The rest is the stars' ages: see
+  "Why the starlight is too blue" below.
 - Brightest sector 330° (300° expected): l = 270° is 0.27 mag too faint and
   l = 330° 0.13 too bright. This holds for every luminosity-function seed.
 - The cosecant law (excess high-latitude starlight, a follow-up to #49), the Coalsack
@@ -242,15 +234,48 @@ These fail:
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
 These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
 R₀, the Ks arm/interarm ratio and the bulge/bar light share.
-These fail. U − V is 0.67 against 1.11, B − V 0.65 against 0.80
-(Bland-Hawthorn & Gerhard 2016 give 0.73) and g − r 0.55 against 0.73
-(Licquia et al. 2015: 0.68). Face-on, the model is close to the local
-column but only 0.6 at 3–6 kpc. The thin disc has one star-formation history
-everywhere, plus a weak age tilt, so the inner disc is about as young as the
-solar circle. The Ks scale length is 2.25 kpc against 2.51, at the range's
-edge: other luminosity-function seeds give 2.34 and 2.39, inside it.
-Face-on V dimming at R₀ is 0.18 against 0.02–0.15, because young light sits in
-the dust layer. The absorbed share, 0.10, is pending until #57.
+These fail. U − V is 0.62 against 1.11, B − V 0.62 against 0.80
+(Bland-Hawthorn & Gerhard 2016 give 0.73), g − r 0.51 against 0.73
+(Licquia et al. 2015: 0.68), and M_B is 0.04 mag beyond the bright end of its range: see
+"Why the starlight is too blue". Face-on V dimming at R₀ is 0.17 against 0.02–0.15, because
+young light sits in the dust layer. It does not depend on the star-formation history.
+
+### Why the starlight is too blue
+
+The canonical thin disc formed too many stars in the last billion years
+(`model::THIN_DISC_BURSTS`). Dust is not the cause: without any, the galaxy's
+B − V is 0.585. Nor are the stellar tables: single-age solar populations have
+B − V 0.50, 0.85 and 0.98 at 1, 5 and 10 Gyr, and the old components' colours are
+those of their ages. Dust-free light by component:
+
+| Component | V share | Ks share | U − V | B − V | V − Ks |
+|---|---|---|---|---|---|
+| Thin disc over 30 Myr | 0.59 | 0.47 | 0.54 | 0.51 | 2.3 |
+| Young groups' ages | 0.06 | 0.05 | −0.67 | 0.05 | 2.3 |
+| Thick disc | 0.16 | 0.20 | 1.03 | 0.83 | 2.8 |
+| Halo | 0.03 | 0.02 | 0.70 | 0.69 | 2.2 |
+| Bulge and bar | 0.16 | 0.27 | 1.37 | 0.95 | 3.1 |
+| All | 1 | 1 | 0.56 | 0.585 | 2.6 |
+
+- The bursts 0.53 and 2.57 Gyr ago add 275 % and 200 % to a flat rate. Their dates are
+  Sysoliatina & Just 2021's and Mor et al. 2019's, but the former (arXiv:2102.09311) measure 30 % and
+  55 % over a declining rate. The amplitudes are the model's own fit, made jointly
+  with its steep mass function (slope 3.8 at 1.05–2 M☉) to the local census.
+- The whole thin disc then forms 4.5 M☉/yr over 0.1–1 Gyr ago and 2.8 in the last 0.1 Gyr,
+  against 1.65 ± 0.19 today (Bland-Hawthorn & Gerhard 2016). At the solar circle 0.1–1 Gyr ago
+  it forms 5.4 M☉ pc⁻² Gyr⁻¹ against Mor's 2.4.
+- The solar column holds 34.9 L☉ pc⁻² in B and 31.0 in V, against 25.6 and 24.4
+  (Flynn et al. 2006, Table 5), at B − V 0.51 against 0.58.
+- Changing only the history to a published one gives face-on B − V 0.75 (Sysoliatina & Just) or
+  0.77 (Mor), U − V 0.86 or 0.94, g − r 0.64 or 0.66, and with Mor's the light's own polar B − V
+  rises from 0.60 to 0.72.
+- Heights matter less. A dwarfs' effective height is about 100 pc (2 z_d, Bovy 2017,
+  arXiv:1704.05063) against the model's 137; using it moves the column by 0.02.
+
+No published history can simply be dropped in: they raise the local white-dwarf density from 4.3 to
+5.7–6.1 × 10⁻³ pc⁻³, about a third above the 40 pc census the model now matches, and thin out
+A stars. The history, the mass function above 1 M☉ and the youngest heights need a joint refit
+against white dwarfs, A–F stars, giants and the column's light.
 
 **`other_galaxies`** measures Sol at seed 42 with 1024² faces. For the big four it
 measures integrated V, B − V and the 25 B mag arcsec⁻² isophote's radius against RC3. It
