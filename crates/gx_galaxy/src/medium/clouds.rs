@@ -141,8 +141,9 @@ pub struct MolecularCloud {
     /// One-dimensional velocity dispersion of its molecular gas (km/s), from the size–linewidth
     /// relation of its zone: about 4× larger at 10 pc in the **central molecular zone**.
     pub velocity_dispersion_km_s: f64,
-    /// Star formation rate (M☉ yr⁻¹) its dense gas sustains (Lada, Lombardi & Alves 2010; a tenth of
-    /// that in the **central molecular zone**). Its **filaments** follow from it: quiescent clouds
+    /// Star formation rate (M☉ yr⁻¹): published, for the catalogued clouds whose young stars have been
+    /// counted; otherwise what its dense gas sustains (Lada, Lombardi & Alves 2010; a tenth of that in
+    /// the **central molecular zone**). Its **filaments** follow from it: quiescent clouds
     /// have few and light ones, active clouds many supercritical ones with **prestellar cores**.
     pub star_formation_rate: f64,
     /// Share of its mass in supercritical filaments, the dense gas that forms its stars, on average
@@ -277,14 +278,30 @@ const MASS_OUTER_MAX_SOLAR: f64 = 1.5e6;
 /// under one tile.
 const SIZE_MASS_NORM: f64 = 36.7;
 const SIZE_MASS_EXPONENT: f64 = 2.2;
+/// That fit treats size and mass alike, over the whole catalogue; it makes the giants too large, since
+/// their size at a given mass rises more slowly. Our own least-squares fit of log R on log M to the
+/// catalogue's 2234 clouds above 10⁵ M☉ (3 < R_gal < 20 kpc; its Table 1) gives
+/// `R = 31.3 (M / 10⁵ M☉)^0.368` pc (± 0.6 pc, ± 0.011, 0.20 dex about it), and clouds follow whichever
+/// relation is smaller: the two meet at 1.8×10⁴ M☉. Smaller clouds' sizes are at the survey's beam.
+///
+/// Clouds are round: the same catalogue's height over length along the plane, beam removed, is
+/// 1.02 ± 0.01 at 20–60 pc, 1.04 ± 0.02 at 60–100 pc and 1.00 ± 0.03 at 100–130 pc, and 0.87 ± 0.05
+/// only for its 78 clouds beyond.
+const GIANT_RADIUS_PC: f64 = 31.3;
+const GIANT_RADIUS_EXPONENT: f64 = 0.368;
 const RADIUS_LOG_SCATTER: f64 = 0.10;
 const RADIUS_LOG_SCATTER_CLAMP: f64 = 0.30;
 
-/// Vertical dispersion of molecular cloud centres (pc), flaring smoothly from the inner disc
-/// through `R₀` (measured gas FWHM ~120 pc including finite molecular cloud radii) to the outer
-/// disc (~180 pc).
-const CENTRE_SIGMA_Z_BASE_PC: f64 = 33.0;
-const CENTRE_SIGMA_Z_FLARE_PC: f64 = 5.5;
+/// Vertical dispersion (pc) of the molecular layer, `A + B (R/R₀)⁴`: 51 pc at `R₀` (full width at
+/// half maximum 120 pc, Bronfman et al. 1988) and 76 pc over 12–15 kpc (180 pc, Nakanishi & Sofue
+/// 2006). A cloud's own gas fills part of the layer, so its centre strays only as far as makes up the
+/// rest and giants keep closest to the mid-plane, as they do in Miville-Deschênes et al. 2017's
+/// catalogue: at 7–8 kpc, 38–41 pc above 10⁵ M☉ and 50–52 pc at 10⁴–10⁵ M☉.
+const LAYER_SIGMA_Z_BASE_PC: f64 = 46.8;
+const LAYER_SIGMA_Z_FLARE_PC: f64 = 4.2;
+/// Dispersion of a molecular cloud's gas along one axis over its radius, `√(⟨r²⟩/3)`, with its first
+/// clumps spread as [`hierarchy`] lays them out.
+const CLOUD_SIGMA: f64 = 0.37;
 const CENTRE_SIGMA_Z_CAP_RADIUS_PC: f64 = 15_000.0;
 const CENTRE_SIGMA_Z_MAX_SIGMAS: f64 = 5.0;
 
@@ -364,10 +381,19 @@ fn power_integral(a: f64, b: f64, g: f64) -> f64 {
     MASS_TURNOVER_SOLAR / p * (pow(b / MASS_TURNOVER_SOLAR, p) - pow(a / MASS_TURNOVER_SOLAR, p))
 }
 
-fn cloud_centre_sigma_z(radius: f64) -> f64 {
+/// Median radius (pc) of a disc molecular cloud of this mass.
+fn cloud_radius(mass_solar: f64) -> f64 {
+    pow(mass_solar / SIZE_MASS_NORM, 1.0 / SIZE_MASS_EXPONENT).min(GIANT_RADIUS_PC * pow(mass_solar / 1.0e5, GIANT_RADIUS_EXPONENT))
+}
+
+/// Vertical dispersion (pc) of the centres of molecular clouds of radius `cloud_radius_pc` at
+/// galactocentric `radius`.
+fn cloud_centre_sigma_z(radius: f64, cloud_radius_pc: f64) -> f64 {
     let r = radius.min(CENTRE_SIGMA_Z_CAP_RADIUS_PC) / SOLAR_RADIUS_PC;
     let r2 = r * r;
-    CENTRE_SIGMA_Z_BASE_PC + CENTRE_SIGMA_Z_FLARE_PC * r2 * r2
+    let layer = LAYER_SIGMA_Z_BASE_PC + LAYER_SIGMA_Z_FLARE_PC * r2 * r2;
+    let own = CLOUD_SIGMA * cloud_radius_pc;
+    sqrt((layer * layer - own * own).max(0.0))
 }
 
 /// Internal representation of one sphere of cloud gas: a seeded molecular cloud, or a catalogued
@@ -702,7 +728,7 @@ impl CloudIndex {
         let mut catalogued_by_tile: Vec<Vec<usize>> = vec![Vec::new(); GRID_SIDE * GRID_SIDE];
         let mut catalogued = Vec::with_capacity(catalogue.clouds.len());
         for (index, c) in catalogue.clouds.iter().enumerate() {
-            let stars = StarFormation::of(seed, MolecularCloudId::catalogued(index), c.molecular_radius_pc);
+            let stars = StarFormation::catalogued(seed, MolecularCloudId::catalogued(index), c.molecular_radius_pc, c.molecular_mass_solar, c.star_formation_rate);
             let (tx, ty) = (floor(c.centre_pc[0] / CLOUD_TILE_PC) as i32, floor(c.centre_pc[1] / CLOUD_TILE_PC) as i32);
             assert!(in_grid(tx, ty), "catalogued cloud {index} outside the cloud grid");
             catalogued_by_tile[tile_slot(tx, ty)].push(index);
@@ -798,8 +824,8 @@ impl CloudIndex {
                     let scatter = rng
                         .gauss(0.0, RADIUS_LOG_SCATTER)
                         .clamp(-RADIUS_LOG_SCATTER_CLAMP, RADIUS_LOG_SCATTER_CLAMP);
-                    let radius_pc = pow(mass_solar / SIZE_MASS_NORM, 1.0 / SIZE_MASS_EXPONENT) * exp(scatter);
-                    let sigma_z = cloud_centre_sigma_z(radius);
+                    let radius_pc = cloud_radius(mass_solar) * exp(scatter);
+                    let sigma_z = cloud_centre_sigma_z(radius, radius_pc);
                     let dz = rng
                         .gauss(0.0, sigma_z)
                         .clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
@@ -842,7 +868,10 @@ impl CloudIndex {
                         tile_min_z = tile_min_z.min(c.centre_pc[2] - radius_pc);
                         tile_max_z = tile_max_z.max(c.centre_pc[2] + radius_pc);
                         clouds.push(match phase {
-                            Phase::Molecular => CloudRecord::molecular(seed, id, c.centre_pc, radius_pc, mass_solar),
+                            Phase::Molecular => {
+                                let stars = StarFormation::catalogued(seed, id, radius_pc, mass_solar, c.star_formation_rate);
+                                CloudRecord { stars, ..CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar) }
+                            }
                             _ => CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar),
                         });
                     }
@@ -1194,8 +1223,8 @@ fn seed_zones(seed: u64, tx: i32, ty: i32, laws: &ZoneLaws, midplane_pc: &impl F
             }
             let mass_solar = law.sample(rng.random());
             let scatter = rng.gauss(0.0, RADIUS_LOG_SCATTER).clamp(-RADIUS_LOG_SCATTER_CLAMP, RADIUS_LOG_SCATTER_CLAMP);
-            let norm = if zone.central() { laws.central_norm } else { SIZE_MASS_NORM };
-            let radius_pc = pow(mass_solar / norm, 1.0 / SIZE_MASS_EXPONENT) * exp(scatter);
+            let median = if zone.central() { pow(mass_solar / laws.central_norm, 1.0 / SIZE_MASS_EXPONENT) } else { cloud_radius(mass_solar) };
+            let radius_pc = median * exp(scatter);
             let (height, sigma_z) = zone.centre_height(x, y, midplane_pc(x, y));
             let dz = rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
             let id = MolecularCloudId::zone_seeded(tx, ty, zone, index as u32);

@@ -261,10 +261,13 @@ you've signed off.
   0.02 pc. How much of a cloud is in filaments, and how unevenly, follows its star formation, drawn
   with the spread of Lee et al. 2016 and normalised so all dense gas together forms 1.7 M☉ yr⁻¹ (Lada
   et al. 2010). A cloud first splits into 48 clumps that fill it evenly, which gives its column PDF a
-  lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows. One row
-  went the other way: evenly filled giant clouds, spheres of up to 300 pc radius, thicken the
-  molecular layer at R₀ to 134 pc on average over seven seeds (154 pc at seed 42, range 102–138), and
-  it is pending until giants are flattened.
+  lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows.
+- Molecular clouds follow the measured size at a given mass, R = 31 pc (M / 10⁵ M☉)^0.37 above 2×10⁴ M☉
+  (our fit to Miville-Deschênes et al. 2017's catalogue), not their M = 36.7 R^2.2 inverted, which made
+  10⁷ M☉ clouds 300 pc in radius. They stay round: the catalogue shows no flattening up to 130 pc. A
+  cloud's centre strays from the mid-plane by the layer's published dispersion less its own, so the
+  layer is 123 pc thick at R₀ over seven seeds. Nearby clouds whose young stars have been counted form
+  stars at their published rates.
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice
