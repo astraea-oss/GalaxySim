@@ -2488,6 +2488,160 @@
       "note": "Lada, Lombardi & Alves 2010's rate per dense gas mass; the range spans both measurements (ADR 0006)."
     },
     {
+      "key": "pillar_count",
+      "label": "Pillars ≥ 0.1 pc wide and 0.6 pc long per H II region that has any",
+      "value": 7,
+      "accepted": [
+        3,
+        18
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967); Hartigan et al. 2015, AJ 149, 101 (arXiv:1502.03798); Pattle et al. 2018, ApJ 860, L6",
+      "note": "Seven around Cygnus OB2. The range runs from the three of M 16 to the 18 fields of the Carina Nebula in which Hartigan et al. §3.1 name pillars. Mean over the regions with any."
+    },
+    {
+      "key": "pillar_length",
+      "label": "Mean length of pillars ≥ 0.1 pc wide and 0.6 pc long (pc)",
+      "value": 1.35,
+      "accepted": [
+        0.6,
+        3.0
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "Average and span of the pillars of Cygnus X, whose narrowest and shortest set the selection."
+    },
+    {
+      "key": "pillar_width",
+      "label": "Mean width of those pillars, full width at half maximum in column (pc)",
+      "value": 0.3,
+      "accepted": [
+        0.13,
+        0.46
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "Average (their mean length times mean aspect ratio) and span of Table 1's widths."
+    },
+    {
+      "key": "pillar_aspect",
+      "label": "Mean width over length of those pillars",
+      "value": 0.22,
+      "accepted": [
+        0.16,
+        0.28
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "Average and span of the pillars of Cygnus X. Hartigan et al. 2015 (arXiv:1502.03798) see 1:5 and thinner in the Carina Nebula."
+    },
+    {
+      "key": "pillar_rim_density",
+      "label": "Median peak density of the brighter ionised rims on those pillars (cm⁻³)",
+      "value": 277,
+      "accepted": [
+        164,
+        872
+      ],
+      "citation": "Morgan et al. 2004, A&A 426, 535 (arXiv:astro-ph/0407167), Table 2",
+      "note": "Median and span of the electron densities of the 25 bright-rimmed clouds detected at 20 cm. Rims lit by at least the faintest flux among them (1.2×10⁸ cm⁻² s⁻¹) are compared."
+    },
+    {
+      "key": "pillar_rim_brightness",
+      "label": "Median recombinations their Hα shows (10⁸ cm⁻² s⁻¹)",
+      "value": 2.8,
+      "accepted": [
+        1.2,
+        22.1
+      ],
+      "citation": "Morgan et al. 2004, A&A 426, 535 (arXiv:astro-ph/0407167), Table 2",
+      "note": "Median and span of the ionising flux the same rims' free-free emission shows. The medium's is read back from the Hα brightness of the lit face as the sky draws it, at 0.45 Hα photons per recombination (case B)."
+    },
+    {
+      "key": "cometary_count",
+      "label": "Cometary globules with heads ≥ 0.1 pc wide per H II region that has any",
+      "value": 30,
+      "accepted": [
+        4,
+        36
+      ],
+      "citation": "Zealey et al. 1983, Astrophys. Lett. 23, 119; Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "About 30 in the Gum Nebula (29–36 by author); four globules around Cygnus OB2. Mean over the regions with any."
+    },
+    {
+      "key": "cometary_tail",
+      "label": "Median tail length of those cometary globules (pc)",
+      "value": 3.0,
+      "accepted": [
+        2.0,
+        8.0
+      ],
+      "citation": "Zealey et al. 1983, Astrophys. Lett. 23, 119; Mäkelä & Haikala 2013, A&A 550, A83 (arXiv:1211.1263)",
+      "note": "Tails of the Gum Nebula's globules; CG 1's is 25′ long, 2–3 pc at 300–450 pc."
+    },
+    {
+      "key": "bok_count_500pc",
+      "label": "Bok globules within 500 pc of Sol",
+      "value": 370,
+      "accepted": [
+        178,
+        720
+      ],
+      "citation": "Launhardt & Henning 1997, A&A 326, 329; Clemens, Yun & Heyer 1991, ApJS 75, 877",
+      "note": "Launhardt & Henning's space density; the range is Clemens et al.'s 1.6–6.5×10⁵ globules within 15 kpc, spread as their disc is."
+    },
+    {
+      "key": "bok_diameter",
+      "label": "Mean diameter of Bok globules (pc)",
+      "value": 0.7,
+      "accepted": [
+        0.2,
+        1.0
+      ],
+      "citation": "Clemens, Yun & Heyer 1991, ApJS 75, 877, as quoted by Launhardt & Henning 1997; Launhardt et al. 2010, ApJS 188, 139",
+      "note": "Mean 4′ at 600 pc; the range is the sizes in Launhardt et al.'s Table 1."
+    },
+    {
+      "key": "bok_mass",
+      "label": "Mean mass of Bok globules (M☉)",
+      "value": 11,
+      "accepted": [
+        5,
+        50
+      ],
+      "citation": "Clemens, Yun & Heyer 1991, ApJS 75, 877; Launhardt & Henning 1997, A&A 326, 329",
+      "note": "Clemens et al.'s mean; the range is Launhardt & Henning's typical masses. The medium draws from Clemens et al.'s, so this row guards the draw."
+    },
+    {
+      "key": "globulette_radius_peak",
+      "label": "Most common radius of globulettes (kAU)",
+      "value": 2.5,
+      "accepted": [
+        0.3,
+        2.75
+      ],
+      "citation": "Gahm et al. 2007, AJ 133, 1795; Grenman, Elfgren & Weber 2018, Ap&SS 363, 28 (arXiv:1801.01355), Fig. 1",
+      "note": "About 2.5 kAU over the regions of Gahm et al.; peaks of single regions run from 0.3 (M 8) to 2.5 kAU (Rosette). Objects under 1 kAU are below the medium's range."
+    },
+    {
+      "key": "globulette_planetary_share",
+      "label": "Share of globulettes below 13 Jupiter masses",
+      "value": null,
+      "accepted": [
+        0.5,
+        1.0
+      ],
+      "citation": "Gahm et al. 2007, AJ 133, 1795, as quoted by Grenman & Gahm 2014, A&A 565, A107 (arXiv:1404.2255)",
+      "note": "“Most objects have masses < 13 M_J”; practically all in the Carina Nebula. Observed samples include objects under 1 kAU, below the medium's range."
+    },
+    {
+      "key": "pillar_forming_star_share",
+      "label": "Share of the prestellar cores in and around pillared H II regions at pillar tips",
+      "value": 0.23,
+      "accepted": [
+        0.15,
+        0.34
+      ],
+      "citation": "Vaidya, Chu & Gruendl 2009, ApJ 707, 1417 (arXiv:0910.5901)",
+      "note": "19 of 82 young stellar objects near OB associations of the Large Magellanic Cloud lie in bright-rimmed pillars, nearly all at their tips; the range is the 95% binomial interval. The medium's prestellar cores stand for the young stars."
+    },
+    {
       "key": "turb_atomic_power_index",
       "label": "Atomic column 2D power-spectrum index, face-on, 10–130 pc",
       "value": -4.0,
