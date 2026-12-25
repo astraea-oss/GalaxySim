@@ -5,6 +5,7 @@
 use super::{atomic_sum, from_sun};
 use crate::score::{Estimate, Row};
 use gx_core::quadrature::GAUSS_LEGENDRE_8;
+use gx_core::units::PC_CM;
 use gx_galaxy::medium::{CosmicRays, Medium, Phase};
 use gx_galaxy::model::SUN;
 use libm::{cos, exp, log, pow, sin, sqrt};
@@ -16,8 +17,12 @@ const LOCAL_RADIUS_PC: f64 = 1000.0;
 const LOCAL_STEP_PC: f64 = 100.0;
 /// Rotation measure constant: RM = 0.812 ∫ n_e B∥ dl (rad m⁻², cm⁻³, µG, pc), B∥ toward the observer.
 const RM_CONSTANT: f64 = 0.812;
-/// Polar caps (Mao et al. 2010): |b| > 77°.
-const CAP_LATITUDES: [f64; 2] = [90.0, 80.0];
+/// Polar caps (Mao et al. 2010): |b| > 77°, each averaged over this many sight lines.
+const CAP_EDGE_DEG: f64 = 77.0;
+const CAP_SIGHTLINES: usize = 256;
+/// Galaxy seeds the caps are averaged over: a cap is only ~500 pc wide where the warm ionised gas is, so
+/// it holds a few of its complexes (#46), and one seed's half-difference scatters by ±0.24 rad m⁻².
+const CAP_SEEDS: std::ops::Range<u64> = super::SEED..super::SEED + 8;
 /// Sight-line panels (pc): dense near the disc, out past the warm ionised and hot layers.
 const SIGHTLINE_PANELS_PC: [f64; 9] = [0.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 14_000.0, 25_000.0];
 
@@ -45,35 +50,33 @@ fn direction(longitude: f64, latitude: f64) -> [f64; 3] {
     [p[0] - SUN[0], p[1] - SUN[1], p[2] - SUN[2]]
 }
 
-/// ∫₀^25 kpc f(point, direction) ds (pc) along a sight line from the Sun.
-fn sightline(longitude: f64, latitude: f64, f: impl Fn([f64; 3], [f64; 3]) -> f64) -> f64 {
-    let n = direction(longitude, latitude);
-    let mut sum = 0.0;
-    for pair in SIGHTLINE_PANELS_PC.windows(2) {
-        let (mid, half) = (0.5 * (pair[0] + pair[1]), 0.5 * (pair[1] - pair[0]));
-        for (u, w) in GAUSS_LEGENDRE_8 {
-            let s = mid + half * u;
-            sum += half * w * f(from_sun(longitude, latitude, s), n);
-        }
-    }
-    sum
-}
-
 /// Mean rotation measure (rad m⁻²) of extragalactic sources over a polar cap (b > 77° north, or
-/// below −77° south): the pole and b = ±80° at four longitudes, weighted by solid angle. The free
-/// electrons are the warm ionised gas's (YMW16's n_e as the medium defines it), the electrons UF23
-/// fitted its field with: the hot phases' electrons, which UF23 did not count, would add 160%.
+/// below −77° south): [`CAP_SIGHTLINES`] directions spread evenly over the cap, as Mao et al. average
+/// their sources. The free electrons are the warm ionised gas's (YMW16's n_e as the medium defines
+/// it), the electrons UF23 fitted its field with: the hot phases' electrons, which UF23 did not
+/// count, would add 160%.
+///
+/// Each step takes its electrons from the line query, which integrates the gas's structure (#46)
+/// exactly, and the coherent field, smooth on these scales, at its middle.
 fn polar_cap_rm(medium: &Medium, north: bool) -> f64 {
     let sign = if north { 1.0 } else { -1.0 };
-    let rm = |l: f64, b: f64| -RM_CONSTANT * sightline(l, sign * b, |p, n| {
-        let field = medium.magnetic_field(p).coherent;
-        medium.sample(p, 0.0).density[Phase::WarmIonised] * (field[0] * n[0] + field[1] * n[1] + field[2] * n[2])
+    let golden = std::f64::consts::PI * (3.0 - sqrt(5.0));
+    let edge = sin(CAP_EDGE_DEG.to_radians());
+    let sightlines = super::par_map((0..CAP_SIGHTLINES).collect(), |&k| {
+        let sin_b = edge + (1.0 - edge) * (k as f64 + 0.5) / CAP_SIGHTLINES as f64;
+        let (l, b) = ((golden * k as f64).to_degrees(), sign * libm::asin(sin_b).to_degrees());
+        let n = direction(l, b);
+        let (mut rm, mut near) = (0.0, 0.0);
+        while near < SIGHTLINE_PANELS_PC[SIGHTLINE_PANELS_PC.len() - 1] {
+            let far = (near + 100.0_f64).max(1.15 * near);
+            let field = medium.magnetic_field(from_sun(l, b, 0.5 * (near + far))).coherent;
+            let electrons = medium.column(from_sun(l, b, near), from_sun(l, b, far)).phase[Phase::WarmIonised] / PC_CM;
+            rm -= RM_CONSTANT * electrons * (field[0] * n[0] + field[1] * n[1] + field[2] * n[2]);
+            near = far;
+        }
+        rm
     });
-    let pole = rm(0.0, CAP_LATITUDES[0]);
-    let ring: f64 = [0.0, 90.0, 180.0, 270.0].iter().map(|&l| rm(l, CAP_LATITUDES[1])).sum::<f64>() / 4.0;
-    // The pole stands for b > 85°, the ring for 77–85°.
-    let (pole_area, ring_area) = (1.0 - sin(85.0_f64.to_radians()), sin(85.0_f64.to_radians()) - sin(77.0_f64.to_radians()));
-    (pole * pole_area + ring * ring_area) / (pole_area + ring_area)
+    sightlines.iter().sum::<f64>() / CAP_SIGHTLINES as f64
 }
 
 /// Synchrotron function F(x) = x ∫_x^∞ K_{5/3}(t) dt, Aharonian, Kelner & Prosekin 2010 (PRD 82,
@@ -226,7 +229,13 @@ fn erosita_shell_temperature(medium: &Medium) -> f64 {
 pub fn rows(medium: &Medium) -> Vec<Row> {
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     let sun = medium.cosmic_rays(SUN);
-    let (rm_north, rm_south) = (polar_cap_rm(medium, true), polar_cap_rm(medium, false));
+    let caps: Vec<(f64, f64)> = CAP_SEEDS
+        .map(|seed| {
+            let medium = if seed == super::SEED { medium.clone() } else { Medium::new(seed) };
+            (polar_cap_rm(&medium, true), polar_cap_rm(&medium, false))
+        })
+        .collect();
+    let cap_row = |key: &str, label: &str, half: fn(&(f64, f64)) -> f64| Row::new(key, label, Estimate::Mean(caps.iter().map(half).collect()), 1);
     let local_ring = ring_protons(medium, 8.0, 12.0);
     let inner_ring = ring_protons(medium, 6.0, 8.0);
     let outer_ring = ring_protons(medium, 12.0, 25.0);
@@ -242,13 +251,8 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
             "Regular (coherent) magnetic field, rms over 1 kpc around the Sun (µG)",
             local_rms(medium, |f| sqrt(f.coherent.iter().map(|c| c * c).sum())),
         ),
-        exact(
-            "field_rm_polar_antisymmetric",
-            "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)",
-            0.5 * (rm_south - rm_north),
-        )
-        .pending("#46 follow-up: five polar sight lines sample warm ionised complexes; average over the cap"),
-        exact("field_rm_polar_symmetric", "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)", 0.5 * (rm_south + rm_north))
+        cap_row("field_rm_polar_antisymmetric", "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)", |(north, south)| 0.5 * (south - north)),
+        cap_row("field_rm_polar_symmetric", "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)", |(north, south)| 0.5 * (south + north))
             .pending("follow-up: north–south asymmetric local field"),
         exact(
             "field_synchrotron_index_high",

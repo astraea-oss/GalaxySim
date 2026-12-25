@@ -131,7 +131,7 @@
         180.0
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.4",
-      "note": "KK09 §3.1.4: HWHM h(R) = 0.15 kpc · e^{(R−R₀)/9.8 kpc} for 5 ≲ R ≲ 35 kpc. Range ±20% at each radius (research/gas-phases.md on branch research/gas-phases). Measured from the sampled vertical profile (point queries); the model builds the layer from KK09 §3.2.2's component scale heights, not from this HWHM, so the row is an independent check. Formulas quoted with KK09's R₀ = 8.5 kpc are evaluated at the model's R₀ = 8.178 kpc (sources' R₀ differ; see the research note)."
+      "note": "KK09 §3.1.4: HWHM h(R) = 0.15 kpc · e^{(R−R₀)/9.8 kpc} for 5 ≲ R ≲ 35 kpc. Range ±20% at each radius (research/gas-phases.md on branch research/gas-phases). Measured from the sampled vertical profile, averaged over 2048 azimuths (point queries; 64 caught too few of #46's complexes and read 185 pc); the model builds the layer from KK09 §3.2.2's component scale heights, not from this HWHM, so the row is an independent check. Formulas quoted with KK09's R₀ = 8.5 kpc are evaluated at the model's R₀ = 8.178 kpc (sources' R₀ differ; see the research note)."
     },
     {
       "key": "atomic_hwhm_15kpc",
@@ -274,7 +274,7 @@
         400.0
       ],
       "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
-      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the broad two-armed log spiral the gas shares with the stars (#37). Measured at eight azimuths as the radial distance from each crest of the arms' contrast at 8.6–11.4 kpc to the peak of dust per hydrogen (point queries), each taken relative to its mean over four azimuths 90° apart. This is a proxy while the gas is axisymmetric: the ridge is the stellar arms' geometry, which the gas arms will share, and the lane is dust per hydrogen, so the row checks the lane against that geometry but cannot detect an absent or displaced gas ridge. Once gas has its own arms it becomes a comparison of the ridges of sampled gas and sampled dust density."
+      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the broad two-armed log spiral the gas shares with the stars (#37). Measured as the lag of the two-armed pattern of dust per hydrogen (100 pc cubes) behind the arms' own, fitted around 16 rings at 8.6–11.4 kpc outside 1.5 kpc of the Sun: the pattern is so broad that its crest at one azimuth, as the row first measured it, follows whichever cold complexes (#46) lie there. This is a proxy while the gas is axisymmetric: the ridge is the stellar arms' geometry, which the gas arms will share, and the lane is dust per hydrogen, so the row checks the lane against that geometry but cannot detect an absent or displaced gas ridge. Once gas has its own arms it becomes a comparison of the ridges of sampled gas and sampled dust density."
     },
     {
       "key": "dust_midplane_extinction_solar",
@@ -681,7 +681,7 @@
         3.58
       ],
       "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
-      "note": "Mao et al. 2010: mean RM of extragalactic sources 0.0 ± 0.5 rad m⁻² over the north polar cap and +6.3 ± 0.7 over the south (|b| > 77°). A field mirror-symmetric in its disc and antisymmetric in its halo, as UF23's is, can produce only the antisymmetric half-difference, (6.3 − 0.0)/2 = 3.15 ± 0.43. Range ±1σ. Measured by 0.812 ∫ n_e B∥ dl from the Sun to 25 kpc at the pole and at b = ±80° on four longitudes, weighted by the solid angle they stand for, with the warm ionised gas's electrons: those UF23 fitted its field with (YMW16). Counting the hot phases' electrons as well gives 9.0, nearly three times as much: the medium's hot halo (Miller & Bregman 2015) and UF23's halo field are not a jointly fitted pair."
+      "note": "Mao et al. 2010: mean RM of extragalactic sources 0.0 ± 0.5 rad m⁻² over the north polar cap and +6.3 ± 0.7 over the south (|b| > 77°). A field mirror-symmetric in its disc and antisymmetric in its halo, as UF23's is, can produce only the antisymmetric half-difference, (6.3 − 0.0)/2 = 3.15 ± 0.43. Range ±1σ. Measured by 0.812 ∫ n_e B∥ dl from the Sun to 25 kpc on 256 sight lines spread evenly over each cap, averaged over eight galaxy seeds (one seed's few warm ionised complexes in the caps, #46, move it by ±0.24; seed 42 alone gives 3.6), with the warm ionised gas's electrons: those UF23 fitted its field with (YMW16). Counting the hot phases' electrons as well gives 9.0, nearly three times as much: the medium's hot halo (Miller & Bregman 2015) and UF23's halo field are not a jointly fitted pair."
     },
     {
       "key": "field_rm_polar_symmetric",
@@ -2333,7 +2333,7 @@
         -3.7
       ],
       "citation": "Dickey et al. 2001, ApJ 561, 264 (velocity-integrated H I, 6–130 pc, ≈ −4)",
-      "note": "Face-on map of vertical columns stands in for the velocity-integrated in-plane survey."
+      "note": "Warm atomic gas is built to this spectrum and cold to the diffuse 21 cm one, −3.6 ± 0.2 (Miville-Deschênes et al. 2003, as quoted by Miville-Deschênes et al. 2007). Face-on map of vertical columns stands in for the velocity-integrated in-plane survey."
     },
     {
       "key": "turb_cirrus_contrast",
@@ -2355,7 +2355,7 @@
         0.27
       ],
       "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19 (375 stars; 0.24 ± 0.02 at |b| < 5°)",
-      "note": "400 sight lines, 0.3–3 kpc."
+      "note": "16,384 sight lines, 0.3–3 kpc."
     },
     {
       "key": "turb_atomic_sightline_scatter_high",
@@ -2366,7 +2366,7 @@
         0.53
       ],
       "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19 (0.50 ± 0.02 at |b| ≥ 5°)",
-      "note": "400 sight lines, 0.1–1.5 kpc."
+      "note": "16,384 sight lines, 0.1–1.5 kpc."
     },
     {
       "key": "turb_warm_ionised_sightline_scatter",
@@ -2377,7 +2377,7 @@
         0.22
       ],
       "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19, Table 1 (⟨n_e⟩ log₁₀ σ = 0.12–0.22)",
-      "note": "400 sight lines, 0.3–4 kpc, |b| < 40°."
+      "note": "16,384 sight lines, 0.3–4 kpc, |b| < 40°."
     },
     {
       "key": "turb_warm_ionised_em_mean",
@@ -2388,7 +2388,7 @@
         0.166
       ],
       "citation": "Hill et al. 2008, ApJ 686, 363 (WHAM, H II regions removed: 0.146 ± 0.001)",
-      "note": "±0.02 dex tolerance from the research note."
+      "note": "H II regions (#50) are left out, as Hill et al. do, and each value averages a 1° beam like WHAM's. ±0.02 dex tolerance from the research note."
     },
     {
       "key": "turb_warm_ionised_em_width",
@@ -2399,18 +2399,18 @@
         0.21
       ],
       "citation": "Hill et al. 2008, ApJ 686, 363 (σ = 0.190 ± 0.001)",
-      "note": "±0.02 dex tolerance from the research note."
+      "note": "H II regions (#50) are left out, as Hill et al. do, and each value averages a 1° beam like WHAM's. ±0.02 dex tolerance from the research note."
     },
     {
       "key": "turb_warm_ionised_structure_slope",
-      "label": "Warm ionised density structure-function slope, 32–256 pc",
+      "label": "Warm ionised density structure-function slope, 8–64 pc",
       "value": 0.667,
       "accepted": [
         0.567,
         0.767
       ],
       "citation": "Armstrong, Rickett & Spangler 1995, ApJ 443, 209, as quoted by Chepurnov & Lazarian 2010 (Kolmogorov, 3D index −11/3)",
-      "note": "Structure-function index 2/3 ± 0.1."
+      "note": "Structure-function index 2/3 ± 0.1. The diffuse gas alone, without H II regions (#50; with them their edges set the slope, −0.70), at lags between the structure's 3.2 pc floor and its 512 pc outer scale. The clumps' exact spectrum gives 0.72 over these lags."
     },
     {
       "key": "lines_em_per_rayleigh",

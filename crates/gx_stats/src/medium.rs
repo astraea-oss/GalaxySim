@@ -16,7 +16,7 @@ use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydr
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{InnerZone, Medium, MolecularCloud, PerPhase, Phase};
 use gx_galaxy::model::SUN;
-use gx_galaxy::morphology::{SOLAR_RADIUS_PC, spiral_contrast, stellar_arm_phase};
+use gx_galaxy::morphology::{SOLAR_RADIUS_PC, stellar_arm_phase};
 use libm::{asin, atan2, cos, exp, hypot, log, log10, sin, sqrt};
 use std::f64::consts::{PI, TAU};
 
@@ -30,8 +30,13 @@ const MIDPLANE_SEARCH_STEP_PC: f64 = 125.0;
 const MIDPLANE_GOLDEN_STEPS: usize = 25;
 const MIDPLANE_BEAM_RADIUS_PC: f64 = 500.0;
 const MIDPLANE_BEAM_POINTS: usize = 48;
-/// Azimuths of a ring-averaged vertical profile.
+/// Azimuths of a ring-averaged vertical profile: enough far from the plane, where only smooth layers
+/// are left.
 const RING_PROFILE_AZIMUTHS: usize = 64;
+/// Azimuths of a ring-averaged profile through the disc: 25 pc apart at R₀, so that every complex (#46,
+/// 128 pc across or more) on the ring counts. With 64 the half width at R₀ came out 30 pc too wide by
+/// chance.
+const RING_DISC_AZIMUTHS: usize = 2048;
 /// The atomic disc's mass is counted inside this radius (KK09, NS16: R < 30–35 kpc).
 const MASS_RADIUS_PC: f64 = 35_000.0;
 const RING_STEP_PC: f64 = 500.0;
@@ -148,9 +153,10 @@ fn midplane_height(medium: &Medium, x: f64, y: f64) -> f64 {
 }
 
 /// The ring-averaged atomic density `dz` above (and below, averaged) the mid-plane, around the
-/// ring of `radius`: Kalberla & Kerp 2009 measure the layer's profile on azimuthal averages.
-fn ring_profile(medium: &Medium, radius: f64, dz: f64) -> f64 {
-    ring_points(radius, RING_PROFILE_AZIMUTHS)
+/// ring of `radius` at `azimuths` points: Kalberla & Kerp 2009 measure the layer's profile on
+/// azimuthal averages.
+fn ring_profile(medium: &Medium, radius: f64, dz: f64, azimuths: usize) -> f64 {
+    ring_points(radius, azimuths)
         .map(|(_, x, y)| {
             let z0 = medium.midplane_pc(x, y);
             // The Magellanic Stream's gas (warm atomic in the medium) is not the Galaxy's layer.
@@ -161,16 +167,19 @@ fn ring_profile(medium: &Medium, radius: f64, dz: f64) -> f64 {
             0.5 * (galactic(z0 + dz) + galactic(z0 - dz))
         })
         .sum::<f64>()
-        / RING_PROFILE_AZIMUTHS as f64
+        / azimuths as f64
 }
+
+/// How closely (pc) the half width is found.
+const HALF_WIDTH_TOLERANCE_PC: f64 = 0.02;
 
 /// Height (pc) above the mid-plane where the ring-averaged atomic density falls to half its
 /// mid-plane value.
-fn half_width_half_maximum(medium: &Medium, radius: f64) -> f64 {
-    let density = |dz: f64| ring_profile(medium, radius, dz);
+fn half_width_half_maximum(medium: &Medium, radius: f64, azimuths: usize) -> f64 {
+    let density = |dz: f64| ring_profile(medium, radius, dz, azimuths);
     let half = 0.5 * density(0.0);
     let (mut low, mut high) = (0.0, COLUMN_HALF_HEIGHT_PC);
-    for _ in 0..34 {
+    while high - low > HALF_WIDTH_TOLERANCE_PC {
         let mid = 0.5 * (low + high);
         if density(mid) > half { low = mid } else { high = mid }
     }
@@ -220,9 +229,9 @@ fn ring_columns(medium: &Medium, radius: f64) -> Columns {
         mean.add_scaled(Columns::measure(medium, x, y), 1.0 / AZIMUTHS as f64);
     }
     // The extraplanar layer from the ring-averaged profile's exponential tail.
-    let hwhm = half_width_half_maximum(medium, radius);
+    let hwhm = half_width_half_maximum(medium, radius, RING_PROFILE_AZIMUTHS);
     let (z1, z2) = (TAIL_HALF_WIDTHS.0 * hwhm, TAIL_HALF_WIDTHS.1 * hwhm);
-    let (n1, n2) = (ring_profile(medium, radius, z1), ring_profile(medium, radius, z2));
+    let (n1, n2) = (ring_profile(medium, radius, z1, RING_PROFILE_AZIMUTHS), ring_profile(medium, radius, z2, RING_PROFILE_AZIMUTHS));
     let scale_height = (z2 - z1) / libm::log(n1 / n2);
     let midplane = n1 * libm::exp(z1 / scale_height);
     mean.extraplanar = hydrogen_cm2_to_solar_mass_pc2(2.0 * midplane * scale_height * PC_CM);
@@ -366,10 +375,20 @@ fn reddened_hydrogen_per_reddening(medium: &Medium) -> f64 {
     ratios.iter().sum::<f64>() / ratios.len() as f64
 }
 
-/// How far (pc) the dust lanes lie radially inside the gas arm ridge: at eight azimuths, each crest
-/// of the arms' contrast between 8.6 and 11.4 kpc (where the arms are at full strength) against the
-/// peak of dust per hydrogen, each relative to its mean over the four azimuths 90° apart (which
-/// removes the radial gradient and keeps the two-armed pattern), averaged.
+/// Rings and azimuths [`dust_lane_offset`] samples, and the cube (pc) each sample averages.
+const LANE_RINGS: usize = 16;
+const LANE_AZIMUTHS: usize = 384;
+const LANE_CUBE_PC: f64 = 100.0;
+/// The lanes fade out toward the Sun, so nothing this near it (pc) enters the offset.
+const LANE_SOLAR_GAP_PC: f64 = 1500.0;
+
+/// How far (pc) the dust lanes lie radially inside the gas arm ridge: the lag of the two-armed (m = 2)
+/// pattern of dust per hydrogen behind the arms' own, fitted around rings between 8.6 and 11.4 kpc
+/// (where the arms are at full strength) and averaged over them.
+///
+/// The pattern is broad: 300 pc from its crest it has lost about 1% of its height, so the crest at one
+/// azimuth moves by hundreds of parsecs with whichever cold complexes (#46) lie there, while whole
+/// arms, which Vallée's offsets also average, fix it well.
 ///
 /// A proxy: the gas is still axisymmetric, so the ridge is the stellar arms' geometry (which the gas
 /// arms will share, #37), not a ridge sampled from the gas, and the lane is dust per H, not dust. It
@@ -377,39 +396,33 @@ fn reddened_hydrogen_per_reddening(medium: &Medium) -> f64 {
 /// Once gas has its own arms, compare the ridge of sampled gas density with the ridge of sampled
 /// dust density instead.
 fn dust_lane_offset(medium: &Medium) -> f64 {
-    let quadrants = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, radius: f64| {
-        let value = |k: usize| f(radius, azimuth + 0.5 * PI * k as f64);
-        value(0) / ((0..4).map(value).sum::<f64>() / 4.0)
-    };
-    let arms = |radius: f64, azimuth: f64| spiral_contrast(radius, azimuth, SOLAR_RADIUS_PC);
-    let dust_per_hydrogen = |radius: f64, azimuth: f64| {
-        let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
-        // Dust per hydrogen is a ratio, flat in height; the model's mid-plane spares a search per point.
-        let at = |u: f64, v: f64| medium.sample([u, v, medium.midplane_pc(u, v)], 0.0);
-        beam_mean(x, y, |u, v| atomic_sum(at(u, v).dust)) / beam_mean(x, y, |u, v| atomic_sum(at(u, v).density))
-    };
-    let peak = |azimuth: f64, f: &dyn Fn(f64, f64) -> f64, from: f64, to: f64| {
-        let (mut best, mut at) = (f64::MIN, from);
-        let mut radius = from;
-        while radius <= to {
-            let value = quadrants(azimuth, f, radius);
-            if value > best {
-                (best, at) = (value, radius);
+    let radii = (0..LANE_RINGS).map(|i| 8600.0 + 2800.0 * (i as f64 + 0.5) / LANE_RINGS as f64).collect();
+    // Each ring's in-phase and quadrature amplitudes, and the arms' winding d(2 crest)/dR.
+    let rings = par_map(radii, |&radius| {
+        let crest = stellar_arm_phase(radius);
+        let (mut normal, mut rhs) = ([[0.0; 3]; 3], [0.0; 3]);
+        for k in 0..LANE_AZIMUTHS {
+            let azimuth = TAU * (k as f64 + 0.5) / LANE_AZIMUTHS as f64;
+            let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
+            if hypot(x - SUN[0], y - SUN[1]) < LANE_SOLAR_GAP_PC {
+                continue;
             }
-            radius += 1.0;
+            let sample = medium.sample([x, y, medium.midplane_pc(x, y)], LANE_CUBE_PC);
+            let dust_per_hydrogen = atomic_sum(sample.dust) / (HYDROGEN_MASS * 1000.0) / atomic_sum(sample.density);
+            let phase = 2.0 * (azimuth - crest);
+            let basis = [1.0, cos(phase), sin(phase)];
+            for i in 0..3 {
+                for j in 0..3 {
+                    normal[i][j] += basis[i] * basis[j];
+                }
+                rhs[i] += basis[i] * dust_per_hydrogen;
+            }
         }
-        at
-    };
-    let mut offsets = Vec::new();
-    for k in 0..8 {
-        let azimuth = PI / 8.0 + PI / 4.0 * k as f64;
-        let crest = peak(azimuth, &arms, 8000.0, 12000.0);
-        if !(8600.0..=11400.0).contains(&crest) {
-            continue;
-        }
-        offsets.push(crest - peak(azimuth, &dust_per_hydrogen, crest - 800.0, crest + 200.0));
-    }
-    offsets.iter().sum::<f64>() / offsets.len() as f64
+        let [mean, in_phase, quadrature] = solve_3x3(normal, rhs).unwrap_or([f64::NAN; 3]);
+        [in_phase / mean, quadrature / mean, stellar_arm_phase(radius + 1.0) - stellar_arm_phase(radius - 1.0)]
+    });
+    let [in_phase, quadrature, winding] = std::array::from_fn(|i| rings.iter().map(|ring| ring[i]).sum::<f64>() / LANE_RINGS as f64);
+    atan2(quadrature, in_phase) / winding
 }
 
 /// Mid-plane heights (pc) sampled evenly in azimuth around a ring of radius `radius_pc`.
@@ -1040,7 +1053,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
     let molecular_rings = MolecularRingSurvey::measure(&medium);
     let disc = disc_integral(MASS_RADIUS_PC, |radius| ring_columns(&medium, radius));
     let r0 = SOLAR_RADIUS_PC;
-    let hwhm = |radius: f64| half_width_half_maximum(&medium, radius);
+    let hwhm = par_map(vec![r0, 15_000.0, 25_000.0], |&radius| half_width_half_maximum(&medium, radius, RING_DISC_AZIMUTHS));
     let ring_25kpc = ring_midplane(&medium, 25_000.0);
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
@@ -1054,10 +1067,9 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
             "Atomic mid-plane density at R₀ (H cm⁻³)",
             ring_points(r0, 256).map(|(_, x, y)| atomic_sum(medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density)).sum::<f64>() / 256.0,
         ),
-        exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0))
-            .pending("#46 follow-up: complexes thicken the ring-averaged layer to ~186 pc; retune complex heights"),
-        exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
-        exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
+        exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm[0]),
+        exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm[1]),
+        exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm[2]),
         exact("atomic_warp_m1_slope", "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)", gas_warp_m1_slope(&medium)),
         exact("atomic_warp_north_max", "Atomic gas warp northern maximum at 25 kpc (pc)", warp_north_max),
         exact("atomic_warp_south_min", "Atomic gas warp southern minimum, 14–28 kpc (pc)", warp_south_min),
@@ -1068,8 +1080,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
         exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at R₀, all phases mixed by mass", ring_gas_to_dust(&medium, SOLAR_RADIUS_PC)),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
-        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium))
-            .pending("#46 follow-up: phase-mix scatter of dust per H moves the proxy's peak; needs gas arms (#37)"),
+        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium)),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
             .pending("an inner-Galaxy extinction law: at R_V = 3.1 the smooth disc in front of the bar region alone gives A_Ks ≈ 2.7, and this exact sightline also crosses two seeded clouds of the 1.3–3 kpc depression"),
@@ -1077,7 +1088,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
             .pending("smooth layers above the Local Bubble (follow-up to #49)"),
         exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium)),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#46 follow-up: turbulent structure left it near 9×10²¹ on its own"),
+            .pending("the phase mix, not structure (#46 moves it by 2%): dust per H is calibrated on the whole atomic layer (8.8×10²¹, Lenz et al. 2017), whose mid-plane mix gives 8.1×10²¹, and ~80% of these sight lines miss every molecular cloud; the row needs warm gas's depletion to rise with density (Jenkins 2009 §10.2)"),
         exact("local_bubble_shell_mass", "Local Bubble shell gas mass (M☉, hydrogen ×1.37)", local::shell_mass(&medium)),
         exact(
             "local_neutral_column_offset",
