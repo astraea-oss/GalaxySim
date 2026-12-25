@@ -262,9 +262,9 @@ cargo run --release -p gx_stats -- sky-budget
 **`sky`** compares Sol at seed 42 (64² faces, B and V, resolved stars added back)
 with the Gaia DR3 + Hipparcos targets of the #7 study. It samples on equal solid
 angle and takes median texels, as the study took median HEALPix pixels.
-These pass: plane and poles, plane/pole ratio, every latitude bin, every
-longitude bin, the faintest sector, north–south asymmetry, the Aquila Rift and
-integrated V.
+These pass: plane and poles, plane/pole ratio, every latitude bin, eight of the
+twelve longitude bins, north–south asymmetry, the Aquila Rift, the Coalsack, the
+Ophiuchus split and integrated V.
 These fail:
 
 - Polar B − V is 0.68 against 0.78 (0.70–0.86). The colour rows repeat the study's own
@@ -272,10 +272,11 @@ These fail:
   stars. Those are curved, so a mix of blue and red stars reads too red: the model's
   solar column has B − V 0.51 but reads 0.64. The rest is the stars' ages: see
   "Why the starlight is too blue" below.
-- Brightest sector 330° (300° expected): l = 270° is 0.27 mag too faint and
-  l = 330° 0.13 too bright. This holds for every luminosity-function seed.
-- The cosecant law (excess high-latitude starlight, a follow-up to #49), the Coalsack
-  (too dark with its catalogued cloud in, a follow-up to #48) and the diffuse galactic
+- The plane toward l 330–60° is 0.6–0.8 mag too bright and l 120–150° 0.4 (pending), so the
+  brightest sector is 0° (300° expected) and the faintest 180° (150°). The medium packs the inner
+  plane's dust into few, compact clouds: half the sight lines to 2 kpc there have A_V of only 1.6–2.1,
+  against a mean of 3.6–4.7, and starlight comes through the gaps.
+- The cosecant law (excess high-latitude starlight, a follow-up to #49) and the diffuse galactic
   light share (#57) are pending.
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
