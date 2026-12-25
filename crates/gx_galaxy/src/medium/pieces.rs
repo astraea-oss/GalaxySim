@@ -111,9 +111,9 @@ impl<'a> DustBody<'a> {
     /// `None` if nothing in one is wanted, else the size (pc) below which its detail is not: parts
     /// smaller than that arrive as one sphere of all their dust.
     pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut(DustPiece<'a>)) {
-        let mut ball = |centre: [f64; 3], radius: f64, hydrogen: f64, dust_per_h: f64, phase: Phase| {
-            let ionised = if phase == Phase::WarmIonised { hydrogen } else { 0.0 };
-            visit(DustPiece::Sphere(DustSphere { ionised, ..sphere(centre, radius, hydrogen * dust_per_h, phase == Phase::Molecular) }))
+        let mut ball = |b: clouds::Ball| {
+            let ionised = if b.phase == Phase::WarmIonised { b.hydrogen } else { 0.0 };
+            visit(DustPiece::Sphere(DustSphere { ionised, ..sphere(b.centre_pc, b.radius_pc, b.hydrogen * b.dust_per_h, b.phase == Phase::Molecular) }))
         };
         match self.0 {
             Body::Cloud(b) => b.draw(view, &mut ball),

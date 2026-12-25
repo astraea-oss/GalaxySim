@@ -1,6 +1,7 @@
 //! The interstellar medium through its query interface: golden values, scale consistency (ADR 0004)
 //! and line-query consistency, for the gas phases and the interstellar dust they carry.
 
+use gx_core::units::{GAS_PER_HYDROGEN, PC_CM};
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{
     Bubble, Filament, Globule, GlobuleKind, HiiRegion, HiiRegionId, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Pillar, Remnant, RemnantKind, RemnantStage,
@@ -10,8 +11,6 @@ use gx_galaxy::stellar::Kind;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
-
-const PC_CM: f64 = gx_core::units::PC * 100.0;
 
 fn relative(a: f64, b: f64) -> f64 {
     (a - b).abs() / b.abs().max(1e-300)
@@ -908,7 +907,6 @@ fn beside_sol(medium: &Medium) -> [f64; 3] {
         .expect("undisturbed gas on one side of Sol")
 }
 
-
 /// A galactocentric point at heliocentric distance `d` (pc) toward (l, b) in degrees.
 fn from_sun(l: f64, b: f64, d: f64) -> [f64; 3] {
     let (l, b) = (l.to_radians(), b.to_radians());
@@ -1032,7 +1030,7 @@ fn warm_ionised_gas_keeps_ymw16s_profile_on_average_around_rings() {
             / 720.0
     };
     let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
-    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    let arm_scale = 1.0 - halo_mass / WARM_IONISED_ARM_HYDROGEN_SOLAR;
     let plane = ring_mean_at(9000.0, 0.0);
     let expected = 0.01132 + arm_scale * 0.0439;
     assert!((plane / expected - 1.0).abs() < 0.05, "ring-mean warm ionised density at 9 kpc: {plane} vs {expected}");
@@ -1175,7 +1173,7 @@ fn warm_ionised_spiral_arm_gas_lies_on_the_gas_arms_and_carries_ymw16s_ring_mean
     // are taken out; what is left of the smooth arms is the share the halos did not take.
     let medium = shared_medium(GOLDEN_SEED);
     let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
-    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    let arm_scale = 1.0 - halo_mass / WARM_IONISED_ARM_HYDROGEN_SOLAR;
     assert!(arm_scale > 0.5 && arm_scale < 1.0, "share of arm gas left smooth: {arm_scale}");
     // At 9 kpc YMW16's four arms (Table 2: n_a, w_a, pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc)
     // average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a) = 0.0439 cm⁻³ around the ring
@@ -1244,7 +1242,6 @@ fn ymw16_arm_ring_mean(radius: f64) -> f64 {
     sum / ((radius - 4000.0) / 11_680.0).cosh().powi(2)
 }
 
-
 #[test]
 fn warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() {
     let medium = shared_medium(GOLDEN_SEED);
@@ -1252,7 +1249,7 @@ fn warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() 
     // YMW16's times the ring mean of the medium's arm profile (its radial window), times the share
     // `arm_scale` ionising leakage leaves smooth; H II regions' bubbles and halos are taken out.
     let halo_mass: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
-    let arm_scale = 1.0 - halo_mass / WIM_ARM_HYDROGEN_SOLAR;
+    let arm_scale = 1.0 - halo_mass / WARM_IONISED_ARM_HYDROGEN_SOLAR;
     let ring_arm_gas = |radius: f64| -> (f64, f64) {
         let (mut gas, mut profile) = (0.0, 0.0);
         let n = 1440;
@@ -1274,7 +1271,6 @@ fn warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() 
         assert!((gas / expected - 1.0).abs() < 0.05, "ring-mean arm gas at {radius} pc: {gas} against YMW16's {expected}");
     }
 }
-
 
 /// Local maxima of `f` sampled every `step` pc along `from → to` (pc), counting only peaks that
 /// stand at least 5% above the troughs on both sides.
@@ -1420,7 +1416,7 @@ fn a_cloud_s_filaments_follow_its_star_formation() {
     let survey = |clouds: &[MolecularCloud]| {
         let (mut mass, mut supercritical, mut cores) = (0.0, 0.0, 0);
         for cloud in clouds {
-            mass += cloud.mass_solar * 1.37;
+            mass += cloud.mass_solar * GAS_PER_HYDROGEN;
             for f in medium.filaments(cloud.id) {
                 supercritical += if f.supercritical { f.mass_solar() } else { 0.0 };
                 cores += f.cores.len();
@@ -1437,7 +1433,7 @@ fn a_cloud_s_filaments_follow_its_star_formation() {
 }
 
 /// Hydrogen mass (M☉) of YMW16's spiral-arm warm ionised gas as the medium lays it down.
-const WIM_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
+const WARM_IONISED_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
 
 #[test]
 fn h_ii_regions_are_the_young_groups_nebulae_and_point_queries_report_them() {

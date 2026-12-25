@@ -16,6 +16,7 @@
 //!
 //! It never runs in CI; `data/README.md` says how to reproduce it.
 
+use crate::download::fetch;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -59,21 +60,12 @@ const CHECK_LINES: [(&str, &str, &str); 9] = [
     ("s_iii_9531", "S  3", "9530.62A"),
 ];
 
-pub(crate) fn download(url: &str, path: &Path) {
-    if path.exists() {
-        return;
-    }
-    eprintln!("downloading {url} to {}", path.display());
-    let status = Command::new("curl").args(["--fail", "--location", "--output"]).arg(path).arg(url).status().expect("run curl");
-    assert!(status.success(), "download of {url} failed");
-}
-
 /// Download, unpack and build Cloudy and compile the atmospheres if needed; the executable.
 pub(crate) fn cloudy(root: &Path) -> (PathBuf, PathBuf) {
     let dir = root.join("downloads/cloudy");
     std::fs::create_dir_all(&dir).unwrap();
     let archive = dir.join("c25.00.tar.gz");
-    download(CLOUDY_URL, &archive);
+    fetch(CLOUDY_URL, &archive);
     let home = dir.join(CLOUDY_DIR);
     if !home.exists() {
         assert!(Command::new("tar").arg("-xzf").arg(&archive).current_dir(&dir).status().unwrap().success());
@@ -86,7 +78,7 @@ pub(crate) fn cloudy(root: &Path) -> (PathBuf, PathBuf) {
     let data = home.join("data");
     if !data.join("wmbasic.idx").exists() {
         let gz = dir.join("wmbasic.ascii.gz");
-        download(STARS_URL, &gz);
+        fetch(STARS_URL, &gz);
         let ascii = Command::new("gzip").arg("-dc").arg(&gz).output().unwrap().stdout;
         std::fs::write(data.join("wmbasic.ascii"), ascii).unwrap();
         cloudy_run(&exe, &data, &data, "compile", "compile stars \"wmbasic.ascii\"\n");

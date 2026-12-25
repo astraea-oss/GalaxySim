@@ -35,17 +35,18 @@
 //! A region's bubble does not otherwise clear the cloud it was born in: only filaments and cores feel the
 //! front, and the turbulent gas between them stays.
 
-use super::filaments::{FilamentId, PrestellarCoreId, TOTAL_PER_HYDROGEN, Thread};
+use super::filaments::{FilamentId, PrestellarCoreId, Thread};
 use super::hierarchy::{mix, next_state, uniform_of};
 use super::hierarchy::sphere_box;
-use super::{Bounds3, CloudIndex, CloudRecord, GasDust, HYDROGEN_CM3_PC3_PER_SOLAR_MASS};
+use super::{Ball, Bounds3, CloudIndex, CloudRecord, GasDust, HYDROGEN_CM3_PC3_PER_SOLAR_MASS};
 use crate::medium::Phase;
 use crate::medium::globules::{Globule, GlobuleId};
 use crate::medium::hii::{HiiRegion, HiiRegionId, IONISED_SOUND_SPEED_KM_S, KM_S_PC_MYR, ionised_rim_density};
 use crate::medium::rims::{Bounded, IonisedRim, Rims, Boxed};
-use gx_core::units::{AU, HYDROGEN_MASS, M_SUN, PC, PC_CM};
+use gx_core::units::{AU, GAS_PER_HYDROGEN, HYDROGEN_MASS, M_SUN, PC, PC_CM};
 use libm::{cos, exp, log, pow, sqrt};
 use std::f64::consts::{PI, TAU};
+use std::sync::Arc;
 
 /// Diffuse ionising flux on surfaces the stars do not see, over the direct flux.
 const DIFFUSE_SHARE: f64 = 0.1;
@@ -132,11 +133,11 @@ pub struct Pillar {
 
 /// The gas one clump kept in its shadow, taken from its filament.
 #[derive(Debug)]
-struct Shadow {
+pub(in crate::medium) struct Shadow {
     pillar: Option<PillarId>,
     globule: Option<GlobuleId>,
-    /// The filament and the stretch of its crest whose gas it holds.
-    thread: Thread,
+    /// The filament, shared by its shadows, and the stretch of its crest whose gas it holds.
+    thread: Arc<Thread>,
     stretch: (f64, f64),
     tip: [f64; 3],
     away: [f64; 3],
@@ -158,7 +159,7 @@ fn sphere(gas: &CloudRecord, centre_pc: [f64; 3], radius_pc: f64, total: f64) ->
         radius_pc,
         inv_r2: 1.0 / (radius_pc * radius_pc),
         total_h_vol: total,
-        central_n_h: total * (105.0 / (32.0 * PI * radius_pc * radius_pc * radius_pc)),
+        central_n_h: super::ball_central_density(total, radius_pc),
         ..*gas
     }
 }
@@ -215,7 +216,7 @@ impl Bounded for Shadow {
 
 /// A globulette, ready to be integrated.
 #[derive(Debug)]
-struct Scrap {
+pub(in crate::medium) struct Scrap {
     id: GlobuleId,
     gas: CloudRecord,
 }
@@ -251,7 +252,7 @@ pub(in crate::medium) struct ShadowIndex {
 /// boiling off.
 fn supported_density(ionised: f64) -> f64 {
     let speed = IONISED_SOUND_SPEED_KM_S * 1.0e5;
-    let pressure = 2.0 * ionised * HYDROGEN_MASS * 1.0e3 * TOTAL_PER_HYDROGEN * speed * speed;
+    let pressure = 2.0 * ionised * HYDROGEN_MASS * 1.0e3 * GAS_PER_HYDROGEN * speed * speed;
     FIELD_DENSITY * pow(sqrt(8.0 * PI * pressure) / FIELD_GAUSS, 1.0 / FIELD_POWER)
 }
 
@@ -401,10 +402,11 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
     let mass = |k: usize| heads[k].core.map_or(0.0, |c| c.1);
     order.sort_by(|&a, &b| mass(b).total_cmp(&mass(a)).then(a.cmp(&b)));
     // The mean density within the filament's width, which holds about half its gas.
-    let line = thread.line_mass / TOTAL_PER_HYDROGEN * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
+    let line = thread.line_mass / GAS_PER_HYDROGEN * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
     let dense = 0.5 * line / (0.25 * PI * thread.width * thread.width);
     let half_length = thread.crest.half_length;
     let mut axes: Vec<([f64; 3], f64)> = Vec::new();
+    let mut smooth = None;
     for k in order {
         let head = &heads[k];
         let from_stars = distance(head.centre, centre);
@@ -462,7 +464,7 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
         let foot_radius = libm::cbrt(foot * 105.0 / (32.0 * PI * fate.density)).max(0.5 * fate.radius);
         let index = found.shadows.len() as u32;
         let core = head.core.map(|c| c.0);
-        let mass_solar = gas / HYDROGEN_CM3_PC3_PER_SOLAR_MASS * TOTAL_PER_HYDROGEN;
+        let mass_solar = gas / HYDROGEN_CM3_PC3_PER_SOLAR_MASS * GAS_PER_HYDROGEN;
         let (mut pillar, mut globule) = (None, None);
         if fate.loose {
             let id = GlobuleId::cometary(region.id, index);
@@ -504,7 +506,7 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
             foot: (foot_pc, foot_radius, foot),
             net: -skin,
             bound: (middle, span),
-            thread: thread.smooth_copy(),
+            thread: smooth.get_or_insert_with(|| Arc::new(thread.smooth_copy())).clone(),
         });
     }
 }
@@ -541,7 +543,7 @@ fn scatter_globulettes(seed: u64, region: &HiiRegion, found: &mut Found) {
         let radius_pc = radius_au * AU / PC;
         let cm = radius_pc * PC_CM;
         let mass_solar = GLOBULETTE_DENSITY * 4.0 / 3.0 * PI * cm * cm * cm / (M_SUN * 1.0e3);
-        let gas = mass_solar / TOTAL_PER_HYDROGEN * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
+        let gas = mass_solar / GAS_PER_HYDROGEN * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
         let t = host.stretch.0 + uniform() * (host.stretch.1 - host.stretch.0);
         let crest = host.thread.crest.at(t);
         let centre: [f64; 3] = std::array::from_fn(|i| crest[i] + GLOBULETTE_STRAY_PC * (2.0 * uniform() - 1.0));
@@ -559,22 +561,29 @@ fn scatter_globulettes(seed: u64, region: &HiiRegion, found: &mut Found) {
 /// What one shadow or globulette adds to the molecular gas, to be drawn piece by piece (see
 /// `medium::pieces`).
 #[derive(Clone, Copy)]
-pub(in crate::medium) struct ShadowBody<'a>(Result<&'a Shadow, &'a Scrap>);
+pub(in crate::medium) enum ShadowBody<'a> {
+    Shadow(&'a Shadow),
+    Scrap(&'a Scrap),
+}
 
 impl ShadowBody<'_> {
     pub fn bound(&self) -> ([f64; 3], f64) {
-        self.0.map_or_else(|scrap| scrap.bound(), |shadow| shadow.bound())
+        match self {
+            ShadowBody::Shadow(shadow) => shadow.bound(),
+            ShadowBody::Scrap(scrap) => scrap.bound(),
+        }
     }
 
     /// As [`super::CloudBody::draw`]; the gas a shadow took from its filament is negative.
-    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, f64, Phase)) {
+    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut(Ball)) {
         let (centre, radius) = self.bound();
         let Some(finest) = view(centre, radius) else { return };
-        match self.0 {
-            Err(scrap) => visit(centre, radius, scrap.gas.total_h_vol, scrap.gas.dust_per_h, Phase::Molecular),
-            Ok(s) if 0.5 * radius < finest => visit(centre, radius, s.net, s.dust_per_h(), Phase::Molecular),
-            Ok(s) => {
-                let mut ball = |b: &CloudRecord, sign: f64| visit(b.centre_pc, b.radius_pc, sign * b.total_h_vol, s.dust_per_h(), Phase::Molecular);
+        let mut molecular = |centre_pc, radius_pc, hydrogen, dust_per_h| visit(Ball { centre_pc, radius_pc, hydrogen, dust_per_h, phase: Phase::Molecular });
+        match self {
+            ShadowBody::Scrap(scrap) => molecular(centre, radius, scrap.gas.total_h_vol, scrap.gas.dust_per_h),
+            ShadowBody::Shadow(s) if 0.5 * radius < finest => molecular(centre, radius, s.net, s.dust_per_h()),
+            ShadowBody::Shadow(s) => {
+                let mut ball = |b: &CloudRecord, sign: f64| molecular(b.centre_pc, b.radius_pc, sign * b.total_h_vol, s.dust_per_h());
                 s.row().for_each(|b| ball(&b, 1.0));
                 ball(&s.foot(), 1.0);
                 s.thread.stretch(s.stretch.0, s.stretch.1).for_each(|b| ball(&b, -1.0));
@@ -585,7 +594,7 @@ impl ShadowBody<'_> {
 
 impl ShadowIndex {
     pub fn bodies(&self) -> impl Iterator<Item = ShadowBody<'_>> {
-        self.shadows.iter().map(|s| ShadowBody(Ok(s))).chain(self.scraps.iter().map(|s| ShadowBody(Err(s))))
+        self.shadows.iter().map(ShadowBody::Shadow).chain(self.scraps.iter().map(ShadowBody::Scrap))
     }
 
     /// Every region's shadows, on parallel threads; the result does not depend on how many.

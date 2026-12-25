@@ -185,18 +185,8 @@ static MEAN_MASS: LazyLock<[f64; 4]> = LazyLock::new(|| {
             // Ages by a second low-discrepancy coordinate, evenly over the population's span.
             let u = ((i as f64 + 0.5) * 0.618_033_988_749_895).fract();
             let birth = Birth {
-                cell: [0; 3],
                 population: p as u8,
-                index: i as i64,
-                position_pc: model::SUN,
-                initial_mass: model::initial_mass((i as f64 + 0.5) / DRAWS as f64),
-                age_gyr: profile.low_age + u * (profile.high_age - profile.low_age),
-                feh: profile.mean_feh,
-                group_id: None,
-                component: 0,
-                system_size: 1,
-                orbit: None,
-                evolution: Default::default(),
+                ..Birth::single(model::initial_mass((i as f64 + 0.5) / DRAWS as f64), profile.low_age + u * (profile.high_age - profile.low_age), profile.mean_feh)
             };
             mass += grid.evolve(&birth).mass;
         }

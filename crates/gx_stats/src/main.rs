@@ -35,6 +35,7 @@ mod cascade;
 mod colours;
 mod outcomes;
 mod census;
+mod download;
 mod dust;
 mod dust_emission;
 mod fits;

@@ -235,8 +235,8 @@ stars, against the medium's vertical columns. It also returns
 over all directions. Each column is treated as a plane-parallel slab: light
 escapes with ½[E₂(τ_up) + E₂(τ_down)] per wavelength, and dust absorbs
 (1 − albedo) of what it removes. The albedo is Draine 2003's for R_V = 3.1, and
-stellar spectra are blackbodies. Scattered photons count as escaping until
-scattered starlight (#57), and light shortward of 912 Å is not counted as absorbed.
+stellar spectra are blackbodies. Scattered light interacts again until dust absorbs it
+or it escapes, and light shortward of 912 Å is not counted as absorbed.
 
 ## Limits
 

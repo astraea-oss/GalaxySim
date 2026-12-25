@@ -15,7 +15,7 @@ use crate::score::{Estimate, Row};
 mod hii;
 mod lines;
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
-use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
+use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{InnerZone, Medium, MolecularCloud, PerPhase, Phase};
 use gx_galaxy::model::SUN;
@@ -281,7 +281,7 @@ const RING_CUBE_PC: f64 = 100.0;
 
 /// Gas-to-dust mass ratio (gas including helium, ×1.36) of the mid-plane ring at `radius`: the
 /// ring's mean gas over its mean interstellar dust, every phase mixed by mass as the point query
-/// returns them. At R₀ this is the local ISM as a whole rather than whichever cloud the Sun is in.
+/// returns them. At R₀ this is the local interstellar medium as a whole rather than whichever cloud the Sun is in.
 fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
     let (mut gas, mut dust) = (0.0, 0.0);
     for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
@@ -292,7 +292,7 @@ fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
         gas += s.density.total();
         dust += s.dust.total();
     }
-    gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
+    gas * GAS_PER_HYDROGEN * HYDROGEN_MASS * 1000.0 / dust
 }
 
 /// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
@@ -463,19 +463,7 @@ fn gas_warp_m1_slope(medium: &Medium) -> f64 {
             xp *= x;
         }
     }
-    // Solve the 3×3 symmetric normal equations for [k₀, k₁, k₂] via Gaussian elimination.
-    let mut m = [[s[0], s[1], s[2], t[0]], [s[1], s[2], s[3], t[1]], [s[2], s[3], s[4], t[2]]];
-    for col in 0..3 {
-        let pivot = m[col][col];
-        for row in (col + 1)..3 {
-            let factor = m[row][col] / pivot;
-            for k in col..4 {
-                m[row][k] -= factor * m[col][k];
-            }
-        }
-    }
-    let k2 = m[2][3] / m[2][2];
-    (m[1][3] - m[1][2] * k2) / m[1][1]
+    solve_3x3([[s[0], s[1], s[2]], [s[1], s[2], s[3]], [s[2], s[3], s[4]]], t).map_or(f64::NAN, |k| k[1])
 }
 
 /// Minimum mid-plane height (pc) in the southern gas warp across 14–28 kpc (where the Levine+06

@@ -8,7 +8,7 @@ use gx_galaxy::medium::{HiiRegion, Medium, Phase};
 const SHELL_STRIDE: usize = 40;
 const SHELL_STEPS: usize = 600;
 
-/// Escape fraction of every region's ionising light, weighted by its ionising luminosity.
+/// Leak fraction of every region's ionising light, weighted by its ionising luminosity.
 fn leak_fraction(regions: &[HiiRegion]) -> f64 {
     let leaked: f64 = regions.iter().map(|r| r.leak_fraction * r.ionising_photons_per_s).sum();
     leaked / regions.iter().map(|r| r.ionising_photons_per_s).sum::<f64>()

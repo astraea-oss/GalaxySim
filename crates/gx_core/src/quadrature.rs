@@ -29,6 +29,13 @@ pub const GAUSS_LEGENDRE_8: [(f64, f64); 8] = [
     (0.960_289_856_497_536_3, 0.101_228_536_290_376_3),
 ];
 
+/// ∫ f over [a, b] by the eight-point rule.
+#[inline]
+pub fn gauss_8(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
+    let (mid, half) = (0.5 * (a + b), 0.5 * (b - a));
+    half * GAUSS_LEGENDRE_8.iter().map(|&(u, w)| w * f(mid + half * u)).sum::<f64>()
+}
+
 /// The N-point Gauss–Legendre nodes (ascending) and weights on [−1, 1], by Newton's method on the
 /// Legendre polynomial's recurrence: the constants above where they have the same size, to rounding.
 pub fn gauss_legendre<const N: usize>() -> [(f64, f64); N] {

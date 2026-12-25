@@ -15,6 +15,7 @@
 //! answers scripted clients with a bot challenge), so the shell is re-derived here from the same
 //! map with the same method, and checked against their published statistics.
 
+use crate::score::median;
 use crate::fits;
 use crate::reduce::{self, EDENHOFER, EDENHOFER_AV_PER_E, RV, SMOOTH_SEED, round, round_sig};
 use gx_core::healpix;
@@ -145,7 +146,7 @@ struct Sphere {
 impl Sphere {
     fn new(centre: [f64; 3], radius: f64, mass_solar: f64) -> Sphere {
         let hydrogen = mass_solar * M_SUN / HYDROGEN_MASS / PC_CM.powi(3);
-        Sphere { centre, radius, central: hydrogen * 105.0 / (32.0 * std::f64::consts::PI * radius.powi(3)) }
+        Sphere { centre, radius, central: gx_galaxy::medium::ball_central_density(hydrogen, radius) }
     }
 
     /// ∫ n ds (cm⁻³ pc) along `s u` for s in [a, b] (u a unit vector from the Sun).
@@ -203,15 +204,6 @@ struct Sight {
     excess_column: f64,
     /// O'Neill et al. 2024's shell mass on this sight line (M☉, with helium).
     oneill_mass: f64,
-}
-
-fn median(mut v: Vec<f64>) -> f64 {
-    v.sort_by(f64::total_cmp);
-    let n = v.len();
-    if n == 0 {
-        return f64::NAN;
-    }
-    if n % 2 == 1 { v[n / 2] } else { 0.5 * (v[n / 2 - 1] + v[n / 2]) }
 }
 
 pub fn run(root: &Path, _args: &[String]) {

@@ -9,6 +9,7 @@
 //! business matching (survey offsets, the extragalactic background; WMAP subtracts the
 //! background's monopole and dipole), so their rows are differences from the polar caps.
 
+use gx_core::units::PC_CM;
 use crate::score::{Estimate, Row};
 use gx_galaxy::model::SUN;
 use gx_sky::radio::{Emission, GAMMA_ENERGIES, RadioBand, RadioRequest, gamma_energy, sight_lines};
@@ -224,7 +225,6 @@ fn from_sun(l: f64, b: f64, s: f64) -> [f64; 3] {
 }
 
 const GEV_ERG: f64 = 1.602_176_634e-3;
-const PC_CM: f64 = gx_core::units::PC_CM;
 
 /// The bubbles' γ-ray intensity along a sight line from the Sun (ph cm⁻² s⁻¹ sr⁻¹ GeV⁻¹ on
 /// [`gamma_energy`]), out to 20 kpc in 100 pc steps.

@@ -1,5 +1,6 @@
 //! Young groups are born in the galaxy's molecular clouds (#64, ADR 0006 and 0008).
 
+use gx_core::units::GAS_PER_HYDROGEN;
 use gx_galaxy::clusters::{
     GROUP_TILE_PC, YoungGroup, central_formation_rate, depletion_time_yr, disc_formation_rate, formation_rate, group_surface_density, groups_in_sphere, groups_in_tile,
     measured_formation_rate,
@@ -108,7 +109,7 @@ fn each_cloud_forms_stars_at_its_own_rate() {
     for (name, part) in [("quiet", &clouds[..clouds.len() * 3 / 4]), ("active", &clouds[clouds.len() * 3 / 4..])] {
         let sum = |k: usize| part.iter().filter_map(|c| formed.get(&c.id)).map(|f| f[k]).sum::<f64>();
         let today: f64 = part.iter().map(|c| c.star_formation_rate).sum();
-        let average: f64 = part.iter().map(|c| 1.37 * c.mass_solar / depletion_time_yr(radius(c.centre_pc))).sum();
+        let average: f64 = part.iter().map(|c| GAS_PER_HYDROGEN * c.mass_solar / depletion_time_yr(radius(c.centre_pc))).sum();
         assert!((sum(0) / 2.0e6 / today - 1.0).abs() < 0.12, "{name}: {} of {today} M☉/yr today", sum(0) / 2.0e6);
         assert!((sum(1) / 27.0e6 / average - 1.0).abs() < 0.05, "{name}: {} of {average} M☉/yr on average", sum(1) / 27.0e6);
     }

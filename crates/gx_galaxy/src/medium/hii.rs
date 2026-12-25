@@ -8,16 +8,16 @@
 //! bodies; this module is private to `medium`. Every canonical value uses only basic `f64`
 //! arithmetic and `libm` (ADR 0005).
 
-use super::clouds::CloudIndex;
+use super::clouds::{CloudIndex, GasDust};
 use super::rims::{IonisedRim, Rims};
 use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale};
 use crate::clusters::{GROUP_TILE_PC, YoungGroup, groups_in_tile};
 use crate::nebulae::{can_host_nebula, ionizing_photons, massive_members, parent_cloud_density};
 use crate::stellar::StellarGrid;
 use gx_core::Rng;
-use gx_core::quadrature::GAUSS_LEGENDRE_8;
+use gx_core::quadrature::gauss_8;
 use gx_core::rng::key;
-use gx_core::units::{HYDROGEN_MASS, M_SUN, PC_CM};
+use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_MASS, M_SUN, PC_CM};
 use libm::{cbrt, floor, hypot, pow, sqrt};
 use std::f64::consts::PI;
 
@@ -110,8 +110,6 @@ const LINEWIDTH_NORM_KM_S: f64 = 0.72;
 /// Star-formation efficiency of the embedded cluster's parent clump, ε = M★/(M★ + M_gas): 10–30%
 /// (Lada & Lada 2003, ARA&A 41, 57, §5), drawn log-uniformly per region.
 const STAR_FORMATION_EFFICIENCY: (f64, f64) = (0.10, 0.30);
-/// Gas mass per hydrogen mass, the medium's ×1.36.
-const GAS_PER_HYDROGEN: f64 = 1.36;
 /// Shell thickness over bubble radius, drawn uniformly per region (#37: 0.25–0.4). It is the width
 /// of the ring as seen, the shell profile's full width at half maximum.
 const SHELL_THICKNESS: (f64, f64) = (0.25, 0.40);
@@ -317,11 +315,6 @@ pub(super) fn radial_moment(lo: f64, hi: f64, f: impl Fn(f64) -> f64) -> f64 {
     const PANELS: usize = 8;
     let step = (hi - lo) / PANELS as f64;
     (0..PANELS).map(|k| gauss_8(&f, lo + step * k as f64, lo + step * (k + 1) as f64)).sum()
-}
-
-fn gauss_8(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
-    let (mid, half) = (0.5 * (a + b), 0.5 * (b - a));
-    half * GAUSS_LEGENDRE_8.iter().map(|&(u, w)| w * f(mid + half * u)).sum::<f64>()
 }
 
 /// ∫ f over [lo, hi], split at `breaks` (any order, any outside [lo, hi] ignored), each piece by
@@ -576,23 +569,6 @@ pub(super) struct HiiIndex {
     pub arm_scale: f64,
 }
 
-/// What H II regions hold at a point.
-#[derive(Clone, Copy, Debug, Default)]
-pub(super) struct HiiGas {
-    pub gas: f64,
-    pub dust: f64,
-}
-
-impl HiiGas {
-    pub fn scaled(self, factor: f64) -> HiiGas {
-        HiiGas { gas: self.gas * factor, dust: self.dust * factor }
-    }
-
-    pub fn add(self, other: HiiGas) -> HiiGas {
-        HiiGas { gas: self.gas + other.gas, dust: self.dust + other.dust }
-    }
-}
-
 /// The **ionised rims** a region's leaked light raises on the **molecular clouds** inside its halo of
 /// `radius` pc, their hydrogen (M☉), and the share of the light they stop. The light reaching a cloud is
 /// what the clouds and the halo's (1 − r²/R²)² gas nearer the stars have left of it, and a rim's
@@ -761,8 +737,8 @@ impl HiiIndex {
     }
 
     /// The gas at a point, and the region whose bubble holds it (the first in canonical order).
-    pub fn point(&self, p: [f64; 3]) -> (HiiGas, Option<HiiRegionId>) {
-        let mut out = HiiGas::default();
+    pub fn point(&self, p: [f64; 3]) -> (GasDust, Option<HiiRegionId>) {
+        let mut out = GasDust::default();
         let mut inside: Option<u32> = None;
         for b in self.near(p[0], p[0]) {
             let n = b.density_at(p);
@@ -777,12 +753,12 @@ impl HiiIndex {
     }
 
     /// Mean gas over the cube of side `scale` centred on `centre`.
-    pub fn cube_mean(&self, centre: [f64; 3], scale: f64) -> HiiGas {
+    pub fn cube_mean(&self, centre: [f64; 3], scale: f64) -> GasDust {
         let half = 0.5 * scale;
         let lo = centre.map(|c| c - half);
         let hi = centre.map(|c| c + half);
         let volume = scale * scale * scale;
-        let mut out = HiiGas::default();
+        let mut out = GasDust::default();
         for b in self.near(lo[0], hi[0]) {
             let n = b.box_integral(lo, hi) / volume;
             out.gas += n;
@@ -792,8 +768,8 @@ impl HiiIndex {
     }
 
     /// Column (cm⁻³ pc) along the segment.
-    pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> HiiGas {
-        let mut out = HiiGas::default();
+    pub fn column(&self, from: [f64; 3], to: [f64; 3], length: f64) -> GasDust {
+        let mut out = GasDust::default();
         if length <= 0.0 {
             return out;
         }

@@ -8,7 +8,7 @@
 //!
 //! A cloud's groups younger than [`EMBEDDED_MYR`] formed at its rate today ([`rate`]), which follows
 //! its dense gas. Older ones formed when its activity was another, so they follow its average
-//! ([`Nursery::average_rate`]): both average to gas over **depletion time**.
+//! ([`ParentCloud::average_rate`]): both average to gas over **depletion time**.
 //!
 //! Near Sol the clouds are the catalogued ones, and every group there is born in one of them (ADR 0002):
 //! embedded groups at the published rate where one is known, older ones at the cloud's average.
@@ -16,11 +16,12 @@
 //! Wright & Martínez García 2025 (MNRAS 538, 1367) count 2900 M☉ Myr⁻¹ within 1 kpc from its OB stars,
 //! 0.9×10⁻³ M☉ yr⁻¹ kpc⁻², under half the solar circle's mean.
 
-use super::filaments::{DENSE_SHARE_MEAN, TOTAL_PER_HYDROGEN};
+use super::filaments::DENSE_SHARE_MEAN;
 use super::inner::{self, Zone};
 use super::{CLOUD_TILE_PC, CloudRecord, MassLaw, MolecularCloudId, Phase, SOLAR_RADIUS_PC, SeedingLaws, Sites, catalogued_core, hierarchy, in_grid, molecular_arm_contrast, molecular_surface_density_radial, named_cloud, seeded_clouds, tile_slot};
 use crate::medium::{MidplaneRipples, midplane_height};
 use gx_core::Rng;
+use gx_core::units::GAS_PER_HYDROGEN;
 use libm::{atan2, exp, hypot, pow};
 
 /// Side (pc) of the tiles clouds are seeded by.
@@ -62,7 +63,7 @@ pub fn depletion_time_yr(radius_pc: f64) -> f64 {
 fn average_rate(cloud: &CloudRecord) -> f64 {
     let c = cloud.centre_pc;
     let time = if cloud.id.is_central() { CENTRAL_DEPLETION_TIME_YR } else { depletion_time_yr(hypot(c[0], c[1])) };
-    cloud.mass_solar * TOTAL_PER_HYDROGEN / time
+    cloud.mass_solar * GAS_PER_HYDROGEN / time
 }
 
 /// A cloud's star formation rate today (M☉ yr⁻¹): the published one, or its average rate times its dense
@@ -75,18 +76,18 @@ pub(super) fn rate(cloud: &CloudRecord) -> f64 {
 }
 
 /// A molecular cloud as the birthplace of young groups.
-pub(crate) struct Nursery {
+pub(crate) struct ParentCloud {
     seed: u64,
     record: CloudRecord,
     /// Its number in its tile: distinct, and in the clouds' canonical order.
     pub number: i64,
 }
 
-/// Bits of a nursery's number that count clouds of one source, below those that tell the source.
+/// Bits of a parent cloud's number that count clouds of one source, below those that tell the source.
 const NUMBER_BITS: u32 = 14;
 
-impl Nursery {
-    fn new(seed: u64, record: CloudRecord) -> Nursery {
+impl ParentCloud {
+    fn new(seed: u64, record: CloudRecord) -> ParentCloud {
         let id = record.id;
         let (source, index) = match (id.catalogued_index(), id.named_index(), id.seeded_parts()) {
             (Some(index), _, _) => (Zone::ALL.len() + 1, index),
@@ -95,7 +96,7 @@ impl Nursery {
             _ => unreachable!("a molecular cloud is catalogued, named or seeded"),
         };
         assert!(index < 1 << NUMBER_BITS, "cloud {id} is number {index} of its tile");
-        Nursery { seed, record, number: ((source << NUMBER_BITS) | index) as i64 }
+        ParentCloud { seed, record, number: ((source << NUMBER_BITS) | index) as i64 }
     }
 
     pub fn id(&self) -> MolecularCloudId {
@@ -104,7 +105,7 @@ impl Nursery {
 
     /// Gas (M☉), helium included.
     pub fn gas_solar(&self) -> f64 {
-        self.record.mass_solar * TOTAL_PER_HYDROGEN
+        self.record.mass_solar * GAS_PER_HYDROGEN
     }
 
     /// Star formation rate (M☉ yr⁻¹) of the groups embedded in it.
@@ -131,7 +132,7 @@ impl Nursery {
 
 /// Every cloud of one tile that young groups are born in, in the clouds' canonical order. Needs
 /// nothing but the seed and the tile.
-pub(crate) fn nurseries(seed: u64, [tx, ty]: [i64; 2]) -> Vec<Nursery> {
+pub(crate) fn parent_clouds(seed: u64, [tx, ty]: [i64; 2]) -> Vec<ParentCloud> {
     let (Ok(tx), Ok(ty)) = (i32::try_from(tx), i32::try_from(ty)) else { return Vec::new() };
     if !in_grid(tx, ty) {
         return Vec::new();
@@ -145,7 +146,7 @@ pub(crate) fn nurseries(seed: u64, [tx, ty]: [i64; 2]) -> Vec<Nursery> {
         .into_iter()
         .chain(catalogued.chain(named))
         .filter(|record| record.phase == Phase::Molecular && record.mass_solar > 0.0)
-        .map(|record| Nursery::new(seed, record))
+        .map(|record| ParentCloud::new(seed, record))
         .collect()
 }
 
@@ -154,7 +155,7 @@ pub(crate) fn nurseries(seed: u64, [tx, ty]: [i64; 2]) -> Vec<Nursery> {
 pub(crate) fn expected_rates(x: f64, y: f64, mut add: impl FnMut(f64, CloudMasses)) {
     let radius = hypot(x, y);
     let laws = SeedingLaws::get();
-    let time = depletion_time_yr(radius) / TOTAL_PER_HYDROGEN;
+    let time = depletion_time_yr(radius) / GAS_PER_HYDROGEN;
     let disc = molecular_surface_density_radial(radius) * molecular_arm_contrast(radius, atan2(y, x)) * laws.clouds_share;
     add(disc / time, if radius < SOLAR_RADIUS_PC { CloudMasses::Inner } else { CloudMasses::Outer });
     for zone in Zone::ALL {
@@ -163,7 +164,7 @@ pub(crate) fn expected_rates(x: f64, y: f64, mut add: impl FnMut(f64, CloudMasse
             continue;
         }
         if zone.central() {
-            add(inner::cmz_surface_density(x, y) * TOTAL_PER_HYDROGEN / CENTRAL_DEPLETION_TIME_YR, CloudMasses::Central);
+            add(inner::cmz_surface_density(x, y) * GAS_PER_HYDROGEN / CENTRAL_DEPLETION_TIME_YR, CloudMasses::Central);
         } else {
             add(zone.surface_density(x, y) / time, CloudMasses::Inner);
         }
@@ -198,7 +199,7 @@ impl CloudMasses {
             let m = super::MASS_MIN_SOLAR * exp(step * (k as f64 + 0.5));
             let slope = if m < super::MASS_TURNOVER_SOLAR { super::MASS_LOW_SLOPE } else { law.high_slope };
             let weight = m * m * pow(m / super::MASS_TURNOVER_SOLAR, slope);
-            sum += weight * f(m * TOTAL_PER_HYDROGEN);
+            sum += weight * f(m * GAS_PER_HYDROGEN);
             mass += weight;
         }
         sum / mass
@@ -218,7 +219,7 @@ mod tests {
         for (kpc, published) in [(5.0, 0.46), (8.5, 0.77), (12.0, 1.3), (15.0, 2.0)] {
             let time = depletion_time_yr(1000.0 * kpc) / 1e9;
             assert!((time / published - 1.0).abs() < 0.03, "{kpc} kpc: {time} Gyr");
-            let gas = 83.0 * exp(-kpc / 2.0) * 1.36 * 1e6;
+            let gas = 83.0 * exp(-kpc / 2.0) * GAS_PER_HYDROGEN * 1e6;
             let stars = pow(10.0, -0.30 - 0.28 * kpc);
             assert!((time * 1e9 * stars / gas - 1.0).abs() < 0.03, "{kpc} kpc: {} Gyr measured", gas / stars / 1e9);
         }
@@ -226,15 +227,15 @@ mod tests {
     }
 
     #[test]
-    fn nurseries_are_the_medium_s_clouds() {
+    fn parent_clouds_are_the_medium_s_clouds() {
         let medium = crate::medium::Medium::new(42);
         let tile = |c: [f64; 3]| [(c[0] / TILE_PC).floor() as i64, (c[1] / TILE_PC).floor() as i64];
         for place in [[4500.0, 2300.0, 0.0], [0.0, 130.0, 0.0], [8000.0, 200.0, 0.0], [-9000.0, 400.0, 0.0]] {
-            let nurseries = nurseries(42, tile(place));
-            let today: Vec<_> = nurseries.iter().map(|n| (n.id(), n.record.centre_pc, n.record.mass_solar)).collect();
+            let parent_clouds = parent_clouds(42, tile(place));
+            let today: Vec<_> = parent_clouds.iter().map(|n| (n.id(), n.record.centre_pc, n.record.mass_solar)).collect();
             let clouds: Vec<_> = medium.molecular_clouds().filter(|c| tile(c.centre_pc) == tile(place) && c.mass_solar > 0.0).map(|c| (c.id, c.centre_pc, c.mass_solar)).collect();
             assert_eq!(today, clouds);
-            assert!(nurseries.windows(2).all(|w| w[0].number < w[1].number), "numbers follow the canonical order");
+            assert!(parent_clouds.windows(2).all(|w| w[0].number < w[1].number), "numbers follow the canonical order");
         }
     }
 }

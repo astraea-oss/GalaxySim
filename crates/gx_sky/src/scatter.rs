@@ -34,6 +34,7 @@
 //!   to the group as a disc of the scattering-weighted mean radius in V. Naked-eye field stars get the
 //!   same, out to where each one's own light falls to the grid's: under a parsec for the Sun's
 //!   kind, tens for supergiants. An observer inside a nebula sees only the grid's level of it.
+use gx_core::units::PC;
 use crate::lines::{self, ALL_LINES, Line};
 use crate::starlight::{BANDS as GRID_BANDS, CENTRES_UM, CHANNELS, H_ALPHA, MOMENTS, cell_radius_pc, chords, light_per_draw, vertical_legendre};
 use crate::{LUMINOSITY_FUNCTIONS, SkyBand, Starlight, luminosity_functions_at, model, outside, photometry::sky_slot};
@@ -42,7 +43,6 @@ use gx_galaxy::{extinction::Band, medium::Medium};
 type Vec3 = [f64; 3];
 const C_CM: f64 = 2.997_924_58e10;
 const L_SUN_W: f64 = 3.828e26;
-const PC_M: f64 = 3.085_677_581e16;
 const MAG_PER_TAU: f64 = 1.085_736;
 /// Albedo is tabulated to 5.6 µm; longer bands are not scattered.
 const LONGEST_UM: f64 = 5.;
@@ -172,7 +172,7 @@ impl Scattering {
             };
             let slot_light: f64 = weighted
                 .iter()
-                .map(|&(j, d)| d * LUMINOSITY_FUNCTIONS[j].prefix(slot).last().unwrap() * 4. * std::f64::consts::PI * (10. * PC_M).powi(2))
+                .map(|&(j, d)| d * LUMINOSITY_FUNCTIONS[j].prefix(slot).last().unwrap() * 4. * std::f64::consts::PI * (10. * PC).powi(2))
                 .sum();
             let centres = &CENTRES_UM[..GRID_BANDS];
             let hi = centres.partition_point(|&c| c <= lambda).clamp(1, GRID_BANDS - 1);
@@ -226,7 +226,7 @@ impl Scattering {
             let flux = self.bands.iter().map(|b| {
                 let luminosity = ((0..GRID_BANDS).map(|q| b.weight[q] * s.luminosity_lsun[q]).sum::<f64>() + b.weight[H_ALPHA] * s.h_alpha_lsun) * L_SUN_W;
                 let share = nebula(s.av_per_pc * b.relative / MAG_PER_TAU * r_c).0;
-                (b.out, b.albedo * luminosity * share / (4. * std::f64::consts::PI * (distance * PC_M).powi(2)))
+                (b.out, b.albedo * luminosity * share / (4. * std::f64::consts::PI * (distance * PC).powi(2)))
             });
             emit(direction, (radius / distance).atan(), distance, flux.collect());
         }

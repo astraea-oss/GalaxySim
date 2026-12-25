@@ -26,6 +26,23 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
 
+## Licences still to be settled (ADR 0003)
+
+**Redistribution of the MIST tables is not clearly allowed. The owner must settle it before a
+release ships them:** ask the MIST team, or replace the tables. This covers three bundled files:
+`stellar_tracks.bin.gz` (its isochrones), `mist_colours.bin.gz` and `mist_ultraviolet.bin.gz`.
+
+* **MIST:** checked 25 December 2026 at <https://mist.science/> (home, references and model grids
+  pages). Every page is marked "© MIST. All rights reserved". None states a licence or grants
+  redistribution, of the files or of tables made from them. They ask users to cite Dotter 2016,
+  Choi et al. 2016, Dotter 2026 and Bauer et al. 2025.
+* **Draine's dust tables:** checked 25 December 2026 at
+  <https://www.astro.princeton.edu/~draine/dust/dust.html>, `dustmix.html` and `scat.html`. They
+  state no licence or terms, only which papers to cite. No file of Draine's is bundled, but the 35
+  albedo and ⟨cos θ⟩ values in `gx_sky::outside` are copied from one, and `dust_emission.json` is
+  computed from two others (see Dust emission). A few dozen published numbers are likely less of a
+  problem than MIST's grids; the owner should confirm that too.
+
 ## Sky scorecard references (ADR 0003)
 
 The `sky` targets are the rounded project benchmarks in
@@ -90,7 +107,7 @@ footprint and the conversions.
   reddening back. Each voxel keeps only the dust **in excess of the model's smooth atomic layers**
   (`Medium::smooth_reddening_per_pc`, galaxy seed 42), so catalogued and smooth dust together
   reproduce the map instead of double counting it. **Re-run the reduction whenever the smooth atomic
-  layers or the dust-to-gas scale change.**
+  layers or the gas-to-dust ratio change.**
 * **Segmentation:** voxels whose excess hydrogen density is at least 5 cm⁻³ form connected trunks.
   Each trunk is split, dendrogram fashion, at densities ×2, ×4, … (8 levels) wherever two or more
   sub-regions are detected clouds on their own. The remaining voxels go to the nearest sub-region.
@@ -151,7 +168,7 @@ inner edge (and inside Loop I beyond it) and lays that column between the edges 
   threads and 8 GB of memory). It reads the map from `downloads/edenhofer2024/` (downloading it with
   `curl` if missing) and `catalogued_clouds.json`, and rewrites the table deterministically. Run by
   hand, never in CI. **Re-run it after `reduce-clouds`, and whenever the smooth layers or the
-  dust-to-gas scale change.**
+  gas-to-dust ratio change.**
 
 ## Star formation in catalogued clouds
 

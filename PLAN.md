@@ -219,6 +219,9 @@ you've signed off.
     galaxy-wide, above Licquia & Newman 2015's 1.65 ± 0.19 and inside Elia et al. 2022's 2.0 ± 0.7.
   - The way dense gas forms stars then varies with radius (1.5 times Lada et al. 2010's rate at 5 kpc,
     1.05 at the Sun, 0.4 at 15 kpc), because clouds' dense shares do not.
+  - Near Sol groups are born in the catalogued clouds (review of Phase 2b), whose molecular cores hold
+    0.33 M☉ pc⁻² of hydrogen within 1 kpc against CO's 0.68 and the solar circle's 1.25: half the shortfall
+    is real. Their rate agrees with the one counted from OB stars there.
   - Young groups cover ages 1–30 Myr and field stars start at 30 Myr, so stars under 1 Myr are in
     neither. The field disc's own recent star formation is far higher than the groups'; changing it
     would move field stars, and waits for its own decision.

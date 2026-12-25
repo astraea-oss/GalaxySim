@@ -383,7 +383,7 @@ impl Canvas<'_> {
             }
             return;
         }
-        let central = total * 105. / (32. * PI * r * r * r);
+        let central = gx_galaxy::medium::ball_central_density(total, r);
         for run in runs.into_iter().take(count).flatten() {
             for t in run {
                 let d = self.directions[t];

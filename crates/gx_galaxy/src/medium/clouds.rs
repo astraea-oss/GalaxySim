@@ -23,7 +23,6 @@ pub(super) use complexes::Population;
 pub(super) use pillars::{ShadowBody, ShadowIndex};
 pub use pillars::{Pillar, PillarId};
 pub use filaments::{CRITICAL_LINE_MASS, Filament, FilamentId, PrestellarCore, PrestellarCoreId};
-pub(super) use filaments::TOTAL_PER_HYDROGEN;
 use filaments::{DenseHit, StarFormation};
 
 use super::catalogue::{Catalogue, heliocentric};
@@ -32,7 +31,7 @@ use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale, soft_min_with_powe
 use crate::model::min_abs;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use gx_core::Rng;
-use gx_core::quadrature::GAUSS_LEGENDRE_8;
+use gx_core::quadrature::gauss_8;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, PC_CM};
 use libm::{asin, atan2, cos, exp, floor, hypot, pow, sqrt};
 use std::sync::OnceLock;
@@ -164,8 +163,8 @@ pub struct MolecularCloud {
     pub zone: Option<Zone>,
 }
 
-/// Molecular hydrogen and interstellar dust equivalent (depleted H at R₀) returned by internal
-/// molecular cloud queries.
+/// Hydrogen of one phase and the interstellar dust it carries, as the depleted hydrogen at R₀ that holds
+/// as much: what clouds, H II regions, rims, pillars and globules answer internal queries with.
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct GasDust {
     pub gas: f64,
@@ -185,6 +184,11 @@ impl GasDust {
             gas: self.gas * factor,
             dust: self.dust * factor,
         }
+    }
+
+    #[inline]
+    pub(super) fn add(self, other: GasDust) -> GasDust {
+        GasDust { gas: self.gas + other.gas, dust: self.dust + other.dust }
     }
 }
 
@@ -466,10 +470,15 @@ struct CloudRecord {
     stars: StarFormation,
 }
 
+/// Central density of a ball of radius R holding `total` with density ∝ (1 − r²/R²)², which every ball of
+/// the medium has. Lengths and amounts in any one set of units.
+pub fn ball_central_density(total: f64, radius: f64) -> f64 {
+    total * (105.0 / (32.0 * PI * (radius * radius * radius)))
+}
+
 impl CloudRecord {
     fn new(id: MolecularCloudId, phase: Phase, centre_pc: [f64; 3], radius_pc: f64, mass_solar: f64) -> CloudRecord {
         let total_h_vol = mass_solar * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
-        let r3 = radius_pc * radius_pc * radius_pc;
         CloudRecord {
             id,
             phase,
@@ -477,7 +486,7 @@ impl CloudRecord {
             radius_pc,
             inv_r2: 1.0 / (radius_pc * radius_pc),
             mass_solar,
-            central_n_h: total_h_vol * (105.0 / (32.0 * PI * r3)),
+            central_n_h: ball_central_density(total_h_vol, radius_pc),
             total_h_vol,
             dust_per_h: DUST_PER_HYDROGEN[phase as usize] * dust_metallicity_scale(hypot(centre_pc[0], centre_pc[1])),
             stars: StarFormation::default(),
@@ -698,26 +707,18 @@ fn int_const_z(y: f64, z: f64, a0: f64, inv_r2: f64) -> f64 {
     z * y * (c0 + y2 * (c2 / 3.0 + y2 * (c4 * 0.2)))
 }
 
-fn gl8_1d(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
-    let mid = 0.5 * (a + b);
-    let half = 0.5 * (b - a);
-    let mut sum = 0.0;
-    for (u, w) in GAUSS_LEGENDRE_8 {
-        sum += w * f(mid + half * u);
-    }
-    half * sum
-}
-
+/// ∫ f over [a, b], halved until it is right to a share `tol` of itself (`hii::integrate_pieces` stops at
+/// an absolute tolerance instead).
 fn integrate_gl8(f: &impl Fn(f64) -> f64, a: f64, b: f64, tol: f64) -> f64 {
-    let whole = gl8_1d(f, a, b);
+    let whole = gauss_8(f, a, b);
     let abs_floor = (tol * whole.abs()).max(1e-300);
     adaptive_gl8(f, a, b, whole, tol, abs_floor, 0)
 }
 
 fn adaptive_gl8(f: &impl Fn(f64) -> f64, a: f64, b: f64, whole: f64, tol: f64, abs_floor: f64, depth: u32) -> f64 {
     let mid = 0.5 * (a + b);
-    let left = gl8_1d(f, a, mid);
-    let right = gl8_1d(f, mid, b);
+    let left = gauss_8(f, a, mid);
+    let right = gauss_8(f, mid, b);
     let halves = left + right;
     if depth >= 8 || (halves - whole).abs() <= (tol * halves.abs()).max(abs_floor) {
         return halves;
@@ -774,15 +775,27 @@ pub(super) struct CloudBody<'a> {
     record: &'a CloudRecord,
 }
 
+/// A ball of one phase's gas, density ∝ (1 − r²/R²)², to be drawn.
+pub(in crate::medium) struct Ball {
+    pub centre_pc: [f64; 3],
+    pub radius_pc: f64,
+    /// ∫ n dV (cm⁻³ pc³); negative for gas taken from another body.
+    pub hydrogen: f64,
+    /// Dust-equivalent hydrogen per hydrogen.
+    pub dust_per_h: f64,
+    pub phase: Phase,
+}
+
 impl CloudBody<'_> {
     pub fn bound(&self) -> ([f64; 3], f64) {
         (self.record.centre_pc, self.record.radius_pc)
     }
 
-    /// Hands `visit` each sphere's centre, radius (pc), hydrogen (cm⁻³ pc³), dust-equivalent hydrogen
-    /// per hydrogen and phase; see [`super::pieces::DustBody::draw`].
-    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, f64, Phase)) {
-        hierarchy::draw(self.seed, self.record, view, &mut |centre, radius, total| visit(centre, radius, total, self.record.dust_per_h, self.record.phase));
+    /// Hands `visit` each of its balls; see [`super::pieces::DustBody::draw`].
+    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut(Ball)) {
+        hierarchy::draw(self.seed, self.record, view, &mut |centre_pc, radius_pc, hydrogen| {
+            visit(Ball { centre_pc, radius_pc, hydrogen, dust_per_h: self.record.dust_per_h, phase: self.record.phase })
+        });
     }
 }
 

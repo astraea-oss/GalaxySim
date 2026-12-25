@@ -44,8 +44,8 @@
 //!   speed of the phase mix in quadrature with 10 km s⁻¹ of turbulence and the Alfvén speed of a
 //!   5 µG field (below it the disturbance is no longer a shock). Near the Sun this is a few ×10⁵ yr;
 //!   in thin hot gas it is far sooner.
-//! - Filaments come from the medium's turbulent noise (#46), which has not landed; remnants are
-//!   smooth spheres until then.
+//! - Remnants are smooth spheres: the turbulent noise of the medium around them (#46) does not shape
+//!   their shells into filaments.
 //!
 //! Superbubbles (groups with two or more supernovae so far): the wind-bubble solution of Weaver et
 //! al. 1977 (ApJ 218, 377, eqs. 51, 37 and 41 as scaled there) with the mean mechanical luminosity
@@ -84,14 +84,14 @@
 //! `libm` (ADR 0005).
 
 use super::catalogue::{galactocentric, heliocentric};
-use super::{GAS_PER_HYDROGEN, IONISED_FRACTION, Medium, State};
+use super::{IONISED_FRACTION, Medium, State};
 use crate::clusters::{GROUP_TILE_PC, formation_rate, group_max_drift_pc, groups_in_tile, member_births};
 use crate::model::{BULGE_SCALES_PC, DISCS, YOUNG_GROUP_AGE_GYR, bar_cos_sin, disk_flare_factors, imf_cdf, initial_mass, thin_disc_iron_offset};
 use crate::sampler::{Birth, SystemId};
 use crate::stellar::{Kind, StellarGrid};
 use gx_core::{PerSeed, Rng};
 use gx_core::rng::{key, subkey};
-use gx_core::units::{HYDROGEN_MASS, M_SUN, PC_CM, YEAR};
+use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_MASS, M_SUN, PC_CM, YEAR};
 use libm::{cbrt, cos, floor, hypot, log, pow, sin, sqrt, tgamma};
 use serde_json::Value;
 use std::f64::consts::{PI, TAU};
@@ -460,10 +460,20 @@ pub(super) fn radio_surface_brightness(n_h: f64, speed: f64, radius: f64) -> f64
     luminosity / (4.0 * PI * PI * radius * radius) * 1e-3
 }
 
-/// The Weaver et al. 1977 bubble of `supernovae` over `t` (s) in `ambient`: radius (cm), shell
-/// speed (cm s⁻¹), interior temperature (K) and hydrogen density (cm⁻³), and whether it stalled;
-/// None once a stalled bubble has been refilled.
-pub(super) fn superbubble(supernovae: u32, t: f64, ambient: Ambient) -> Option<(f64, f64, f64, f64, bool)> {
+/// A bubble several supernovae blew.
+pub(super) struct Superbubble {
+    pub radius_cm: f64,
+    /// Of its shell.
+    pub speed_cm_s: f64,
+    pub interior_temperature_k: f64,
+    /// Hydrogen (cm⁻³).
+    pub interior_density_cm3: f64,
+    pub stalled: bool,
+}
+
+/// The Weaver et al. 1977 bubble of `supernovae` over `t` (s) in `ambient`; None once a stalled bubble
+/// has been refilled.
+pub(super) fn superbubble(supernovae: u32, t: f64, ambient: Ambient) -> Option<Superbubble> {
     let l36 = supernovae as f64 * ERG_PER_SUPERNOVA / t / 1e36;
     let n0 = ambient.n_h;
     let at = |t6: f64| {
@@ -476,7 +486,7 @@ pub(super) fn superbubble(supernovae: u32, t: f64, ambient: Ambient) -> Option<(
     let (r, temp, n) = at(t6);
     let pressure = IONISED_PARTICLES_PER_H * n * K_B * temp;
     if pressure > ambient.pressure() {
-        return Some((r, 0.6 * r / t, temp, n, false));
+        return Some(Superbubble { radius_cm: r, speed_cm_s: 0.6 * r / t, interior_temperature_k: temp, interior_density_cm3: n, stalled: false });
     }
     // P ∝ t^{−4/5}: the stall time, when the interior pressure met the ambient. Once confined, the
     // cavity is refilled by the ambient gas in a crossing time R / c_eff.
@@ -485,7 +495,7 @@ pub(super) fn superbubble(supernovae: u32, t: f64, ambient: Ambient) -> Option<(
     if (t6 - t6_stall) * 1e6 * YEAR > r / ambient.sound {
         return None;
     }
-    Some((r, 0.0, temp, n, true))
+    Some(Superbubble { radius_cm: r, speed_cm_s: 0.0, interior_temperature_k: temp, interior_density_cm3: n, stalled: true })
 }
 
 /// A neutron star's spin-down luminosity today (erg s⁻¹) and the energy (erg) its wind has injected,
@@ -696,19 +706,19 @@ impl RemnantIndex {
             let since_first = (group.age_gyr - first) * 1e9 * YEAR;
             let count = group.deaths.len() as u32;
             if count >= 2
-                && let Some((r, v, temp, n, stalled)) = superbubble(count, since_first, ambient)
+                && let Some(bubble) = superbubble(count, since_first, ambient)
             {
                 bubbles.push(Remnant {
                     id: RemnantId::new(RemnantId::KIND_SUPERBUBBLE, bubbles.len()),
                     kind: RemnantKind::Superbubble,
                     supernova_type: None,
-                    stage: if stalled { RemnantStage::Stalled } else { RemnantStage::Expanding },
+                    stage: if bubble.stalled { RemnantStage::Stalled } else { RemnantStage::Expanding },
                     centre_pc: group.centre,
-                    radius_pc: r / PC_CM,
+                    radius_pc: bubble.radius_cm / PC_CM,
                     age_yr: since_first / YEAR,
-                    shock_velocity_km_s: v / KM_S,
-                    interior_temperature_k: temp,
-                    interior_density_cm3: n,
+                    shock_velocity_km_s: bubble.speed_cm_s / KM_S,
+                    interior_temperature_k: bubble.interior_temperature_k,
+                    interior_density_cm3: bubble.interior_density_cm3,
                     ambient_density_cm3: ambient.n_h,
                     supernovae: count,
                     compact_object: None,
@@ -726,9 +736,9 @@ impl RemnantIndex {
                 if ago_yr > SEEDED_WINDOW_YR {
                     continue;
                 }
-                let inside = if k >= 1 { superbubble(k as u32, since_first, ambient) } else { None }.map(|(r, _, temp, n, _)| {
-                    let sound = sqrt(IONISED_PARTICLES_PER_H * K_B * temp / (GAS_PER_HYDROGEN * M_H_G));
-                    (Ambient { n_h: n, sound: hypot(sound, TURBULENT_SPEED), zeta: ambient.zeta }, r)
+                let inside = if k >= 1 { superbubble(k as u32, since_first, ambient) } else { None }.map(|bubble| {
+                    let sound = sqrt(IONISED_PARTICLES_PER_H * K_B * bubble.interior_temperature_k / (GAS_PER_HYDROGEN * M_H_G));
+                    (Ambient { n_h: bubble.interior_density_cm3, sound: hypot(sound, TURBULENT_SPEED), zeta: ambient.zeta }, bubble.radius_cm)
                 });
                 let presupernova = presupernova_mass(grid, &death.birth, death.collapse_gyr);
                 let star = death.birth.system_id();
@@ -887,8 +897,7 @@ fn tile_slot(x: f64, y: f64) -> Option<usize> {
 /// The birth mass (M☉) whose lifetime equals the young-group window, at solar metallicity.
 fn window_mass(grid: &StellarGrid) -> f64 {
     let lifetime = |m: f64| {
-        let birth = Birth { cell: [0; 3], population: 0, index: 0, position_pc: [0.0; 3], initial_mass: m, age_gyr: 1.0, feh: 0.0, group_id: None, component: 0, system_size: 1, orbit: None, evolution: Default::default() };
-        grid.pre_remnant_end_gyr(&birth)
+        grid.pre_remnant_end_gyr(&Birth::single(m, 1.0, 0.0))
     };
     let (mut lo, mut hi) = (8.0, 20.0);
     for _ in 0..60 {
@@ -941,7 +950,7 @@ fn seeded_field_collapses(seed: u64, medium: &Medium, grid: &StellarGrid) -> Vec
             let mass = initial_mass(low_cdf + rng.random() * (high_cdf - low_cdf));
             let ago_yr = rng.random() * SEEDED_WINDOW_YR;
             let feh = thin_disc_iron_offset(radius);
-            let birth = Birth { cell: [0; 3], population: 0, index: 0, position_pc: [x, y, z], initial_mass: mass, age_gyr: 1.0, feh, group_id: None, component: 0, system_size: 1, orbit: None, evolution: Default::default() };
+            let birth = Birth { position_pc: [x, y, z], ..Birth::single(mass, 1.0, feh) };
             let lifetime = grid.pre_remnant_end_gyr(&birth);
             let presupernova = presupernova_mass(grid, &birth, lifetime);
             let spin = spin_down(&key(seed, b"field pulsar spin", &[index as i64]), ago_yr * YEAR);
@@ -1080,8 +1089,9 @@ mod tests {
         // Zucker et al. 2022: 15 (+11/−7) supernovae over 14.4 Myr into 2.7 cm⁻³ gave a bubble of
         // 165 ± 6 pc expanding at 6.7 km/s. Weaver's adiabatic solution is known to overshoot.
         let ambient = Ambient { n_h: 2.7, sound: 1.0 * KM_S, zeta: 1.0 };
-        let (r, v, _, _, stalled) = superbubble(15, 14.4e6 * YEAR, ambient).expect("a driven bubble");
-        assert!(!stalled);
+        let bubble = superbubble(15, 14.4e6 * YEAR, ambient).expect("a driven bubble");
+        let (r, v) = (bubble.radius_cm, bubble.speed_cm_s);
+        assert!(!bubble.stalled);
         assert!((150.0..260.0).contains(&(r / PC_CM)), "radius {} pc", r / PC_CM);
         assert!((5.0..12.0).contains(&(v / KM_S)), "speed {} km/s", v / KM_S);
     }

@@ -10,6 +10,7 @@
 //! The infrared bands carry each star's photosphere beyond Ks as a blackbody at its own
 //! temperature, scaled to its Ks flux: band-mean F_ν = F_ν(Ks) ⟨B_ν(T)⟩ / B_ν(2.16 µm, T), as AB
 //! magnitudes. Molecular bands, dusty envelopes of AGB stars and other excesses are left out.
+use crate::bracket;
 use crate::{SkyBand, UltravioletBand, dust::InfraredBand};
 use gx_galaxy::{
     Birth,
@@ -168,11 +169,6 @@ fn read_colours<const M: usize>(table: &[u8]) -> Colours<M> {
         logg,
         bc,
     }
-}
-
-fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
-    let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
-    (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
 }
 
 /// Bolometric corrections, trilinear in [Fe/H], log Teff and log g, clamped to the grid.

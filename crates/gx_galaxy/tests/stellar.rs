@@ -3,20 +3,7 @@ use gx_galaxy::Birth;
 use gx_galaxy::stellar::StellarGrid;
 
 fn birth(initial_mass: f64, age_gyr: f64, feh: f64) -> Birth {
-    Birth {
-        cell: [0, 0, 0],
-        population: 0,
-        index: 0,
-        position_pc: [8000.0, 0.0, 0.0],
-        initial_mass,
-        age_gyr,
-        feh,
-        group_id: None,
-        component: 0,
-        system_size: 1,
-        orbit: None,
-        evolution: Default::default(),
-    }
+    Birth { position_pc: [8000.0, 0.0, 0.0], ..Birth::single(initial_mass, age_gyr, feh) }
 }
 
 /// ∫ L dM over the stars past the main sequence (MIST phase ≥ 2) of a single-age population, per

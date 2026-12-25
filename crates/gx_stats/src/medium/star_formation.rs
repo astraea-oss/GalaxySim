@@ -6,7 +6,7 @@
 //! [`SEEDS`] galaxies and its error says how far they scatter; `gx_stats star-formation` prints each.
 
 use super::par_map;
-use crate::score::{Estimate, Row, jackknife};
+use crate::score::{Estimate, Row, jackknife, median};
 use gx_core::Rng;
 use gx_galaxy::clusters::{GROUP_TILE_PC, disc_formation_rate, formation_rate, formation_window_myr, groups_in_tile};
 use gx_galaxy::medium::Medium;
@@ -184,12 +184,6 @@ fn ridge_contrast(mass: &[[f64; 2]; ARM_RINGS]) -> f64 {
         (0..ARM_RINGS).map(|ring| (0..radii * azimuths).filter(|k| on(ring, k / azimuths, k % azimuths)).count() as f64 / (radii * azimuths) as f64).collect()
     });
     median(mass.iter().zip(cover).map(|([between, on], cover)| on / cover / (between / (1.0 - cover))).collect())
-}
-
-fn median(mut values: Vec<f64>) -> f64 {
-    values.sort_by(f64::total_cmp);
-    let half = values.len() / 2;
-    0.5 * (values[half - 1] + values[half])
 }
 
 /// The groups at their own radii but random azimuths.

@@ -50,9 +50,6 @@
 //!   estimate on the Σ–D relation, or Green's flux for a catalogued remnant), as shells a twelfth
 //!   of the radius thick, limb-brightened, with S ∝ ν^−0.5. They are added on top of the ray,
 //!   unabsorbed (free-free optical depth in the plane is ≲ 0.1 at 408 MHz).
-//!
-//! Not yet here: the remnants' shock lines, which need a shock-model table generated offline (the
-//! published libraries carry no licence; see `data/README.md`).
 
 mod cosmic;
 
@@ -604,7 +601,6 @@ fn band_slot(bands: &[RadioBand], b: usize) -> usize {
         _ => hi + co + bands[..b].iter().filter(|x| x.frequency_hz().is_some()).count(),
     }
 }
-
 
 fn march(e: &Emission, r: &RadioRequest, needs: &Needs, nebulae: &[(Vec3, f64, f64)], d: Vec3) -> Vec<f64> {
     let o = r.observer_pc;

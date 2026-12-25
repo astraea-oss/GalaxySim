@@ -40,7 +40,7 @@
 //!   ([`morphology::gas_arm_profile`]) with the molecular clouds' arm amplitude (0.31). The central
 //!   molecular zone's star formation is left out: Fermi measures a CR density there below the
 //!   local one (Yang, Aharonian & Evoli 2016, PRD 93, 123007, arXiv:1602.04710 v1 Fig. 7), its
-//!   CRs leaving in the Galactic-centre outflow. Diffusion smooths the sources: in the plane by a
+//!   cosmic rays leaving in the Galactic-centre outflow. Diffusion smooths the sources: in the plane by a
 //!   Gaussian of width H/2 for protons, and for electrons by the smaller of that and half their loss
 //!   length λ_max. Smoothing the azimuthally symmetric part is a 1D Bessel-kernel integral,
 //!   tabulated once; the arms, a sinusoid in the arm phase, are smoothed exactly by e^{−k²σ²/2},
@@ -53,7 +53,7 @@
 //!   (Fig. 7: the gas-weighted 6–8 and 12–25 kpc rings over the 8–12 kpc ring, 1.26 and 0.55 ±0.05
 //!   dex; digitised from the figure's source in the arXiv e-print, `data/README.md`), and the whole
 //!   is truncated at GALPROP's usual 30 kpc halo edge. That the floor dominates is the gradient
-//!   problem itself: the CRs are spread far more evenly than their sources.
+//!   problem itself: the cosmic rays are spread far more evenly than their sources.
 //! - **Proton hardening inward**: the photon index above 2 GeV, which tracks the proton index, rises
 //!   from 2.46 in the 4–6 kpc ring to 2.51 in the 6–8, 2.60 in the 8–12 and 2.81 in the 12–25 kpc
 //!   ring (±0.05) and is flat inside 5 kpc (Yang et al. 2016, Fig. 6, digitised likewise), so the

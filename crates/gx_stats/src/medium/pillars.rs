@@ -3,7 +3,7 @@
 //! the share of forming stars at pillar tips.
 
 use super::SUN;
-use crate::score::{Estimate, Row};
+use crate::score::{Estimate, Row, median};
 use gx_core::units::{AU, PC};
 use gx_galaxy::medium::{Globule, GlobuleKind, HiiRegionId, Medium, Pillar};
 use gx_sky::{RimLines, rim_lines};
@@ -48,12 +48,6 @@ fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
 fn mean(values: impl Iterator<Item = f64>) -> f64 {
     let (sum, count) = values.fold((0.0, 0), |(s, n), v| (s + v, n + 1));
     sum / count as f64
-}
-
-fn median(mut values: Vec<f64>) -> f64 {
-    values.sort_by(f64::total_cmp);
-    let n = values.len();
-    if n == 0 { f64::NAN } else { 0.5 * (values[(n - 1) / 2] + values[n / 2]) }
 }
 
 /// Middle of the half-unit bin holding the most values, as a histogram's peak is read.

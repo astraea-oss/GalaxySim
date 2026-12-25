@@ -26,7 +26,7 @@
 //! elongated disc is placed at the in-plane angle that projects onto its position angle on the sky.
 //!
 //! **Dust** follows the atomic and molecular gas at the galaxy's measured dust mass (Triangulum's
-//! from the medium's Z^1.4 dust-to-gas scaling at Z = 0.5). Its extinction per gram, and its law, are
+//! from the medium's Z^−1.4 gas-to-dust ratio at Z = 0.5). Its extinction per gram, and its law, are
 //! the Galaxy's (`crate::extinction`).
 //!
 //! **Hα**: the total is Kennicutt & Evans 2012's (ARA&A 50, 531, Table 1) L_Hα = SFR × 10^41.27
@@ -42,12 +42,12 @@
 //! Galaxy's own ratio (warm ionised 2×10⁹ to atomic 8×10⁹ M☉, #37); adopted for all four.
 
 use super::SkyBasis;
-use super::super::{DEPLETED_DUST_PER_HYDROGEN_G, DEPLETED_HYDROGEN_PER_REDDENING, GAS_PER_HYDROGEN, GAS_TO_DUST_LOCAL};
+use super::super::{DEPLETED_DUST_PER_HYDROGEN_G, DEPLETED_HYDROGEN_PER_REDDENING, GAS_TO_DUST_LOCAL};
 use crate::extinction::{Band, R_V, relative_extinction};
 use crate::model::SUN;
 use gx_core::Rng;
 use gx_core::quadrature::GAUSS_LEGENDRE_5;
-use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
+use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{cos, erf, exp, log, pow, sin, sqrt};
 use std::f64::consts::{PI, SQRT_2};
 

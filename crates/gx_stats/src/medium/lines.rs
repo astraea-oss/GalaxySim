@@ -2,7 +2,8 @@
 //! line ratios, the diffuse share of the Galaxy's Hα, and the Hα sky from Sol, against
 //! `research/line-emission.md`'s targets (on branch `research/line-emission`).
 
-use crate::score::{Estimate, Row};
+use crate::score::{Estimate, Row, median};
+use gx_core::units::PC_CM;
 use gx_galaxy::model::SUN;
 use gx_galaxy::medium::Medium;
 use gx_sky::{HiiLines, LineBand, Request, bake, direction, hii_lines, line_checks, warm_ionised_lines};
@@ -21,16 +22,16 @@ pub const KEYS: [&str; 26] = [
     "lines_hii_temperature",
     "lines_hii_rim_contrast",
     "lines_hii_rim_bounded_over_thin",
-    "lines_wim_n_ii_h_alpha",
-    "lines_wim_s_ii_h_alpha_1kpc",
-    "lines_wim_n_ii_rise_1kpc",
-    "lines_wim_s_ii_n_ii",
-    "lines_wim_s_plus_fraction",
-    "lines_wim_o_iii_h_alpha",
-    "lines_wim_o_iii_h_alpha_400pc",
-    "lines_wim_o_iii_h_alpha_1kpc",
-    "lines_wim_over_hii_o_iii",
-    "lines_wim_recombinations",
+    "lines_warm_ionised_n_ii_h_alpha",
+    "lines_warm_ionised_s_ii_h_alpha_1kpc",
+    "lines_warm_ionised_n_ii_rise_1kpc",
+    "lines_warm_ionised_s_ii_n_ii",
+    "lines_warm_ionised_s_plus_fraction",
+    "lines_warm_ionised_o_iii_h_alpha",
+    "lines_warm_ionised_o_iii_h_alpha_400pc",
+    "lines_warm_ionised_o_iii_h_alpha_1kpc",
+    "lines_warm_ionised_over_hii_o_iii",
+    "lines_warm_ionised_recombinations",
     "lines_diffuse_h_alpha_share",
     "lines_sky_h_alpha_sinb",
     "lines_sky_em_sinb_log_mean",
@@ -42,16 +43,10 @@ const NEARBY_PC: f64 = 3000.0;
 /// Case B Hα photons per recombination at 10⁴ K (research L3).
 const H_ALPHA_PER_RECOMBINATION: f64 = 0.45;
 const H_ALPHA_PHOTON_ERG: f64 = 6.626_070_15e-27 * 2.997_924_58e10 / 6562.8e-8;
-const PC_CM: f64 = 3.085_677_581e18;
 
 fn mean(v: impl Iterator<Item = f64>) -> f64 {
     let (s, n) = v.fold((0.0, 0.0), |(s, n), x| (s + x, n + 1.0));
     s / n
-}
-
-fn median(mut v: Vec<f64>) -> f64 {
-    v.sort_by(f64::total_cmp);
-    v[v.len() / 2]
 }
 
 /// Diffuse gas at eight points around the solar circle at a height above the gas mid-plane, away
@@ -225,24 +220,24 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("lines_hii_temperature", "Electron temperature, median H II region within 3 kpc (K)", hii_mean(|l| l.temperature_k)),
         exact("lines_hii_rim_contrast", "[S II]/Hα at 0.95 R over the centre, median radiation-bounded region", rim(true)),
         exact("lines_hii_rim_bounded_over_thin", "Rim contrast of radiation-bounded over density-bounded regions (medians)", rim(true) / rim(false)),
-        exact("lines_wim_n_ii_h_alpha", "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°", sky_median(|t| t.n_ii, |_| true)).pending(SCATTERED),
-        exact("lines_wim_s_ii_h_alpha_1kpc", "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°", sky_median(|t| t.s_ii, |t| t.sin_b > 0.5)).pending(SCATTERED),
+        exact("lines_warm_ionised_n_ii_h_alpha", "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°", sky_median(|t| t.n_ii, |_| true)).pending(SCATTERED),
+        exact("lines_warm_ionised_s_ii_h_alpha_1kpc", "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°", sky_median(|t| t.s_ii, |t| t.sin_b > 0.5)).pending(SCATTERED),
         exact(
-            "lines_wim_n_ii_rise_1kpc",
+            "lines_warm_ionised_n_ii_rise_1kpc",
             "[N II]/Hα from Sol where I_Hα < 1 R over where I_Hα > 3 R (medians, |b| > 10°)",
             sky_median(|t| t.n_ii, |t| t.h_alpha < 1.0) / sky_median(|t| t.n_ii, |t| t.h_alpha > 3.0),
         )
         .pending(
             "follow-up: the line sky at |b| > 10° spans too little Hα (σ of log EM sin|b| 0.10 against 0.19); its bright sight lines are diffuse gas at the pressure-balance temperature, not H II regions and their low [N II]",
         ),
-        exact("lines_wim_s_ii_n_ii", "[S II] λ6716/[N II] λ6583 from Sol, median sight line at |b| > 10°", sky_median(|t| t.s_ii / t.n_ii, |_| true)),
-        exact("lines_wim_s_plus_fraction", "S⁺/S of diffuse warm ionised gas, Hα-weighted over vertical columns within 500 pc of Sol", s_plus),
-        exact("lines_wim_o_iii_h_alpha", "[O III] λ5007/Hα of diffuse gas at the mid-plane, R₀", wim(0.0, |l| l.o_iii_5007)),
-        exact("lines_wim_o_iii_h_alpha_400pc", "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀", wim(400.0, |l| l.o_iii_5007)),
-        exact("lines_wim_o_iii_h_alpha_1kpc", "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀", wim(1000.0, |l| l.o_iii_5007)),
-        exact("lines_wim_over_hii_o_iii", "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'", wim(0.0, |l| l.o_iii_5007) / hii_mean(|l| l.o_iii_5007))
+        exact("lines_warm_ionised_s_ii_n_ii", "[S II] λ6716/[N II] λ6583 from Sol, median sight line at |b| > 10°", sky_median(|t| t.s_ii / t.n_ii, |_| true)),
+        exact("lines_warm_ionised_s_plus_fraction", "S⁺/S of diffuse warm ionised gas, Hα-weighted over vertical columns within 500 pc of Sol", s_plus),
+        exact("lines_warm_ionised_o_iii_h_alpha", "[O III] λ5007/Hα of diffuse gas at the mid-plane, R₀", wim(0.0, |l| l.o_iii_5007)),
+        exact("lines_warm_ionised_o_iii_h_alpha_400pc", "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀", wim(400.0, |l| l.o_iii_5007)),
+        exact("lines_warm_ionised_o_iii_h_alpha_1kpc", "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀", wim(1000.0, |l| l.o_iii_5007)),
+        exact("lines_warm_ionised_over_hii_o_iii", "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'", wim(0.0, |l| l.o_iii_5007) / hii_mean(|l| l.o_iii_5007))
             .pending("both sides: the diffuse gas's 0.078 is near the top of its own range (0.03–0.09) and the H II regions' 0.089 just under theirs (0.09–0.36)"),
-        exact("lines_wim_recombinations", "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)", recombinations),
+        exact("lines_warm_ionised_recombinations", "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)", recombinations),
         exact("lines_diffuse_h_alpha_share", "Share of the Galaxy's Hα from diffuse gas (layer and halos)", (layer + halos) / (layer + halos + shells)),
         exact("lines_sky_h_alpha_sinb", "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)", sky_median(|t| t.h_alpha * t.sin_b, |_| true)),
         exact("lines_sky_em_sinb_log_mean", "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)", log_mean)

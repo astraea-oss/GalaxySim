@@ -164,7 +164,7 @@ fn response_path(root: &Path) -> PathBuf {
     let dir = root.join("downloads/xray");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("pspcc_gain1_256.rsp");
-    crate::reduce_nebular::download(RESPONSE_URL, &path);
+    crate::download::fetch(RESPONSE_URL, &path);
     assert_eq!(std::fs::metadata(&path).unwrap().len(), RESPONSE_BYTES, "{} has the wrong size", path.display());
     path
 }

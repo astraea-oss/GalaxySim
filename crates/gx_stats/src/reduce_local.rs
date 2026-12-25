@@ -16,6 +16,7 @@
 //!   Each globule gets the typical mass and size of their Table 1.
 //! - **Loop I**: published numbers only (see [`LOOP_I`]).
 
+use gx_core::units::{GAS_PER_HYDROGEN, PC_CM};
 use crate::reduce::{round, round_sig};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -24,11 +25,10 @@ use std::process::Command;
 
 /// Linsky et al. 2022's mean neutral hydrogen density of the LIC and its neighbours (§3.11).
 const WARM_DENSITY_CM3: f64 = 0.10;
-const PC_CM: f64 = gx_core::units::PC_CM;
 
 /// Typical Bok globule (Launhardt et al. 2010, Table 1: 5–50 M☉ and 0.2–1 pc): the geometric
 /// middles, 16 M☉ of gas (11.8 M☉ of hydrogen at ×1.36) and 0.45 pc across.
-const GLOBULE_HYDROGEN_SOLAR: f64 = 16.0 / 1.36;
+const GLOBULE_HYDROGEN_SOLAR: f64 = 16.0 / GAS_PER_HYDROGEN;
 const GLOBULE_RADIUS_PC: f64 = 0.225;
 
 /// Loop I, the superbubble of the Sco–Cen association.
@@ -55,9 +55,7 @@ fn fetch(root: &Path, d: &Download) -> PathBuf {
     let dir = root.join("downloads").join(d.dir);
     if !dir.join("source").exists() {
         std::fs::create_dir_all(&dir).expect("create downloads folder");
-        eprintln!("downloading {} to {}", d.url, dir.display());
-        let ok = Command::new("curl").args(["--fail", "--location", "--user-agent", "gx_stats", "--output"]).arg(dir.join("source")).arg(d.url).status().expect("run curl");
-        assert!(ok.success(), "download of {} failed", d.url);
+        crate::download::curl(d.url, &dir.join("source"), &["--user-agent", "gx_stats"]);
     }
     let unpacked = dir.join("unpacked");
     if !unpacked.exists() {

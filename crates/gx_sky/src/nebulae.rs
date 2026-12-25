@@ -18,7 +18,7 @@
 //!   ionising light falling on them.
 //! - **Halos and the diffuse layer**: warm ionised gas is clumped into clouds of density n/f, so its
 //!   emission measure is n²/f per unit length (Gaensler et al. 2008's filling factor, as the medium
-//!   gives it), but no cloud is denser than thermal pressure balance with the ISM allows (Wolfire et
+//!   gives it), but no cloud is denser than thermal pressure balance with the gas around it allows (Wolfire et
 //!   al. 2003's P(R)): the arms' denser layer fills more of space instead. Its temperature is the
 //!   medium's rule at that cloud density. Its ionisation is a whole Cloudy model at log U =
 //!   −3.25, inside the 10⁻⁴–10⁻³ Reynolds 1995 infers from the Hα skins of H I clouds (as quoted by
@@ -35,13 +35,13 @@
 //!   second. Remnants still in free expansion or the Sedov phase, whose faint Balmer-dominated
 //!   shocks need non-radiative shock physics the grid lacks, and superbubbles, whose walls the H II
 //!   regions and diffuse gas already light, add nothing.
+use gx_core::units::{GAS_PER_HYDROGEN, PC_CM};
 use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, ratios};
 use crate::{direction, index, paint::{GlowSource, Glows}, solid_angle};
 use gx_galaxy::medium::{HiiRegion, HiiRegionId, IonisedRim, Medium, Phase, Remnant, RemnantId, RemnantStage};
 
 type Vec3 = [f64; 3];
 
-const PC_CM: f64 = 3.085_677_581e18;
 const LIGHT_CM_S: f64 = 2.997_924_58e10;
 const HYDROGEN_G: f64 = 1.673_557_5e-24;
 const SOLAR_HYDROGEN: f64 = 1.988_92e33 / HYDROGEN_G;
@@ -77,7 +77,7 @@ fn leaked_temperature(m: &Medium) -> f64 {
     if w > 0. { t / w } else { 35_000. }
 }
 
-/// Thermal pressure P/k (K cm⁻³) of the ISM at R₀ = 0 and its radial scale (pc): Wolfire et al.
+/// Thermal pressure P/k (K cm⁻³) of the interstellar medium at R₀ = 0 and its radial scale (pc): Wolfire et al.
 /// 2003 (ApJ 587, 278, eq. 7), 1.4×10⁴ e^{−R/5.5 kpc}, ≈ 3000 K cm⁻³ near the Sun as Jenkins &
 /// Tripp 2011 measure (log P/k = 3.58).
 const PRESSURE_K_CM3: f64 = 1.4e4;
@@ -87,7 +87,7 @@ const PARTICLES_PER_H: f64 = 2.0 + 2.0 * HELIUM;
 
 /// Hydrogen density (cm⁻³) inside the clouds of warm ionised gas of mean density `density` at the
 /// medium's filling factor `filling`, at Galactocentric radius `radius` (pc): n/f, but no denser than
-/// thermal pressure balance with the ISM allows, n_c T(n_c) ≤ P/(2.17 k), unless the gas fills
+/// thermal pressure balance with the gas around allows, n_c T(n_c) ≤ P/(2.17 k), unless the gas fills
 /// all space. The medium's mid-plane filling factor (0.04, Gaensler et al. 2008) is fitted to the
 /// thick disc; applied to the spiral arms' denser layer it would pack 0.1 cm⁻³ into clouds of
 /// 2–5 cm⁻³, ten times over-pressured, and their Hα would outshine what the H II regions leak.
@@ -450,7 +450,7 @@ fn halo_sphere(m: &Medium, r: &HiiRegion, hardness: f64) -> Option<Sphere> {
     }
     let big_r = r.halo_radius_pc;
     let atoms = r.halo_mass_solar * SOLAR_HYDROGEN;
-    let central = 105. * atoms / (32. * std::f64::consts::PI * (big_r * PC_CM).powi(3));
+    let central = gx_galaxy::medium::ball_central_density(atoms, big_r * PC_CM);
     let mean = atoms / (4. / 3. * std::f64::consts::PI * (big_r * PC_CM).powi(3));
     let (_, filling) = m.warm_ionised_conditions(r.centre_pc, mean);
     let c = r.centre_pc;
@@ -473,7 +473,7 @@ fn remnant_sphere(r: &Remnant) -> Option<Sphere> {
         return None;
     }
     let per_gram = GRIDS.shock(r.shock_velocity_km_s);
-    let swept = 1.4 * HYDROGEN_G * r.ambient_density_cm3 * r.shock_velocity_km_s * 1e5 * 4. * std::f64::consts::PI * (r.radius_pc * PC_CM).powi(2);
+    let swept = GAS_PER_HYDROGEN * HYDROGEN_G * r.ambient_density_cm3 * r.shock_velocity_km_s * 1e5 * 4. * std::f64::consts::PI * (r.radius_pc * PC_CM).powi(2);
     let inner = r.radius_pc * (1. - REMNANT_SHELL);
     let volume = 4. / 3. * std::f64::consts::PI * (r.radius_pc.powi(3) - inner.powi(3)) * PC_CM.powi(3);
     let nodes = gauss_nodes(inner, r.radius_pc, 8);

@@ -216,7 +216,7 @@ impl Clump {
             radius_pc,
             inv_r2: 1.0 / (radius_pc * radius_pc),
             total_h_vol: total,
-            central_n_h: total * (105.0 / (32.0 * PI * (radius_pc * radius_pc * radius_pc))),
+            central_n_h: super::ball_central_density(total, radius_pc),
             ..self.own
         }
     }

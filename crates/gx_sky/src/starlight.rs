@@ -52,6 +52,7 @@
 //!   cloud's volume-mean heating factor, from its mean column (uniform sphere of its mass and
 //!   radius, the medium's N_H/E(B−V) of depleted gas), applies to its molecular gas. Scattering
 //!   inside the cloud follows from the escape probability ([`shielded_heating`]).
+use gx_core::units::PC_CM;
 use crate::dust::{DustState, InfraredBand, TABLE, emission_per_hydrogen};
 use crate::fft::{Complex, Extent, fft3};
 use crate::lines::{LINES, Line};
@@ -76,7 +77,6 @@ pub(crate) const H_ALPHA: usize = BANDS;
 /// Central wavelengths (µm) of the channels, for extinction and albedo.
 pub(crate) const CENTRES_UM: [f64; CHANNELS] = [0.15, 0.27, 0.47, 0.84, 1.65, 0.6563];
 const L_SUN: f64 = 3.828e33; // erg s⁻¹
-const PC_CM: f64 = 3.085_677_581e18;
 const C_CM: f64 = 2.997_924_58e10;
 const H_MASS: f64 = 1.673_557_5e-24;
 /// erg cm⁻³ per L☉ pc⁻² of Σ L/(4πr²), divided by c.
@@ -706,20 +706,7 @@ fn light_per_mass(age_gyr: f64) -> [f64; CHANNELS] {
                 if !(0.8..EXPLICIT_MASS).contains(&m) {
                     continue;
                 }
-                let birth = gx_galaxy::Birth {
-                    cell: [0; 3],
-                    population: 0,
-                    index: i as i64,
-                    position_pc: SUN,
-                    initial_mass: m,
-                    age_gyr: age,
-                    feh: 0.,
-                    group_id: None,
-                    component: 0,
-                    system_size: 1,
-                    orbit: None,
-                    evolution: Default::default(),
-                };
+                let birth = gx_galaxy::Birth::single(m, age, 0.);
                 if let Some((_, l, t)) = photometry::absolute_magnitudes(&birth) {
                     let b = band_light(l, t);
                     for q in 0..CHANNELS {

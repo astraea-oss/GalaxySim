@@ -5,6 +5,7 @@
 //! starlight and line light of every band short of 5 µm (across the sky and in reflection nebulae,
 //! `scatter.rs`). Positions are Galactocentric pc. Canonical nearby stars and a world-space
 //! realization of the distant bright tail.
+use gx_core::units::PC;
 use gx_core::rng::Rng;
 use gx_galaxy::{
     Birth, SystemId,
@@ -482,20 +483,7 @@ fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64)
             Some(w) => w.age((order[i] as f64 + rng.random()) / draws as f64),
             None => model::sample_age(p, 0., 0., |_, _| rng.random()),
         };
-        let mut birth = Birth {
-            cell: [0; 3],
-            population: p as u8,
-            index: i as i64,
-            position_pc: model::SUN,
-            initial_mass: 0.,
-            age_gyr,
-            feh: rng.gauss(profile.mean_feh, profile.sigma_feh) + iron,
-            group_id: None,
-            component: 0,
-            system_size: 1,
-            orbit: None,
-            evolution: Default::default(),
-        };
+        let mut birth = Birth { population: p as u8, ..Birth::single(0., age_gyr, rng.gauss(profile.mean_feh, profile.sigma_feh) + iron) };
         let (mass, weight) = mass_draw(i, draws, jitter, heaviest_living(&mut birth));
         birth.initial_mass = mass;
         if let Some(m) = absolute_magnitudes(&birth) {
@@ -540,7 +528,8 @@ static LUMINOSITY_FUNCTIONS: LazyLock<Vec<LuminosityFunction>> = LazyLock::new(|
     out.into_iter().map(Option::unwrap).collect()
 });
 
-fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
+/// The interval of an ascending axis holding `x`, and how far along it `x` lies; held at the ends.
+pub(crate) fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
     let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
     (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
 }
@@ -714,8 +703,6 @@ fn spread(n: usize, direction: Vec3, angular_radius: f64) -> Vec<(usize, f64)> {
         .collect()
 }
 
-const PC_M: f64 = 3.085_677_581e16;
-
 /// The warm dust each young group heats above the starlight grid's level, as extended sources.
 fn add_warm_dust(o: Vec3, n: usize, bands: &Bands, starlight: &Starlight, glows: &mut Glows) {
     for s in starlight.young_sources() {
@@ -724,7 +711,7 @@ fn add_warm_dust(o: Vec3, n: usize, bands: &Bands, starlight: &Starlight, glows:
         if distance < 1e-3 || s.warm_w_sr.iter().all(|&v| v <= 0.) {
             continue;
         }
-        let radiance = bands.infrared.iter().map(|&(out, band)| (out, s.warm_w_sr[band.index()] / (distance * PC_M).powi(2) * band.log_width())).collect();
+        let radiance = bands.infrared.iter().map(|&(out, band)| (out, s.warm_w_sr[band.index()] / (distance * PC).powi(2) * band.log_width())).collect();
         let over = spread(n, unit(delta), (s.warm_radius_pc / distance).atan());
         glows.add(GlowSource::Bands { radiance, scattered: false }, over.into_iter().map(|(i, share)| (i, distance, share)));
     }
@@ -1105,8 +1092,6 @@ mod tests {
         }
     }
 
-    /// The march pairs each texel with its mirror image in the Galactic plane; at powers of two the pair
-    /// mirrors to the last bit, so none is marched alone.
     #[test]
     fn a_wide_nebula_is_an_even_disc_that_keeps_its_flux() {
         let (n, radius) = (256, 8f64.to_radians());

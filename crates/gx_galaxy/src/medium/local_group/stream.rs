@@ -34,8 +34,8 @@
 //! Fox et al.'s sightlines (Brüns et al.'s cross-section, 2 701 deg² above ~2×10¹⁸ cm⁻², over
 //! ~200°), and 1.5° for the narrower Bridge.
 //!
-//! **Interstellar dust**: the dust per H of warm atomic gas scaled by Z^1.4, the medium's own
-//! dust-to-gas scaling, which also gives the measured gas-to-dust ratios of the LMC and SMC
+//! **Interstellar dust**: the dust per H of warm atomic gas scaled by Z^1.4, as the
+//! medium's own gas-to-dust ratio goes (Z^−1.4), which also gives the measured ratios of the LMC and SMC
 //! (Roman-Duval et al. 2014: ×2.7 and ×9 the Galaxy's at Z = 0.5 and 0.2); ionised gas carries a
 //! third of that (West, Gaensler & Miville-Deschênes 2023). Metallicity is 0.1 solar for the
 //! Stream (Fox et al. 2013, ApJ 772, 110) and the Bridge (Lehner et al. 2008, ApJ 678, 219), and

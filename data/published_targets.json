@@ -1257,8 +1257,8 @@
       "citation": "GalaxySim #7 S13 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
     },
     {
-      "key": "sky_dgl_share",
-      "label": "Diffuse galactic light / starlight",
+      "key": "sky_scattered_share",
+      "label": "Scattered starlight / starlight",
       "value": 0.25,
       "accepted": [
         0.2,
@@ -3370,7 +3370,7 @@
       "note": "Density-bounded (optically thin) regions lack the low-ionisation envelope (research/line-emission.md (branch research/line-emission), H5); consistency check."
     },
     {
-      "key": "lines_wim_n_ii_h_alpha",
+      "key": "lines_warm_ionised_n_ii_h_alpha",
       "label": "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°",
       "value": 0.5,
       "accepted": [
@@ -3378,10 +3378,10 @@
         1.0
       ],
       "citation": "Madsen et al. 2006 §4; Haffner et al. 1999",
-      "note": "Diffuse WIM ≈ 0.5 typical, sometimes above 1 (research/line-emission.md (branch research/line-emission), W4). Measured on the bake's Hα and [N II] cubes from Sol (seed 42, 48² per face), extinction included as WHAM's are."
+      "note": "Diffuse warm ionised gas ≈ 0.5 typical, sometimes above 1 (research/line-emission.md (branch research/line-emission), W4). Measured on the bake's Hα and [N II] cubes from Sol (seed 42, 48² per face), extinction included as WHAM's are."
     },
     {
-      "key": "lines_wim_s_ii_h_alpha_1kpc",
+      "key": "lines_warm_ionised_s_ii_h_alpha_1kpc",
       "label": "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°",
       "value": 0.3,
       "accepted": [
@@ -3389,10 +3389,10 @@
         0.4
       ],
       "citation": "Madsen et al. 2006 §5",
-      "note": "High-latitude WIM filaments ≈ 0.2–0.4, against ≈ 0.1 in H II regions (research/line-emission.md (branch research/line-emission), W5). λ6716 is the [S II] cube's low-density share, 1.45/2.45."
+      "note": "High-latitude warm ionised filaments ≈ 0.2–0.4, against ≈ 0.1 in H II regions (research/line-emission.md (branch research/line-emission), W5). λ6716 is the [S II] cube's low-density share, 1.45/2.45."
     },
     {
-      "key": "lines_wim_n_ii_rise_1kpc",
+      "key": "lines_warm_ionised_n_ii_rise_1kpc",
       "label": "[N II]/Hα from Sol where I_Hα < 1 R over where I_Hα > 3 R (medians, |b| > 10°)",
       "value": null,
       "accepted": [
@@ -3403,7 +3403,7 @@
       "note": "[N II]/Hα rises as I_Hα falls, most steeply below 1 R: ≈ 0.2–0.3 on bright sight lines to ≈ 0.5–1 on faint ones (research/line-emission.md (branch research/line-emission), W6)."
     },
     {
-      "key": "lines_wim_s_ii_n_ii",
+      "key": "lines_warm_ionised_s_ii_n_ii",
       "label": "[S II] λ6716/[N II] λ6583 from Sol, median sight line at |b| > 10°",
       "value": 0.66,
       "accepted": [
@@ -3414,7 +3414,7 @@
       "note": "Roughly constant, 0.48–0.84 in one filament and varying no more than ×2 (research/line-emission.md (branch research/line-emission), W7)."
     },
     {
-      "key": "lines_wim_s_plus_fraction",
+      "key": "lines_warm_ionised_s_plus_fraction",
       "label": "S⁺/S of diffuse warm ionised gas, Hα-weighted over vertical columns within 500 pc of Sol",
       "value": 0.6,
       "accepted": [
@@ -3425,7 +3425,7 @@
       "note": "Local diffuse average 0.6–0.65, 0.25–0.8 overall; range ±0.15 (research/line-emission.md (branch research/line-emission), W9). Hα-weighted along vertical columns within 500 pc of Sol, as the line ratios of sight lines weight it."
     },
     {
-      "key": "lines_wim_o_iii_h_alpha",
+      "key": "lines_warm_ionised_o_iii_h_alpha",
       "label": "[O III] λ5007/Hα of diffuse gas at the mid-plane, R₀",
       "value": 0.06,
       "accepted": [
@@ -3436,7 +3436,7 @@
       "note": "Near the plane ≈ 0.06 ± 0.03 (research/line-emission.md (branch research/line-emission), W10). The diffuse gas's ionisation parameter (log U = −3.25, inside Reynolds 1995's 10⁻⁴–10⁻³) is set by it, so this row is a calibration."
     },
     {
-      "key": "lines_wim_o_iii_h_alpha_400pc",
+      "key": "lines_warm_ionised_o_iii_h_alpha_400pc",
       "label": "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀",
       "value": 0.025,
       "accepted": [
@@ -3447,7 +3447,7 @@
       "note": "Along a vertical filament: 0.06 at 200 pc, 0.025 at 400 pc, ≤ 0.01 above 700 pc (research/line-emission.md (branch research/line-emission), W11). The softening of the diffuse gas's light with height is fitted to these, so this row and the next are calibrations, not tests."
     },
     {
-      "key": "lines_wim_o_iii_h_alpha_1kpc",
+      "key": "lines_warm_ionised_o_iii_h_alpha_1kpc",
       "label": "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀",
       "value": 0.01,
       "accepted": [
@@ -3458,7 +3458,7 @@
       "note": "≤ 0.01 above 700 pc (research/line-emission.md (branch research/line-emission), W11); calibration (see the row above)."
     },
     {
-      "key": "lines_wim_over_hii_o_iii",
+      "key": "lines_warm_ionised_over_hii_o_iii",
       "label": "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'",
       "value": 0.1,
       "accepted": [
@@ -3466,10 +3466,10 @@
         0.2
       ],
       "citation": "Haffner et al. 2009 §II.B",
-      "note": "WIM [O III]/Hα ≈ 10% of the H II region value, a factor 2 (research/line-emission.md (branch research/line-emission), W12)."
+      "note": "Diffuse [O III]/Hα ≈ 10% of the H II region value, a factor 2 (research/line-emission.md (branch research/line-emission), W12)."
     },
     {
-      "key": "lines_wim_recombinations",
+      "key": "lines_warm_ionised_recombinations",
       "label": "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)",
       "value": 4000000.0,
       "accepted": [
@@ -3477,7 +3477,7 @@
         6000000.0
       ],
       "citation": "Reynolds 1984 and Madsen et al. 2006, as quoted by Haffner et al. 2009 §II.A",
-      "note": "The WIM near the Sun needs ≈ 4×10⁶ ionisations s⁻¹ per cm² of disc, ≈ 1/8 of the stellar ionising photons; range a factor 1.5 (research/line-emission.md (branch research/line-emission), W13). From the diffuse gas's own emission, both sides of the plane, through Hα at 0.45 photons per recombination, averaged over vertical columns within 500 pc of Sol: the neighbourhood the high-latitude Hα sky behind the estimate samples, rather than the column through the Local Bubble alone (2.5×10⁶) or the solar circle, whose spiral-arm crossings reach 1.6×10⁷."
+      "note": "The warm ionised gas near the Sun needs ≈ 4×10⁶ ionisations s⁻¹ per cm² of disc, ≈ 1/8 of the stellar ionising photons; range a factor 1.5 (research/line-emission.md (branch research/line-emission), W13). From the diffuse gas's own emission, both sides of the plane, through Hα at 0.45 photons per recombination, averaged over vertical columns within 500 pc of Sol: the neighbourhood the high-latitude Hα sky behind the estimate samples, rather than the column through the Local Bubble alone (2.5×10⁶) or the solar circle, whose spiral-arm crossings reach 1.6×10⁷."
     },
     {
       "key": "lines_diffuse_h_alpha_share",

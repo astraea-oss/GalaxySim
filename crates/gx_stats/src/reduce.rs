@@ -3,6 +3,7 @@
 //! ([`crate::segment`]) and writes the small committed table `data/catalogued_clouds.json`. It
 //! never runs in CI; `data/README.md` says how to reproduce the table.
 
+use crate::download::fetch_sized;
 use crate::fits;
 use crate::segment::{Cloud, Grid, Thresholds};
 use gx_core::healpix;
@@ -10,7 +11,6 @@ use gx_galaxy::medium::{Medium, cloud_hydrogen_per_reddening};
 use gx_galaxy::model::SUN;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// One downloadable source file.
 pub(crate) struct Source {
@@ -56,19 +56,7 @@ pub(crate) fn download(root: &Path, source: &Source) -> PathBuf {
     let dir = root.join("downloads").join(source.dir);
     std::fs::create_dir_all(&dir).expect("create downloads folder");
     let path = dir.join(source.file);
-    let have = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    if have != source.bytes {
-        eprintln!("downloading {} ({:.2} GB) to {}", source.url, source.bytes as f64 / 1e9, path.display());
-        let status = Command::new("curl")
-            .args(["--fail", "--location", "--continue-at", "-", "--output"])
-            .arg(&path)
-            .arg(source.url)
-            .status()
-            .expect("run curl (the reduction downloads with curl)");
-        assert!(status.success(), "download of {} failed", source.url);
-    }
-    let have = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    assert_eq!(have, source.bytes, "{} has the wrong size; delete it and run again", path.display());
+    fetch_sized(source.url, &path, source.bytes);
     path
 }
 

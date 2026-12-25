@@ -21,6 +21,7 @@
 //!   temperature.
 //! - **Shocks** (radiative supernova remnants): the grid's time-integrated emission per gram of gas
 //!   cooling behind a shock of the remnant's speed.
+use crate::bracket;
 use crate::photometry::BANDS;
 use gx_galaxy::extinction::{Band, R_V, relative_extinction};
 use std::sync::LazyLock;
@@ -266,11 +267,6 @@ pub(crate) struct Grids {
 
 pub(crate) static GRIDS: LazyLock<Grids> = LazyLock::new(|| Grids::parse(include_str!("../../../data/nebular_lines.json")));
 
-fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
-    let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
-    (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
-}
-
 /// A model's bins, with the state of the nearest bin that has one (the later of two) in those no zone of
 /// the model fell in. At low ionisation parameters a single thick zone can absorb the light of several
 /// bins; the table leaves the rest at zero, temperature included. They keep their share of nothing.
@@ -436,7 +432,6 @@ mod tests {
             assert!(model.iter().all(|b| b[IONS] > 1000. && b[Ion::HII as usize] > 0.), "{model:?}");
         }
     }
-
 
     /// Research L1: EM = 2.75 T₄^0.9 I_Hα(R) pc cm⁻⁶, to 3%.
     #[test]
