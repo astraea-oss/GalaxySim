@@ -8,7 +8,7 @@
 use super::par_map;
 use crate::score::{Estimate, Row, jackknife};
 use gx_core::Rng;
-use gx_galaxy::clusters::{GROUP_TILE_PC, formation_rate, formation_window_myr, groups_in_tile};
+use gx_galaxy::clusters::{GROUP_TILE_PC, disc_formation_rate, formation_rate, formation_window_myr, groups_in_tile};
 use gx_galaxy::medium::Medium;
 use gx_galaxy::model::SUN;
 use gx_galaxy::morphology::{ARMS, GAS_ARM_PITCH, SOLAR_RADIUS_PC, stellar_arm_phase};
@@ -70,10 +70,10 @@ struct Galaxy {
     /// that everywhere.
     rings: [f64; RINGS],
     inside_solar: [f64; 2],
-    arm_contrast: f64,
-    ridge_contrast: f64,
-    /// The two with every group turned to a random azimuth: what they give without arms.
-    armless: [f64; 2],
+    arms: [[f64; 3]; ARM_RINGS],
+    ridges: [[f64; 2]; ARM_RINGS],
+    /// The two with every group turned to a random azimuth: a galaxy without arms.
+    armless: ([[f64; 3]; ARM_RINGS], [[f64; 2]; ARM_RINGS]),
     bar_ends: [[f64; 2]; 2],
     complex: f64,
     /// Sums of the warp's least-squares fit at 15 kpc.
@@ -104,30 +104,40 @@ const ARM_MASK_WIDTH_PC: f64 = 1500.0;
 /// Radii (pc) where the arms are at full strength, as for the molecular gas's own contrast.
 const ARM_RADII_PC: (f64, f64) = (5000.0, 12_000.0);
 
-/// Querejeta et al. 2024's nominal contrast: in each 500 pc ring, the mean surface density of star
-/// formation inside each arm's mask over that of the ring outside the masks; the median over rings and
-/// arms.
-fn arm_contrast(groups: &[Group]) -> f64 {
+/// 500 pc rings the arms' contrast is measured in.
+const ARM_RINGS: usize = ((ARM_RADII_PC.1 - ARM_RADII_PC.0) / RING_PC) as usize;
+
+/// The groups Hα counts in the arms' rings, with the ring of each.
+fn in_arm_rings(groups: &[Group]) -> impl Iterator<Item = (usize, &Group)> {
     let (from, to) = ARM_RADII_PC;
-    let rings = ((to - from) / RING_PC) as usize;
-    // Mass on each of the two arms, and between them.
-    let mut mass = vec![[0.0; 3]; rings];
-    for g in groups.iter().filter(|g| g.age < H_ALPHA_MYR && (from..to).contains(&g.radius())) {
+    groups.iter().filter(move |g| g.age < H_ALPHA_MYR && (from..to).contains(&g.radius())).map(move |g| (((g.radius() - from) / RING_PC) as usize, g))
+}
+
+/// Mass (M☉) formed in each ring on each of the two stellar arms and between them.
+fn arm_masses(groups: &[Group]) -> [[f64; 3]; ARM_RINGS] {
+    let mut mass = [[0.0; 3]; ARM_RINGS];
+    for (ring, g) in in_arm_rings(groups) {
         let radius = g.radius();
         let off = (atan2(g.place[1], g.place[0]) - stellar_arm_phase(radius)).rem_euclid(TAU);
         let arm = (off / PI).round() as usize % 2;
         let along = (off + 0.5 * PI).rem_euclid(PI) - 0.5 * PI;
         let on = along.abs() * radius * sin(GAS_ARM_PITCH) < 0.5 * ARM_MASK_WIDTH_PC;
-        mass[((radius - from) / RING_PC) as usize][if on { arm } else { 2 }] += g.mass;
+        mass[ring][if on { arm } else { 2 }] += g.mass;
     }
-    let mut contrasts = Vec::new();
-    for (k, [one, two, between]) in mass.into_iter().enumerate() {
-        let inner = from + k as f64 * RING_PC;
+    mass
+}
+
+/// Querejeta et al. 2024's nominal contrast: in each 500 pc ring, the mean surface density of star
+/// formation inside each arm's mask over that of the ring outside the masks; the median over rings and
+/// arms.
+fn arm_contrast(mass: &[[f64; 3]; ARM_RINGS]) -> f64 {
+    let contrasts = mass.iter().enumerate().flat_map(|(k, &[one, two, between])| {
+        let inner = ARM_RADII_PC.0 + k as f64 * RING_PC;
         let arm_area = ARM_MASK_WIDTH_PC * RING_PC / sin(GAS_ARM_PITCH);
         let ring_area = PI * RING_PC * (2.0 * inner + RING_PC);
-        contrasts.extend([one, two].map(|on| on / arm_area / (between / (ring_area - 2.0 * arm_area))));
-    }
-    median(contrasts)
+        [one, two].map(|on| on / arm_area / (between / (ring_area - 2.0 * arm_area)))
+    });
+    median(contrasts.collect())
 }
 
 /// Azimuths (radians) either side of the Sun's that the measured arms cover: beyond, most have no
@@ -143,30 +153,33 @@ fn on_ridge(x: f64, y: f64) -> bool {
     ridges.iter().any(|(u, v)| (x - u) * (x - u) + (y - v) * (y - v) < reach * reach)
 }
 
-/// The same contrast on the arms measured in the Milky Way, all in one mask, on their side of the
-/// centre. [`arm_contrast`] asks how strongly young stars crowd into the model's arms; this asks whether
-/// they crowd where the Galaxy's arms are.
-fn ridge_contrast(groups: &[Group]) -> f64 {
-    let (from, to) = ARM_RADII_PC;
-    let rings = ((to - from) / RING_PC) as usize;
+/// Mass (M☉) formed in each ring between the arms measured in the Milky Way and on them, on the Sun's
+/// side of the centre.
+fn ridge_masses(groups: &[Group]) -> [[f64; 2]; ARM_RINGS] {
+    let mut mass = [[0.0; 2]; ARM_RINGS];
+    for (ring, g) in in_arm_rings(groups) {
+        let [x, y, _] = g.place;
+        if atan2(y, x).abs() < RIDGE_AZIMUTH {
+            mass[ring][on_ridge(x, y) as usize] += g.mass;
+        }
+    }
+    mass
+}
+
+/// The same contrast on those arms, all in one mask. [`arm_contrast`] asks how strongly young stars crowd
+/// into the model's arms; this asks whether they crowd where the Galaxy's arms are.
+fn ridge_contrast(mass: &[[f64; 2]; ARM_RINGS]) -> f64 {
     // Share of each ring's area in the mask.
     static COVER: OnceLock<Vec<f64>> = OnceLock::new();
     let cover = COVER.get_or_init(|| {
         let (radii, azimuths) = (10, 720);
         let on = |ring: usize, i: usize, j: usize| {
-            let radius = from + RING_PC * (ring as f64 + (i as f64 + 0.5) / radii as f64);
+            let radius = ARM_RADII_PC.0 + RING_PC * (ring as f64 + (i as f64 + 0.5) / radii as f64);
             let azimuth = RIDGE_AZIMUTH * (2.0 * (j as f64 + 0.5) / azimuths as f64 - 1.0);
             on_ridge(radius * cos(azimuth), radius * sin(azimuth))
         };
-        (0..rings).map(|ring| (0..radii * azimuths).filter(|k| on(ring, k / azimuths, k % azimuths)).count() as f64 / (radii * azimuths) as f64).collect()
+        (0..ARM_RINGS).map(|ring| (0..radii * azimuths).filter(|k| on(ring, k / azimuths, k % azimuths)).count() as f64 / (radii * azimuths) as f64).collect()
     });
-    let mut mass = vec![[0.0; 2]; rings];
-    for g in groups.iter().filter(|g| g.age < H_ALPHA_MYR && (from..to).contains(&g.radius())) {
-        let [x, y, _] = g.place;
-        if atan2(y, x).abs() < RIDGE_AZIMUTH {
-            mass[((g.radius() - from) / RING_PC) as usize][on_ridge(x, y) as usize] += g.mass;
-        }
-    }
     median(mass.iter().zip(cover).map(|([between, on], cover)| on / cover / (between / (1.0 - cover))).collect())
 }
 
@@ -295,9 +308,9 @@ impl Galaxy {
             rate: groups.iter().map(|g| g.mass).sum::<f64>() / (1e6 * formation_window_myr()),
             rings: std::array::from_fn(|k| embedded_rate(groups, |g| (g.radius() / RING_PC) as usize == k)),
             inside_solar: [embedded_rate(groups, |g| g.radius() < SOLAR_RADIUS_PC), embedded_rate(groups, |_| true)],
-            arm_contrast: arm_contrast(groups),
-            ridge_contrast: ridge_contrast(groups),
-            armless: [arm_contrast(&turned), ridge_contrast(&turned)],
+            arms: arm_masses(groups),
+            ridges: ridge_masses(groups),
+            armless: (arm_masses(&turned), ridge_masses(&turned)),
             bar_ends: BAR_ENDS.map(|end| end.rates(groups)),
             complex: brightest_complex(nebulae),
             warp: warp_sums(groups),
@@ -305,13 +318,21 @@ impl Galaxy {
     }
 
     /// The galaxy as the gas gives it on average, before any cloud is drawn: the expected rate on a
-    /// 50 pc grid of the mid-plane. It has no nebulae or warp.
-    fn expected() -> Galaxy {
+    /// 50 pc grid of the mid-plane, with the clouds' arms `strength` times as strong. It has no nebulae or
+    /// warp.
+    fn expected(strength: f64) -> Galaxy {
         const CELL: f64 = 50.0;
         let at = |k: i64| (k as f64 + 0.5) * CELL;
+        // From 5.5 kpc out the rate departs from its ring's mean by the arms alone.
+        let rate = |x: f64, y: f64| {
+            let radius = hypot(x, y);
+            if radius < 5500.0 { return formation_rate(x, y) }
+            let mean = disc_formation_rate(radius);
+            mean + strength * (formation_rate(x, y) - mean)
+        };
         let groups: Vec<Group> = (-500..500)
             .flat_map(|i| (-500..500).map(move |j| (at(i), at(j))))
-            .map(|(x, y)| Group { place: [x, y, SUN[2]], mass: formation_rate(x, y) * CELL * CELL * (EMBEDDED_MYR - YOUNGEST_MYR), age: YOUNGEST_MYR })
+            .map(|(x, y)| Group { place: [x, y, SUN[2]], mass: rate(x, y) * CELL * CELL * (EMBEDDED_MYR - YOUNGEST_MYR), age: YOUNGEST_MYR })
             .collect();
         let galaxy = Galaxy::measure(&groups, &[]);
         Galaxy { rate: galaxy.inside_solar[1], complex: f64::NAN, warp: [f64::NAN; 5], ..galaxy }
@@ -320,6 +341,12 @@ impl Galaxy {
 
 fn pooled<const N: usize>(galaxies: &[&Galaxy], of: impl Fn(&Galaxy) -> [f64; N]) -> [f64; N] {
     std::array::from_fn(|k| galaxies.iter().map(|g| of(g)[k]).sum::<f64>() / galaxies.len() as f64)
+}
+
+/// Rings summed over galaxies. The arms' contrasts are taken of these: a few giant groups hold much of a
+/// ring's mass, and the median over one galaxy's rings then strays from 1 even without arms.
+fn pooled_rings<const N: usize>(galaxies: &[&Galaxy], of: impl Fn(&Galaxy) -> [[f64; N]; ARM_RINGS]) -> [[f64; N]; ARM_RINGS] {
+    std::array::from_fn(|ring| std::array::from_fn(|k| galaxies.iter().map(|g| of(g)[ring][k]).sum()))
 }
 
 fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
@@ -337,8 +364,9 @@ fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
             Estimate::Ratio(galaxies.iter().map(|g| (g.inside_solar[0], g.inside_solar[1])).collect()),
         )
         .pending("the inner disc: 17% of the stars form inside 3 kpc against Elia et al. 2022's 7%, whose survey misses sources there, with the depletion time held at 0.46 Gyr inside 5 kpc because neither fit behind it reaches further in"),
-        row("young_star_arm_contrast", "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc", Estimate::Mean(galaxies.iter().map(|g| g.arm_contrast).collect())),
-        row("young_star_ridge_contrast", "The same contrast on the spiral arms measured in the Milky Way", Estimate::Mean(galaxies.iter().map(|g| g.ridge_contrast).collect())),
+        row("young_star_arm_contrast", "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc", jackknife(galaxies, |g| Some(arm_contrast(&pooled_rings(g, |g| g.arms))))),
+        row("young_star_ridge_contrast", "The same contrast on the spiral arms measured in the Milky Way", jackknife(galaxies, |g| Some(ridge_contrast(&pooled_rings(g, |g| g.ridges)))))
+            .pending("where the arms lie, not how strong they are: clouds are seeded on the two broad stellar arms of a K-band fit, which only Norma's measured arm follows, with the Local arm in the gap between them; stronger cloud arms would lower this row. Clouds need the measured arms"),
         row("bar_end_formation_near", "Star formation per area at the bar's near end over that of its field, l 19–33°", bar_end(0))
             .pending("the gas's steep profile, not the bar: the tip lies on the molecular ring and its field reaches 11 kpc out, so the average rate the gas gives is already 1.85 times the field's"),
         row("bar_end_formation_far", "Star formation per area at the bar's far end over that of its field, l 340–350°", bar_end(1)),
@@ -365,7 +393,7 @@ pub fn print_each() {
     let galaxies = galaxies(SEEDS);
     let values = |galaxies: &[Galaxy]| rows_of(galaxies).iter().map(|row| row.estimate.summary().0).collect::<Vec<_>>();
     let each: Vec<Vec<f64>> = galaxies.chunks(1).map(values).collect();
-    let expected = values(&[Galaxy::expected()]);
+    let expected = values(&[Galaxy::expected(1.0)]);
     println!("| Row | expected | pooled | ± | seed {} | lowest | highest |\n|---|---|---|---|---|---|---|", SEEDS.start);
     for (k, (row, all)) in rows_of(&galaxies).iter().zip(values(&galaxies)).enumerate() {
         let one: Vec<f64> = each.iter().map(|v| v[k]).collect();
@@ -378,7 +406,17 @@ pub fn print_each() {
         println!("seed {seed}: {}", values.iter().map(|v| format!("{v:.4}")).collect::<Vec<_>>().join(" "));
     }
     let all: Vec<&Galaxy> = galaxies.iter().collect();
-    println!("\nThe two arm contrasts with every group turned to a random azimuth: {:.4?}", pooled(&all, |g| g.armless));
+    println!("\nThe two arm contrasts, model arms and measured arms:");
+    let contrasts = |arms: &[[f64; 3]; ARM_RINGS], ridges: &[[f64; 2]; ARM_RINGS]| println!("  {:.4} {:.4}", arm_contrast(arms), ridge_contrast(ridges));
+    println!("with every group turned to a random azimuth");
+    contrasts(&pooled_rings(&all, |g| g.armless.0), &pooled_rings(&all, |g| g.armless.1));
+    // 1 + A cos 2Δφ gives arms 1.49 times the gas between them at A = 0.31, and 2.0, the top of the
+    // published range, at π/6.
+    for amplitude in [0.31, PI / 6.0] {
+        let galaxy = Galaxy::expected(amplitude / 0.31);
+        println!("expected with cloud seeding amplitude {amplitude:.3}");
+        contrasts(&galaxy.arms, &galaxy.ridges);
+    }
     let rings = pooled(&all, |g| g.rings);
     let total: f64 = pooled(&all, |g| [g.inside_solar[1]])[0];
     println!("\nR (kpc), log10 rate per area, share of the rate inside the ring's outer edge");
@@ -407,22 +445,22 @@ mod tests {
 
     #[test]
     fn the_arm_contrast_is_that_of_the_masks_and_none_without_arms() {
-        assert!((arm_contrast(&disc(|_, _| 1.0)) - 1.0).abs() < 0.03);
+        assert!((arm_contrast(&arm_masses(&disc(|_, _| 1.0))) - 1.0).abs() < 0.03);
         let banded = disc(|radius, azimuth| {
             let along = (azimuth - stellar_arm_phase(radius) + 0.5 * PI).rem_euclid(PI) - 0.5 * PI;
             if along.abs() * radius * sin(GAS_ARM_PITCH) < 750.0 { 2.5 } else { 1.0 }
         });
-        assert!((arm_contrast(&banded) - 2.5).abs() < 0.08);
+        assert!((arm_contrast(&arm_masses(&banded)) - 2.5).abs() < 0.08);
     }
 
     #[test]
     fn the_ridge_contrast_sees_only_arms_that_lie_on_the_measured_ones() {
-        assert!((ridge_contrast(&disc(|_, _| 1.0)) - 1.0).abs() < 0.03);
+        assert!((ridge_contrast(&ridge_masses(&disc(|_, _| 1.0))) - 1.0).abs() < 0.03);
         let mut groups = disc(|_, _| 1.0);
         for g in &mut groups {
             g.mass = if on_ridge(g.place[0], g.place[1]) { 2.5 } else { 1.0 };
         }
-        assert!((ridge_contrast(&groups) - 2.5).abs() < 0.08);
+        assert!((ridge_contrast(&ridge_masses(&groups)) - 2.5).abs() < 0.08);
     }
 
     #[test]
