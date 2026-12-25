@@ -100,6 +100,7 @@ pub fn run(root: &Path) {
         let mut seen: Vec<f64> = inside.iter().flatten().copied().collect();
         let coverage = seen.len() as f64 / inside.len() as f64;
         assert!(coverage > 0.45, "{} is only {:.0}% covered", p.key, 100.0 * coverage);
+        let uncut = seen.iter().sum::<f64>() / seen.len() as f64;
         if matches!(p.map, Map::Rosat(_)) {
             seen.sort_by(f64::total_cmp);
             let median = seen[seen.len() / 2];
@@ -114,13 +115,14 @@ pub fn run(root: &Path) {
             // Murthy 2014's default error of one visit's foreground.
             Map::Galex(_) => (0.0, 50.0),
         };
+        let uncut = round_sig(uncut - foreground);
         let value = round_sig(seen.iter().sum::<f64>() / seen.len() as f64 - foreground);
         let half = (0.3 * value).hypot(error);
-        eprintln!("{}: {value} ({:.0}% covered)", p.key, 100.0 * coverage);
+        eprintln!("{}: {value} ({uncut} with its brightest pixels; {:.0}% covered)", p.key, 100.0 * coverage);
         let (citation, note) = match p.map {
             Map::Rosat(_) => (
                 "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4".to_string(),
-                format!("Mean over the region's observed pixels ({:.0}%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less {foreground:.0} for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature.", 100.0 * coverage),
+                format!("Mean over the region's observed pixels ({:.0}%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less {foreground:.0} for charge exchange in the heliosphere; {uncut} without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature.", 100.0 * coverage),
             ),
             Map::Galex(_) => (
                 "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)".to_string(),

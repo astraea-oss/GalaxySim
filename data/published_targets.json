@@ -1960,7 +1960,7 @@
         267.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 187 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 1 of the model's 2400 beams: the model gives 465 with it and 467 without."
     },
     {
       "key": "rosat_r12_plane_outer",
@@ -1971,7 +1971,7 @@
         394.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 290 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 14 of the model's 2400 beams: the model gives 548 with it and 597 without."
     },
     {
       "key": "rosat_r12_mid_inner",
@@ -1982,7 +1982,7 @@
         377.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 276 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 2 of the model's 1200 beams: the model gives 552 with it and 563 without."
     },
     {
       "key": "rosat_r12_mid_outer",
@@ -1993,7 +1993,7 @@
         445.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 331 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 0 of the model's 3600 beams: the model gives 644 with it and 644 without."
     },
     {
       "key": "rosat_r12_high",
@@ -2004,7 +2004,7 @@
         940.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 719 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 3 of the model's 2400 beams: the model gives 813 with it and 926 without."
     },
     {
       "key": "rosat_r45_plane_inner",
@@ -2015,7 +2015,7 @@
         300.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 234 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 10 of the model's 2400 beams: the model gives 383 with it and 601 without."
     },
     {
       "key": "rosat_r45_plane_outer",
@@ -2026,7 +2026,7 @@
         100.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 80.9 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 36 of the model's 2400 beams: the model gives 130 with it and 1386 without."
     },
     {
       "key": "rosat_r45_mid_inner",
@@ -2037,7 +2037,7 @@
         464.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 360 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 0 of the model's 1200 beams: the model gives 860 with it and 860 without."
     },
     {
       "key": "rosat_r45_mid_outer",
@@ -2048,7 +2048,7 @@
         127.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 96.7 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 5 of the model's 3600 beams: the model gives 112 with it and 155 without. The row passes only because of the cut: the model's brightest remnants are far too bright."
     },
     {
       "key": "rosat_r45_high",
@@ -2059,7 +2059,7 @@
         166.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (97%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (97%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 128 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 3 of the model's 2400 beams: the model gives 215 with it and 222 without."
     },
     {
       "key": "rosat_r67_plane_inner",
@@ -2070,7 +2070,7 @@
         465.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 382 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 22 of the model's 2400 beams: the model gives 494 with it and 857 without."
     },
     {
       "key": "rosat_r67_plane_outer",
@@ -2081,7 +2081,7 @@
         142.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 117 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 36 of the model's 2400 beams: the model gives 113 with it and 1900 without. The row passes only because of the cut: the model's brightest remnants are far too bright."
     },
     {
       "key": "rosat_r67_mid_inner",
@@ -2092,7 +2092,7 @@
         342.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (93%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (93%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 271 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 1 of the model's 1200 beams: the model gives 505 with it and 515 without."
     },
     {
       "key": "rosat_r67_mid_outer",
@@ -2103,7 +2103,7 @@
         156.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 121 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 5 of the model's 3600 beams: the model gives 131 with it and 166 without. The row passes only because of the cut: the model's brightest remnants are far too bright."
     },
     {
       "key": "rosat_r67_high",
@@ -2114,7 +2114,7 @@
         170.0
       ],
       "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
-      "note": "Mean over the region's observed pixels (94%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+      "note": "Mean over the region's observed pixels (94%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 132 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 0 of the model's 2400 beams: the model gives 176 with it and 176 without."
     },
     {
       "key": "galex_fuv_mid_inner",

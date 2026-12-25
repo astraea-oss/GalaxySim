@@ -362,6 +362,29 @@ gx_stats -- reduce-xuv`; it downloads what is missing, checks sizes, and prints 
   region's median (Scorpius X-1, the Crab, Cygnus X-2) are left out, in the model's mean as well.
   Charge exchange in the heliosphere belongs to the Solar System, not the Galaxy, so its survey average is
   taken off: 168 ± 57 in R1+R2 and 9 ± 9 in R4+R5 (Uprety et al. 2016, ApJ 829, 83, Table 4).
+* **What that cut hides.** It barely moves the survey's means but moves the model's a lot, because
+  the model's brightest supernova remnants are far too bright: at ¾ keV the outer plane is 130 with
+  the cut and 1386 without. Three rows pass only because of it. `gx_stats reduce-xuv` prints the
+  survey's uncut means and `scorecard non_visible_bands` the model's; both are in each row's note.
+  Units are 10⁻⁶ s⁻¹ arcmin⁻², after the charge-exchange correction:
+
+  | Row | Survey | Survey, uncut | Model | Model, uncut | Verdict |
+  |---|---|---|---|---|---|
+  | `rosat_r12_plane_inner` | 187 | 187 | 465 | 467 | outside either way |
+  | `rosat_r12_plane_outer` | 290 | 290 | 548 | 597 | outside either way |
+  | `rosat_r12_mid_inner` | 276 | 276 | 552 | 563 | outside either way |
+  | `rosat_r12_mid_outer` | 331 | 331 | 644 | 644 | outside either way |
+  | `rosat_r12_high` | 717 | 719 | 813 | 926 | passes either way |
+  | `rosat_r45_plane_inner` | 230 | 234 | 383 | 601 | outside either way |
+  | `rosat_r45_plane_outer` | 75.7 | 80.9 | 130 | 1386 | outside either way |
+  | `rosat_r45_mid_inner` | 357 | 360 | 860 | 860 | outside either way |
+  | `rosat_r45_mid_outer` | 96.4 | 96.7 | 112 | 155 | passes only with the cut |
+  | `rosat_r45_high` | 127 | 128 | 215 | 222 | outside either way |
+  | `rosat_r67_plane_inner` | 358 | 382 | 494 | 857 | outside either way |
+  | `rosat_r67_plane_outer` | 109 | 117 | 113 | 1900 | passes only with the cut |
+  | `rosat_r67_mid_inner` | 263 | 271 | 505 | 515 | outside either way |
+  | `rosat_r67_mid_outer` | 120 | 121 | 131 | 166 | passes only with the cut |
+  | `rosat_r67_high` | 131 | 132 | 176 | 176 | outside either way |
 * **GALEX.** Catalogued sources are masked, and airglow and zodiacal light subtracted, by the
   author. Pixels at 1 or below are unobserved. GALEX avoided bright stars, so coverage is low near
   the plane (each row's note gives it); regions under 45% have no row.

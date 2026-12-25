@@ -244,8 +244,10 @@ you've signed off.
   2–10 keV from our own Cloudy hot-plasma table behind photoelectric absorption (hot gas, remnants,
   Sazonov et al. 2006's stars, the extragalactic background), and GALEX FUV and NUV from MIST
   colours, G23 extinction and dust scattering. `non_visible_bands` scores ROSAT, the hard X-ray ridge
-  and GALEX. The ridge passes; 18 rows are pending on the Local Bubble's hot gas, the inner
-  hot halo's density, bright catalogued remnants and scattered ultraviolet light near the plane.
+  and GALEX. The ridge passes; 18 rows are pending, likely on the Local Bubble's hot gas, the inner
+  hot halo's density, bright catalogued remnants, scattered ultraviolet light near the plane and
+  unexplained far-ultraviolet light. The ROSAT rows leave out what outshines 10 times its region's
+  median; three pass only because of that (`data/README.md`).
 - The radio and γ-ray sky (#60, `gx_sky::radio`) bakes 21 cm with cold-gas self-absorption, CO
   J=1–0 through an outward-rising X_CO with the CMZ's lower one, 408 MHz / 1.42 GHz / 22.8 GHz
   continuum (synchrotron from #53 as it is, free-free from ionised gas and H II regions, spinning

@@ -87,6 +87,10 @@ starlight grid if its seed has none yet; the 60 s budget covers the grid and a V
   background. Hot gas emits n_H² Λ(T) from `data/hot_plasma.json`, tabulated against the hydrogen
   in front, so cold clouds cast shadows. X-ray binaries, other galaxies' X-rays and the charge
   exchange of an observer's own heliosphere are not modelled.
+  The brightest supernova remnants are far too bright, likely because they expand into smooth gas
+  rather than their own surroundings. The ROSAT rows leave out whatever outshines 10 times its region's median,
+  in survey and model alike; without that cut the outer plane at ¾ keV is 1386, not 130 (survey 81
+  and 76, in 10⁻⁶ s⁻¹ arcmin⁻²). See [every row's uncut values](../../data/README.md#rosat-and-galex-maps).
 
 ## Sources
 
