@@ -276,8 +276,6 @@ These fail:
   brightest sector is 0° (300° expected) and the faintest 180° (150°). The medium packs the inner
   plane's dust into few, compact clouds: half the sight lines to 2 kpc there have A_V of only 1.6–2.1,
   against a mean of 3.6–4.7, and starlight comes through the gaps.
-- The cosecant law (excess high-latitude starlight, a follow-up to #49) and the diffuse galactic
-  light share (#57) are pending.
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
 These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
