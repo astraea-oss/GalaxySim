@@ -104,9 +104,9 @@ pub fn formation_rate(x: f64, y: f64) -> f64 {
 
 /// Ring means of the disc's and the **central molecular zone**'s star formation rates (M☉ yr⁻¹ kpc⁻²).
 fn ring_rates(radius: f64) -> [f64; 2] {
-    // The arms' two-fold pattern averages out on any even number of azimuths; the bar's lanes and ring
+    // The gas arms' map averages to 1 over 512 azimuths, as many as its table has; the bar's lanes and ring
     // are a few hundred pc wide.
-    let azimuths = if radius > formation::INNER_ZONES_PC { 8 } else { ((TAU * radius / 40.0) as usize).clamp(64, 720) };
+    let azimuths = if radius > formation::INNER_ZONES_PC { 512 } else { ((TAU * radius / 40.0) as usize).clamp(64, 720) };
     let mut sums = [0.0; 2];
     for k in 0..azimuths {
         let angle = TAU * (k as f64 + 0.5) / azimuths as f64;

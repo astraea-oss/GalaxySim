@@ -161,20 +161,18 @@
 //!   point value at the Sun to ~139.
 //! - **Dust lanes** sit 300 pc inside the gas arm ridge (Vallée 2016, ApJ 821, 53: hot dust 340 ± 56
 //!   pc inside the CO mid-arm; Vallée 2018, arXiv:1808.01379: ~315 pc; inside for every arm, Vallée
-//!   2017, arXiv:1711.05228). Molecular clouds and warm ionised gas follow the broad two-armed log
-//!   spiral of the stars (#37), but the smooth atomic gas, which holds most of the dust, is axisymmetric.
-//!   Its arms wait for a contrast measured on arms the model has: beyond R₀ Levine, Blitz & Heiles 2006
-//!   (Science 312, 1773) find about 3, on four arms of their own 20–25° pitch that the broad pair does
-//!   not follow, and nothing is published for the inner Galaxy. So dust carries the lane: dust per hydrogen is modulated
-//!   by [`morphology::arm_lane_contrast`], the broad arms' modulation taken 300 pc radially inward
-//!   at each azimuth, with an arm-to-inter-arm ratio of 1.5 (the gas arm contrast of #37; amplitude
-//!   0.2) and unit ring mean, so ring-averaged gas-to-dust ratios are untouched. It fades out within
-//!   1.5 kpc of Sol, about the reach of the catalogued clouds that will replace the seeded medium
-//!   there (ADR 0002: Edenhofer 2024 within 1.25 kpc), so the Sun keeps the mean dust of its ring,
-//!   on which the extinction scale below is set; the broad two-armed pattern has no Local Arm and
-//!   would otherwise put Sol in an inter-arm trough at 0.8. The fade moves the ring mean near the
-//!   solar circle by under 0.1%. When atomic gas gets its own arm contrast, the lane stays defined
-//!   against the same ridge.
+//!   2017, arXiv:1711.05228). Molecular clouds and warm ionised gas follow the gas arms
+//!   ([`morphology::GasArmRing`], ADR 0009), but the smooth atomic gas, which holds most of the dust, is
+//!   axisymmetric. Its arms wait for a contrast measured on these arms: beyond R₀ Levine, Blitz & Heiles
+//!   2006 (Science 312, 1773) find about 3, on four arms of their own 20–25° pitch, and nothing is
+//!   published for the inner Galaxy. So dust carries the lane: dust per hydrogen is modulated by the gas
+//!   arms taken 300 pc radially inward at each azimuth, 1.5 times as high on a lane as far from the arms
+//!   (the gas arm contrast of #37), with unit ring mean, so ring-averaged gas-to-dust ratios are
+//!   untouched. It fades out within 1.5 kpc of Sol, about the reach of the catalogued clouds that replace
+//!   the seeded medium there (ADR 0002: Edenhofer 2024 within 1.25 kpc), so the Sun keeps the mean dust of
+//!   its ring, on which the extinction scale below is set. The fade moves the ring mean near the solar
+//!   circle by under 1%. When atomic gas gets its own arm contrast, the lane stays defined against the
+//!   same ridge.
 //!
 //! Extinction (crate::extinction): reddening E(B−V) is proportional to the dust column, A_V = R_V ·
 //! E(B−V) with R_V = 3.1, and every band follows Gordon et al. 2023. The scale is set by the atomic
@@ -577,8 +575,8 @@ const LOCAL_DUST_PER_HYDROGEN: f64 = LOCAL_COLD_SHARE * DUST_PER_HYDROGEN[0] + (
 /// Dust mass (g) per hydrogen nucleus of fully depleted gas at R₀: the local mix carries γ = 136, so
 /// fully depleted gas has γ = 136 × 0.64 ≈ 86.
 const DEPLETED_DUST_PER_HYDROGEN_G: f64 = GAS_PER_HYDROGEN * HYDROGEN_MASS * 1000.0 / (GAS_TO_DUST_LOCAL * LOCAL_DUST_PER_HYDROGEN);
-/// Arm-to-inter-arm ratio 1.5 of the dust lanes: 1 ± 0.2.
-const DUST_LANE_AMPLITUDE: f64 = 0.2;
+/// The dust lanes hold 1.5 times as much dust per hydrogen as the gas far from the arms.
+const DUST_LANE_EXCESS: f64 = 0.5;
 /// The dust lanes' crests lie this far (pc) radially inside the gas arm ridge.
 const DUST_LANE_OFFSET_PC: f64 = 300.0;
 /// The dust lanes fade out within this distance (pc) of Sol.
@@ -876,7 +874,7 @@ impl DustRing {
     fn new(radius: f64) -> DustRing {
         DustRing {
             metallicity: dust_metallicity_scale(radius),
-            lane: morphology::ArmLaneRing::new(radius, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC),
+            lane: morphology::ArmLaneRing::new(radius, DUST_LANE_EXCESS, DUST_LANE_OFFSET_PC),
         }
     }
 
@@ -891,7 +889,7 @@ impl DustRing {
 fn dust_lane_contrast(x: f64, y: f64) -> f64 {
     let (radius, azimuth) = (hypot(x, y), atan2(y, x));
     let fade = morphology::solar_fade(radius, azimuth, SOLAR_RADIUS_PC, DUST_LANE_SOLAR_FADE_PC);
-    morphology::ArmLaneRing::new(radius, DUST_LANE_AMPLITUDE, DUST_LANE_OFFSET_PC).contrast(azimuth, fade)
+    morphology::ArmLaneRing::new(radius, DUST_LANE_EXCESS, DUST_LANE_OFFSET_PC).contrast(azimuth, fade)
 }
 
 impl Ring {
@@ -1064,21 +1062,23 @@ fn ymw16_height(radius: f64) -> f64 {
 /// (which stay discrete), so it is warm ionised gas. Each arm is a log spiral r = r_min e^{φ tan p}
 /// that crosses every ring once, and around a ring an arm of width w_a and pitch p averages
 /// n_a 2w_a / (2πR sin p); the medium keeps that ring mean of all four major arms and lays it on its
-/// own single set of gas arms, the broad two-armed spiral ([`morphology::gas_arm_profile`]), rather
-/// than on Hou & Han's four. It therefore starts at the arms' anchor at the bar's end (5 kpc;
-/// YMW16's arms start at r_min = 3.35–3.71 kpc, inside the bar region of #45). YMW16 runs
+/// own gas arms ([`morphology::GasArmRing`], ADR 0009), rather than on Hou & Han's four. It starts at
+/// the bar's end (5 kpc; YMW16's arms start at r_min = 3.35–3.71 kpc, inside the bar region of #45). YMW16 runs
 /// Norma–Outer and Perseus over φ ∈ [0, 4π − θ_min) and Carina–Sagittarius and Crux–Scutum over
 /// [0, 4π) (`spiral.cpp`), out to 23–38 kpc, so the arms are ended by g_d and the gas arms' own
 /// outer window (18.5 kpc), not by their tracks. YMW16 puts Sol between the Carina–Sagittarius and
-/// Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted); the broad spiral's trough lies
-/// 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of Sol (as the dust
-/// lanes fade; it removes ~10⁷ M☉). About 4×10⁸ M☉ of hydrogen.
+/// Perseus arms with only a weak Local arm (0.0057 cm⁻³, omitted). The gas arms' Local arm passes
+/// 440 pc from Sol at a major arm's strength, so the arm gas fades to nothing within 1.5 kpc of Sol
+/// (as the dust lanes fade). About 4×10⁸ M☉ of hydrogen.
 /// (n_a cm⁻³, w_a pc, pitch °, r_min pc)
 const WARM_IONISED_ARMS: [(f64, f64, f64, f64); 4] =
     [(0.135, 300.0, 11.43, 3350.0), (0.129, 500.0, 9.84, 3707.0), (0.103, 300.0, 10.38, 3560.0), (0.116, 500.0, 10.54, 3670.0)];
 const WARM_IONISED_ARM_RADIUS_PC: f64 = 4000.0;
 const WARM_IONISED_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
 const WARM_IONISED_ARM_HEIGHT_FACTOR: f64 = 5.015;
+/// YMW16's arms leave nothing between them. Here the gas far from every arm is a twentieth as dense as on
+/// a ridge, so that a ring with little arm on it keeps its mass without a singular crest.
+const WARM_IONISED_ARM_EXCESS: f64 = 19.0;
 const WARM_IONISED_ARM_SOLAR_FADE_PC: f64 = 1500.0;
 /// Carina–Sagittarius (`WARM_IONISED_ARMS[2]`): YMW16's θ_min (radians, in its frame: Sol at θ = 90°) and
 /// tan p (`spiral.txt`).
@@ -1097,7 +1097,7 @@ const WARM_IONISED_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
 const WARM_IONISED_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
 /// Hydrogen mass (M☉) of the spiral-arm warm ionised gas before leakage reshapes it, from the
 /// constants above (checked by the tests below).
-const WARM_IONISED_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
+const WARM_IONISED_ARM_HYDROGEN_SOLAR: f64 = 4.0596e8;
 
 /// YMW16's Carina–Sagittarius density factor (`spiral.cpp` l.160–161) at azimuth θ (degrees, its
 /// frame) and radius R: the Sagittarius gap 1 − n_sg e^{−((θ − θ_sg)/w_sg)²} times the Carina
@@ -1142,8 +1142,8 @@ struct IonisedRing {
     cutoff: f64,
     /// Mid-plane density of the thin ring and its height (pc).
     ring: (f64, f64),
-    /// Where the arms run: (window, crest azimuth, ring-mean mid-plane density, height pc).
-    arms: Option<(f64, f64, f64, f64)>,
+    /// Where the arms run: (window, gas arms, ring-mean mid-plane density, height pc).
+    arms: Option<(f64, morphology::GasArmRing, f64, f64)>,
     /// Complexes' share of the thick disc.
     complex_share: f64,
 }
@@ -1161,7 +1161,7 @@ impl IonisedRing {
         let window = morphology::gas_arm_window(radius);
         let soft = hypot(radius, AXIS_CORE_PC);
         let arms = (window > 0.0)
-            .then(|| (window, morphology::stellar_arm_phase(radius), warm_ionised_arm_ring_mean(soft), WARM_IONISED_ARM_HEIGHT_FACTOR * ymw16_height(soft)));
+            .then(|| (window, morphology::GasArmRing::new(radius), warm_ionised_arm_ring_mean(soft), WARM_IONISED_ARM_HEIGHT_FACTOR * ymw16_height(soft)));
         IonisedRing {
             cutoff: warm_ionised_cutoff(soft),
             ring: (WARM_IONISED_RING_DENSITY * sech2((soft - WARM_IONISED_RING_RADIUS_PC) / WARM_IONISED_RING_WIDTH_PC), WARM_IONISED_RING_HEIGHT_FACTOR * ymw16_height(soft)),
@@ -1174,15 +1174,15 @@ impl IonisedRing {
         IonisedMeans {
             thick_profile: sech2_mean(low, high, WARM_IONISED_THICK_HEIGHT_PC),
             ring: self.ring.0 * sech2_mean(low, high, self.ring.1),
-            arms: self.arms.map_or(0.0, |(.., height)| sech2_mean(low, high, height)),
+            arms: self.arms.as_ref().map_or(0.0, |(.., height)| sech2_mean(low, high, *height)),
         }
     }
 
     /// (thick disc and ring, spiral arms) at `azimuth`.
     fn parts(&self, means: &IonisedMeans, azimuth: f64, solar_fade: f64) -> (f64, f64) {
         let thick = WARM_IONISED_THICK_DENSITY * means.thick_profile;
-        let arms = self.arms.map_or(0.0, |(window, crest, ring_mean, _)| {
-            let profile = window * (1.0 + cos(2.0 * (azimuth - crest))) * solar_fade;
+        let arms = self.arms.as_ref().map_or(0.0, |(window, gas_arms, ring_mean, _)| {
+            let profile = window * gas_arms.contrast(azimuth, WARM_IONISED_ARM_EXCESS) * solar_fade;
             profile * ring_mean * means.arms
         });
         (self.cutoff * (thick + means.ring), self.cutoff * arms)
@@ -2219,17 +2219,18 @@ mod tests {
         // At 9 kpc the thick disc gives 0.01132 cm⁻³ everywhere; YMW16's four arms (Table 2: n_a, w_a,
         // pitch; A_a = 11.68 kpc about B₂ₛ = 4 kpc) average Σ n_a 2w_a / (2πR sin p) sech²((R − 4 kpc)/A_a)
         // = 0.0439 cm⁻³ around the ring (Carina–Sagittarius ×3.4 there), here carried on the medium's
-        // two-armed gas spiral.
+        // gas arms.
         let arm_mean = ymw16_arm_ring_mean(9000.0);
         assert!((arm_mean - 0.0439).abs() < 0.0001, "YMW16's ring mean at 9 kpc: {arm_mean}");
         let at_9 = ring(9000.0);
         let mean = at_9.iter().sum::<f64>() / at_9.len() as f64;
         let (low, high) = at_9.iter().fold((f64::MAX, f64::MIN), |(a, b), &n| (a.min(n), b.max(n)));
         assert!(((mean - 0.01132) / arm_mean - 1.0).abs() < 0.03, "ring-mean arm gas at 9 kpc: {}", mean - 0.01132);
-        assert!((low - 0.01132).abs() < 0.001, "inter-arm trough holds only the thick disc: {low}");
+        assert!(low >= 0.01132 && low < 0.01132 + 0.2 * arm_mean, "inter-arm trough holds little but the thick disc: {low}");
         assert!(high > 0.01132 + 1.5 * arm_mean, "arm crest: {high}");
-        // The crest sits on the broad two-armed spiral's crest.
-        let crest = morphology::stellar_arm_phase(9000.0);
+        // The crest sits on the ridge of a gas arm.
+        let arms = morphology::GasArmRing::new(9000.0);
+        let crest = (0..720).map(|k| k as f64 * TAU / 720.0).max_by(|&a, &b| arms.ridge(a).total_cmp(&arms.ridge(b))).unwrap();
         assert!((wim(9000.0 * cos(crest), 9000.0 * sin(crest), 0.0) - high).abs() < 0.002 * high, "crest at the arm phase");
         // Inside the arms' start at the bar's end (5 kpc) the layer is axisymmetric.
         let inner = ring(4000.0);
@@ -2276,23 +2277,22 @@ mod tests {
     #[test]
     fn the_mean_warm_ionised_arm_gas_follows_ymw16s_full_arm_tracks_and_carina_enhancement() {
         // The medium lays YMW16's ring mean on its own gas arms, so the ring mean of the arm gas is
-        // YMW16's times the ring mean of the medium's arm profile (its radial window).
+        // YMW16's times the arms' radial window.
         let ring_arm_gas = |radius: f64| -> (f64, f64) {
-            let (mut gas, mut profile) = (0.0, 0.0);
+            let mut gas = 0.0;
             let n = 1440;
             for k in 0..n {
                 let azimuth = k as f64 * TAU / n as f64;
                 let ring = 0.404 / ((radius.hypot(200.0) - 4000.0) / 1200.0_f64).cosh().powi(2);
                 gas += wim(radius * cos(azimuth), radius * sin(azimuth), 0.0) - 0.01132 - ring;
-                profile += morphology::gas_arm_profile(radius, azimuth);
             }
-            (gas / n as f64, profile / n as f64)
+            (gas / n as f64, morphology::gas_arm_window(radius))
         };
         // 9 kpc: Carina–Sagittarius is beyond θ_cn there, ×3.4. 13 kpc: beyond where one turn of
         // Norma–Outer (11.9 kpc) and Perseus (11.0 kpc) would end; YMW16 runs them on to 36 and 23 kpc.
         for radius in [9000.0, 13_000.0] {
-            let (gas, profile) = ring_arm_gas(radius);
-            let expected = ymw16_arm_ring_mean(radius) * profile;
+            let (gas, window) = ring_arm_gas(radius);
+            let expected = ymw16_arm_ring_mean(radius) * window;
             assert!((gas / expected - 1.0).abs() < 0.03, "ring-mean arm gas at {radius} pc: {gas} against YMW16's {expected}");
         }
     }

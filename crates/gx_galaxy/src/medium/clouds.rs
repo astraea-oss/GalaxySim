@@ -33,7 +33,7 @@ use crate::morphology::{self, SOLAR_RADIUS_PC};
 use gx_core::Rng;
 use gx_core::quadrature::gauss_8;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, PC_CM};
-use libm::{asin, atan2, cos, exp, floor, hypot, pow, sqrt};
+use libm::{asin, atan2, exp, floor, hypot, pow, sqrt};
 use std::sync::OnceLock;
 use std::f64::consts::PI;
 
@@ -263,10 +263,13 @@ const MOLECULAR_RING_SOFT_MIN_POWER: f64 = 10.0;
 /// Radius (pc) near the peak of `molecular_surface_density_radial`, used only for Poisson thinning bounds.
 const MOLECULAR_RING_PEAK_APPROX_PC: f64 = 4900.0;
 
-/// Broad two-armed log-spiral modulation of molecular cloud seeding (Colombo et al. 2022:
-/// arm-to-inter-arm mass ratio ≈ 1.5). `1 + A cos(2 Δφ)` gives arm-half/inter-arm-half mean ratio
-/// `(1 + 2A/π) / (1 − 2A/π) = 1.49` at `A = 0.31`, with exact unit ring mean.
-const MOLECULAR_ARM_AMPLITUDE: f64 = 0.31;
+/// How much denser the clouds are seeded on a ridge of the gas arms ([`morphology::GasArmRing`], ADR 0009)
+/// than far from every arm, less 1. It is set by Colombo et al. 2022 (SEDIGISM): the arms hold 1.5 ± 0.5
+/// times the molecular mass between them, over nearly equal areas (their Table 2: 46 and 51 kpc²). So of
+/// each ring from 5 to 12 kpc, the half nearest the ridges holds 1.5 times the other half. The arms'
+/// widths are the map's; Colombo et al.'s clouds have half their number within 290 pc of a ridge, which is a
+/// Gaussian of 430 pc, inside the map's 170–690.
+const MOLECULAR_ARM_EXCESS: f64 = 1.70;
 const MOLECULAR_ARM_START_PC: f64 = 3500.0;
 const MOLECULAR_ARM_FULL_LOW_PC: f64 = 5000.0;
 const MOLECULAR_ARM_FULL_HIGH_PC: f64 = 12_000.0;
@@ -334,16 +337,22 @@ pub(super) fn molecular_surface_density_radial(radius: f64) -> f64 {
     soft_min_with_power(inner, outer, MOLECULAR_RING_SOFT_MIN_POWER) * inner::clearing(radius)
 }
 
-/// Broad two-armed log-spiral contrast for molecular cloud seeding, with exact unit ring mean.
-fn molecular_arm_contrast(radius: f64, azimuth: f64) -> f64 {
+/// Where the molecular gas follows the arms: 1 from 5 to 12 kpc, 0 inside 3.5 and beyond 18.5.
+fn molecular_arm_window(radius: f64) -> f64 {
     if radius <= MOLECULAR_ARM_START_PC || radius >= MOLECULAR_ARM_END_PC {
+        return 0.0;
+    }
+    morphology::smooth_transition((radius - MOLECULAR_ARM_START_PC) / (MOLECULAR_ARM_FULL_LOW_PC - MOLECULAR_ARM_START_PC))
+        * morphology::smooth_transition((MOLECULAR_ARM_END_PC - radius) / (MOLECULAR_ARM_END_PC - MOLECULAR_ARM_FULL_HIGH_PC))
+}
+
+/// The gas arms' contrast for molecular cloud seeding, with exact unit ring mean.
+fn molecular_arm_contrast(radius: f64, azimuth: f64) -> f64 {
+    let window = molecular_arm_window(radius);
+    if window == 0.0 {
         return 1.0;
     }
-    let mut strength = MOLECULAR_ARM_AMPLITUDE
-        * morphology::smooth_transition((radius - MOLECULAR_ARM_START_PC) / (MOLECULAR_ARM_FULL_LOW_PC - MOLECULAR_ARM_START_PC));
-    strength *= morphology::smooth_transition((MOLECULAR_ARM_END_PC - radius) / (MOLECULAR_ARM_END_PC - MOLECULAR_ARM_FULL_HIGH_PC));
-    let phase = morphology::stellar_arm_phase(radius);
-    1.0 + strength * cos(2.0 * (azimuth - phase))
+    1.0 + window * (morphology::GasArmRing::new(radius).contrast(azimuth, MOLECULAR_ARM_EXCESS) - 1.0)
 }
 
 /// Molecular surface density (M☉ pc⁻²) of the disc that seeds clouds and **Bok globules** at (x, y).
@@ -360,7 +369,7 @@ pub(super) fn seeding_bound([x0, y0]: [f64; 2], side: f64) -> f64 {
     }
     let r_max = hypot(x0.abs().max((x0 + side).abs()), y0.abs().max((y0 + side).abs()));
     let sigma = [r_min, r_max, MOLECULAR_RING_PEAK_APPROX_PC.clamp(r_min, r_max)].map(molecular_surface_density_radial).into_iter().fold(0.0, f64::max);
-    let arms = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC { 1.0 } else { 1.0 + MOLECULAR_ARM_AMPLITUDE };
+    let arms = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC { 1.0 } else { 1.0 + MOLECULAR_ARM_EXCESS };
     1.02 * sigma * arms
 }
 
@@ -1266,7 +1275,7 @@ fn seeded_clouds(seed: u64, tx: i32, ty: i32, midplane_pc: &impl Fn(f64, f64) ->
     let laws = SeedingLaws::get();
     let r_max = hypot(x0.abs().max((x0 + CLOUD_TILE_PC).abs()), y0.abs().max((y0 + CLOUD_TILE_PC).abs()));
     let sigma_max = [r_min, r_max, MOLECULAR_RING_PEAK_APPROX_PC.clamp(r_min, r_max)].map(molecular_surface_density_radial).into_iter().fold(0.0, f64::max);
-    let arm_max = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC { 1.0 } else { 1.0 + MOLECULAR_ARM_AMPLITUDE };
+    let arm_max = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC { 1.0 } else { 1.0 + MOLECULAR_ARM_EXCESS };
     let mean_mass_min = if r_max < SOLAR_RADIUS_PC {
         laws.inner.mean_mass
     } else if r_min >= SOLAR_RADIUS_PC {

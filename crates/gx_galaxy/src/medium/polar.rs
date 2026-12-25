@@ -223,8 +223,8 @@ impl Spacing {
     }
 }
 
-/// The disc's ripples are kiloparsecs long, and its warp and scalloping hold 15 waves at most.
-const DISC_SPACING: Spacing = Spacing { pc: 1500.0, most: 64.0 };
+/// The gas arms' ridges are Gaussians of 180 pc and wider; the disc's ripples, warp and scalloping are longer.
+const DISC_SPACING: Spacing = Spacing { pc: 400.0, most: 128.0 };
 
 /// A square (relative to the layers' centre) and the radii its panels start from.
 struct Region<'a, L: Layers> {

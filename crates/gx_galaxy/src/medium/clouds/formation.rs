@@ -206,9 +206,11 @@ impl CloudMasses {
     }
 }
 
-/// The share (0.31) by which clouds crowd into the broad spiral arms, `1 + A cos 2Δφ`: that of the star
-/// formation they carry.
-pub(crate) const ARM_AMPLITUDE: f64 = super::MOLECULAR_ARM_AMPLITUDE;
+/// How the arms crowd the clouds at (x, y), and so the star formation they carry: 1 on average around
+/// each ring.
+pub(crate) fn arm_contrast(x: f64, y: f64) -> f64 {
+    molecular_arm_contrast(hypot(x, y), atan2(y, x))
+}
 
 #[cfg(test)]
 mod tests {
@@ -224,6 +226,25 @@ mod tests {
             assert!((time * 1e9 * stars / gas - 1.0).abs() < 0.03, "{kpc} kpc: {} Gyr measured", gas / stars / 1e9);
         }
         assert_eq!(depletion_time_yr(2000.0), depletion_time_yr(5000.0));
+    }
+
+    #[test]
+    fn the_arm_half_of_the_rings_holds_one_and_a_half_times_the_gas_of_the_other_half() {
+        let halves = |excess: f64| {
+            let (mut arms, mut between) = (0.0, 0.0);
+            for k in 0..140 {
+                let radius = 5025.0 + 50.0 * k as f64;
+                let ring = crate::morphology::GasArmRing::new(radius);
+                let mut around: Vec<f64> = (0..1024).map(|k| ring.contrast(k as f64 * std::f64::consts::TAU / 1024.0, excess)).collect();
+                around.sort_by(f64::total_cmp);
+                let weight = radius * molecular_surface_density_radial(radius);
+                between += weight * around[..512].iter().sum::<f64>();
+                arms += weight * around[512..].iter().sum::<f64>();
+            }
+            arms / between
+        };
+        let ratio = halves(crate::medium::clouds::MOLECULAR_ARM_EXCESS);
+        assert!((ratio - 1.5).abs() < 0.005, "{ratio}");
     }
 
     #[test]

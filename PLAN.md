@@ -227,10 +227,15 @@ you've signed off.
     would move field stars, and waits for its own decision.
   - Checked by #65 (`reports/v34-checks.md`), with nothing retuned: the total rate, the profile's
     normalisation, the contrast on the model's own arms, the bar's far end, a W43-like complex and the warp
-    at 15 kpc are inside their published ranges. Pending: young stars do not crowd onto the Milky Way's
-    *measured* arms, because clouds are seeded on the two broad stellar arms, which lie elsewhere (stronger
-    cloud arms would not help); too much forms inside the solar circle and at the bar's near end; and the
-    profile is a hair too steep.
+    at 15 kpc are inside their published ranges. Pending: too much forms inside the solar circle. Young stars did not
+    crowd onto the Milky Way's *measured* arms, which v35 answers.
+- **v35:** the gas follows the Milky Way's measured spiral arms (ADR 0009). Molecular clouds, the arms'
+  warm ionised gas, dust lanes and cosmic-ray sources share one map: the seven arms of Lin et al. 2026, with
+  *inferred* continuations where nothing is measured. Young groups, H II regions, remnants and pillars
+  follow through the clouds. Old stars keep their two broad arms, and field stars do not move. Arms hold 1.5
+  times the molecular gas between them (Colombo et al. 2022); ring means are unchanged. Atomic gas has no
+  arms: no contrast is published for it on these. The checks against arm tangents in gas, which the map did not
+  use, are only partly met.
 - The medium follows measurements where they conflict with #37's numbers. The local atomic plateau
   is 6.9 M☉ pc⁻² hydrogen only (McKee, Parravano & Hollenbach 2015), not ~10, which reads a value
   with helium as hydrogen only. Interstellar dust follows each gas phase through that phase's **depletion**:
@@ -304,7 +309,7 @@ you've signed off.
   Σ–D), not remnant by remnant. Remnants do not yet move gas into shells or carry filaments from the
   turbulent noise (#46).
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
-  rides on the medium's single set of gas arms (the broad two-armed spiral, from the bar's end, faded
+  rides on the medium's single set of gas arms (ADR 0009, from the bar's end, faded
   near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between
   Ferrière 2001's ≳ 1.13×10⁹ and KK09's 2×10⁹ (a mass-model value from an older, higher column). The
   diffuse layer's rows (column, mid-plane density, temperatures) are measured at Sol, where the
