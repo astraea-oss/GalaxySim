@@ -1428,7 +1428,7 @@ fn a_cloud_s_filaments_follow_its_star_formation() {
 }
 
 /// Hydrogen mass (M☉) of YMW16's spiral-arm warm ionised gas as the medium lays it down.
-const WARM_IONISED_ARM_HYDROGEN_SOLAR: f64 = 4.0596e8;
+const WARM_IONISED_ARM_HYDROGEN_SOLAR: f64 = 4.0875e8;
 
 #[test]
 fn h_ii_regions_are_the_young_groups_nebulae_and_point_queries_report_them() {

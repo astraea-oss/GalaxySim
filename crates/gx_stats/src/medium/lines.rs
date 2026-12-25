@@ -236,12 +236,12 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("lines_warm_ionised_o_iii_h_alpha_400pc", "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀", wim(400.0, |l| l.o_iii_5007)),
         exact("lines_warm_ionised_o_iii_h_alpha_1kpc", "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀", wim(1000.0, |l| l.o_iii_5007)),
         exact("lines_warm_ionised_over_hii_o_iii", "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'", wim(0.0, |l| l.o_iii_5007) / hii_mean(|l| l.o_iii_5007))
-            .pending("both sides: the diffuse gas's 0.078 is near the top of its own range (0.03–0.09) and the H II regions' 0.089 just under theirs (0.09–0.36)"),
+            .pending("both sides: the diffuse gas's 0.079 is near the top of its own range (0.03–0.09) and the H II regions' 0.195 in the lower half of theirs (0.09–0.36)"),
         exact("lines_warm_ionised_recombinations", "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)", recombinations),
         exact("lines_diffuse_h_alpha_share", "Share of the Galaxy's Hα from diffuse gas (layer and halos)", (layer + halos) / (layer + halos + shells)),
         exact("lines_sky_h_alpha_sinb", "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)", sky_median(|t| t.h_alpha * t.sin_b, |_| true)),
         exact("lines_sky_em_sinb_log_mean", "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)", log_mean)
-            .pending("the diffuse layer itself is too bright: turb_warm_ionised_em_mean, which leaves out H II regions, dust and scattered light, gives 0.25 too"),
+            .pending("the diffuse layer itself is too bright: turb_warm_ionised_em_mean, which leaves out H II regions, dust and scattered light, gives 0.37 too"),
         exact("lines_sky_em_sinb_log_sigma", "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°", log_sigma),
     ]
 }

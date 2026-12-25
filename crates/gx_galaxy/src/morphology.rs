@@ -246,16 +246,20 @@ fn add_ridges(tiles: &mut Tiles, width_pc: f64, points: &[(f64, f64, f64)]) {
     }
 }
 
+/// Squared distance from a segment in its widths, without its penalty.
+fn segment_distance_squared(x: f64, y: f64, &[x0, y0, dx, dy, inverse_length, inverse_width, _]: &Segment) -> f64 {
+    let (u, v) = (x - x0, y - y0);
+    let fraction = ((u * dx + v * dy) * inverse_length).clamp(0.0, 1.0);
+    let a = u - fraction * dx;
+    let b = v - fraction * dy;
+    (a * a + b * b) * inverse_width
+}
+
 fn ridge_distance_squared(x: f64, y: f64, tiles: &Tiles) -> f64 {
     let mut nearest = 16.0f64;
     if let Some(segments) = tiles.get(&(tile_of(x), tile_of(y))) {
-        for &[x0, y0, dx, dy, inverse_length, inverse_width, penalty] in segments {
-            let (u, v) = (x - x0, y - y0);
-            let fraction = ((u * dx + v * dy) * inverse_length).clamp(0.0, 1.0);
-            let a = u - fraction * dx;
-            let b = v - fraction * dy;
-            let distance = (a * a + b * b) * inverse_width;
-            nearest = nearest.min(distance + penalty);
+        for segment in segments {
+            nearest = nearest.min(segment_distance_squared(x, y, segment) + segment[6]);
         }
     }
     nearest
@@ -445,7 +449,8 @@ const GAS_ARM_AZIMUTHS: usize = 512;
 /// nothing is measured, the *inferred* [`continuations`] and [`paired_arm_paths`]. Across a ridge it is a
 /// Gaussian of the arm's published width (the dispersion of the young stars about the fitted line), 1 on
 /// the ridge and less where a free end or a weak stretch tapers. Where arms meet they overlap, 1 − ∏(1 − g),
-/// rather than the nearest taking over, which would crease the map between them.
+/// rather than the nearest taking over, which would crease the map between them. Warm ionised gas lies on
+/// the same ridges with its own published widths ([`warm_ionised_arm_width`]).
 ///
 /// The rings and azimuths below hold the coefficients of a fifth-degree B-spline, so the map has four
 /// continuous derivatives (ADR 0004: its averages nest, and quadrature over it settles) and a ring's
@@ -456,18 +461,59 @@ struct GasArms {
     means: Vec<f64>,
 }
 
-/// The profile across an arm at a squared distance in widths, brought smoothly to 0 where the ridge
-/// map ends, 4 widths out.
-fn ridge_profile(distance_squared: f64) -> f64 {
-    let far = distance_squared / 16.0;
-    let taper = 1.0 - far * far * far * far;
-    exp(-0.5 * distance_squared) * taper * taper
+impl GasArms {
+    /// The map of `arms`, each with its height at (x, y).
+    fn new(arms: &[Tiles], height: fn(f64, f64, &Tiles) -> f64) -> GasArms {
+        let rings: Vec<[f64; GAS_ARM_AZIMUTHS + 5]> = (0..GAS_ARM_RINGS)
+            .map(|ring| {
+                let radius = ring as f64 * GAS_ARM_RING_PC;
+                std::array::from_fn(|k| {
+                    let azimuth = (k % GAS_ARM_AZIMUTHS) as f64 * TAU / GAS_ARM_AZIMUTHS as f64;
+                    let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
+                    let clear: f64 = arms.iter().map(|arm| 1.0 - height(x, y, arm)).product();
+                    1.0 - clear
+                })
+            })
+            .collect();
+        let means = rings.iter().map(|ring| ring[..GAS_ARM_AZIMUTHS].iter().sum::<f64>() / GAS_ARM_AZIMUTHS as f64).collect();
+        GasArms { rings, means }
+    }
 }
 
-/// The ridges of [`arm_distance_squared`]'s whole map, each arm with the continuations that join it.
-fn gas_arm_pieces() -> Vec<Tiles> {
+/// Brings a profile smoothly to 0 where the ridge map ends, 4 widths out.
+fn ridge_taper(distance_squared: f64) -> f64 {
+    let far = distance_squared / 16.0;
+    let taper = 1.0 - far * far * far * far;
+    taper * taper
+}
+
+/// A Gaussian across the ridges.
+fn gaussian_ridge(x: f64, y: f64, arm: &Tiles) -> f64 {
+    let distance_squared = ridge_distance_squared(x, y, arm);
+    exp(-0.5 * distance_squared) * ridge_taper(distance_squared)
+}
+
+/// Yao, Manchester & Wang 2017's sech² across the ridges.
+fn sech2_ridge(x: f64, y: f64, arm: &Tiles) -> f64 {
+    let Some(segments) = arm.get(&(tile_of(x), tile_of(y))) else { return 0.0 };
+    let height = |segment: &Segment| {
+        // The segment's distance without its penalty, which stands for a weight.
+        let distance_squared = segment_distance_squared(x, y, segment);
+        if distance_squared >= 16.0 {
+            return 0.0;
+        }
+        let across = 1.0 / libm::cosh(sqrt(distance_squared));
+        exp(-0.5 * segment[6]) * across * across * ridge_taper(distance_squared)
+    };
+    segments.iter().map(height).fold(0.0, f64::max)
+}
+
+/// The ridges of [`arm_distance_squared`]'s whole map, each arm with the continuations that join it, as
+/// wide as `width` makes an arm of a name and a published width; an arm it gives none is left out.
+fn gas_arm_pieces(width: impl Fn(&str, f64) -> Option<f64>) -> Vec<Tiles> {
     let mut arms: Vec<(&str, Tiles)> = Vec::new();
-    let mut add = |name: &'static str, width: f64, points: &[(f64, f64, f64)]| {
+    let mut add = |name: &'static str, own_width: f64, points: &[(f64, f64, f64)]| {
+        let Some(width) = width(name, own_width) else { return };
         let place = arms.iter().position(|arm| arm.0 == name).unwrap_or_else(|| {
             arms.push((name, Tiles::new()));
             arms.len() - 1
@@ -493,22 +539,25 @@ fn gas_arm_pieces() -> Vec<Tiles> {
 
 fn gas_arms() -> &'static GasArms {
     static TABLE: OnceLock<GasArms> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        let arms = gas_arm_pieces();
-        let rings: Vec<[f64; GAS_ARM_AZIMUTHS + 5]> = (0..GAS_ARM_RINGS)
-            .map(|ring| {
-                let radius = ring as f64 * GAS_ARM_RING_PC;
-                std::array::from_fn(|k| {
-                    let azimuth = (k % GAS_ARM_AZIMUTHS) as f64 * TAU / GAS_ARM_AZIMUTHS as f64;
-                    let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
-                    let clear: f64 = arms.iter().map(|arm| 1.0 - ridge_profile(ridge_distance_squared(x, y, arm))).product();
-                    1.0 - clear
-                })
-            })
-            .collect();
-        let means = rings.iter().map(|ring| ring[..GAS_ARM_AZIMUTHS].iter().sum::<f64>() / GAS_ARM_AZIMUTHS as f64).collect();
-        GasArms { rings, means }
-    })
+    TABLE.get_or_init(|| GasArms::new(&gas_arm_pieces(|_, width| Some(width)), gaussian_ridge))
+}
+
+/// Width (pc, of sech²(s/w)) of an arm's warm ionised gas: Yao, Manchester & Wang 2017 (YMW16), Table 2,
+/// w_a, whose arms are Norma–Outer, Perseus, Carina–Sagittarius, Crux–Scutum (Centaurus here) and Local.
+fn warm_ionised_arm_width(name: &str) -> f64 {
+    if name.contains("Perseus") || name == "Centaurus" { 500.0 } else { 300.0 }
+}
+
+/// Where YMW16's four major arms' warm ionised gas lies.
+fn major_warm_ionised_arms() -> &'static GasArms {
+    static TABLE: OnceLock<GasArms> = OnceLock::new();
+    TABLE.get_or_init(|| GasArms::new(&gas_arm_pieces(|name, _| (name != "Local").then(|| warm_ionised_arm_width(name))), sech2_ridge))
+}
+
+/// Where the Local Arm's lies.
+fn local_warm_ionised_arm() -> &'static GasArms {
+    static TABLE: OnceLock<GasArms> = OnceLock::new();
+    TABLE.get_or_init(|| GasArms::new(&gas_arm_pieces(|name, _| (name == "Local").then(|| warm_ionised_arm_width(name))), sech2_ridge))
 }
 
 /// The six fifth-degree B-spline weights at `t` ∈ [0, 1) between the third and the fourth.
@@ -529,6 +578,7 @@ fn quintic_weights(t: f64) -> [f64; 6] {
 
 /// The [`GasArms`] around one galactocentric ring, 0 where the map ends (20 kpc).
 pub struct GasArmRing {
+    map: &'static GasArms,
     first: usize,
     weights: [f64; 6],
     /// Mean of the map around the ring.
@@ -537,15 +587,24 @@ pub struct GasArmRing {
 
 impl GasArmRing {
     pub fn new(radius: f64) -> GasArmRing {
+        GasArmRing::of(gas_arms(), radius)
+    }
+
+    /// The ring of the major arms' warm ionised gas and of the Local Arm's.
+    pub(crate) fn warm_ionised(radius: f64) -> [GasArmRing; 2] {
+        [major_warm_ionised_arms(), local_warm_ionised_arm()].map(|map| GasArmRing::of(map, radius))
+    }
+
+    fn of(map: &'static GasArms, radius: f64) -> GasArmRing {
         let place = radius / GAS_ARM_RING_PC;
         // The innermost rings hold no arm.
         if !(2.0..(GAS_ARM_RINGS - 3) as f64).contains(&place) {
-            return GasArmRing { first: 0, weights: [0.0; 6], mean: 0.0 };
+            return GasArmRing { map, first: 0, weights: [0.0; 6], mean: 0.0 };
         }
         let first = place as usize - 2;
         let weights = quintic_weights(place - floor(place));
-        let mean = weights.iter().zip(&gas_arms().means[first..]).map(|(w, m)| w * m).sum();
-        GasArmRing { first, weights, mean }
+        let mean = weights.iter().zip(&map.means[first..]).map(|(w, m)| w * m).sum();
+        GasArmRing { map, first, weights, mean }
     }
 
     /// The map at `azimuth`: 1 on a ridge, 0 far from every arm.
@@ -558,7 +617,7 @@ impl GasArmRing {
         let first = (whole as i64 - 2).rem_euclid(GAS_ARM_AZIMUTHS as i64) as usize;
         let across = quintic_weights(place - whole);
         let mut sum = 0.0;
-        for (along, ring) in self.weights.iter().zip(&gas_arms().rings[self.first..]) {
+        for (along, ring) in self.weights.iter().zip(&self.map.rings[self.first..]) {
             sum += along * across.iter().zip(&ring[first..first + 6]).map(|(w, c)| w * c).sum::<f64>();
         }
         sum
@@ -568,6 +627,11 @@ impl GasArmRing {
     /// relative to its mean around the ring, which is exactly 1.
     pub fn contrast(&self, azimuth: f64, excess: f64) -> f64 {
         1.0 + excess * (self.ridge(azimuth) - self.mean) / (1.0 + excess * self.mean)
+    }
+
+    /// Gas that lies on the arms alone, relative to its mean around the ring; 0 where no arm runs.
+    pub(crate) fn alone(&self, azimuth: f64) -> f64 {
+        if self.mean > 0.0 { self.ridge(azimuth) / self.mean } else { 0.0 }
     }
 }
 

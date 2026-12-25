@@ -1,6 +1,6 @@
 # The gas follows the Milky Way's measured spiral arms, the old stars do not
 
-Molecular clouds, the arms' warm ionised gas, dust lanes and cosmic-ray sources follow one map of the gas arms: the seven arm pieces measured in the Milky Way, joined by *inferred* continuations where nothing is measured. Young groups, H II regions, supernova remnants and pillars follow through the clouds and have no arm term of their own. Old stars keep their two broad arms.
+Molecular clouds, the arms' warm ionised gas, dust lanes and cosmic-ray sources follow the same gas arms: the seven arm pieces measured in the Milky Way, joined by *inferred* continuations where nothing is measured. Young groups, H II regions, supernova remnants and pillars follow through the clouds and have no arm term of their own. Old stars keep their two broad arms.
 
 Issue #37 had the gas reuse the stars' two-armed spiral, and until Model 34 it did. The evidence is against it. Two broad arms dominate the old stars, while dust, H II regions and masers trace about four plus the Local Arm (Drimmel & Spergel 2001; Reid et al. 2019). With gas on the stars' arms, young groups in Model 34 did not crowd onto the measured arms at all (contrast 1.00).
 
@@ -8,10 +8,33 @@ Issue #37 had the gas reuse the stars' two-armed spiral, and until Model 34 it d
 
 - **Measured:** Lin et al. 2026, Table 3 (`morphology::ARMS`): Norma, Perseus, Centaurus, Sagittarius, Carina, Local and Outer.
 - **Inferred:** the continuations of Models 17, 18 and 21, and fainter counterparts of Norma and Perseus opposite the centre, where no ridge is near. They are labelled as inferred in the code and drawn apart from the measured arms on maps.
-- **Widths:** the published ones, 170 to 690 pc, the scatter of the young stars about each fitted line, taken as a Gaussian. SEDIGISM's clouds have half their number within 290 pc of an arm, a Gaussian of 430 pc, which agrees.
+- **Widths:** for all but the ionised gas, the published ones, 170 to 690 pc, the scatter of the young stars about each fitted line, taken as a Gaussian. SEDIGISM's clouds have half their number within 290 pc of an arm, a Gaussian of 430 pc, which agrees.
 - **Strength:** one number, set before any check was looked at. The half of each ring nearest the arms holds 1.5 times the molecular gas of the other half over 5 to 12 kpc, Colombo et al. 2022's 1.5 ± 0.5, whose arms and gaps cover nearly equal areas. Clouds are then 2.70 times as dense on a ridge as far from every arm.
 - **Where arms meet:** their profiles overlap smoothly, one minus the product of each arm's gap. Letting the nearest arm win would crease the map between arms, which costs the averaging more.
 - **Mean:** 1 around every ring, exactly, so radial profiles do not change and total masses do not change on average. The map is a table with four continuous derivatives, a function of position alone, so averages of it nest (ADR 0004). Catalogued clouds near Sol are untouched (ADR 0002).
+
+## Warm ionised gas
+
+It lies on the same lines, but its amounts, widths and profile are those of Yao, Manchester & Wang 2017 (YMW16), Table 2. Their pulsars measure this gas, where the map's widths come from young stars.
+
+- **Widths:** 300 pc, and 500 pc for Perseus and Centaurus (Crux–Scutum), as sech². There is nothing between arms, as in their model.
+- **Local Arm:** their 0.0057 cm⁻³ and 300 pc, against 0.10 to 0.14 cm⁻³ in the major arms. Clouds keep a full Local Arm.
+- **No fade around Sol.** Until this decision the arms' ionised gas faded out within 1.5 kpc of Sol. That only hid a Local Arm at a major arm's strength and the gas a floor put between arms. With both gone there is nothing to hide, so the fade is removed. The dust lanes keep theirs: near Sol the catalogued clouds and the measured extinction already hold that dust.
+
+**This was decided after the scorecard had been seen.** The first version of Model 35 gave the Local Arm a major arm's share and the gaps a twentieth of a ridge, and gas beside Sol came out at 0.020 cm⁻³, above the measured 0.011 to 0.015. The values above are YMW16's, not fitted to that row, which is now 0.013.
+
+What the choice of widths and gaps does, at seed 42 with the Local Arm as above:
+
+| Widths | Gap as a share of a ridge | Beside Sol (cm⁻³) | `turb_warm_ionised_em_mean` | `lines_sky_em_sinb_log_mean` | 23 GHz, inner plane (µK) |
+|---|---|---|---|---|---|
+| YMW16 (used) | 0 | 0.0132 | 0.375 | 0.381 | 16,777 |
+| YMW16 | 0.05 | 0.0200 | 0.520 | 0.457 | 16,776 |
+| YMW16 | 0.10 | 0.0255 | 0.627 | 0.502 | 16,775 |
+| the map's | 0 | 0.0185 | 0.526 | 0.465 | 16,783 |
+| the map's | 0.05 | 0.0226 | 0.602 | 0.498 | 16,782 |
+| the map's | 0.10 | 0.0262 | 0.667 | 0.523 | 16,782 |
+
+The two emission measures depend on both choices, by up to 1.8 times. The 23 GHz row depends on neither: its rise since Model 34 is the draw of H II regions near Sol, whose flux toward the inner plane is the same in both models over 20 galaxies.
 
 ## What is uncertain
 
@@ -19,9 +42,6 @@ Issue #37 had the gas reuse the stars' two-armed spiral, and until Model 34 it d
 - **The far side.** Beyond the centre almost everything is inferred, and how the pieces join is a guess.
 - **Age.** The map traces Cepheids 20 to 60 Myr old. Lin et al. find them 0.1 to 0.2 kpc from the masers' arms, less than an arm's width.
 - **The contrast.** Colombo et al.'s ratio depends on which arms are assumed (1.4 on Reid et al.'s) and is measured in the inner Galaxy only.
-
-- **The Local Arm in ionised gas.** Yao, Manchester & Wang 2017 (YMW16), whose arms' warm ionised gas the model lays on this map, find little of it in the Local Arm: 0.0057 cm⁻³ against 0.10 to 0.14 in the major arms. One map for everything gives the Local Arm a major arm's share. The gas still fades out within 1.5 kpc of Sol, but its density beside Sol is 0.020 cm⁻³, above the measured 0.011 to 0.015; with the Local Arm left out of the ionised gas it is 0.013. Weighting that one arm needs a second map, so it is left to its own decision.
-- **How sharp the ionised arms are.** YMW16 leave nothing between arms; here the gaps hold a twentieth of a ridge. On arms this narrow the inner plane at 23 GHz is 1.4 times as bright as in Model 34 and above what WMAP measured.
 
 ## Checking it
 
@@ -50,4 +70,4 @@ Only longitudes are quoted, so ADR 0003 is unaffected.
 
 ## Consequences
 
-Every cloud, young group, nebula and remnant moved in Model 35; field stars did not (`reports/arms/` maps both models). Averages over cubes larger than about 3 kpc cost two to five times as much as before, because the arms are narrower than the two-armed wave. Only the scorecard asks for those.
+Every cloud, young group, nebula and remnant moved in Model 35; field stars did not (`reports/arms/` maps both models, for one galaxy and, against the average at each radius, for 20). Averages over cubes of 3 kpc and more cost about three times as much as before, because the arms are narrower than the two-armed wave. Three sizes miss their time budgets: 12.8 kpc (2.0 s of CPU against 1.5), 102 kpc (0.69 against 0.5) and 205 kpc (0.72 against 0.5). Only the scorecard asks for those.

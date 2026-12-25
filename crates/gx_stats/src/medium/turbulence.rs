@@ -500,9 +500,9 @@ fn diffuse_rows(medium: &Medium) -> Vec<Row> {
             "σ of log₁₀ sight-line mean warm ionised density to pulsars",
             sightline_scatter(medium, (0.0, 40.0), (300.0, 4000.0), |c| c.phase[Phase::WarmIonised], 3),
         )
-            .pending("the arms' warm ionised gas on narrower arms, some of them 1 to 2 kpc from Sol: 0.26 at seed 43. Without the Local Arm in it the row is 0.23, still outside"),
+            .pending("the major arms' warm ionised gas on YMW16's narrow arms, with none between them: 0.14 without it, 0.25 at seed 43"),
         exact("turb_warm_ionised_em_mean", "Mean log₁₀ EM sin|b| at |b| > 10° (pc cm⁻⁶)", em_mean)
-        .pending("#42's warm ionised layer: without any structure (#46) or H II regions (#50) its density and filling factor already give 0.22; 0.04 ± 0.01 (Gaensler et al. 2008) alone allows ±0.11"),
+        .pending("#42's warm ionised layer and, since Model 35, the major arms' gas on YMW16's narrow arms: 0.24 without that gas; 0.04 ± 0.01 (Gaensler et al. 2008) alone allows ±0.11"),
         exact("turb_warm_ionised_em_width", "σ of log₁₀ EM sin|b| at |b| > 10° (dex)", em_width)
         .pending("#46's warm ionised complexes: 0.13 without them; their share stands for a sonic Mach number of 2–3 against Hill et al.'s 1.4–2.4"),
         exact("turb_warm_ionised_structure_slope", "Warm ionised density structure-function slope, 8–64 pc", structure_function_slope(medium)),

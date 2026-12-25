@@ -1166,8 +1166,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
             "warm_ionised_midplane_density_solar",
             "Warm ionised mid-plane density at Sol, the diffuse layer (cm⁻³)",
             beside_sol(&medium, 0.0, |p| medium.sample(p, 0.0).density[Phase::WarmIonised] - medium.hii_density(p)),
-        )
-            .pending("the Local Arm: the gas arms carry it at a major arm's strength, where YMW16 give it 0.0057 cm⁻³. Without it in the warm ionised gas the row is 0.013, inside"),
+        ),
         exact("warm_ionised_ring_peak_density", "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)", warm_ionised_ring_peak(&medium)),
         exact(
             "warm_ionised_filling_factor_midplane",

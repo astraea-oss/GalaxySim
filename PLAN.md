@@ -234,7 +234,8 @@ you've signed off.
   *inferred* continuations where nothing is measured. Young groups, H II regions, remnants and pillars
   follow through the clouds. Old stars keep their two broad arms, and field stars do not move. Arms hold 1.5
   times the molecular gas between them (Colombo et al. 2022); ring means are unchanged. Atomic gas has no
-  arms: no contrast is published for it on these. The checks against arm tangents in gas, which the map did not
+  arms: no contrast is published for it on these. The arms' warm ionised gas keeps YMW16's own widths and its
+  thin Local Arm. The checks against arm tangents in gas, which the map did not
   use, are only partly met.
 - The medium follows measurements where they conflict with #37's numbers. The local atomic plateau
   is 6.9 M☉ pc⁻² hydrogen only (McKee, Parravano & Hollenbach 2015), not ~10, which reads a value
