@@ -141,7 +141,7 @@ pub(crate) fn e2(x: f64) -> f64 {
         return 1.;
     }
     let e1 = if x < 1. {
-        let mut sum = -0.577_215_664_901_532_9 - x.ln();
+        let mut sum = -std::f64::consts::EULER_GAMMA - x.ln();
         let (mut term, mut k) = (1., 1.);
         loop {
             term *= -x / k;
