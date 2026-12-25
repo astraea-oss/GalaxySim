@@ -316,7 +316,7 @@ const ATOMIC_DISC: &str = "the medium's atomic disc in the plane (follow-up): it
 const SYNCHROTRON: &str = "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)";
 
 /// Rows that trace to other work, and what they wait for.
-const PENDING: [(&str, &str); 10] = [
+const PENDING: [(&str, &str); 9] = [
     ("hi21_plane_inner", ATOMIC_DISC),
     ("hi21_plane_outer", ATOMIC_DISC),
     ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 0.56 K km/s even before X_CO's outward rise would be ~1, against 2.6"),
@@ -325,8 +325,7 @@ const PENDING: [(&str, &str); 10] = [
     ("haslam_plane_outer", SYNCHROTRON),
     ("wmap23_plane_inner", "the medium's atomic disc in the plane (spinning dust follows its dust, 40% of the excess) and the smooth H II regions' share of free-free beyond 1 kpc (follow-up)"),
     ("wmap23_plane_outer", "the warm ionised gas's free-free toward the anticentre (follow-up to #42): running YMW16's arm gas over its full tracks raised this row from 1340 to 1820 µK, against 1190 ± 30%"),
-    ("gamma_index_plane_inner", "#56's radiation-field grid for inverse Compton, and the inner Galaxy's harder cosmic-ray protons (Acero et al. 2016), which #53's spectrum lacks"),
-    ("gamma_index_plane_outer", "#56's radiation-field grid for inverse Compton: the local emissivity alone (Casandjian 2015) is 2.75–2.8"),
+    ("gamma_index_plane_outer", "the outer Galaxy's γ-ray emissivity (follow-up): the local one alone (Casandjian 2015) is 2.75–2.8 and #53's protons soften outward, while inverse Compton on #56's starlight grid leaves the index where a smooth stand-in had it (2.793 to 2.798)"),
 ];
 
 pub fn rows() -> Vec<Row> {
