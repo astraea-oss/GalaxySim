@@ -306,9 +306,11 @@ See [reference terms](../../data/README.md#sky-scorecard-references-adr-0003).
 The gallery in `reports/sky/index.html` uses fixed Sol seeds 42–61 and
 two exterior views at seed 42 (V band). The log stretch belongs only to the
 report. The timing in `reports/sky-budget.json` includes population synthesis
-and excludes file output. Starlight grid and V-only 6 × 1024² bake together took 47.6 s
-(24.3 + 23.3 s, 347 s of CPU time) on eight threads of an AMD Ryzen 9 7900X3D that was otherwise
-nearly idle (load 4.5 at the start). A busy machine goes over the 60 s budget: before the grid's
-scattering orders were added it took 63.8 s at load ≈ 30 and 80.7 s at load ≈ 50.
+and excludes file output. Starlight grid and V-only 6 × 1024² bake together took 50.2 s
+(26.2 + 24.0 s, 356 s of CPU time) on eight threads of an AMD Ryzen 9 7900X3D that was otherwise
+nearly idle (load 5.7 at the start), against budgets of 30 s each. A busy machine goes over: 61.8 s
+as the load rose to 38. All 29 bands of `bake` took 49.5 s after the grid, against 60 s; the radio,
+γ-ray and X-ray bakes march every texel and would take hours at this size
+(`gx_stats sky-budget --all-bands`).
 Each extra band adds marcher work. A mid-range eight-core machine still needs
 a fresh timing.
