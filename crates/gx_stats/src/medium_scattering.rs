@@ -72,9 +72,9 @@ pub fn rows(seed: u64) -> Vec<Row> {
         // Inside by two errors that offset: E(B−V) at the poles is twice SFD's (dust_polar_reddening),
         // and this light scales with it, so SFD's dust would leave ~0.06.
         row("scattering_share_high_latitude", "Scattered V light / starlight at |b| > 30°", scattered_v / stars),
-        // Four galaxies (seeds 42–45) give 0.30–0.39. High-latitude dust is optically thin, so the
+        // 0.36 here; over both polar caps, 0.30–0.39 in seeds 42–45. High-latitude dust is optically thin, so the
         // scattered Hα scales with the polar dust, twice SFD's: the pole row's 0.006–0.018 mag would
-        // leave 0.09–0.23. The direct Hα at b > 60° (0.6 R) is not faint. The scattered Hα's equivalent width is also ~18 Å against
+        // leave 0.1–0.3. The direct Hα at b > 60° (0.6 R) is not faint. The scattered Hα's equivalent width is also ~18 Å against
         // the paper's 12.5 Å: H II regions' own dust, which absorbs ionising light and Hα, is not modelled.
         row("scattering_h_alpha_share", "Scattered share of Hα at b > 60°", scattered_ha / all_ha)
             .pending("high-latitude dust twice SFD's (dust_polar_reddening, follow-up to #49), to which the scattered Hα is proportional; also no dust inside H II regions"),
