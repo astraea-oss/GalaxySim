@@ -222,6 +222,12 @@ you've signed off.
   - Young groups cover ages 1–30 Myr and field stars start at 30 Myr, so stars under 1 Myr are in
     neither. The field disc's own recent star formation is far higher than the groups'; changing it
     would move field stars, and waits for its own decision.
+  - Checked by #65 (`reports/v34-checks.md`), with nothing retuned: the total rate, the profile's
+    normalisation, the contrast on the model's own arms, the bar's far end, a W43-like complex and the warp
+    at 15 kpc are inside their published ranges. Pending: young stars do not crowd onto the Milky Way's
+    *measured* arms, because clouds are seeded on the two broad stellar arms, which lie elsewhere (stronger
+    cloud arms would not help); too much forms inside the solar circle and at the bar's near end; and the
+    profile is a hair too steep.
 - The medium follows measurements where they conflict with #37's numbers. The local atomic plateau
   is 6.9 M☉ pc⁻² hydrogen only (McKee, Parravano & Hollenbach 2015), not ~10, which reads a value
   with helium as hydrogen only. Interstellar dust follows each gas phase through that phase's **depletion**:

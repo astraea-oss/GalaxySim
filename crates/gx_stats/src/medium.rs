@@ -7,6 +7,7 @@ mod filaments;
 mod pillars;
 mod local;
 mod remnants;
+pub mod star_formation;
 mod turbulence;
 
 use crate::score::{Estimate, Row};
@@ -1054,6 +1055,7 @@ pub fn rows() -> Vec<Row> {
     std::thread::scope(|scope| {
         let inner = scope.spawn(|| inner::rows(&medium));
         let turbulence = scope.spawn(|| turbulence::rows(&medium));
+        let star_formation = scope.spawn(star_formation::rows);
         let mut rows = disc_rows(&medium);
         rows.extend(join(inner));
         rows.extend(field::rows(&medium));
@@ -1065,6 +1067,7 @@ pub fn rows() -> Vec<Row> {
         rows.extend(join(turbulence));
         rows.extend(filaments::rows(&medium));
         rows.extend(pillars::rows(&medium));
+        rows.extend(join(star_formation));
         rows
     })
 }
@@ -1278,6 +1281,7 @@ mod tests {
         .chain(turbulence::KEYS)
         .chain(filaments::KEYS)
         .chain(pillars::KEYS)
+        .chain(star_formation::KEYS)
         {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }

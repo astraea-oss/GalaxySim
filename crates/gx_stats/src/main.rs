@@ -2,6 +2,7 @@
 //!
 //!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N]
 //!     gx_stats sky-postcards | sky-budget [--all-bands] | medium-budget
+//!     gx_stats star-formation         # the young-group rows of the medium, galaxy by galaxy
 //!     gx_stats prepare-colours [DIR]  # data/mist_colours.bin.gz from the MIST BC tables in DIR (default downloads/mist)
 //!     gx_stats prepare-ultraviolet [DIR]  # data/mist_ultraviolet.bin.gz from the MIST GALEX tables in DIR (default downloads/mist/galex)
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
@@ -111,6 +112,7 @@ fn main() {
     match command {
         "sky-budget" => sky::budget(&args[1..]),
         "medium-budget" => medium::budget(),
+        "star-formation" => medium::star_formation::print_each(),
         "reduce-clouds" => reduce::run(root(), &args[1..]),
         "prepare-dust-emission" => dust_emission::prepare(root()),
         "reduce-remnants" => reduce_remnants::run(root()),
@@ -286,7 +288,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget [--all-bands] | medium-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-ultraviolet [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular | reduce-plasma | reduce-xuv");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget [--all-bands] | medium-budget | star-formation | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-ultraviolet [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular | reduce-plasma | reduce-xuv");
             std::process::exit(2);
         }
     }
