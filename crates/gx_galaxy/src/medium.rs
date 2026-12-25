@@ -76,17 +76,31 @@
 //! Atomic gas (Kalberla & Kerp 2009, ARA&A 47, 27, "KK09"; the sources are gathered in
 //! `research/gas-phases.md` on branch `research/gas-phases`). Formulas KK09 quote with R₀ = 8.5 kpc
 //! are evaluated at the model's R₀ = 8.178 kpc.
-//! - Surface density 6.9 − 5.9·e^{−(R/1.65 kpc)²} M☉ pc⁻² (before the inner clearing above,
-//!   which hands the centre to the bar region's own atomic gas): about 1 at the centre, rising to a
-//!   plateau by 3.5 kpc (the flat-topped profile of Ferrière 2001, Rev. Mod. Phys. 73, 1031, Fig. 1;
-//!   ~1 at the centre rising outward in Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57, §4.2.1;
-//!   saturation for R ≲ 12.5 kpc in KK09 §3.1.3), then 30·e^{−(R−R₀)/3.75 kpc} where that is smaller
-//!   (KK09 §3.1.3; Kalberla & Dedes 2008, A&A 487, 951), i.e. beyond 13.7 kpc, joined by a smooth
-//!   minimum. The rise is a Gaussian rather than a ramp and the join is smooth so that cube means
-//!   nest (ADR 0004). About 6.9×10⁹ M☉ inside 35 kpc.
-//! - The plateau is the measured local value, 6.9 ± 1.1 M☉ pc⁻² hydrogen only (McKee, Parravano &
-//!   Hollenbach 2015, ApJ 814, 13, "MPH15", Table 1: 9.7 ± 1.5 with helium and heavier elements,
-//!   ×1.4, and the cold gas's 21 cm opacity corrected), not the ~10 of KK09 §3.1.3 that #37 quotes.
+//! - Surface density 1 + 5.9·(1 − e^{−(R/6.1 kpc)⁵})/(1 − e^{−(R₀/6.1 kpc)⁵}) M☉ pc⁻² inside the
+//!   solar circle (before the inner clearing above, which hands the centre to the bar region's own
+//!   atomic gas): about 1 at the centre, 2.9 at 5 kpc, 6.2 at 7 kpc and exactly 6.9 at R₀, then flat
+//!   (within 1.1%) to the outer disc. The inner disc follows Marasco et al. 2017 (A&A 607, A106,
+//!   arXiv:1707.00743, Table 1), who fit the LAB 21 cm data and Dame's CO ring by ring, with the
+//!   21 cm opacity of an effective 152 K spin temperature: 4.5 ± 1.1 ± 1.6 M☉ pc⁻² of hydrogen
+//!   (helium excluded) averaged over 3 kpc < R < R₀, and 9.0×10⁸ M☉ inside R₀. The 6.1 kpc
+//!   length makes the area-weighted mean over 3 kpc–R₀ exactly 4.5, which gives 8.5×10⁸ M☉
+//!   inside R₀. The power 5 is the smallest for which the rise is complete at R₀ without a
+//!   plateau above the local value beyond it. Marasco et al. extrapolate 4.5 ± 0.7 to R₀ itself,
+//!   against the local census below. The model keeps the local value at R₀ and puts the inner
+//!   Galaxy's deficit at 3–7 kpc, so the rise is steeper there than their "fairly flat, between 3
+//!   and 7 M☉ pc⁻²" beyond 3 kpc. Earlier references read the inner plateau higher: Kalberla &
+//!   Dedes 2008's saturation at ~10 M☉ pc⁻² includes helium (McKee et al. 2015 §5.2, citing Kalberla)
+//!   and Marasco et al. find their profile "well below" it. Dickey & Lockman 1990's 4–8 kpc layer
+//!   is 6.2×10²⁰ cm⁻², 5.0 M☉ pc⁻² (via MPH15 §5.2), and Nakanishi & Sofue 2016 (PASJ 68, 5) find
+//!   7.5×10⁸ M☉ inside the solar circle, optically thin.
+//!   Beyond 13.7 kpc, where it is smaller, the profile is 30·e^{−(R−R₀)/3.75 kpc} (KK09 §3.1.3;
+//!   Kalberla & Dedes 2008, A&A 487, 951), joined by a smooth minimum. The rise and the join are
+//!   smooth so that cube means nest (ADR 0004). About 6.5×10⁹ M☉ inside 35 kpc.
+//! - The plateau is the adopted local value, 6.9 M☉ pc⁻² hydrogen only, not the ~10 of KK09 §3.1.3
+//!   that #37 quotes. It lies between Heiles 1976's optically thin 6.0 and the opacity-corrected
+//!   7.8 ± 1.1 of McKee, Parravano & Hollenbach 2015 (ApJ 814, 13, "MPH15", Table 2: a column of
+//!   (9.7 ± 1.5)×10²⁰ cm⁻², or 10.9 ± 1.6 M☉ pc⁻² with helium and heavier elements, ×1.4). The 6.9
+//!   itself came from reading that 9.7 column as M☉ pc⁻² with helium.
 //!   MPH15 report (from Kalberla, private communication) that the Kalberla & Dedes surface densities
 //!   behind that 10 include helium; read as hydrogen only, 10 gave a polar 21 cm column from the Sun
 //!   of 5.8×10²⁰ cm⁻², against 3.7×10²⁰ outside the Local Bubble from Heiles 1976's fit (via MPH15
@@ -481,8 +495,12 @@ impl MidplaneRipples {
 }
 
 const ATOMIC_CENTRE_SURFACE_DENSITY: f64 = 1.0;
-/// The inner rise reaches 99% of the plateau by 3.5 kpc: 6.9 − 5.9·e^{−(R/1.65 kpc)²}.
-const ATOMIC_INNER_RISE_PC: f64 = 1650.0;
+/// The inner rise 1 + 5.9·(1 − e^{−(R/L)⁵})/(1 − e^{−(R₀/L)⁵}): exactly 6.9 at R₀, with L set so
+/// the area-weighted mean over 3 kpc–R₀ is Marasco et al. 2017's 4.5 M☉ pc⁻² (see the module doc).
+const ATOMIC_INNER_RISE_PC: f64 = 6100.0;
+/// The power of the rise: the smallest that keeps the plateau beyond R₀ within 1% of 6.9
+/// (a lower power needs a plateau above the local value to reach 6.9 at R₀).
+const ATOMIC_INNER_RISE_POWER: f64 = 5.0;
 const ATOMIC_PLATEAU_SURFACE_DENSITY: f64 = 6.9;
 const ATOMIC_OUTER_SURFACE_DENSITY_AT_R0: f64 = 30.0;
 const ATOMIC_OUTER_SCALE_LENGTH_PC: f64 = 3750.0;
@@ -651,9 +669,9 @@ pub fn smooth_gas_warp_pc(x: f64, y: f64) -> f64 {
 
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
 fn atomic_surface_density(radius: f64) -> f64 {
-    let x = radius / ATOMIC_INNER_RISE_PC;
-    let rise = ATOMIC_PLATEAU_SURFACE_DENSITY - ATOMIC_CENTRE_SURFACE_DENSITY;
-    let inner = ATOMIC_PLATEAU_SURFACE_DENSITY - rise * exp(-x * x);
+    let rise = |r: f64| -libm::expm1(-libm::pow(r / ATOMIC_INNER_RISE_PC, ATOMIC_INNER_RISE_POWER));
+    let inner = ATOMIC_CENTRE_SURFACE_DENSITY
+        + (ATOMIC_PLATEAU_SURFACE_DENSITY - ATOMIC_CENTRE_SURFACE_DENSITY) * rise(radius) / rise(SOLAR_RADIUS_PC);
     let outer = ATOMIC_OUTER_SURFACE_DENSITY_AT_R0 * exp(-(radius - SOLAR_RADIUS_PC) / ATOMIC_OUTER_SCALE_LENGTH_PC);
     soft_min(inner, outer)
 }
@@ -1966,6 +1984,38 @@ mod tests {
             .iter()
             .map(|&(abundance, a, b, z, mass)| pow(10.0, abundance - 12.0) * mass * (1.0 - pow(10.0, b + a * (depletion - z))))
             .sum()
+    }
+
+    /// Area-weighted mean of the atomic surface density over [a, b] (pc), on 10 pc rings.
+    fn mean_atomic_surface_density(a: f64, b: f64) -> f64 {
+        let n = ((b - a) / 10.0) as usize;
+        let (mut sum, mut area) = (0.0, 0.0);
+        for k in 0..n {
+            let r = a + (b - a) * (k as f64 + 0.5) / n as f64;
+            sum += atomic_surface_density(r) * r;
+            area += r;
+        }
+        sum / area
+    }
+
+    #[test]
+    fn inner_atomic_disc_follows_marasco_et_al_2017_and_keeps_the_local_value_at_r0() {
+        // Marasco et al. 2017, Table 1: 4.5 M☉ pc⁻² of hydrogen over 3 kpc < R < R₀.
+        let inner = mean_atomic_surface_density(3000.0, SOLAR_RADIUS_PC);
+        assert!((inner - 4.5).abs() < 0.05, "mean over 3 kpc–R₀: {inner}");
+        // The adopted local 6.9 at R₀, and the plateau beyond R₀ unchanged up to the outer exponential.
+        assert!((atomic_surface_density(SOLAR_RADIUS_PC) - 6.9).abs() < 1e-9, "{}", atomic_surface_density(SOLAR_RADIUS_PC));
+        for r in [9000.0, 10_000.0, 12_000.0] {
+            assert!((atomic_surface_density(r) / 6.9 - 1.0).abs() < 0.015, "Σ({r}) = {}", atomic_surface_density(r));
+        }
+        // About 1 at the centre, and rising monotonically to R₀.
+        assert!((atomic_surface_density(0.0) - 1.0).abs() < 1e-9);
+        let mut last = 0.0;
+        for k in 0..=80 {
+            let s = atomic_surface_density(100.0 * k as f64);
+            assert!(s >= last, "falls at {} pc", 100 * k);
+            last = s;
+        }
     }
 
     /// The mean warm ionised layer (before complexes and H II regions take their shares) at `dz` above the mid-plane.
