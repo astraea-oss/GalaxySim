@@ -249,7 +249,7 @@ pub fn rows() -> Vec<Row> {
     );
     rows.push(
         row("sky_faintest_l".into(), "Centre of faintest 60° plane sector (deg)".into(), faintest as f64)
-            .pending("the plane's dust toward l 120–150° (follow-up): median A_V 1.1 to 2 kpc, little more than the smooth layers' 0.9, leaves that sector near the bright end of its range, so the faintest window falls one step further on"),
+            .pending("nearly a tie: the sectors either side of l 150° and 180° have medians within 0.1 mag of each other, and l 120–150° is 0.35 mag brighter than Gaia's (median A_V 1.1 to 2 kpc, little more than the smooth layers' 0.9), so a change of ~0.02 mag moves the faintest window one step on"),
     );
     rows.push(row("sky_polar_bv".into(), "Median integrated B − V, |b| > 60°".into(), colour(&sky.band(0., 360., 60., 90.))));
     rows.push(row("sky_plane_bv".into(), "Median integrated B − V, |b| < 5°".into(), colour(&plane)));
