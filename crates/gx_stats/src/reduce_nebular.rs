@@ -59,7 +59,7 @@ const CHECK_LINES: [(&str, &str, &str); 9] = [
     ("s_iii_9531", "S  3", "9530.62A"),
 ];
 
-fn download(url: &str, path: &Path) {
+pub(crate) fn download(url: &str, path: &Path) {
     if path.exists() {
         return;
     }
@@ -69,7 +69,7 @@ fn download(url: &str, path: &Path) {
 }
 
 /// Download, unpack and build Cloudy and compile the atmospheres if needed; the executable.
-fn cloudy(root: &Path) -> (PathBuf, PathBuf) {
+pub(crate) fn cloudy(root: &Path) -> (PathBuf, PathBuf) {
     let dir = root.join("downloads/cloudy");
     std::fs::create_dir_all(&dir).unwrap();
     let archive = dir.join("c25.00.tar.gz");
@@ -95,7 +95,7 @@ fn cloudy(root: &Path) -> (PathBuf, PathBuf) {
 }
 
 /// Run one Cloudy input in `dir` (as `name.in`); its main output.
-fn cloudy_run(exe: &Path, data: &Path, dir: &Path, name: &str, input: &str) -> String {
+pub(crate) fn cloudy_run(exe: &Path, data: &Path, dir: &Path, name: &str, input: &str) -> String {
     let out = dir.join(format!("{name}.out"));
     if let Ok(text) = std::fs::read_to_string(&out)
         && text.contains("Cloudy exited OK")

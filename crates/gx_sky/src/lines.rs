@@ -403,6 +403,8 @@ pub(crate) fn weights(band: crate::SkyBand) -> [f64; LINES] {
             }
             w
         }
+        // Every line here is longward of 3700 Å.
+        crate::SkyBand::Ultraviolet(_) => [0.; LINES],
         // The infrared bands start at 3.3 µm, past every line here (Brγ is 2.17 µm).
         crate::SkyBand::Infrared(_) => [0.; LINES],
     }

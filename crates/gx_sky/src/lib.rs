@@ -26,8 +26,11 @@ mod outside;
 mod photometry;
 mod scatter;
 mod starlight;
+mod ultraviolet;
 pub use dust::{DustState, InfraredBand, dust_to_hydrogen_mass_ratio, emission_per_hydrogen, power_per_hydrogen};
 pub mod radio;
+pub mod xray;
+pub use ultraviolet::UltravioletBand;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use lines::LineBand;
 pub use nebulae::{HiiLines, LineChecks, RimLines, WarmIonisedLines, hii_lines, line_checks, remnant_sii_halpha, rim_lines, warm_ionised_lines};
@@ -56,6 +59,8 @@ pub enum SkyBand {
     Infrared(InfraredBand),
     /// Nebular line emission alone.
     Line(LineBand),
+    /// Starlight in a GALEX band.
+    Ultraviolet(UltravioletBand),
 }
 impl From<Band> for SkyBand {
     fn from(b: Band) -> Self {
@@ -65,6 +70,11 @@ impl From<Band> for SkyBand {
 impl From<LineBand> for SkyBand {
     fn from(b: LineBand) -> Self {
         SkyBand::Line(b)
+    }
+}
+impl From<UltravioletBand> for SkyBand {
+    fn from(b: UltravioletBand) -> Self {
+        SkyBand::Ultraviolet(b)
     }
 }
 impl From<InfraredBand> for SkyBand {
@@ -83,6 +93,7 @@ impl SkyBand {
                 let edge = gx_galaxy::extinction::WAVELENGTH_RANGE_UM.1;
                 gx_galaxy::extinction::relative_extinction(l.min(edge), gx_galaxy::extinction::R_V) * (edge / l.max(edge)).powi(2)
             }
+            SkyBand::Ultraviolet(b) => gx_galaxy::extinction::relative_extinction(b.wavelength_um(), gx_galaxy::extinction::R_V),
             SkyBand::Line(l) => l.lines()[l.lines().len() - 1].extinction_per_av(),
         }
     }
@@ -98,7 +109,7 @@ pub struct Request {
     pub observer_pc: Vec3,
     /// Also exclude this system when the observer is displaced from its centre.
     pub own_system: Option<SystemId>,
-    /// Any of [`BANDS`], [`InfraredBand::ALL`] or [`LineBand::ALL`], each baked only when
+    /// Any of [`BANDS`], [`UltravioletBand::ALL`], [`InfraredBand::ALL`] or [`LineBand::ALL`], each baked only when
     /// requested. Outputs follow this order.
     pub bands: Vec<SkyBand>,
     pub resolution: usize,
@@ -114,7 +125,7 @@ pub struct ResolvedStar {
     pub direction: Vec3,
     /// Band-integrated flux (W/m²) in each requested band.
     pub flux_w_m2: Vec<f64>,
-    /// Apparent magnitude in each requested band (Vega for U–Ks, AB for SDSS and the infrared;
+    /// Apparent magnitude in each requested band (Vega for U–Ks, AB for the rest;
     /// infinite in a line band).
     pub apparent: Vec<f64>,
     /// Apparent Landolt V, which selects resolved stars.
@@ -999,7 +1010,7 @@ fn add_scattered(r: &Request, scattering: &Scattering, starlight: &Starlight, gr
 /// [`Starlight`] grid (built on first use, then shared by every bake of the seed) heats the
 /// interstellar dust of the infrared bands and lights the scattered starlight of every band short
 /// of 5 µm.
-/// Panics on a band outside [`BANDS`] and [`InfraredBand::ALL`].
+/// Panics on an optical band outside [`BANDS`].
 pub fn bake(r: &Request) -> Bake {
     let bands = Bands::new(&r.bands);
     let n = r.resolution;

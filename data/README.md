@@ -19,6 +19,8 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `local_bubble.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Bubble's shell per N_side 32 direction (inner, peak and outer edges; excess hydrogen column), written by `gx_stats reduce-bubble`. See [Local Bubble](#local-bubble-adr-0002-adr-0003) below. |
 | `local_clouds.json` | `gx_galaxy::medium`, `gx_stats scorecard` | The Local Interstellar Cloud and its neighbours, Bok globules and Loop I, written by `gx_stats reduce-local`. See [Local clouds](#local-clouds-adr-0002-adr-0003) below. |
 | `nebular_lines.json` | `gx_sky` (visual only) | Ionisation and shock grids behind the sky's nebular lines (#58): our own Cloudy c25.00 output, written by `gx_stats reduce-nebular`. See [Nebular lines](#nebular-lines-adr-0003) below. |
+| `hot_plasma.json` | `gx_sky::xray` (visual only) | X-ray emission of hot gas, stars and the extragalactic background behind 29 hydrogen columns, in four bands and three ROSAT count rates (#59): our own Cloudy c25.00 output, written by `gx_stats reduce-plasma`. See [X-ray and ultraviolet sky](#x-ray-and-ultraviolet-sky-59-adr-0003) below. |
+| `mist_ultraviolet.bin.gz` | `gx_sky::photometry` (visual only) | MIST v1.2 bolometric corrections in GALEX FUV and NUV (AB, A_V = 0) on the grid and in the format of `mist_colours.bin.gz`, with 2 bands. Written by `gx_stats prepare-ultraviolet`; see the same section. |
 | `dust_emission.json` | `gx_sky::dust`, `gx_stats scorecard` | Infrared emission per hydrogen atom of Milky Way dust in 10 bands (3.3–500 µm) against starlight intensity U = 0.01–1000, for diffuse and dense gas, written by `gx_stats prepare-dust-emission` from our own grain physics. See [Dust emission](#dust-emission-56-adr-0003) below. |
 | `sol_orbits_v1.json` | `gx_system::export`, SM2 | The real Solar System (J2000 elements, 8 planets, Ceres, Pluto, Eris, 27 moons, looks). |
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
@@ -311,6 +313,62 @@ JSON with their citations.
   emissivity shape, scaled to Abdo et al. 2009's 1.63×10⁻²⁶ ph s⁻¹ sr⁻¹ H⁻¹ above 100 MeV.
   Blumenthal & Gould 1970 give the bremsstrahlung and inverse-Compton kernels; Draine 2011 eq. 10.9
   gives the free-free Gaunt factor. These are quoted as numbers and formulas.
+
+## X-ray and ultraviolet sky (#59, ADR 0003)
+
+Only `gx_sky` and the scorecard read these; nothing canonical depends on them (ADR 0005, ADR 0007).
+
+### Hot-plasma table
+
+`hot_plasma.json` (190 kB) is our own computed output. Run `cargo run --release -p gx_stats --
+reduce-plasma` (3 minutes on 12 threads; each Cloudy run is kept in `downloads/cloudy/plasma/`).
+
+* **Code:** Cloudy c25.00, downloaded and built as for the [nebular lines](#nebular-lines-adr-0003).
+  Cloudy is under the **zlib licence**, which places no conditions on its output; the file credits it
+  as its authors ask. AtomDB/APEC, the usual source, is not used and its licence was not checked.
+* **Grid:** collisional ionisation equilibrium (`coronal equilibrium`), log T 5.0 to 8.5 in steps of
+  0.1, metallicity 0.3 and 1 solar, per n_H².
+* **Absorption:** Morrison & McCammon 1983 (ApJ 270, 119) cross-sections, for no gas in front and
+  28 columns of 10¹⁹ to 10²⁴·⁴ cm⁻². They assume solar abundances whatever the column.
+* **Bands:** 0.11–0.284, 0.44–1.21, 0.73–2.05 and 2–10 keV, and ROSAT's R1+R2, R4+R5 and R6+R7
+  count rates through the PSPC-C on-axis response
+  [`pspcc_gain1_256.rsp`](https://heasarc.gsfc.nasa.gov/FTP/caldb/data/rosat/pspc/cpf/matrices/pspcc_gain1_256.rsp)
+  (NASA HEASARC CALDB, 748,800 bytes, SHA-256 b421bbad…33b1bd), kept in `downloads/xray/`.
+* **Stars:** X-ray emissivity per unit mass from Sazonov et al. 2006 (A&A 450, 117,
+  doi:10.1051/0004-6361:20054297), Table 4. **Extragalactic background:** Hickox & Markevitch 2006
+  (ApJ 645, 95, doi:10.1086/504070). Quoted as numbers.
+
+### GALEX colours
+
+Extract <https://mist.science/BC_tables/v1/GALEX.txz> (1,068,116 bytes, SHA-256 c390b58e…a48766)
+into `downloads/mist/galex` and run `cargo run --release -p gx_stats -- prepare-ultraviolet`.
+Choi et al. 2016 (ApJ 823, 102) and Dotter 2016 (ApJS 222, 8); the same source and terms as
+`mist_colours.bin.gz`. Band widths and pivots are from the SVO Filter Profile Service (Rodrigo &
+Solano 2020).
+
+### ROSAT and GALEX maps
+
+Nothing is bundled but region means in `published_targets.json`. Run `cargo run --release -p
+gx_stats -- reduce-xuv`; it downloads what is missing, checks sizes, and prints the rows as JSON
+(regions in `gx_stats/src/non_visible_xuv.rs`, `PROFILES`).
+
+| File | Source | Size (bytes) |
+|---|---|---|
+| `xray/RASS_SXRB_R{1,2,4,5,6,7}.fits` | ROSAT soft X-ray background, Snowden et al. 1997, ApJ 485, 125, doi:10.1086/304399, as HEALPix N_side 512 (NESTED, Galactic) from [Jodrell Bank](https://www.jb.man.ac.uk/research/cosmos/rosat/) | 25,176,960 each |
+| `uv/hlsp_uv-bkgd_galex_map_allsky_{fuv,nuv}_v1_skymap.fits` | GALEX diffuse background, Murthy 2014, ApJS 213, 32, doi:10.1088/0067-0049/213/2/32, from [MAST](https://archive.stsci.edu/missions/hlsp/uv-bkgd/aitoff/) | 51,848,640 each |
+
+* **ROSAT.** The authors removed point sources, particle background, scattered sunlight and the
+  long-term enhancements. Pixels without an uncertainty are unobserved; pixels over 10 times the
+  region's median (Scorpius X-1, the Crab, Cygnus X-2) are left out, in the model's mean as well.
+  Charge exchange in the heliosphere belongs to the Solar System, not the Galaxy, so its survey average is
+  taken off: 168 ± 57 in R1+R2 and 9 ± 9 in R4+R5 (Uprety et al. 2016, ApJ 829, 83, Table 4).
+* **GALEX.** Catalogued sources are masked, and airglow and zodiacal light subtracted, by the
+  author. Pixels at 1 or below are unobserved. GALEX avoided bright stars, so coverage is low near
+  the plane (each row's note gives it); regions under 45% have no row.
+* **Hard X-ray ridge.** Quoted from Revnivtsev et al. 2006 and 2009 and Valinia & Marshall 1998.
+* **Licences.** The papers' maps come from public archives (MAST, and the ROSAT maps credited to
+  the Max Planck Institute for Extraterrestrial Physics) and are not redistributed. Only the
+  derived means are kept, with citations.
 
 ## Local Group catalogue (ADR 0003)
 

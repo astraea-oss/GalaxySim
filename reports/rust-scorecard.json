@@ -1130,6 +1130,139 @@
       "rust_seeds": 1,
       "standard_error": 0.0
     },
+    "galex_fuv_high": {
+      "accepted": [
+        309.0,
+        599.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_fuv_high",
+      "label": "GALEX diffuse FUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂",
+      "published": 454.0,
+      "rust": 245.2131058939457,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_fuv_mid_inner": {
+      "accepted": [
+        1790.0,
+        3330.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_fuv_mid_inner",
+      "label": "GALEX diffuse FUV, |l| < 30°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
+      "published": 2560.0,
+      "rust": 5202.540339525046,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_fuv_mid_outer": {
+      "accepted": [
+        1110.0,
+        2070.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_fuv_mid_outer",
+      "label": "GALEX diffuse FUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
+      "published": 1590.0,
+      "rust": 3680.76687667948,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_fuv_upper": {
+      "accepted": [
+        603.0,
+        1130.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": true,
+      "key": "galex_fuv_upper",
+      "label": "GALEX diffuse FUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "published": 868.0,
+      "rust": 1064.0304387524654,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_nuv_high": {
+      "accepted": [
+        490.0,
+        926.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": true,
+      "key": "galex_nuv_high",
+      "label": "GALEX diffuse NUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "published": 708.0,
+      "rust": 670.3364286201919,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_nuv_mid_inner": {
+      "accepted": [
+        1760.0,
+        3260.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_nuv_mid_inner",
+      "label": "GALEX diffuse NUV, |l| < 30°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
+      "published": 2510.0,
+      "rust": 6950.371316581259,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_nuv_mid_outer": {
+      "accepted": [
+        1310.0,
+        2450.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_nuv_mid_outer",
+      "label": "GALEX diffuse NUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
+      "published": 1880.0,
+      "rust": 4291.527300479582,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_nuv_plane_outer": {
+      "accepted": [
+        2320.0,
+        4300.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_nuv_plane_outer",
+      "label": "GALEX diffuse NUV, 150° < l < 210°, |b| < 5° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
+      "published": 3310.0,
+      "rust": 7571.010023580011,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "galex_nuv_upper": {
+      "accepted": [
+        703.0,
+        1320.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "inside": false,
+      "key": "galex_nuv_upper",
+      "label": "GALEX diffuse NUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "pending": "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes",
+      "published": 1010.0,
+      "rust": 1795.256097836523,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
     "gameplay_belt_and_outer": {
       "accepted": [
         0.3333333333333333,
@@ -1286,6 +1419,62 @@
       "label": "Most common radius of globulettes (kAU)",
       "published": 2.5,
       "rust": 2.25,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hard_ridge_far": {
+      "accepted": [
+        0.0,
+        0.18
+      ],
+      "citation": "Revnivtsev et al. 2006, A&A 452, 169 (arXiv:astro-ph/0510050), §3.2.1",
+      "inside": true,
+      "key": "hard_ridge_far",
+      "label": "Hard X-ray ridge 2–10 keV, 80° < l < 280°, |b| < 1° (10⁻¹¹ erg s⁻¹ cm⁻² deg⁻²)",
+      "published": null,
+      "rust": 0.1292557511407263,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hard_ridge_field": {
+      "accepted": [
+        4.97,
+        9.23
+      ],
+      "citation": "Revnivtsev et al. 2009, Nature 458, 1142 (arXiv:0904.4649): (7.1 ± 0.5)×10⁻¹¹",
+      "inside": true,
+      "key": "hard_ridge_field",
+      "label": "Hard X-ray ridge 2–10 keV, l = 0.08°, b = −1.42° (10⁻¹¹ erg s⁻¹ cm⁻² deg⁻²)",
+      "published": 7.1,
+      "rust": 5.121288406490577,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hard_ridge_latitude": {
+      "accepted": [
+        0.223,
+        0.415
+      ],
+      "citation": "Revnivtsev et al. 2006, A&A 452, 169 (arXiv:astro-ph/0510050), Table 1",
+      "inside": true,
+      "key": "hard_ridge_latitude",
+      "label": "Hard X-ray ridge, |b| = 5–6° / 2–3° at |l| < 4°",
+      "published": 0.319,
+      "rust": 0.35036305667842327,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "hard_ridge_sides": {
+      "accepted": [
+        5.67,
+        10.5
+      ],
+      "citation": "Valinia & Marshall 1998, ApJ 505, 134 (arXiv:astro-ph/9804012), regions R2 and R3",
+      "inside": true,
+      "key": "hard_ridge_sides",
+      "label": "Hard X-ray ridge 2–10 keV before absorption, |l| < 15°, 1.5° < |b| < 4° (10⁻⁸ erg s⁻¹ cm⁻² sr⁻¹)",
+      "published": 8.1,
+      "rust": 7.881716844305024,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3462,6 +3651,227 @@
       "rust_seeds": 1,
       "standard_error": 0.0,
       "tolerance": 0.0
+    },
+    "rosat_r12_high": {
+      "accepted": [
+        494.0,
+        940.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": true,
+      "key": "rosat_r12_high",
+      "label": "ROSAT ¼ keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "published": 717.0,
+      "rust": 812.8937025143374,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r12_mid_inner": {
+      "accepted": [
+        175.0,
+        377.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r12_mid_inner",
+      "label": "ROSAT ¼ keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the Local Bubble's hot gas (#49 follow-up): the 3D dust cavity at n_e = 4.68×10⁻³ cm⁻³ gives an emission measure of 2–5×10⁻³ cm⁻⁶ pc and ~500 of this count rate, against ~200–300 seen; the hot gas must fill less of the cavity or be thinner than the pressure-balance density",
+      "published": 276.0,
+      "rust": 551.6914794636716,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r12_mid_outer": {
+      "accepted": [
+        217.0,
+        445.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r12_mid_outer",
+      "label": "ROSAT ¼ keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the Local Bubble's hot gas (#49 follow-up): the 3D dust cavity at n_e = 4.68×10⁻³ cm⁻³ gives an emission measure of 2–5×10⁻³ cm⁻⁶ pc and ~500 of this count rate, against ~200–300 seen; the hot gas must fill less of the cavity or be thinner than the pressure-balance density",
+      "published": 331.0,
+      "rust": 643.8099110427548,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r12_plane_inner": {
+      "accepted": [
+        107.0,
+        267.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r12_plane_inner",
+      "label": "ROSAT ¼ keV (R1+R2), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the Local Bubble's hot gas (#49 follow-up): the 3D dust cavity at n_e = 4.68×10⁻³ cm⁻³ gives an emission measure of 2–5×10⁻³ cm⁻⁶ pc and ~500 of this count rate, against ~200–300 seen; the hot gas must fill less of the cavity or be thinner than the pressure-balance density",
+      "published": 187.0,
+      "rust": 465.37559622414557,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r12_plane_outer": {
+      "accepted": [
+        186.0,
+        394.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r12_plane_outer",
+      "label": "ROSAT ¼ keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the Local Bubble's hot gas (#49 follow-up): the 3D dust cavity at n_e = 4.68×10⁻³ cm⁻³ gives an emission measure of 2–5×10⁻³ cm⁻⁶ pc and ~500 of this count rate, against ~200–300 seen; the hot gas must fill less of the cavity or be thinner than the pressure-balance density",
+      "published": 290.0,
+      "rust": 548.3688150685869,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r45_high": {
+      "accepted": [
+        87.8,
+        166.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r45_high",
+      "label": "ROSAT ¾ keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the hot halo's inner gas is too dense, as inner_hot_mass_3kpc has it (follow-up): halo emission measures are 0.16 cm⁻⁶ pc toward l = 0, |b| = 60° and 0.02–0.03 away from it, and emission goes as density squared",
+      "published": 127.0,
+      "rust": 214.564958271925,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r45_mid_inner": {
+      "accepted": [
+        250.0,
+        464.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r45_mid_inner",
+      "label": "ROSAT ¾ keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the hot halo's inner gas is too dense, as inner_hot_mass_3kpc has it (follow-up): halo emission measures are 0.16 cm⁻⁶ pc toward l = 0, |b| = 60° and 0.02–0.03 away from it, and emission goes as density squared",
+      "published": 357.0,
+      "rust": 860.4051352172846,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r45_mid_outer": {
+      "accepted": [
+        66.1,
+        127.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": true,
+      "key": "rosat_r45_mid_outer",
+      "label": "ROSAT ¾ keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "published": 96.4,
+      "rust": 112.22750536949613,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r45_plane_inner": {
+      "accepted": [
+        160.0,
+        300.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r45_plane_inner",
+      "label": "ROSAT ¾ keV (R4+R5), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the inner and outer plane's supernova remnants (follow-up): they give 167 of the 383 at ¾ keV toward the inner Galaxy (stars 126) and 94 of the 130 toward the anticentre, HB9 and its like shining far too brightly; the likely cause is that catalogued remnants expand into the medium's smooth ~0.5 cm⁻³ rather than their own measured surroundings",
+      "published": 230.0,
+      "rust": 383.4530379970772,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r45_plane_outer": {
+      "accepted": [
+        51.2,
+        100.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r45_plane_outer",
+      "label": "ROSAT ¾ keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the inner and outer plane's supernova remnants (follow-up): they give 167 of the 383 at ¾ keV toward the inner Galaxy (stars 126) and 94 of the 130 toward the anticentre, HB9 and its like shining far too brightly; the likely cause is that catalogued remnants expand into the medium's smooth ~0.5 cm⁻³ rather than their own measured surroundings",
+      "published": 75.7,
+      "rust": 129.68954520446462,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r67_high": {
+      "accepted": [
+        91.7,
+        170.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r67_high",
+      "label": "ROSAT 1.5 keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the hot halo's inner gas is too dense, as inner_hot_mass_3kpc has it (follow-up): halo emission measures are 0.16 cm⁻⁶ pc toward l = 0, |b| = 60° and 0.02–0.03 away from it, and emission goes as density squared",
+      "published": 131.0,
+      "rust": 175.78290265955863,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r67_mid_inner": {
+      "accepted": [
+        184.0,
+        342.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r67_mid_inner",
+      "label": "ROSAT 1.5 keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the hot halo's inner gas is too dense, as inner_hot_mass_3kpc has it (follow-up): halo emission measures are 0.16 cm⁻⁶ pc toward l = 0, |b| = 60° and 0.02–0.03 away from it, and emission goes as density squared",
+      "published": 263.0,
+      "rust": 505.4653782510549,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r67_mid_outer": {
+      "accepted": [
+        84.0,
+        156.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": true,
+      "key": "rosat_r67_mid_outer",
+      "label": "ROSAT 1.5 keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "published": 120.0,
+      "rust": 130.58822284331052,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r67_plane_inner": {
+      "accepted": [
+        251.0,
+        465.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": false,
+      "key": "rosat_r67_plane_inner",
+      "label": "ROSAT 1.5 keV (R6+R7), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "pending": "the inner and outer plane's supernova remnants (follow-up): they give 167 of the 383 at ¾ keV toward the inner Galaxy (stars 126) and 94 of the 130 toward the anticentre, HB9 and its like shining far too brightly; the likely cause is that catalogued remnants expand into the medium's smooth ~0.5 cm⁻³ rather than their own measured surroundings",
+      "published": 358.0,
+      "rust": 494.2123207954011,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "rosat_r67_plane_outer": {
+      "accepted": [
+        76.3,
+        142.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "inside": true,
+      "key": "rosat_r67_plane_outer",
+      "label": "ROSAT 1.5 keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "published": 109.0,
+      "rust": 113.36913268429213,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "scattering_100um_b": {
       "accepted": [

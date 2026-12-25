@@ -360,7 +360,7 @@ const THERMAL_KM2_S2_K: f64 = 1.380_649e-23 / 1.673_557_5e-27 * 1e-6;
 
 /// Ray steps (pc): 10 pc near the observer, growing by 15% to 400 pc, and 2 kpc steps once the
 /// ray is 30 kpc from the Galactic centre, out to `reach` from the observer.
-fn steps(o: Vec3, d: Vec3, reach: f64) -> Vec<f64> {
+pub(crate) fn steps(o: Vec3, d: Vec3, reach: f64) -> Vec<f64> {
     let mut edges = vec![0.0];
     let mut s = 0.0;
     while s < reach {

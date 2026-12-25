@@ -76,6 +76,18 @@ starlight grid if its seed has none yet; the 60 s budget covers the grid and a V
   frequency width.
 - **Extinction** beyond the G23 law's 32 µm falls as λ⁻².
 
+## Ultraviolet and X-rays
+
+- **Ultraviolet** (`UltravioletBand::{Fuv, Nuv}`, GALEX) bands join a `Request` like any other.
+  Starlight takes MIST's GALEX colours and G23 extinction, and dust scatters it from the starlight
+  grid's two ultraviolet channels. Hydrogen's two-photon light, C IV, fluorescent H₂ and the ~300
+  photon units of unexplained isotropic FUV light are not modelled.
+- **X-rays** have their own bake, `xray::bake` (0.25, 0.75, 1.5 and 2–10 keV), and
+  `xray::sight_lines` splits each direction into hot gas, remnants, stars and extragalactic
+  background. Hot gas emits n_H² Λ(T) from `data/hot_plasma.json`, tabulated against the hydrogen
+  in front, so cold clouds cast shadows. X-ray binaries, other galaxies' X-rays and the charge
+  exchange of an observer's own heliosphere are not modelled.
+
 ## Sources
 
 The bake evolves canonical field systems through 64 pc and young-group
