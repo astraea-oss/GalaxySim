@@ -225,7 +225,7 @@ you've signed off.
   extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
   centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) stays pending: the phases'
   fixed dust per hydrogen sets it, not turbulent structure. Turbulent structure (#46) adds 13 turbulence rows; the warm
-  ionised structure function, and the warm ionised and high-latitude atomic sight-line scatter, pass and the rest are
+  ionised structure function and sight-line scatter pass and the rest are
   pending, each with its reason: the molecular rows and the V-band plane at l 30–60° on the clouds' interiors (#47),
   the atomic ones on the smooth gas near Sol, the emission measure on the warm ionised layer's filling factor. The Local Bubble (#49) brought
   the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
@@ -246,10 +246,14 @@ you've signed off.
   dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
   bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
   HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
-  enough in latitude for the plane. Ten plane rows are pending: the medium's atomic disc is 1.7–2.1×
-  HI4PI in the plane (21 cm, inner γ rays, 23 GHz), the outer molecular gas is low (CO), #53's
+  enough in latitude for the plane. Seven plane rows are pending. The inner atomic disc follows Marasco et al.
+  2017 (4.5 M☉ pc⁻² averaged over 3 kpc–R₀, rising to the local 6.9 at R₀), which brings the inner
+  21 cm and inner γ rays inside their ranges, with `atomic_mass` restated as hydrogen only (Kalberla
+  & Dedes' surface densities include helium, per McKee et al. 2015). The anticentre's 21 cm is still
+  1.26× HI4PI, like the local sky; the inner 23 GHz is 2.6× WMAP. The outer
+  molecular gas is low (CO), #53's
   synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
-  free-free toward the anticentre (23 GHz), and the γ-ray index waits on #56's radiation field. #52's supernova
+  free-free toward the anticentre (23 GHz), and the outer γ-ray index is too steep (2.80 against 2.65). #52's supernova
   remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
   lines come from #58's own Cloudy shock grid (the published libraries carry no licence).
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last

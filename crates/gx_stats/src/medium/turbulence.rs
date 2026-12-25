@@ -202,19 +202,18 @@ fn clouds_near_mass(medium: &Medium, mass_solar: f64, count: usize) -> Vec<Molec
 
 /// σ of log₁₀ of the mean density along sight lines from the Sun, at |b| in `latitudes` (degrees)
 /// and distances in `distances` (pc), for `phase_sum` of the line's columns.
-fn sightline_scatter(medium: &Medium, latitudes: (f64, f64), distances: (f64, f64), phase_sum: impl Fn(&gx_galaxy::medium::Column) -> f64, key: u64) -> f64 {
-    const LINES: u64 = 400;
-    let values: Vec<f64> = (0..LINES)
-        .map(|i| {
-            let k = key * 1_000_000 + 4 * i;
-            let l = 360.0 * uniform(k);
-            let sign = if uniform(k + 1) < 0.5 { -1.0 } else { 1.0 };
-            let b = sign * (latitudes.0 + (latitudes.1 - latitudes.0) * uniform(k + 2));
-            let d = distances.0 + (distances.1 - distances.0) * uniform(k + 3);
-            let column = medium.column(SUN, from_sun(l, b, d));
-            log10(phase_sum(&column) / (d * gx_core::units::PC_CM))
-        })
-        .collect();
+fn sightline_scatter(medium: &Medium, latitudes: (f64, f64), distances: (f64, f64), phase_sum: impl Fn(&gx_galaxy::medium::Column) -> f64 + Sync, key: u64) -> f64 {
+    /// σ is known to σ/√(2 LINES), 0.002–0.003 dex, well inside the published ranges.
+    const LINES: u64 = 16_384;
+    let values = super::par_map((0..LINES).collect(), |&i| {
+        let k = key * 1_000_000 + 4 * i;
+        let l = 360.0 * uniform(k);
+        let sign = if uniform(k + 1) < 0.5 { -1.0 } else { 1.0 };
+        let b = sign * (latitudes.0 + (latitudes.1 - latitudes.0) * uniform(k + 2));
+        let d = distances.0 + (distances.1 - distances.0) * uniform(k + 3);
+        let column = medium.column(SUN, from_sun(l, b, d));
+        log10(phase_sum(&column) / (d * gx_core::units::PC_CM))
+    });
     mean_and_deviation(&values).1
 }
 
@@ -401,12 +400,13 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
             "σ of log₁₀ sight-line mean atomic density to stars at |b| < 5°",
             sightline_scatter(medium, (0.0, 5.0), (300.0, 3000.0), |c| atomic_sum(c.phase), 1),
         )
-        .pending("smooth atomic gas within the catalogue's 1.25 kpc of Sol (#48); even with all other cold gas in complexes and half the warm it is 0.13"),
+        .pending("smooth atomic gas within the catalogue's 1.25 kpc of Sol (#48); putting all other cold gas and half the warm in complexes does not raise it"),
         exact(
             "turb_atomic_sightline_scatter_high",
             "σ of log₁₀ sight-line mean atomic density to stars at |b| ≥ 5°",
             sightline_scatter(medium, (5.0, 60.0), (100.0, 1500.0), |c| atomic_sum(c.phase), 2),
-        ),
+        )
+        .pending("smooth atomic gas near Sol (#48): the same without #46's spectra and floors; 400 sight lines had put it at 0.470 by chance"),
         exact(
             "turb_warm_ionised_sightline_scatter",
             "σ of log₁₀ sight-line mean warm ionised density to pulsars",
