@@ -232,7 +232,7 @@ mod local_group;
 mod polar;
 mod remnants;
 
-pub use clouds::{MolecularCloud, MolecularCloudId};
+pub use clouds::{CRITICAL_LINE_MASS, Filament, FilamentId, MolecularCloud, MolecularCloudId, PrestellarCore, PrestellarCoreId};
 pub use cosmic_rays::{CosmicRays, lis};
 pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
 pub use hii::{HiiRegion, HiiRegionId, ionised_rim_density};
@@ -336,6 +336,11 @@ pub struct Sample {
     pub dust: PerPhase,
     /// Identity of the **molecular cloud** containing the query centre, if any.
     pub molecular_cloud: Option<MolecularCloudId>,
+    /// Identity of the **filament** whose gas holds the query centre, if any; the densest there when
+    /// several cross.
+    pub filament: Option<FilamentId>,
+    /// Identity of the **prestellar core** holding the query centre, if any.
+    pub prestellar_core: Option<PrestellarCoreId>,
     /// The bubble whose emptied interior holds the query centre: the **Local Bubble**'s cavity or
     /// Loop I's interior.
     pub bubble: Option<Bubble>,
@@ -1465,12 +1470,14 @@ impl Contents {
         self.dust.0[Phase::WarmIonised as usize] += hii.dust;
     }
 
-    fn sample(&self, molecular_cloud: Option<MolecularCloudId>, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
+    fn sample(&self, clouds: &PointMolecular, hii_region: Option<HiiRegionId>, state: State, centre: [f64; 3], remnant: Option<RemnantId>) -> Sample {
         Sample {
             remnant,
             density: self.gas,
             dust: self.dust * DEPLETED_DUST_PER_HYDROGEN_G,
-            molecular_cloud,
+            molecular_cloud: clouds.molecular_cloud,
+            filament: clouds.filament,
+            prestellar_core: clouds.prestellar_core,
             bubble: local::bubble_at(centre),
             warm_cloud: local::warm_cloud_at(centre),
             temperature: state.temperature,
@@ -1671,6 +1678,36 @@ impl Medium {
         self.cloud_index().molecular_cloud(id)
     }
 
+    /// Every **filament** of a molecular cloud, with its **prestellar cores**, in canonical order.
+    /// A 10⁴ M☉ cloud has some hundreds, a 10⁶ M☉ cloud some tens of thousands.
+    pub fn filaments(&self, cloud: MolecularCloudId) -> Vec<Filament> {
+        self.cloud_index().filaments(cloud)
+    }
+
+    /// Look up one **filament**, with its **prestellar cores**, by its [`FilamentId`].
+    pub fn filament(&self, id: FilamentId) -> Option<Filament> {
+        self.cloud_index().filament(id)
+    }
+
+    /// Look up one **prestellar core** by its [`PrestellarCoreId`].
+    pub fn prestellar_core(&self, id: PrestellarCoreId) -> Option<PrestellarCore> {
+        self.filament(id.filament())?.cores.into_iter().find(|core| core.id == id)
+    }
+
+    /// Every **filament** whose gas reaches within `radius_pc` of `centre_pc`, with its **prestellar
+    /// cores**, in canonical order: the dense structure around a point, such as in the wall of an
+    /// **H II region**.
+    pub fn filaments_within(&self, centre_pc: [f64; 3], radius_pc: f64) -> Vec<Filament> {
+        self.cloud_index().filaments_within(centre_pc, radius_pc)
+    }
+
+    /// Hydrogen column (cm⁻²) along the straight line between two points of the molecular gas in
+    /// **filaments** and their **prestellar cores**: a part of [`Medium::column`]'s molecular column.
+    pub fn filament_column(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> f64 {
+        let d = [to_pc[0] - from_pc[0], to_pc[1] - from_pc[1], to_pc[2] - from_pc[2]];
+        self.cloud_index().columns(from_pc, to_pc, sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2])).1 * PC_CM
+    }
+
     /// The **Local Group galaxies** and the **Magellanic Stream**: the catalogued galaxies, and the
     /// density and emissivity of the four modelled in 3D and of the Stream at a point or along a line.
     pub fn local_group(&self) -> &LocalGroup {
@@ -1719,9 +1756,10 @@ impl Medium {
     /// quadrature holds every cube to the same tolerance of its own mean.
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
-        let PointMolecular { total: mol_point, molecular_cloud } = self.cloud_index().point(centre_pc);
+        let clouds = self.cloud_index().point(centre_pc);
+        let molecular_cloud = clouds.molecular_cloud;
         let mut point = self.point(centre_pc) + self.local().point(centre_pc);
-        point.add_clouds(mol_point);
+        point.add_clouds(clouds.total);
         point.add_clouds(self.complexes_point(centre_pc));
         point.add_stream(local_group::magellanic_stream().point(centre_pc));
         let midplane = self.midplane_pc(centre_pc[0], centre_pc[1]);
@@ -1740,7 +1778,7 @@ impl Medium {
         let remnant = remnant.map(|r| r.id);
         if half == 0.0 {
             point.gas.0[Phase::HotHalo as usize] += bubble_gas.total();
-            return point.sample(molecular_cloud, hii_region, state, centre_pc, remnant);
+            return point.sample(&clouds, hii_region, state, centre_pc, remnant);
         }
         let (low, high) = (centre_pc[2] - half, centre_pc[2] + half);
         let mut contents = self.smooth_mean([centre_pc[0], centre_pc[1]], scale_pc, low, high);
@@ -1752,7 +1790,7 @@ impl Medium {
         contents.add_stream(local_group::magellanic_stream().cube(centre_pc, scale_pc));
         contents.add_hii(self.hii_index().cube_mean(centre_pc, scale_pc));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
-        contents.sample(molecular_cloud, hii_region, state, centre_pc, remnant)
+        contents.sample(&clouds, hii_region, state, centre_pc, remnant)
     }
 
     /// Mean of the smooth layers over the square of side `side` centred on (x, y), between heights
