@@ -8,7 +8,7 @@
 //! model's own extinction law), at the model's distance; the medium applies Galactic extinction
 //! itself. The intrinsic light, before the galaxy's own dust, is that brightened by the model's own
 //! internal attenuation of the total, measured from the model ([`INTERNAL_ATTENUATION`]), rather than
-//! by RC3's statistical internal correction (0.67 mag in B for Andromeda, against the model's 0.31),
+//! by RC3's statistical internal correction (0.67 mag in B for Andromeda, against the model's 0.33),
 //! so the dust and the light agree. Luminosities are in
 //! units of a source of absolute magnitude 0 in each band ("L₀"), so a column of L₀ pc⁻² has
 //! surface brightness 21.572 − 2.5 log₁₀ Σ mag arcsec⁻².
@@ -556,10 +556,10 @@ fn refine(f: &impl Fn(f64) -> Values, a: f64, b: f64, whole: Values, peak: &Valu
 /// test `the_four_galaxies_have_their_published_brightness_colour_and_size` prints it). Re-measure
 /// when a galaxy's dust, gas or shape changes.
 pub(super) const INTERNAL_ATTENUATION: [[f64; BANDS]; 4] = [
-    [0.054, 0.047, 0.038],
-    [0.009, 0.0075, 0.0057],
-    [0.341, 0.303, 0.237],
-    [0.130, 0.116, 0.095],
+    [0.0535, 0.0469, 0.0374],
+    [0.0090, 0.0075, 0.0057],
+    [0.373, 0.333, 0.2645],
+    [0.127, 0.1127, 0.0909],
 ];
 
 /// Intrinsic light (L₀) in U, B and V at `distance` (pc) from RC3's observed totals (B_T,

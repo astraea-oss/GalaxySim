@@ -487,14 +487,14 @@
     },
     {
       "key": "molecular_centroid_14kpc",
-      "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
+      "label": "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)",
       "value": 150.0,
       "accepted": [
         100.0,
         200.0
       ],
       "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937); Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "note": "Outer molecular gas vertical centroid rises from near the mid-plane at R₀ to ~150 pc above the plane at R = 14 kpc toward l = 90° (Roman-Duval et al. 2016; Miville-Deschênes, Murray & Lee 2017; research/gas-phases.md on branch research/gas-phases). Pending until the gas warp (#41) bends the shared gas mid-plane. Measured through point queries as the molecular-density-weighted mean vertical coordinate in 13–15 kpc within 20° of the l = 90° azimuth."
+      "note": "Roman-Duval et al. 2016 §4.6: the outer molecular disc's centroid rises from a few pc at R₀ to 150 pc at R = 14 kpc (their Fig. 16 reads ~127 pc at 13–14 kpc and ~25 pc at 14–15 kpc). That is a mean over the Exeter–FCRAO survey's area, l 55–100° at −1.4° ≤ b ≤ 1.9° and l 135–165° at −3.6° ≤ b ≤ 5.6°, whose first strip ends below the warped layer toward l = 90°, so it is not the layer's height there. Measured over the same area: the mass-weighted mean d·tan b of molecular clouds at 13–15 kpc, pooled over 64 seeds. Miville-Deschênes, Murray & Lee 2017 confirm only the sign: above the plane toward l = 90°, below toward l = 270°."
     },
     {
       "key": "warm_ionised_mass",

@@ -1162,4 +1162,32 @@ mod tests {
             assert!(r[i] as f64 >= share * h_alpha[i] as f64 * (1. - 1e-5), "texel {i}: R {} below its Hα {}", r[i], h_alpha[i]);
         }
     }
+
+    /// Deepening the magnitude limit walks into cells whose expected star count is all but zero
+    /// (young stars kiloparsecs above the disc), where the walk's first arrival can lie beyond any
+    /// integer: a bake at limit 11 once overflowed there. From the brightest limit to the faintest,
+    /// a cell gives exactly the deepest limit's stars above it.
+    #[test]
+    fn a_cell_gives_the_same_stars_to_any_magnitude_limit() {
+        let bands = Bands::new(&[Band::LandoltV.into()]);
+        let m = Medium::shared(42);
+        let mut total = 0;
+        for (x, z) in [(82, 50), (82, 149), (0, 60), (0, 149), (-250, 20), (-349, 0), (-349, 149), (300, -150)] {
+            let cell = |limit: f64| {
+                let r = Request { seed: 42, observer_pc: model::SUN, own_system: None, bands: vec![Band::LandoltV.into()], resolution: 1, magnitude_limit: limit };
+                let mut out = Vec::new();
+                sample_cell(&r, &bands, &m, [x, 0, z], limit, &mut out);
+                out.into_iter().map(|(s, star)| (s, star.direction, star.flux_w_m2, star.apparent_v)).collect::<Vec<_>>()
+            };
+            // Apparent V holds extinction; the cut in the walk is before it, so compare what both cuts keep.
+            let deepest = cell(40.);
+            total += deepest.len();
+            for limit in [-30., 6., 10.9, 11., 11.1, 15., 21., 30.] {
+                let bright: Vec<_> = cell(limit).into_iter().filter(|s| s.3 < limit).collect();
+                let expected: Vec<_> = deepest.iter().filter(|s| s.3 < limit).cloned().collect();
+                assert!(bright == expected, "cell x {x}, z {z} at limit {limit}: {} stars against {}", bright.len(), expected.len());
+            }
+        }
+        assert!(total > 100, "{total} stars");
+    }
 }

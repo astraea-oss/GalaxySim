@@ -222,9 +222,10 @@ you've signed off.
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
-  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
-  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) stays pending: the phases'
-  fixed dust per hydrogen sets it, not turbulent structure. Turbulent structure (#46) adds 13 turbulence rows; the warm
+  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, and the reddened-sight-line
+  N_H/E(B−V) stays pending: the phases' fixed dust per hydrogen sets it, not turbulent structure. The outer
+  molecular vertical centroid is measured in the area its CO survey covered, which cuts off the warped layer
+  toward l = 90°. Turbulent structure (#46) adds 13 turbulence rows; the warm
   ionised structure function and sight-line scatter pass and the rest are
   pending, each with its reason: the molecular rows and the V-band plane at l 30–60° on the clouds' interiors (#47),
   the atomic ones on the smooth gas near Sol, the emission measure on the warm ionised layer's filling factor. The Local Bubble (#49) brought
