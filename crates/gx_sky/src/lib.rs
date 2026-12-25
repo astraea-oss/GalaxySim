@@ -963,7 +963,7 @@ fn march_all(r: &Request, bands: &Bands, grid: &ExtinctionGrid, shells: &Shells)
     cubes
 }
 
-/// Spread a source's flux (W m⁻² per band) over the texels within an angular radius of its
+/// Spread a source's flux (W m⁻² per band) evenly over the texels within an angular radius of its
 /// direction, or into one texel when it is smaller than a texel.
 fn splat(cubes: &mut [Vec<f64>], n: usize, direction: Vec3, angular_radius: f64, flux: &[(usize, f64)]) {
     let texel = std::f64::consts::FRAC_PI_2 / n as f64;
@@ -971,6 +971,19 @@ fn splat(cubes: &mut [Vec<f64>], n: usize, direction: Vec3, angular_radius: f64,
         let i = index(direction, n);
         for &(b, f) in flux {
             cubes[b][i] += f / solid_angle(i, n);
+        }
+        return;
+    }
+    if angular_radius > 4. * texel {
+        // Too many texels for a few sampled directions to reach: light every one whose centre is inside.
+        let cap = angular_radius.min(std::f64::consts::PI).cos();
+        let mut inside = galaxies::texels_near(direction, angular_radius, n);
+        inside.retain(|&i| self::direction(i, n).iter().zip(direction).map(|(a, b)| a * b).sum::<f64>() >= cap);
+        let area: f64 = inside.iter().map(|&i| solid_angle(i, n)).sum();
+        for i in inside {
+            for &(b, f) in flux {
+                cubes[b][i] += f / area;
+            }
         }
         return;
     }
@@ -1355,6 +1368,22 @@ mod tests {
 
     /// The march pairs each texel with its mirror image in the Galactic plane; at powers of two the pair
     /// mirrors to the last bit, so none is marched alone.
+    #[test]
+    fn a_wide_nebula_is_an_even_disc_that_keeps_its_flux() {
+        let (n, radius) = (256, 8f64.to_radians());
+        // Across a cube edge, where the texels of two faces meet.
+        let d = unit([1., 0.95, 0.2]);
+        let mut cubes = vec![vec![0.; 6 * n * n]];
+        splat(&mut cubes, n, d, radius, &[(0, 3.)]);
+        let total: f64 = cubes[0].iter().enumerate().map(|(i, v)| v * solid_angle(i, n)).sum();
+        assert!((total - 3.).abs() < 1e-9, "{total}");
+        let even = 3. / (std::f64::consts::TAU * (1. - radius.cos()));
+        for (i, v) in cubes[0].iter().enumerate() {
+            let inside = direction(i, n).iter().zip(d).map(|(a, b)| a * b).sum::<f64>() >= radius.cos();
+            assert!(if inside { (v / even - 1.).abs() < 0.01 } else { *v == 0. }, "texel {i}: {v} against {even}");
+        }
+    }
+
     #[test]
     fn a_texels_mirror_image_looks_the_same_way_across_the_plane() {
         for n in [1, 5, 8, 64] {

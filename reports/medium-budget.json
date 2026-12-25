@@ -1,12 +1,201 @@
 {
-  "build_seconds": 6.784620495,
-  "column_3kpc_seconds": 0.0010993233828125,
-  "columns_per_second": 909.6504410209197,
-  "cube_0_1pc_seconds": 0.000676783546875,
-  "cube_2kpc_seconds": 0.1509607995,
-  "cube_50pc_seconds": 0.00375564984375,
-  "point_seconds": 0.0000234482646484375,
-  "points_per_second": 42647.079218573905,
+  "build_seconds": 4.740022479,
+  "column_3kpc": {
+    "max_seconds": 0.000870002,
+    "mean_seconds": 0.0006549432851562497
+  },
+  "column_40kpc_plane": {
+    "budget_seconds": 0.006,
+    "max_seconds": 0.006731333,
+    "mean_seconds": 0.0025755616132812505,
+    "within_budget": true
+  },
+  "load_average": "12.60 18.08 16.64",
+  "queries": [
+    {
+      "budget_seconds": 0.00005,
+      "molecular_ring": {
+        "max_seconds": 0.00004376,
+        "mean_seconds": 0.000015894752441406217
+      },
+      "queries_per_region": 16384,
+      "scale_pc": 0.0,
+      "sun": {
+        "max_seconds": 0.00003441,
+        "mean_seconds": 0.000014495352111816447
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.001,
+      "molecular_ring": {
+        "max_seconds": 0.001888474,
+        "mean_seconds": 0.0003602128623046882
+      },
+      "queries_per_region": 1024,
+      "scale_pc": 0.1,
+      "sun": {
+        "max_seconds": 0.001359268,
+        "mean_seconds": 0.0004148188720703123
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.001,
+      "molecular_ring": {
+        "max_seconds": 0.008455339,
+        "mean_seconds": 0.0004199369843749996
+      },
+      "queries_per_region": 1024,
+      "scale_pc": 1.0,
+      "sun": {
+        "max_seconds": 0.007653925,
+        "mean_seconds": 0.00044399545898437496
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.015,
+      "molecular_ring": {
+        "max_seconds": 0.023739609,
+        "mean_seconds": 0.0007759496093749998
+      },
+      "queries_per_region": 256,
+      "scale_pc": 10.0,
+      "sun": {
+        "max_seconds": 0.019702222,
+        "mean_seconds": 0.0007662112109375007
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.015,
+      "molecular_ring": {
+        "max_seconds": 0.038163086,
+        "mean_seconds": 0.003096763996093752
+      },
+      "queries_per_region": 256,
+      "scale_pc": 50.0,
+      "sun": {
+        "max_seconds": 0.076142012,
+        "mean_seconds": 0.0026718074921874995
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.15,
+      "molecular_ring": {
+        "max_seconds": 0.054792073,
+        "mean_seconds": 0.015600590958333334
+      },
+      "queries_per_region": 24,
+      "scale_pc": 200.0,
+      "sun": {
+        "max_seconds": 0.048731216,
+        "mean_seconds": 0.014101151666666667
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.15,
+      "molecular_ring": {
+        "max_seconds": 0.130587249,
+        "mean_seconds": 0.05042163916666667
+      },
+      "queries_per_region": 24,
+      "scale_pc": 800.0,
+      "sun": {
+        "max_seconds": 0.111883858,
+        "mean_seconds": 0.04895755041666666
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.6,
+      "molecular_ring": {
+        "max_seconds": 0.168472676,
+        "mean_seconds": 0.13371922175
+      },
+      "queries_per_region": 4,
+      "scale_pc": 3200.0,
+      "sun": {
+        "max_seconds": 0.231652988,
+        "mean_seconds": 0.19979417924999998
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 1.5,
+      "molecular_ring": {
+        "max_seconds": 0.719019949,
+        "mean_seconds": 0.6948698314999999
+      },
+      "queries_per_region": 4,
+      "scale_pc": 12800.0,
+      "sun": {
+        "max_seconds": 0.705020739,
+        "mean_seconds": 0.6476716615
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 5.0,
+      "molecular_ring": {
+        "max_seconds": 1.194607796,
+        "mean_seconds": 1.16375337875
+      },
+      "queries_per_region": 4,
+      "scale_pc": 25600.0,
+      "sun": {
+        "max_seconds": 1.060338992,
+        "mean_seconds": 0.98193737375
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 1.5,
+      "molecular_ring": {
+        "max_seconds": 0.352756816,
+        "mean_seconds": 0.31459899275000003
+      },
+      "queries_per_region": 4,
+      "scale_pc": 51200.0,
+      "sun": {
+        "max_seconds": 0.500509157,
+        "mean_seconds": 0.47178650149999996
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.5,
+      "molecular_ring": {
+        "max_seconds": 0.214484153,
+        "mean_seconds": 0.210987205
+      },
+      "queries_per_region": 4,
+      "scale_pc": 102400.0,
+      "sun": {
+        "max_seconds": 0.217349788,
+        "mean_seconds": 0.211733104
+      },
+      "within_budget": true
+    },
+    {
+      "budget_seconds": 0.5,
+      "molecular_ring": {
+        "max_seconds": 0.2230284,
+        "mean_seconds": 0.21878511350000002
+      },
+      "queries_per_region": 4,
+      "scale_pc": 204800.0,
+      "sun": {
+        "max_seconds": 0.223290837,
+        "mean_seconds": 0.22024963875
+      },
+      "within_budget": true
+    }
+  ],
   "seed": 42,
-  "threads": 1
+  "threads": 1,
+  "within_budget": true
 }

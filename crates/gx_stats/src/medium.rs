@@ -949,8 +949,30 @@ fn split_inner_outer_masses(clouds: &[MolecularCloud]) -> (Vec<f64>, Vec<f64>) {
     (inner, outer)
 }
 
-/// Medium query cost (#46): points, cubes at three scales and sight lines from the Sun, on one
-/// thread, written to `reports/medium-budget.json`. Every query includes the turbulent structure.
+/// Medium query budgets (#63): the averaging scale (pc) and the most time (s) a query may take on
+/// average on one thread. Point first, then cubes up to a whole galaxy across.
+const QUERY_BUDGETS: [(f64, f64); 13] = [
+    (0.0, 0.05e-3),
+    (0.1, 1e-3),
+    (1.0, 1e-3),
+    (10.0, 15e-3),
+    (50.0, 15e-3),
+    (200.0, 0.15),
+    (800.0, 0.15),
+    (3200.0, 0.6),
+    (12_800.0, 1.5),
+    (25_600.0, 5.0),
+    (51_200.0, 1.5),
+    (102_400.0, 0.5),
+    (204_800.0, 0.5),
+];
+/// The same for a sight line 40 kpc long in the plane.
+const COLUMN_BUDGET: f64 = 6e-3;
+
+/// Medium query cost (#46, #63): points, cubes at every scale and sight lines, on one thread, against
+/// their budgets, written to `reports/medium-budget.json`. Every query includes the turbulent
+/// structure. Each scale is timed within 2 kpc of the Sun, where the catalogues are, and in the
+/// molecular ring; the slower region's mean is what the budget judges.
 pub fn budget() {
     use std::time::Instant;
     let started = Instant::now();
@@ -958,37 +980,66 @@ pub fn budget() {
     medium.sample(SUN, 0.0);
     let build = started.elapsed().as_secs_f64();
     let golden = PI * (3.0 - sqrt(5.0));
-    let near = |k: usize, spread: f64| {
-        let r = spread * sqrt((k as f64 + 0.5) / 64.0);
-        let (x, y) = (SUN[0] + r * cos(golden * k as f64), SUN[1] + r * sin(golden * k as f64));
-        [x, y, medium.midplane_pc(x, y) + 20.0 * sin(k as f64)]
-    };
+    // Mean and slowest seconds per query.
     let time = |count: usize, query: &dyn Fn(usize)| {
-        let t = Instant::now();
-        for k in 0..count {
-            query(k);
-        }
-        t.elapsed().as_secs_f64() / count as f64
+        let each: Vec<f64> = (0..count)
+            .map(|k| {
+                let t = Instant::now();
+                query(k);
+                t.elapsed().as_secs_f64()
+            })
+            .collect();
+        (each.iter().sum::<f64>() / count as f64, each.iter().copied().fold(0.0, f64::max))
     };
-    let point = time(4096, &|k| {
-        medium.sample(near(k % 64, 2000.0 + k as f64), 0.0);
-    });
-    let cube = |scale: f64, count: usize| time(count, &|k| {
-        medium.sample(near(k, 2000.0), scale);
-    });
-    let (cube_0p1, cube_50, cube_2000) = (cube(0.1, 64), cube(50.0, 32), cube(2000.0, 4));
-    let column = time(256, &|k| {
-        let (l, b) = ((golden * k as f64).to_degrees(), 30.0 * sin(k as f64));
-        medium.column(SUN, from_sun(l, b, 3000.0));
-    });
+    let regions: [(&str, [f64; 2]); 2] = [("sun", [SUN[0], SUN[1]]), ("molecular_ring", [-4500.0, 1000.0])];
+    let mut met = true;
+    let mut queries = Vec::new();
+    for (scale, budget) in QUERY_BUDGETS {
+        let count = match scale {
+            s if s == 0.0 => 16_384,
+            s if s <= 1.0 => 1024,
+            s if s <= 50.0 => 256,
+            s if s <= 800.0 => 24,
+            _ => 4,
+        };
+        let mut entry = serde_json::json!({"scale_pc": scale, "budget_seconds": budget, "queries_per_region": count});
+        let mut slowest = 0f64;
+        for (name, centre) in regions {
+            let (mean, max) = time(count, &|k| {
+                let r = 2000.0 * sqrt((k as f64 + 0.5) / count as f64);
+                let (x, y) = (centre[0] + r * cos(golden * k as f64), centre[1] + r * sin(golden * k as f64));
+                std::hint::black_box(medium.sample([x, y, medium.midplane_pc(x, y) + 20.0 * sin(k as f64)], scale));
+            });
+            slowest = slowest.max(mean);
+            entry[name] = serde_json::json!({"mean_seconds": mean, "max_seconds": max});
+        }
+        entry["within_budget"] = (slowest <= budget).into();
+        met &= slowest <= budget;
+        queries.push(entry);
+    }
+    let column = |length: f64, height: f64| {
+        time(256, &|k| {
+            let (l, b) = ((golden * k as f64).to_degrees(), height * sin(k as f64));
+            std::hint::black_box(medium.column(SUN, from_sun(l, b, length)));
+        })
+    };
+    let (short, long) = (column(3000.0, 30.0), column(40_000.0, 0.0));
+    met &= long.0 <= COLUMN_BUDGET;
     let report = serde_json::json!({
-        "seed": SEED, "threads": 1, "build_seconds": build,
-        "point_seconds": point, "points_per_second": 1.0 / point,
-        "cube_0_1pc_seconds": cube_0p1, "cube_50pc_seconds": cube_50, "cube_2kpc_seconds": cube_2000,
-        "column_3kpc_seconds": column, "columns_per_second": 1.0 / column,
+        "seed": SEED, "threads": 1, "build_seconds": build, "queries": queries,
+        "column_3kpc": {"mean_seconds": short.0, "max_seconds": short.1},
+        "column_40kpc_plane": {"mean_seconds": long.0, "max_seconds": long.1, "budget_seconds": COLUMN_BUDGET, "within_budget": long.0 <= COLUMN_BUDGET},
+        "within_budget": met, "load_average": load_average(),
     });
-    println!("{report}");
+    println!("{}", serde_json::to_string_pretty(&report).unwrap());
     std::fs::write(crate::root().join("reports/medium-budget.json"), serde_json::to_string_pretty(&report).unwrap() + "\n").unwrap();
+}
+
+/// The machine's 1, 5 and 15 minute load averages, where the system reports them: a timing means
+/// little without them.
+pub fn load_average() -> Option<String> {
+    let text = std::fs::read_to_string("/proc/loadavg").ok()?;
+    Some(text.split_whitespace().take(3).collect::<Vec<_>>().join(" "))
 }
 
 pub fn rows() -> Vec<Row> {
