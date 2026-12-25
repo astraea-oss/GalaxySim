@@ -13,10 +13,10 @@ use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-struct File {
-    name: &'static str,
-    url: &'static str,
-    bytes: u64,
+pub(crate) struct File<'a> {
+    pub name: &'a str,
+    pub url: &'a str,
+    pub bytes: u64,
 }
 
 const HI4PI: File = File { name: "NHI_HPX.fits", url: "https://lambda.gsfc.nasa.gov/data/foregrounds/HI4PI/NHI_HPX.fits", bytes: 603_993_600 };
@@ -30,7 +30,12 @@ const WMAP: File = File { name: "wmap_band_iqumap_r9_9yr_K_v5.fits", url: "https
 const FERMI: File = File { name: "gll_iem_v07.fits", url: "https://fermi.gsfc.nasa.gov/ssc/data/analysis/software/aux/4fgl/gll_iem_v07.fits", bytes: 464_817_600 };
 
 fn fetch(root: &Path, file: &File) -> PathBuf {
-    let dir = root.join("downloads").join("radio");
+    fetch_to(root, "radio", file)
+}
+
+/// Download `file` into `downloads/<folder>` unless it is already there in full.
+pub(crate) fn fetch_to(root: &Path, folder: &str, file: &File) -> PathBuf {
+    let dir = root.join("downloads").join(folder);
     std::fs::create_dir_all(&dir).expect("create downloads folder");
     let path = dir.join(file.name);
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) != file.bytes {
@@ -43,7 +48,7 @@ fn fetch(root: &Path, file: &File) -> PathBuf {
 }
 
 /// Galactic (l, b) in degrees of a HEALPix unit vector (x toward l = 0, z toward the north pole).
-fn lb(v: [f64; 3]) -> (f64, f64) {
+pub(crate) fn lb(v: [f64; 3]) -> (f64, f64) {
     (v[1].atan2(v[0]).to_degrees(), v[2].clamp(-1.0, 1.0).asin().to_degrees())
 }
 

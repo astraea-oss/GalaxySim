@@ -499,10 +499,10 @@
     {
       "key": "warm_ionised_mass",
       "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
-      "value": 2.0e+9,
+      "value": 2000000000.0,
       "accepted": [
-        1.13e+9,
-        2.6e+9
+        1130000000.0,
+        2600000000.0
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3 (the Kalberla et al. 2007 mass model); Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359)",
       "note": "KK09 §3 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); it is an output of the Kalberla et al. 2007 dynamical mass model, which integrates to R ≤ 60 kpc and fixes its diffuse ionised gas from pre-2008 constraints (Kalberla 2003), not a measurement. Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium with her Σ = 1.42 m_p N (≳ 1.13×10⁹ M☉ hydrogen only). Range†: the spread of the two sources (research/gas-phases.md: † spans the sources' spread), from Ferrière's hydrogen-only lower bound to KK09 + 30%. (An earlier ±30% about KK09 alone left Ferrière's value outside.) Every pulsar-fitted electron component the medium takes (YMW16's thick disc, thin ring and spiral-arm gas, the last on the medium's two-armed gas spiral) integrates to ~1.2×10⁹ M☉ of hydrogen; KK09's 2×10⁹ would need a perpendicular column near NE2001's ~32 pc cm⁻³, above the 19–26 #37 scores. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
@@ -598,10 +598,10 @@
     {
       "key": "hot_disc_mass",
       "label": "Hot disc hydrogen mass, both sides (M☉, hydrogen only)",
-      "value": 7.35e+7,
+      "value": 73500000.0,
       "accepted": [
-        5.0e+7,
-        1.16e+8
+        50000000.0,
+        116000000.0
       ],
       "citation": "Nakashima et al. 2018, ApJ 862, 34, eq. 11 and Table 3 (arXiv:1806.04832)",
       "note": "Nakashima et al. 2018 quote ~5×10⁷ M☉ for the hot disc, integrating μ m_p n (μ = 0.61, so n counts every particle) over 0 ≤ z ≤ 30 kpc and R ≤ 30 kpc: one side of the disc. Both sides hold 1.0×10⁸ M☉ of gas, 7.35×10⁷ M☉ of hydrogen at ×1.36. Range: their n₀ = 3.8 (+2.2/−1.2)×10⁻³ cm⁻³ scales it by 0.68–1.58. Measured through the cube-average query over a 60 kpc cube about the Galactic centre."
@@ -631,10 +631,10 @@
     {
       "key": "hot_halo_mass_50kpc",
       "label": "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)",
-      "value": 2.79e+9,
+      "value": 2790000000.0,
       "accepted": [
-        2.57e+9,
-        3.01e+9
+        2570000000.0,
+        3010000000.0
       ],
       "citation": "Miller & Bregman 2015, ApJ 800, 14 (arXiv:1412.3116)",
       "note": "Miller & Bregman 2015: 3.8 ± 0.3 ×10⁹ M☉ of hot gas within 50 kpc (β = 0.50, T ≈ 2×10⁶ K, 0.3 Z☉), 2.79 ± 0.22 ×10⁹ M☉ of hydrogen at ×1.36. Range ±1σ. Measured from point queries: 4π ∫ r² n dr to 50 kpc along 64 directions, averaged."
@@ -1921,10 +1921,10 @@
     {
       "key": "fermi_bubble_gamma_intensity",
       "label": "Fermi bubbles' mean E² dN/dE at 1–10 GeV, |b| > 10° (GeV cm⁻² s⁻¹ sr⁻¹)",
-      "value": 5.11e-7,
+      "value": 5.11e-07,
       "accepted": [
-        4.66e-7,
-        7.75e-7
+        4.66e-07,
+        7.75e-07
       ],
       "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2",
       "note": "Mean of Table 2's E²F over its six bins from 1.13 to 9.05 GeV (4.53–6.05 × 10⁻⁷); the range is the mean of the table's systematic band (E²F_min, E²F_max). The model averages E² I of the bubbles' own component over sight lines on a 2° grid that cross the bubble template (weight ≥ ½) at |b| > 10°."
@@ -1950,6 +1950,314 @@
       ],
       "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract; Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
       "note": "The bubbles extend to 55° above and below the Galactic centre with an edge 3.4 (+3.7/−2.6)° wide (Ackermann et al.); Su et al. 2010 find ≈ 50°. Measured as the latitude toward ℓ = 0 (north) where the bubbles' 1–10 GeV intensity first falls below half its mean over 20–40°."
+    },
+    {
+      "key": "rosat_r12_plane_inner",
+      "label": "ROSAT ¼ keV (R1+R2), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 187.0,
+      "accepted": [
+        107.0,
+        267.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r12_plane_outer",
+      "label": "ROSAT ¼ keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 290.0,
+      "accepted": [
+        186.0,
+        394.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r12_mid_inner",
+      "label": "ROSAT ¼ keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 276.0,
+      "accepted": [
+        175.0,
+        377.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r12_mid_outer",
+      "label": "ROSAT ¼ keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 331.0,
+      "accepted": [
+        217.0,
+        445.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r12_high",
+      "label": "ROSAT ¼ keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 717.0,
+      "accepted": [
+        494.0,
+        940.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r45_plane_inner",
+      "label": "ROSAT ¾ keV (R4+R5), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 230.0,
+      "accepted": [
+        160.0,
+        300.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r45_plane_outer",
+      "label": "ROSAT ¾ keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 75.7,
+      "accepted": [
+        51.2,
+        100.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r45_mid_inner",
+      "label": "ROSAT ¾ keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 357.0,
+      "accepted": [
+        250.0,
+        464.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r45_mid_outer",
+      "label": "ROSAT ¾ keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 96.4,
+      "accepted": [
+        66.1,
+        127.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r45_high",
+      "label": "ROSAT ¾ keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 127.0,
+      "accepted": [
+        87.8,
+        166.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (97%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r67_plane_inner",
+      "label": "ROSAT 1.5 keV (R6+R7), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 358.0,
+      "accepted": [
+        251.0,
+        465.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r67_plane_outer",
+      "label": "ROSAT 1.5 keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 109.0,
+      "accepted": [
+        76.3,
+        142.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r67_mid_inner",
+      "label": "ROSAT 1.5 keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 263.0,
+      "accepted": [
+        184.0,
+        342.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (93%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r67_mid_outer",
+      "label": "ROSAT 1.5 keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 120.0,
+      "accepted": [
+        84.0,
+        156.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "rosat_r67_high",
+      "label": "ROSAT 1.5 keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 131.0,
+      "accepted": [
+        91.7,
+        170.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (94%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature."
+    },
+    {
+      "key": "galex_fuv_mid_inner",
+      "label": "GALEX diffuse FUV, |l| < 30°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 2560.0,
+      "accepted": [
+        1790.0,
+        3330.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (48%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_fuv_mid_outer",
+      "label": "GALEX diffuse FUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 1590.0,
+      "accepted": [
+        1110.0,
+        2070.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (56%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_fuv_upper",
+      "label": "GALEX diffuse FUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 868.0,
+      "accepted": [
+        603.0,
+        1130.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (81%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_fuv_high",
+      "label": "GALEX diffuse FUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 454.0,
+      "accepted": [
+        309.0,
+        599.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (85%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_plane_outer",
+      "label": "GALEX diffuse NUV, 150° < l < 210°, |b| < 5° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 3310.0,
+      "accepted": [
+        2320.0,
+        4300.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (48%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_mid_inner",
+      "label": "GALEX diffuse NUV, |l| < 30°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 2510.0,
+      "accepted": [
+        1760.0,
+        3260.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (60%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_mid_outer",
+      "label": "GALEX diffuse NUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 1880.0,
+      "accepted": [
+        1310.0,
+        2450.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (69%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_upper",
+      "label": "GALEX diffuse NUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 1010.0,
+      "accepted": [
+        703.0,
+        1320.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (84%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_high",
+      "label": "GALEX diffuse NUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 708.0,
+      "accepted": [
+        490.0,
+        926.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (89%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "hard_ridge_field",
+      "label": "Hard X-ray ridge 2–10 keV, l = 0.08°, b = −1.42° (10⁻¹¹ erg s⁻¹ cm⁻² deg⁻²)",
+      "value": 7.1,
+      "accepted": [
+        4.97,
+        9.23
+      ],
+      "citation": "Revnivtsev et al. 2009, Nature 458, 1142 (arXiv:0904.4649): (7.1 ± 0.5)×10⁻¹¹",
+      "note": "Chandra's deep field, extragalactic background subtracted by the authors and left out of the model. As observed, without correcting for absorption. Range ±30% (model choice: the 0.17° field samples the disc's gas and stars at one point)."
+    },
+    {
+      "key": "hard_ridge_sides",
+      "label": "Hard X-ray ridge 2–10 keV before absorption, |l| < 15°, 1.5° < |b| < 4° (10⁻⁸ erg s⁻¹ cm⁻² sr⁻¹)",
+      "value": 8.1,
+      "accepted": [
+        5.67,
+        10.5
+      ],
+      "citation": "Valinia & Marshall 1998, ApJ 505, 134 (arXiv:astro-ph/9804012), regions R2 and R3",
+      "note": "Corrected by the authors for absorption, so the model leaves it out; extragalactic background excluded from both. Range ±30% (model choice)."
+    },
+    {
+      "key": "hard_ridge_latitude",
+      "label": "Hard X-ray ridge, |b| = 5–6° / 2–3° at |l| < 4°",
+      "value": 0.319,
+      "accepted": [
+        0.223,
+        0.415
+      ],
+      "citation": "Revnivtsev et al. 2006, A&A 452, 169 (arXiv:astro-ph/0510050), Table 1",
+      "note": "Their best-fit bulge/bar and disc integrated along the same sight lines. A ratio, because the fit is for 3–20 keV. Range ±30% (model choice)."
+    },
+    {
+      "key": "hard_ridge_far",
+      "label": "Hard X-ray ridge 2–10 keV, 80° < l < 280°, |b| < 1° (10⁻¹¹ erg s⁻¹ cm⁻² deg⁻²)",
+      "value": null,
+      "accepted": [
+        0.0,
+        0.18
+      ],
+      "citation": "Revnivtsev et al. 2006, A&A 452, 169 (arXiv:astro-ph/0510050), §3.2.1",
+      "note": "RXTE's upper limit of 3×10⁻¹² in 3–20 keV on any line of sight at |l| > 80°, taken to 2–10 keV with the stars' ratio of 3.1/5.3 (Sazonov et al. 2006, Table 4)."
     },
     {
       "key": "snr_rate_per_century",

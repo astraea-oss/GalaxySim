@@ -234,3 +234,30 @@ pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; SLOTS], f64, f64)>
 pub fn absolute_magnitude(b: &Birth, band: Band) -> Option<f64> {
     Some(absolute_magnitudes(b)?.0[slot(band)?])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Sun's absolute NUV is 10.16 AB (Willmer 2018, ApJS 236, 47, Table 3); its FUV light is
+    /// chromospheric, which photospheric models lack, so only NUV is compared.
+    #[test]
+    fn a_solar_twin_has_the_suns_near_ultraviolet_magnitude() {
+        let sun = Birth {
+            cell: [0; 3],
+            population: 0,
+            index: 0,
+            position_pc: gx_galaxy::model::SUN,
+            initial_mass: 0.98,
+            age_gyr: 4.57,
+            feh: 0.0,
+            group_id: None,
+            component: 0,
+            system_size: 1,
+            orbit: None,
+            evolution: Default::default(),
+        };
+        let nuv = absolute_magnitudes(&sun).unwrap().0[N + 1];
+        assert!((nuv - 10.16).abs() < 0.3, "{nuv}");
+    }
+}

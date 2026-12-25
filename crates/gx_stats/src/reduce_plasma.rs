@@ -209,7 +209,7 @@ pub fn run(root: &Path) {
         .windows(3)
         .map(|w| (w[1].0, 10.9 * w[1].0.powf(-0.4) * KEV_ERG * w[1].0 * 0.5 * (w[2].0 / w[0].0).ln()))
         .collect();
-    let rounded = |s: &Spectrum| -> Value { fold(s, &response).iter().map(|r| r.map(round_sig).to_vec()).collect::<Vec<_>>().into() };
+    let rounded = |s: &Spectrum| -> Value { fold(s, &response).iter().map(|r| r.map(|v| if v < 1e-200 { 0.0 } else { round_sig(v) }).to_vec()).collect::<Vec<_>>().into() };
     let table = json!({
         "about": "Hot-plasma emission in X-ray bands behind photoelectric absorption (#59), written by gx_stats reduce-plasma; see data/README.md. Our own computed output; calculations were performed with version 25.00 of Cloudy.",
         "licence": "Project output. Cloudy is under the zlib licence, which places no conditions on its output.",

@@ -23,6 +23,7 @@
 //!     gx_stats reduce-local               # by hand only: Linsky 2022, Launhardt 2010 → data/local_clouds.json
 //!     gx_stats reduce-nebular             # by hand only: Cloudy grids → data/nebular_lines.json
 //!     gx_stats reduce-plasma              # by hand only: Cloudy hot plasma → data/hot_plasma.json
+//!     gx_stats reduce-xuv                 # by hand only: ROSAT and GALEX maps → non_visible_bands targets
 //!     gx_stats reduce-radio               # by hand only: HI4PI, Dame, Haslam, WMAP, Fermi → region means for data/published_targets.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
@@ -42,6 +43,7 @@ mod medium;
 mod medium_dust;
 mod medium_scattering;
 mod non_visible;
+mod non_visible_xuv;
 mod sky;
 mod interest;
 mod other_galaxies;
@@ -54,6 +56,7 @@ mod reduce_bubble;
 mod reduce_local;
 mod reduce_nebular;
 mod reduce_plasma;
+mod reduce_xuv;
 mod reduce_radio;
 mod score;
 mod segment;
@@ -115,6 +118,7 @@ fn main() {
         "reduce-local" => reduce_local::run(root(), &args[1..]),
         "reduce-nebular" => reduce_nebular::run(root()),
         "reduce-plasma" => reduce_plasma::run(root()),
+        "reduce-xuv" => reduce_xuv::run(root()),
         "reduce-radio" => reduce_radio::run(root(), &args[1..]),
         "prepare-colours" => colours::prepare(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist"))),
         "prepare-ultraviolet" => colours::prepare_ultraviolet(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist/galex"))),
@@ -282,7 +286,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | medium-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-ultraviolet [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular | reduce-plasma");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget | medium-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-ultraviolet [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular | reduce-plasma | reduce-xuv");
             std::process::exit(2);
         }
     }
@@ -333,6 +337,7 @@ fn scorecard(group: &str, scale: u64) {
     }
     if matches!(group, "non_visible_bands" | "all") {
         rows.extend(non_visible::rows());
+        rows.extend(non_visible_xuv::rows());
         eprintln!("non-visible bands measured in {:.1} s", started.elapsed().as_secs_f64());
     }
     if matches!(group, "outside_view" | "all") {
