@@ -186,7 +186,26 @@ pub(super) struct BokIndex {
     known: Vec<Globule>,
 }
 
+/// One seeded globule, to be drawn (see [`super::pieces`]).
+#[derive(Clone, Copy)]
+pub(super) struct BokBody<'a>(&'a Bok);
+
+impl BokBody<'_> {
+    pub fn bound(&self) -> ([f64; 3], f64) {
+        (self.0.centre, self.0.radius)
+    }
+
+    /// Its dust-equivalent hydrogen (cm⁻³ pc³).
+    pub fn dust_total(&self) -> f64 {
+        self.0.total() * BokIndex::dust(self.0.centre)
+    }
+}
+
 impl BokIndex {
+    pub fn bodies(&self) -> impl Iterator<Item = BokBody<'_>> {
+        self.globules.iter().map(BokBody)
+    }
+
     /// `known` are the catalogued Bok globules: cloud, centre, radius (pc) and hydrogen mass (M☉).
     pub fn build(seed: u64, known: &[(MolecularCloudId, [f64; 3], f64, f64)], midplane_pc: impl Fn(f64, f64) -> f64) -> BokIndex {
         let rate = per_solar_mass();

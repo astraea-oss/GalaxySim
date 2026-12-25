@@ -477,6 +477,36 @@ fn clump_chord(clump: &Clump, from: [f64; 3], dir: [f64; 3], length: f64, in_fil
     own + below
 }
 
+/// Hands `visit` the centre, radius (pc) and gas (cm⁻³ pc³) of the spheres a cloud is made of, leaving
+/// out those `view` has no size for and drawing whole any clump whose children, or half of whose
+/// radius, are smaller than that size.
+pub(super) fn draw(seed: u64, record: &CloudRecord, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64)) {
+    if let Some(finest) = view(record.centre_pc, record.radius_pc) {
+        draw_clump(&Clump::root(seed, record), finest, view, visit);
+    }
+}
+
+fn draw_clump(clump: &Clump, finest: f64, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64)) {
+    let (centre, radius) = (clump.own.centre_pc, clump.own.radius_pc);
+    if !(clump.split || clump.hosts()) || child_ratio(clump.level as u32) * radius < finest {
+        return visit(centre, radius, clump.total);
+    }
+    visit(centre, radius, clump.own.total_h_vol);
+    if let Some(thread) = clump.thread(|_, _, _, _| true) {
+        thread.draw(finest, visit);
+    }
+    if clump.split {
+        clump.for_children(
+            |centre, radius| view(centre, radius).is_some(),
+            |child| {
+                if let Some(finest) = view(child.own.centre_pc, child.own.radius_pc) {
+                    draw_clump(child, finest, view, visit);
+                }
+            },
+        );
+    }
+}
+
 /// ∫ n_H dV (cm⁻³ pc³) of a sphere of cloud gas, its sub-clumps and its filaments over `bounds`.
 pub(super) fn box_integral(seed: u64, record: &CloudRecord, bounds: Bounds3) -> f64 {
     clump_box(&Clump::root(seed, record), bounds)

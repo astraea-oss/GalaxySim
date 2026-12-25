@@ -19,7 +19,7 @@ mod hierarchy;
 mod pillars;
 
 pub(super) use complexes::Population;
-pub(super) use pillars::ShadowIndex;
+pub(super) use pillars::{ShadowBody, ShadowIndex};
 pub use pillars::{Pillar, PillarId};
 pub use filaments::{CRITICAL_LINE_MASS, Filament, FilamentId, PrestellarCore, PrestellarCoreId};
 pub(super) use filaments::TOTAL_PER_HYDROGEN;
@@ -764,7 +764,31 @@ pub(super) struct CloudIndex {
     global_max_z: f64,
 }
 
+/// One cloud or complex, to be drawn piece by piece (see [`super::pieces`]).
+#[derive(Clone, Copy)]
+pub(super) struct CloudBody<'a> {
+    seed: u64,
+    record: &'a CloudRecord,
+}
+
+impl CloudBody<'_> {
+    pub fn bound(&self) -> ([f64; 3], f64) {
+        (self.record.centre_pc, self.record.radius_pc)
+    }
+
+    /// Hands `visit` each sphere's centre, radius (pc), dust-equivalent hydrogen (cm⁻³ pc³) and
+    /// whether it is molecular; see [`super::pieces::DustBody::draw`].
+    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, bool)) {
+        let (dust, molecular) = (self.record.dust_per_h, self.record.phase == Phase::Molecular);
+        hierarchy::draw(self.seed, self.record, view, &mut |centre, radius, total| visit(centre, radius, total * dust, molecular));
+    }
+}
+
 impl CloudIndex {
+    pub fn bodies(&self) -> impl Iterator<Item = CloudBody<'_>> {
+        self.clouds.iter().map(|record| CloudBody { seed: self.seed, record })
+    }
+
     pub fn build(seed: u64, midplane_pc: impl Fn(f64, f64) -> f64) -> CloudIndex {
         let catalogue = Catalogue::get();
         // Catalogued clouds by tile; their records follow the tile's seeded clouds.

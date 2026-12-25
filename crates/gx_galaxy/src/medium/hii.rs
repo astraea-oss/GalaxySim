@@ -144,7 +144,7 @@ pub fn ionised_rim_density(flux_cm2_s: f64, curvature_pc: f64) -> f64 {
 /// A body of gas whose hydrogen density is a polynomial in u = r² (pc²) on u_lo ≤ u < u_hi around
 /// its centre and zero elsewhere: a region's shell or its halo.
 #[derive(Clone, Copy, Debug)]
-struct Body {
+pub(super) struct Body {
     region: u32,
     /// A region's bubble (its shell), rather than the halo of its leaked light.
     bubble: bool,
@@ -208,6 +208,19 @@ impl Body {
         };
         body.total = 4.0 * PI * radial_moment(r_lo, r_hi, |r| body.poly(r * r) * r * r);
         body
+    }
+
+    pub fn bound(&self) -> ([f64; 3], f64) {
+        (self.centre, self.r_hi)
+    }
+
+    /// Dust-equivalent hydrogen along a line (cm⁻³ pc) and in all (cm⁻³ pc³).
+    pub fn dust_chord(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> f64 {
+        self.chord(from, dir, length) * self.dust_per_h
+    }
+
+    pub fn dust_total(&self) -> f64 {
+        self.total * self.dust_per_h
     }
 
     fn poly(&self, u: f64) -> f64 {
@@ -785,6 +798,10 @@ impl HiiIndex {
             out.dust += n * b.dust_per_h;
         }
         out.add(self.cloud_rims.column(from, dir, length))
+    }
+
+    pub fn bodies(&self) -> impl Iterator<Item = &Body> {
+        self.bodies.iter()
     }
 
     pub fn cloud_rims(&self) -> &Rims {

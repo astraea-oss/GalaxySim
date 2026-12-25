@@ -515,7 +515,38 @@ fn scatter_globulettes(seed: u64, region: &HiiRegion, found: &mut Found) {
     }
 }
 
+/// What one shadow or globulette adds to the molecular gas, to be drawn piece by piece (see
+/// `medium::pieces`).
+#[derive(Clone, Copy)]
+pub(in crate::medium) struct ShadowBody<'a>(Result<&'a Shadow, &'a Scrap>);
+
+impl ShadowBody<'_> {
+    pub fn bound(&self) -> ([f64; 3], f64) {
+        self.0.map_or_else(|scrap| scrap.bound(), |shadow| shadow.bound())
+    }
+
+    /// As [`super::CloudBody::draw`]; the gas a shadow took from its filament is negative.
+    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, bool)) {
+        let (centre, radius) = self.bound();
+        let Some(finest) = view(centre, radius) else { return };
+        match self.0 {
+            Err(scrap) => visit(centre, radius, scrap.gas.total_h_vol * scrap.gas.dust_per_h, true),
+            Ok(s) if 0.5 * radius < finest => visit(centre, radius, s.net * s.sphere.dust_per_h, true),
+            Ok(s) => {
+                let mut ball = |b: &CloudRecord, sign: f64| visit(b.centre_pc, b.radius_pc, sign * b.total_h_vol * s.sphere.dust_per_h, true);
+                s.row().for_each(|b| ball(&b, 1.0));
+                ball(&s.foot, 1.0);
+                s.thread.stretch(s.stretch.0, s.stretch.1).for_each(|b| ball(&b, -1.0));
+            }
+        }
+    }
+}
+
 impl ShadowIndex {
+    pub fn bodies(&self) -> impl Iterator<Item = ShadowBody<'_>> {
+        self.shadows.iter().map(|s| ShadowBody(Ok(s))).chain(self.scraps.iter().map(|s| ShadowBody(Err(s))))
+    }
+
     /// Every region's shadows, on parallel threads; the result does not depend on how many.
     pub fn build(clouds: &CloudIndex, regions: &[HiiRegion]) -> ShadowIndex {
         let workers = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);

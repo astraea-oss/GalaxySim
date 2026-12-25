@@ -110,6 +110,15 @@ impl Body {
         }
     }
 
+    /// Dust-equivalent hydrogen along a line (cm⁻³ pc) and in all (cm⁻³ pc³).
+    pub fn dust_chord(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> f64 {
+        self.chord(from, dir, length) * self.dust_per_h
+    }
+
+    pub fn dust_total(&self) -> f64 {
+        self.total * self.dust_per_h
+    }
+
     fn density_at(&self, p: [f64; 3]) -> f64 {
         let d: [f64; 3] = std::array::from_fn(|i| p[i] - self.centre[i]);
         let u = dot(d, d);
@@ -211,6 +220,10 @@ impl<T: Bounded> Sorted<T> {
         Sorted { items, reach }
     }
 
+    pub fn iter(&self) -> impl Iterator<Item = &T> {
+        self.items.iter()
+    }
+
     #[cfg(test)]
     pub fn items(&self) -> &[T] {
         &self.items
@@ -268,6 +281,10 @@ pub(super) struct Rims {
 impl Rims {
     pub fn new(rims: Vec<IonisedRim>) -> Rims {
         Rims { bodies: Sorted::new(rims.iter().map(Body::new).collect()), rims }
+    }
+
+    pub fn bodies(&self) -> impl Iterator<Item = &Body> {
+        self.bodies.iter()
     }
 
     pub fn rims(&self) -> &[IonisedRim] {
