@@ -1,7 +1,7 @@
 use gx_galaxy::medium::{Medium, Phase};
 use gx_galaxy::model::SUN;
-use gx_sky::radio::{CMB_TEMPERATURE_K, HI_COLUMN_PER_K_KM_S, RadioBand, RadioRequest, bake, sight_lines};
-use gx_sky::{direction, index};
+use gx_sky::radio::{CMB_TEMPERATURE_K, Emission, HI_COLUMN_PER_K_KM_S, RadioBand, RadioRequest, bake, sight_lines};
+use gx_sky::{Starlight, direction, index};
 use std::sync::LazyLock;
 
 const BANDS: [RadioBand; 6] = [
@@ -90,6 +90,26 @@ fn gamma_rays_follow_the_gas_and_cosmic_rays() {
     let anticentre = value(5, 180.0, 0.0);
     let pole = value(5, 0.0, 89.0);
     assert!(plane > anticentre && anticentre > pole && pole > 0.0, "{plane} {anticentre} {pole}");
+}
+
+#[test]
+fn inverse_compton_scatters_the_starlight_grid() {
+    let e = Emission::new(42);
+    // At the Sun: microwave background 0.26, dust emission 0.31 and starlight 0.4–0.7 eV cm⁻³
+    // (Draine 2011 Table 12.1; Mathis, Mezger & Panagia 1983's starlight is 0.47–0.54).
+    let sun = e.radiation_field(SUN);
+    let stars = |u: &[f64]| u[2..].iter().sum::<f64>();
+    assert!((sun[0] - 0.2606).abs() < 0.002 && (sun[1] - 0.31).abs() < 1e-9, "{sun:?}");
+    assert!((0.4..0.7).contains(&stars(&sun)), "{sun:?}");
+    // Elsewhere it is the grid's, whose young groups make it uneven around a circle.
+    let grid = Starlight::of(42);
+    for p in [[4000.0, 0.0, 0.0], [0.0, -SUN[0], 0.0], [-SUN[0], 0.0, 0.0], [500.0, 0.0, 3000.0]] {
+        let expected: f64 = grid.diffuse_energy_density(p).iter().sum::<f64>() / 1.602_176_634e-12;
+        assert!((stars(&e.radiation_field(p)) / expected - 1.0).abs() < 1e-9);
+    }
+    // A brighter field scatters more: the same bubble electrons, nearer the disc's light.
+    let bubble = |z: f64| e.fermi_bubbles([0.0, 0.0, z])[10] / e.medium().cosmic_rays([0.0, 0.0, z]).fermi_bubbles();
+    assert!(bubble(2000.0) > 1.2 * bubble(6000.0));
 }
 
 /// Flux density (Jy) in a small beam on `(l, b)` above the same beam 1° away, at `band`.

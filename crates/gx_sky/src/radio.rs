@@ -39,11 +39,12 @@
 //!   every photon recombines, case B).
 //! - **γ rays**: pion decay, bremsstrahlung and inverse Compton scattering (see `cosmic`), with the
 //!   local emissivity anchored to Abdo et al. 2009 above 100 MeV with Casandjian 2015's shape.
-//!   Inverse Compton scattering uses the microwave background and starlight and dust emission
-//!   scaled by [`starlight_scale`]: until the sky's starlight grid (#56) reaches the bake, an
-//!   unattenuated exponential disc (scale length 2.6 kpc, 300 pc thick; Bland-Hawthorn & Gerhard
-//!   2016, ARA&A 54, 529, §5.1) with a fifth of its light in a 1 kpc Plummer bulge, normalised to 1
-//!   at the Sun.
+//!   Inverse Compton scattering uses the microwave background, the sky's own starlight grid
+//!   ([`Starlight`]: the diffuse energy density in its five bands, 912 Å to 10 µm, normalised to
+//!   the observed dust heating at the Sun) and dust emission: 0.31 eV cm⁻³ at the Sun (Draine 2011,
+//!   Table 12.1), following the grid's total starlight elsewhere, since dust re-emits what it
+//!   absorbs. That leaves out the dust's own distribution and the far infrared's free escape. The
+//!   field is taken as isotropic.
 //!
 //! - **Supernova remnants**: #52's remnants with their 1 GHz surface brightness (its synchrotron
 //!   estimate on the Σ–D relation, or Green's flux for a catalogued remnant), as shells a twelfth
@@ -57,6 +58,7 @@ mod cosmic;
 
 pub use cosmic::{GAMMA_ENERGIES, GammaEmissivity, LOCAL_EMISSIVITY_ABOVE_100_MEV, gamma_energy};
 
+use crate::starlight::Starlight;
 use cosmic::{LeptonSpectrum, Leptons, ProtonRatio};
 use gx_galaxy::clusters::{group_surface_density, groups_in_sphere};
 use gx_galaxy::medium::{Medium, Phase, RemnantKind};
@@ -66,7 +68,7 @@ use gx_galaxy::nebulae::{emission_nebula, massive_members};
 use gx_galaxy::stellar::StellarGrid;
 use gx_core::units::PC_CM;
 use libm::{exp, expm1, hypot, log, sqrt};
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 type Vec3 = [f64; 3];
 
@@ -176,65 +178,51 @@ pub fn x_co(r_pc: f64) -> f64 {
     X_CO_DISC * centre * outward
 }
 
-/// Starlight and dust-emission energy density relative to the Sun's (see the module docs).
-pub fn starlight_scale(p: Vec3) -> f64 {
-    let t = &*STARLIGHT;
-    let (r, z) = (hypot(p[0], p[1]), p[2].abs());
-    let gr = (r / STARLIGHT_STEP_PC).min((STARLIGHT_R - 1) as f64 - 1e-9);
-    let gz = (z / STARLIGHT_STEP_PC).min((STARLIGHT_Z - 1) as f64 - 1e-9);
-    let (i, k) = (gr as usize, gz as usize);
-    let (fr, fz) = (gr - i as f64, gz - k as f64);
-    let at = |i: usize, k: usize| t[k * STARLIGHT_R + i];
-    (1.0 - fz) * ((1.0 - fr) * at(i, k) + fr * at(i + 1, k)) + fz * ((1.0 - fr) * at(i, k + 1) + fr * at(i + 1, k + 1))
-}
-const STARLIGHT_STEP_PC: f64 = 500.0;
-const STARLIGHT_R: usize = 81;
-const STARLIGHT_Z: usize = 41;
-static STARLIGHT: LazyLock<Vec<f64>> = LazyLock::new(|| {
-    const SCALE_LENGTH: f64 = 2600.0;
-    const THICKNESS: f64 = 300.0;
-    const BULGE_SHARE: f64 = 0.2;
-    const BULGE_RADIUS: f64 = 1000.0;
-    let field = |r: f64, z: f64| {
-        let (radii, angles) = (300, 96);
-        let mut disc = 0.0;
-        let dr = 30_000.0 / radii as f64;
-        for a in 0..radii {
-            let rs = dr * (a as f64 + 0.5);
-            let surface = exp(-rs / SCALE_LENGTH) * rs * dr;
-            for b in 0..angles {
-                let phi = std::f64::consts::PI * (b as f64 + 0.5) / angles as f64;
-                let d2 = r * r + rs * rs - 2.0 * r * rs * libm::cos(phi) + z * z + THICKNESS * THICKNESS;
-                disc += 2.0 * surface * (std::f64::consts::PI / angles as f64) / d2;
-            }
-        }
-        // Total disc light 2π h² in these units; the bulge holds a fifth of all light.
-        let total_disc = std::f64::consts::TAU * SCALE_LENGTH * SCALE_LENGTH;
-        let bulge = BULGE_SHARE / (1.0 - BULGE_SHARE) * total_disc / (r * r + z * z + BULGE_RADIUS * BULGE_RADIUS);
-        disc + bulge
-    };
-    let sun = field(SOLAR_RADIUS_PC, 0.0);
-    let mut out = vec![0.0; STARLIGHT_R * STARLIGHT_Z];
-    crate::parallel(&mut out, |k, v| *v = field(STARLIGHT_STEP_PC * (k % STARLIGHT_R) as f64, STARLIGHT_STEP_PC * (k / STARLIGHT_R) as f64) / sun);
+/// Energy density of dust emission at the Sun (eV cm⁻³): Draine 2011, Physics of the Interstellar
+/// and Intergalactic Medium, Table 12.1.
+const LOCAL_DUST_EMISSION_EV_CM3: f64 = 0.31;
+const EV_ERG: f64 = 1.602_176_634e-12;
+
+/// The radiation field's energy densities at a point (eV cm⁻³): the microwave background, dust
+/// emission and each starlight band, shortest wavelength first (see the module docs).
+fn radiation_field(starlight: &Starlight, p: Vec3) -> [f64; cosmic::RADIATION] {
+    let bands = starlight.diffuse_energy_density(p);
+    let local: f64 = starlight.diffuse_energy_density(SUN).iter().sum();
+    let mut out = [0.0; cosmic::RADIATION];
+    out[0] = cosmic::microwave_energy_density();
+    out[1] = LOCAL_DUST_EMISSION_EV_CM3 * bands.iter().sum::<f64>() / local;
+    for (o, u) in out[2..].iter_mut().zip(bands) {
+        *o = u / EV_ERG;
+    }
     out
-});
+}
 
 /// The emission model of one galaxy seed: point emissivities for the bake and for the scorecard.
 pub struct Emission {
+    seed: u64,
     medium: Arc<Medium>,
     leptons: Arc<Leptons>,
     hii: Arc<HiiLight>,
+    /// Built on the first γ-ray query, so radio bakes never wait for it.
+    starlight: OnceLock<Arc<Starlight>>,
 }
 
 impl Emission {
     pub fn new(seed: u64) -> Emission {
         let medium = Medium::shared(seed);
         let leptons = Leptons::get(&medium, seed);
-        Emission { hii: HiiLight::get(seed), medium, leptons }
+        Emission { seed, hii: HiiLight::get(seed), medium, leptons, starlight: OnceLock::new() }
     }
 
     pub fn medium(&self) -> &Medium {
         &self.medium
+    }
+
+    /// Energy densities (eV cm⁻³) of the radiation field that inverse Compton scattering draws on:
+    /// the microwave background, dust emission, then the [`Starlight`] grid's bands from the far
+    /// ultraviolet to the near infrared.
+    pub fn radiation_field(&self, p: Vec3) -> [f64; cosmic::RADIATION] {
+        radiation_field(self.starlight.get_or_init(|| Starlight::of(self.seed)), p)
     }
 
     fn leptons(&self, p: Vec3) -> (LeptonSpectrum, gx_galaxy::medium::CosmicRays) {
@@ -252,7 +240,7 @@ impl Emission {
 
     fn gamma_with(&self, p: Vec3, hydrogen: f64) -> GammaEmissivity {
         let (leptons, cr) = self.leptons(p);
-        cosmic::gamma(hydrogen, &leptons, &ProtonRatio::new(&cr), starlight_scale(p))
+        cosmic::gamma(hydrogen, &leptons, &ProtonRatio::new(&cr), &self.radiation_field(p))
     }
 
     /// Inverse Compton emissivity of the **Fermi bubbles**' own electrons (ph s⁻¹ cm⁻³ sr⁻¹ GeV⁻¹
@@ -690,7 +678,7 @@ fn march(e: &Emission, r: &RadioRequest, needs: &Needs, nebulae: &[(Vec3, f64, f
                 }
             }
             if !needs.gamma.is_empty() {
-                let g = cosmic::gamma(hydrogen, &leptons, &ProtonRatio::new(&cr), starlight_scale(mid));
+                let g = cosmic::gamma(hydrogen, &leptons, &ProtonRatio::new(&cr), &e.radiation_field(mid));
                 for (out, weights) in gamma.iter_mut().zip(&needs.gamma) {
                     let mut sum = 0.0;
                     for (i, w) in weights.iter().enumerate() {

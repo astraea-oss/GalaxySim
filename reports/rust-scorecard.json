@@ -761,7 +761,7 @@
       "key": "fermi_bubble_gamma_index",
       "label": "Fermi bubbles' photon index, 1–100 GeV",
       "published": 2.02,
-      "rust": 2.003069347225415,
+      "rust": 1.9954943525562192,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -775,7 +775,7 @@
       "key": "fermi_bubble_gamma_intensity",
       "label": "Fermi bubbles' mean E² dN/dE at 1–10 GeV, |b| > 10° (GeV cm⁻² s⁻¹ sr⁻¹)",
       "published": 5.11e-7,
-      "rust": 5.626552667884202e-7,
+      "rust": 6.038169769272915e-7,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -803,7 +803,7 @@
       "key": "fermi_bubble_gamma_luminosity",
       "label": "Fermi bubbles' γ-ray luminosity, 0.1–500 GeV, |b| > 10° (erg/s)",
       "published": 4.4e+37,
-      "rust": 5.04801409798781e+37,
+      "rust": 5.455148620485196e+37,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -977,7 +977,7 @@
       "key": "gamma_high",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, |b| > 50° (W m⁻² sr⁻¹)",
       "published": 6.3e-12,
-      "rust": 5.663386356890733e-12,
+      "rust": 5.777895805491602e-12,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -987,12 +987,12 @@
         2.6
       ],
       "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
-      "inside": false,
+      "inside": true,
       "key": "gamma_index_plane_inner",
       "label": "Fermi diffuse photon index 1–100 GeV, |l| < 30°, |b| < 5°",
       "pending": "#56's radiation-field grid for inverse Compton, and the inner Galaxy's harder cosmic-ray protons (Acero et al. 2016), which #53's spectrum lacks",
       "published": 2.5,
-      "rust": 2.600594577539108,
+      "rust": 2.5991157343028592,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1007,7 +1007,7 @@
       "label": "Fermi diffuse photon index 1–100 GeV, 150° < l < 210°, |b| < 5°",
       "pending": "#56's radiation-field grid for inverse Compton: the local emissivity alone (Casandjian 2015) is 2.75–2.8",
       "published": 2.65,
-      "rust": 2.7929968071628517,
+      "rust": 2.7979107817401987,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1021,7 +1021,7 @@
       "key": "gamma_mid_outer",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, 90° < l < 270°, 10° < |b| < 30° (W m⁻² sr⁻¹)",
       "published": 2.04e-11,
-      "rust": 2.0350900127642533e-11,
+      "rust": 2.021965877761099e-11,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1036,7 +1036,7 @@
       "label": "Fermi diffuse γ rays 0.1–100 GeV, |l| < 30°, |b| < 5° (W m⁻² sr⁻¹)",
       "pending": "the medium's atomic disc in the plane (follow-up): atomic gas is over half the hydrogen there, and at HI4PI's column with MPH15's opacity correction the row would fall ~20%, inside",
       "published": 3.87e-10,
-      "rust": 5.214449925978074e-10,
+      "rust": 5.285565784131402e-10,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1050,7 +1050,7 @@
       "key": "gamma_plane_outer",
       "label": "Fermi diffuse γ rays 0.1–100 GeV, 150° < l < 210°, |b| < 5° (W m⁻² sr⁻¹)",
       "published": 8.5e-11,
-      "rust": 8.536097408802291e-11,
+      "rust": 8.476643450465448e-11,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
