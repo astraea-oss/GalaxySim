@@ -264,11 +264,11 @@ const MOLECULAR_RING_SOFT_MIN_POWER: f64 = 10.0;
 const MOLECULAR_RING_PEAK_APPROX_PC: f64 = 4900.0;
 
 /// How much denser the clouds are seeded on a ridge of the gas arms ([`morphology::GasArmRing`], ADR 0009)
-/// than far from every arm, less 1. It is set by Colombo et al. 2022 (SEDIGISM): the arms hold 1.5 ± 0.5
-/// times the molecular mass between them, over nearly equal areas (their Table 2: 46 and 51 kpc²). So of
-/// each ring from 5 to 12 kpc, the half nearest the ridges holds 1.5 times the other half. The arms'
-/// widths are the map's; Colombo et al.'s clouds have half their number within 290 pc of a ridge, which is a
-/// Gaussian of 430 pc, inside the map's 170–690.
+/// than far from every arm, less 1. It is set by Colombo et al. 2022 (SEDIGISM): the arms hold about 1.5
+/// times the molecular mass between them, over areas of 46 and 51 kpc² (their Table 2, whose figure per
+/// area is 1.7; ADR 0009). So of each ring from 5 to 12 kpc, radii chosen here, the half nearest the
+/// ridges holds 1.5 times the other half. The arms' widths are the map's; Colombo et al.'s clouds have
+/// half their number within 290 pc of a ridge, which is a Gaussian of 430 pc, inside the map's 170–850.
 const MOLECULAR_ARM_EXCESS: f64 = 1.70;
 const MOLECULAR_ARM_START_PC: f64 = 3500.0;
 const MOLECULAR_ARM_FULL_LOW_PC: f64 = 5000.0;

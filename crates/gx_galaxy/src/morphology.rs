@@ -447,7 +447,8 @@ const GAS_ARM_AZIMUTHS: usize = 512;
 ///
 /// Its ridges are the seven arms measured in the Milky Way ([`ARMS`], Lin et al. 2026) and, where
 /// nothing is measured, the *inferred* [`continuations`] and [`paired_arm_paths`]. Across a ridge it is a
-/// Gaussian of the arm's published width (the dispersion of the young stars about the fitted line), 1 on
+/// Gaussian of the arm's width (the published dispersion of the young stars about the fitted line, or one
+/// chosen for an inferred piece), 1 on
 /// the ridge and less where a free end or a weak stretch tapers. Where arms meet they overlap, 1 − ∏(1 − g),
 /// rather than the nearest taking over, which would crease the map between them. Warm ionised gas lies on
 /// the same ridges with its own published widths ([`warm_ionised_arm_width`]).

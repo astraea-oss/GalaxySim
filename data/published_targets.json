@@ -428,7 +428,7 @@
         2.0
       ],
       "citation": "Colombo et al. 2022, A&A 658, A54 (SEDIGISM; arXiv:2110.06071)",
-      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc on the gas arms of ADR 0009: the clouds in the half of each ring nearest the arms' ridges over those in the other half. The seeding is set to 1.5 on average, so the row checks that the clouds drawn keep it (until Model 34 the halves were those of the stars' two-armed spiral). The range reaches 1, so this row cannot tell a galaxy with arms from one without: molecular_arm_mask_contrast can."
+      "note": "Colombo et al. 2022 (§5.3) put the mass in clouds in the arms at about 1.5 times that between them, over nominally 3–15 kpc within SEDIGISM's longitudes (−60° < l < 18°), and give no error; their Table 2 makes it 1.7 per area. The range, ± 0.5, and the radii here, 5–12 kpc, are this project's own choice. Measured on the gas arms of ADR 0009: the clouds in the half of each ring nearest the arms' ridges over those in the other half. The seeding is set to 1.5 on average, so the row checks that the clouds drawn keep it (until Model 34 the halves were those of the stars' two-armed spiral). The range reaches 1, so this row cannot tell a galaxy with arms from one without: molecular_arm_mask_contrast can."
     },
     {
       "key": "molecular_cloud_count",
@@ -2927,7 +2927,7 @@
         4.41
       ],
       "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1: molecular gas, nominal contrasts, median and 16th–84th percentiles",
-      "note": "Their method, as young_star_arm_contrast: rings 500 pc wide, mean molecular gas per area inside the arms' mask (1.5 kpc wide along the gas arms of ADR 0009, the inferred ones included) over that of the ring outside the masks, median over rings, 20 seeds pooled. A galaxy without arms gives 1, outside the range. Other galaxies' spread, for want of the same measurement in the Milky Way: Colombo et al. 2022 class it as flocculent and give 1.5 ± 0.5 for its arm-to-inter-arm mass ratio (molecular_arm_contrast)."
+      "note": "Their method, as young_star_arm_contrast: rings 500 pc wide, mean molecular gas per area inside the arms' mask (1.5 kpc wide along the gas arms of ADR 0009, the inferred ones included) over that of the ring outside the masks, median over rings, 20 seeds pooled. A galaxy without arms gives 1, outside the range. Other galaxies' spread, for want of the same measurement in the Milky Way: Colombo et al. 2022 class it as flocculent and give about 1.5 for its arm-to-inter-arm mass ratio (molecular_arm_contrast)."
     },
     {
       "key": "young_star_arm_contrast",
@@ -3004,7 +3004,7 @@
         30.8
       ],
       "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
-      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds at random azimuths, 20 seeds pooled; the highest peak between halfway points to the neighbouring arms' tangents, no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
     },
     {
       "key": "arm_tangent_sagittarius",
@@ -3015,7 +3015,7 @@
         50.8
       ],
       "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
-      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds at random azimuths, 20 seeds pooled; the highest peak between halfway points to the neighbouring arms' tangents, no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
     },
     {
       "key": "arm_tangent_carina",
@@ -3026,18 +3026,29 @@
         284.5
       ],
       "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
-      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds at random azimuths, 20 seeds pooled; the highest peak between halfway points to the neighbouring arms' tangents, no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
     },
     {
-      "key": "arm_tangent_centaurus",
-      "label": "Longitude of the Centaurus arm's tangent in molecular gas (°)",
-      "value": 308.35,
+      "key": "arm_tangent_centaurus_306",
+      "label": "Longitude of the Centaurus arm's tangent near 306° in molecular gas (°)",
+      "value": 305.5,
       "accepted": [
         304.3,
+        305.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Hou & Han list two peaks for this arm in every gas tracer; this is the first. In the arm map it is the Norma line that is seen end on here, at 305.0°, not Centaurus."
+    },
+    {
+      "key": "arm_tangent_centaurus_311",
+      "label": "Longitude of the Centaurus arm's tangent near 311° in molecular gas (°)",
+      "value": 311.2,
+      "accepted": [
+        309.1,
         312.2
       ],
       "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
-      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds at random azimuths, 20 seeds pooled; the highest peak between halfway points to the neighbouring arms' tangents, no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Two peaks, medians 305.5° and 311.2°; the reference is midway. The least independent of the five: Xu et al. 2023 placed this arm by its tangent, and Lin et al. assigned Cepheids to it from there."
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Hou & Han list two peaks for this arm in every gas tracer; this is the second. The least independent of the six: Xu et al. 2023 placed this arm by its tangent, and Lin et al. assigned Cepheids to it from there."
     },
     {
       "key": "arm_tangent_norma",
@@ -3048,7 +3059,7 @@
         329.3
       ],
       "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
-      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds at random azimuths, 20 seeds pooled; the highest peak between halfway points to the neighbouring arms' tangents, no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
     },
     {
       "key": "pillar_count",

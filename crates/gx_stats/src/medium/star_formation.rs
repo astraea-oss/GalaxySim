@@ -13,12 +13,13 @@ use gx_galaxy::medium::Medium;
 use gx_galaxy::model::SUN;
 use gx_galaxy::morphology::{ARMS, SOLAR_RADIUS_PC, continuations, paired_arm_paths};
 use libm::{asin, atan2, cos, hypot, log10, pow, sin, sqrt};
+use std::collections::BTreeMap;
 use std::f64::consts::{PI, TAU};
 use std::ops::Range;
 use std::sync::OnceLock;
 
 #[cfg(test)]
-pub const KEYS: [&str; 16] = [
+pub const KEYS: [&str; 17] = [
     "star_formation_rate",
     "star_formation_profile_slope",
     "star_formation_profile_intercept",
@@ -33,7 +34,8 @@ pub const KEYS: [&str; 16] = [
     "arm_tangent_scutum",
     "arm_tangent_sagittarius",
     "arm_tangent_carina",
-    "arm_tangent_centaurus",
+    "arm_tangent_centaurus_306",
+    "arm_tangent_centaurus_311",
     "arm_tangent_norma",
 ];
 
@@ -76,7 +78,7 @@ struct Galaxy {
     /// that everywhere.
     rings: [f64; RINGS],
     inside_solar: [f64; 2],
-    /// Mass (M☉) formed between the gas arms and on them, by [`Mask::GAS`], and the arms measured.
+    /// Mass (M☉) formed between the gas arms and on them, by [`Mask::gas`], and the arms measured.
     arms: ArmMasses,
     ridges: ArmMasses,
     /// Molecular hydrogen (M☉) as stars are sorted, on the same two.
@@ -84,7 +86,8 @@ struct Galaxy {
     gas_ridges: ArmMasses,
     /// The stars' two with every group turned to a random azimuth: a galaxy without arms.
     armless: (ArmMasses, ArmMasses),
-    /// Molecular emission near the terminal velocity by longitude, and with the clouds turned.
+    /// Molecular emission near the terminal velocity by longitude, and with each cloud spread around its
+    /// ring.
     terminal: [Terminal; 2],
     bar_ends: [[f64; 2]; 2],
     complex: f64,
@@ -202,39 +205,59 @@ type Terminal = [f64; LONGITUDE_BINS];
 const TERMINAL_REACH: f64 = 236.0 / (236.0 - 15.0);
 const TERMINAL_LATITUDE_DEG: f64 = 2.0;
 
-/// Molecular emission by longitude near the terminal velocity: the clouds' mass over their distance
-/// squared.
-fn terminal(clouds: &[Group]) -> Terminal {
+/// Molecular emission by longitude near the terminal velocity: mass over distance squared, of masses at
+/// places.
+fn terminal(gas: impl Iterator<Item = ([f64; 3], f64)>) -> Terminal {
     let mut profile = [0.0; LONGITUDE_BINS];
-    for cloud in clouds {
-        let [x, y, z] = cloud.place;
+    for ([x, y, z], mass) in gas {
         let (dx, dz) = (SUN[0] - x, z - SUN[2]);
         let l = atan2(y, dx);
-        let near = cloud.radius() < TERMINAL_REACH * SOLAR_RADIUS_PC * sin(l).abs();
+        let near = hypot(x, y) < TERMINAL_REACH * SOLAR_RADIUS_PC * sin(l).abs();
         if dx > 0.0 && near && atan2(dz, hypot(dx, y)).to_degrees().abs() < TERMINAL_LATITUDE_DEG {
-            profile[((l.to_degrees() + 90.0) / 180.0 * LONGITUDE_BINS as f64) as usize % LONGITUDE_BINS] += cloud.mass / (dx * dx + y * y + dz * dz);
+            profile[((l.to_degrees() + 90.0) / 180.0 * LONGITUDE_BINS as f64) as usize % LONGITUDE_BINS] += mass / (dx * dx + y * y + dz * dz);
         }
     }
     profile
 }
 
-/// Spiral-arm tangents: key, name and the longitudes (degrees) looked between, halfway to the next arm's
-/// published tangent (Hou & Han 2015, Table 1, medians for gas; the 3-kpc arms' at 24.4° and 337.0° are
-/// the neighbours inside).
-const TANGENTS: [(&str, &str, (f64, f64)); 5] = [
-    ("arm_tangent_scutum", "Scutum", (27.5, 40.0)),
-    ("arm_tangent_sagittarius", "Sagittarius", (40.0, 60.0)),
-    ("arm_tangent_carina", "Carina", (-85.0, -65.0)),
-    ("arm_tangent_centaurus", "Centaurus", (-65.0, -42.0)),
-    ("arm_tangent_norma", "Norma", (-42.0, -27.5)),
+/// Spiral-arm tangents: key, name, published longitude (degrees; Hou & Han 2015, Table 1, medians for
+/// gas; they list two for Centaurus) and why the row misses. "The gas" there is the same measurement
+/// before any cloud is drawn.
+const TANGENTS: [(&str, &str, f64, &str); 6] = [
+    ("arm_tangent_scutum", "Scutum arm's tangent", 30.7, "the arm map: its Norma line, which is seen end on here, has its tangent at 32.2°, 1.4° outside the gas tracers'; the gas gives 32.4°"),
+    ("arm_tangent_sagittarius", "Sagittarius arm's tangent", 49.4, "too few giant clouds: 20 galaxies leave ±10°. The gas gives 49.6°, inside the range"),
+    (
+        "arm_tangent_carina",
+        "Carina arm's tangent",
+        283.8 - 360.0,
+        "gas within 1.5 kpc of Sol, which the cut in velocity lets in below 291°: it sets the gas's peak, 276.9° in Model 34 too. Without it the gas gives 286° to 289°, from the Carina line, whose tangent is at 285.3°, still outside",
+    ),
+    (
+        "arm_tangent_centaurus_306",
+        "Centaurus arm's tangent near 306°",
+        305.5 - 360.0,
+        "the map's Norma line, not Centaurus, is seen end on here, at 305.0°, inside; but the gas already peaks at 306.4°, 0.6° outside, for a reason not isolated",
+    ),
+    (
+        "arm_tangent_centaurus_311",
+        "Centaurus arm's tangent near 311°",
+        311.2 - 360.0,
+        "the arm map: its Centaurus line has its tangent at 317.1°, 5° outside the gas tracers'. Lin et al. 2026 discuss 316° for this arm. The gas has no peak of its own here",
+    ),
+    ("arm_tangent_norma", "Norma arm's tangent", 328.1 - 360.0, "too few giant clouds: 20 galaxies leave ±11°. The gas gives 329.4°, 0.1° outside, from the Perseus line, whose tangent is at 329.5°"),
 ];
-/// Why a tangent misses. "The gas gives" is the same measurement before any cloud is drawn.
-const TANGENTS_MISSED: [(&str, &str); 4] = [
-    ("arm_tangent_scutum", "the arm map: its Norma line, which is seen end on here, has its tangent at 32.2°, 1.6° outside the gas tracers'"),
-    ("arm_tangent_sagittarius", "too few giant clouds: 20 galaxies leave ±8°. The gas gives 49.6°, inside the range"),
-    ("arm_tangent_carina", "the arm map: the Carina line, whose own tangent is at 285.3°, is too weak to raise the highest peak there; the gas gives 276.6°, as it did with two arms"),
-    ("arm_tangent_norma", "too few giant clouds: 20 galaxies pooled have no peak here. The gas gives 329.1°, inside the range"),
-];
+/// Their tangents of the 3-kpc arms, the innermost neighbours.
+const TANGENTS_3KPC: [f64; 2] = [24.4, 337.0 - 360.0];
+
+/// The longitudes (degrees) a tangent is looked for between: halfway to the published ones either side,
+/// and beyond the outermost, as far as its other edge.
+fn tangent_window(published: f64) -> (f64, f64) {
+    let others = || TANGENTS.iter().map(|t| t.2).chain(TANGENTS_3KPC).filter(|l| l * published > 0.0);
+    let half_gap = |side: f64| others().map(|l| 0.5 * side * (l - published)).filter(|&gap| gap > 0.0).min_by(f64::total_cmp);
+    let (below, above) = (half_gap(-1.0), half_gap(1.0));
+    (published - below.or(above).unwrap(), published + above.or(below).unwrap())
+}
+
 /// Gaussian (degrees) the profile is smoothed by: about the median published bump in CO, 2.2° full width
 /// at half maximum.
 const TANGENT_SMOOTHING_DEG: f64 = 0.93;
@@ -261,10 +284,23 @@ fn turned(groups: &[Group]) -> Vec<Group> {
     turned
 }
 
-/// The clouds' profile, and what it would be without arms: the mean of 30 turns of each cloud.
+/// The clouds' profile, and what it would be without arms: each spread evenly around its ring, in 3600
+/// places (clouds within 10 pc of each other in radius and height share theirs).
 fn terminals(clouds: &[Group]) -> [Terminal; 2] {
-    let thirty: Vec<Group> = clouds.iter().flat_map(|c| std::iter::repeat_n(Group { mass: c.mass / 30.0, ..*c }, 30)).collect();
-    [terminal(clouds), terminal(&turned(&thirty))]
+    const STEP: f64 = 10.0;
+    const PLACES: usize = 3600;
+    let mut rings: BTreeMap<(i64, i64), f64> = BTreeMap::new();
+    for cloud in clouds {
+        *rings.entry(((cloud.radius() / STEP).round() as i64, (cloud.place[2] / STEP).round() as i64)).or_default() += cloud.mass;
+    }
+    let spread = rings.iter().flat_map(|(&(radius, height), mass)| {
+        (0..PLACES).map(move |k| {
+            let azimuth = TAU * (k as f64 + 0.5) / PLACES as f64;
+            let radius = radius as f64 * STEP;
+            ([radius * cos(azimuth), radius * sin(azimuth), height as f64 * STEP], mass / PLACES as f64)
+        })
+    });
+    [terminal(clouds.iter().map(|c| (c.place, c.mass))), terminal(spread)]
 }
 
 /// A tip of the long bar in Veneziani et al. 2017 (A&A 599, A7): the longitudes (degrees) of the field
@@ -420,6 +456,10 @@ fn pooled_rings(galaxies: &[&Galaxy], of: impl Fn(&Galaxy) -> ArmMasses) -> ArmM
     std::array::from_fn(|ring| std::array::from_fn(|k| galaxies.iter().map(|g| of(g)[ring][k]).sum()))
 }
 
+fn pooled_tangent(galaxies: &[&Galaxy], window: (f64, f64)) -> Option<f64> {
+    tangent([&pooled(galaxies, |g| g.terminal[0]), &pooled(galaxies, |g| g.terminal[1])], window)
+}
+
 fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
     let row = |key: &str, label: &str, estimate: Estimate| Row::new(key, label, estimate, 1);
     let fit = |galaxies: &[&Galaxy]| profile_fit(&pooled(galaxies, |g| g.rings));
@@ -446,13 +486,9 @@ fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
         ),
         row("cepheid_warp_15kpc", "Warp amplitude of young stars at 15 kpc (kpc)", jackknife(galaxies, |g| Some(warp_amplitude(pooled(g, |g| g.warp))))),
     ];
-    rows.extend(TANGENTS.map(|(key, arm, window)| {
-        let estimate = jackknife(galaxies, |g| tangent([&pooled(g, |g| g.terminal[0]), &pooled(g, |g| g.terminal[1])], window));
-        let row = row(key, &format!("Longitude of the {arm} arm's tangent in molecular gas (°)"), estimate);
-        match TANGENTS_MISSED.iter().find(|(missed, _)| *missed == key) {
-            Some((_, why)) => row.pending(why),
-            None => row,
-        }
+    rows.extend(TANGENTS.map(|(key, name, published, missed)| {
+        let estimate = jackknife(galaxies, |g| pooled_tangent(g, tangent_window(published)));
+        row(key, &format!("Longitude of the {name} in molecular gas (°)"), estimate).pending(missed)
     }));
     rows
 }
@@ -495,6 +531,17 @@ pub fn print_each() {
     println!("expected from the gas, before any cloud is drawn");
     let galaxy = Galaxy::expected();
     contrasts(&galaxy.arms, &galaxy.ridges);
+    println!("\nTangents, each window as it is and with either edge moved 3°: in the clouds, then the gas");
+    for (key, _, published, _) in TANGENTS {
+        let (low, high) = tangent_window(published);
+        println!("{key}, {:.2}° to {:.2}°", low.rem_euclid(360.0), high.rem_euclid(360.0));
+        for of in [&all[..], &[&galaxy]] {
+            let found: Vec<_> = [(0.0, 0.0), (-3.0, 0.0), (3.0, 0.0), (0.0, -3.0), (0.0, 3.0)]
+                .map(|(a, b)| pooled_tangent(of, (low + a, high + b)).map_or("none".into(), |l| format!("{l:.1}")))
+                .into();
+            println!("  {}", found.join(" "));
+        }
+    }
     let rings = pooled(&all, |g| g.rings);
     let total: f64 = pooled(&all, |g| [g.inside_solar[1]])[0];
     println!("\nR (kpc), log10 rate per area, share of the rate inside the ring's outer edge");
@@ -539,12 +586,21 @@ mod tests {
         // for its width; an even disc shows no tangent there.
         let groups = disc(|radius, _| if (radius - 5000.0).abs() < 200.0 { 20.0 } else { 1.0 });
         let even = disc(|_, _| 1.0);
-        let profiles = [&terminal(&groups), &terminal(&even)];
+        let ([groups, spread], [_, even]) = (terminals(&groups), terminals(&even));
         for (window, expected) in [((30.0, 45.0), 37.7), ((-45.0, -30.0), 322.3)] {
-            let found = tangent(profiles, window).unwrap();
+            let found = tangent([&groups, &even], window).unwrap();
             assert!((found - expected).abs() < 2.0, "{found}");
         }
-        assert_eq!(tangent(profiles, (50.0, 70.0)).map(|l| l > 69.0), None);
+        assert_eq!(tangent([&spread, &even], (50.0, 70.0)), None);
+    }
+
+    #[test]
+    fn tangent_windows_end_halfway_to_the_neighbours() {
+        let window = |key: &str| tangent_window(TANGENTS.iter().find(|t| t.0 == key).unwrap().2);
+        for (key, low, high) in [("arm_tangent_scutum", 27.55, 40.05), ("arm_tangent_sagittarius", 40.05, 58.75), ("arm_tangent_carina", -87.05, -65.35)] {
+            let (a, b) = window(key);
+            assert!((a - low).abs() < 1e-9 && (b - high).abs() < 1e-9, "{key}: {a} {b}");
+        }
     }
 
     #[test]

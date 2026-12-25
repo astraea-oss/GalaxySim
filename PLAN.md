@@ -310,8 +310,8 @@ you've signed off.
   Σ–D), not remnant by remnant. Remnants do not yet move gas into shells or carry filaments from the
   turbulent noise (#46).
 - Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
-  rides on the medium's single set of gas arms (ADR 0009, from the bar's end, faded
-  near Sol where YMW16 has only a weak Local arm). Together they hold 1.2×10⁹ M☉ of hydrogen, between
+  rides on the medium's single set of gas arms (ADR 0009, from the bar's end), with YMW16's
+  weak Local Arm. Together they hold 1.2×10⁹ M☉ of hydrogen, between
   Ferrière 2001's ≳ 1.13×10⁹ and KK09's 2×10⁹ (a mass-model value from an older, higher column). The
   diffuse layer's rows (column, mid-plane density, temperatures) are measured at Sol, where the
   pulsars and WHAM measure it, away from the arms. Ionising leakage (#50) reshapes the arm gas

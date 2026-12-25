@@ -25,25 +25,41 @@
       "inside": false,
       "key": "arm_tangent_carina",
       "label": "Longitude of the Carina arm's tangent in molecular gas (°)",
-      "pending": "the arm map: the Carina line, whose own tangent is at 285.3°, is too weak to raise the highest peak there; the gas gives 276.6°, as it did with two arms",
+      "pending": "gas within 1.5 kpc of Sol, which the cut in velocity lets in below 291°: it sets the gas's peak, 276.9° in Model 34 too. Without it the gas gives 286° to 289°, from the Carina line, whose tangent is at 285.3°, still outside",
       "published": 283.8,
       "rust": 278.875,
       "rust_seeds": 20,
-      "standard_error": 10.440194263039361
+      "standard_error": 9.975
     },
-    "arm_tangent_centaurus": {
+    "arm_tangent_centaurus_306": {
       "accepted": [
         304.3,
+        305.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "inside": false,
+      "key": "arm_tangent_centaurus_306",
+      "label": "Longitude of the Centaurus arm's tangent near 306° in molecular gas (°)",
+      "pending": "the map's Norma line, not Centaurus, is seen end on here, at 305.0°, inside; but the gas already peaks at 306.4°, 0.6° outside, for a reason not isolated",
+      "published": 305.5,
+      "rust": 306.875,
+      "rust_seeds": 20,
+      "standard_error": 4.329856377525703
+    },
+    "arm_tangent_centaurus_311": {
+      "accepted": [
+        309.1,
         312.2
       ],
       "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
-      "inside": true,
-      "key": "arm_tangent_centaurus",
-      "label": "Longitude of the Centaurus arm's tangent in molecular gas (°)",
-      "published": 308.35,
-      "rust": 307.125,
+      "inside": false,
+      "key": "arm_tangent_centaurus_311",
+      "label": "Longitude of the Centaurus arm's tangent near 311° in molecular gas (°)",
+      "pending": "the arm map: its Centaurus line has its tangent at 317.1°, 5° outside the gas tracers'. Lin et al. 2026 discuss 316° for this arm. The gas has no peak of its own here",
+      "published": 311.2,
+      "rust": 317.875,
       "rust_seeds": 20,
-      "standard_error": 7.944347440161466
+      "standard_error": 14.23947528000944
     },
     "arm_tangent_norma": {
       "accepted": [
@@ -54,11 +70,11 @@
       "inside": false,
       "key": "arm_tangent_norma",
       "label": "Longitude of the Norma arm's tangent in molecular gas (°)",
-      "pending": "too few giant clouds: 20 galaxies pooled have no peak here. The gas gives 329.1°, inside the range",
+      "pending": "too few giant clouds: 20 galaxies leave ±11°. The gas gives 329.4°, 0.1° outside, from the Perseus line, whose tangent is at 329.5°",
       "published": 328.1,
-      "rust": null,
+      "rust": 324.375,
       "rust_seeds": 20,
-      "standard_error": 0.0
+      "standard_error": 11.40260386929231
     },
     "arm_tangent_sagittarius": {
       "accepted": [
@@ -69,11 +85,11 @@
       "inside": false,
       "key": "arm_tangent_sagittarius",
       "label": "Longitude of the Sagittarius arm's tangent in molecular gas (°)",
-      "pending": "too few giant clouds: 20 galaxies leave ±8°. The gas gives 49.6°, inside the range",
+      "pending": "too few giant clouds: 20 galaxies leave ±10°. The gas gives 49.6°, inside the range",
       "published": 49.4,
       "rust": 54.125,
       "rust_seeds": 20,
-      "standard_error": 8.003915057645228
+      "standard_error": 9.6073620859214
     },
     "arm_tangent_scutum": {
       "accepted": [
@@ -84,11 +100,11 @@
       "inside": false,
       "key": "arm_tangent_scutum",
       "label": "Longitude of the Scutum arm's tangent in molecular gas (°)",
-      "pending": "the arm map: its Norma line, which is seen end on here, has its tangent at 32.2°, 1.6° outside the gas tracers'",
+      "pending": "the arm map: its Norma line, which is seen end on here, has its tangent at 32.2°, 1.4° outside the gas tracers'; the gas gives 32.4°",
       "published": 30.7,
       "rust": 31.375,
       "rust_seeds": 20,
-      "standard_error": 0.4330127018922193
+      "standard_error": 0.23680453730638035
     },
     "atomic_cold_fraction": {
       "accepted": [
