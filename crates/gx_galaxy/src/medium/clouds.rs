@@ -821,11 +821,9 @@ impl CloudIndex {
             for ty in -GRID_HALF_TILES..GRID_HALF_TILES {
                 let slot = tile_slot(tx, ty);
                 let start = clouds.len();
-                for (record, today) in seeded_clouds(seed, tx, ty, &midplane_pc) {
-                    if today {
-                        summaries.push(record.seeded_summary());
-                        clouds.push(record);
-                    }
+                for record in seeded_clouds(seed, tx, ty, &midplane_pc) {
+                    summaries.push(record.seeded_summary());
+                    clouds.push(record);
                 }
                 for &index in &sites.catalogued[slot] {
                     let c = &Catalogue::get().clouds[index];
@@ -1243,11 +1241,9 @@ impl SeedingLaws {
 /// Every seeded cloud of one tile in canonical order: the disc's, then each bar-region zone's. Drawn
 /// from the galaxy seed and the tile alone, so any tile can be had without the rest of the galaxy.
 ///
-/// Each comes with whether it is there today. Near Sol, clouds a catalogue would have found are
-/// catalogued, not seeded, and none is seeded inside the Local Bubble's cavity or Loop I's interior:
-/// those the galaxy would have there otherwise are its former clouds, which the **medium** leaves out
-/// and only the young groups born in them recall (see [`formation`]).
-fn seeded_clouds(seed: u64, tx: i32, ty: i32, midplane_pc: &impl Fn(f64, f64) -> f64) -> Vec<(CloudRecord, bool)> {
+/// Near Sol, clouds a catalogue would have found are catalogued, not seeded, and none is seeded inside
+/// the Local Bubble's cavity or Loop I's interior.
+fn seeded_clouds(seed: u64, tx: i32, ty: i32, midplane_pc: &impl Fn(f64, f64) -> f64) -> Vec<CloudRecord> {
     let mut records = Vec::new();
     let (x0, y0) = (tx as f64 * CLOUD_TILE_PC, ty as f64 * CLOUD_TILE_PC);
     let r_min = hypot(min_abs(x0, x0 + CLOUD_TILE_PC), min_abs(y0, y0 + CLOUD_TILE_PC));
@@ -1287,9 +1283,11 @@ fn seeded_clouds(seed: u64, tx: i32, ty: i32, midplane_pc: &impl Fn(f64, f64) ->
         let dz = rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
         let centre = [x, y, midplane_pc(x, y) + dz];
         let id = MolecularCloudId::seeded(tx, ty, index as u32);
-        records.push((CloudRecord::molecular(seed, id, centre, radius_pc, mass_solar), !unseeded_near_sol(centre, mass_solar)));
+        if !unseeded_near_sol(centre, mass_solar) {
+            records.push(CloudRecord::molecular(seed, id, centre, radius_pc, mass_solar));
+        }
     }
-    records.extend(seed_zones(seed, tx, ty, &laws.zones, midplane_pc).into_iter().map(|record| (record, true)));
+    records.extend(seed_zones(seed, tx, ty, &laws.zones, midplane_pc));
     records
 }
 

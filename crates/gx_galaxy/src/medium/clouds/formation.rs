@@ -10,11 +10,11 @@
 //! its dense gas. Older ones formed when its activity was another, so they follow its average
 //! ([`Nursery::average_rate`]): both average to gas over **depletion time**.
 //!
-//! Near Sol the catalogues say which clouds are there today, and only those hold embedded groups. The
-//! groups that have left theirs come from the galaxy's *former* clouds: the seeded ones the catalogues
-//! replaced ([`super::seeded_clouds`]). Those hold the mean molecular surface density of the solar
-//! circle, while the catalogued clouds' molecular cores hold a tenth of it (the dust map's smoothed
-//! columns miss most of their mass), and no cloud of today says what stood there 30 Myr ago.
+//! Near Sol the clouds are the catalogued ones, and every group there is born in one of them (ADR 0002):
+//! embedded groups at the published rate where one is known, older ones at the cloud's average.
+//! No cloud of today says what stood there 30 Myr ago, but the average is the measured one: Quintana,
+//! Wright & Martínez García 2025 (MNRAS 538, 1367) count 2900 M☉ Myr⁻¹ within 1 kpc from its OB stars,
+//! 0.9×10⁻³ M☉ yr⁻¹ kpc⁻², under half the solar circle's mean.
 
 use super::filaments::{DENSE_SHARE_MEAN, TOTAL_PER_HYDROGEN};
 use super::inner::{self, Zone};
@@ -78,8 +78,6 @@ pub(super) fn rate(cloud: &CloudRecord) -> f64 {
 pub(crate) struct Nursery {
     seed: u64,
     record: CloudRecord,
-    /// Whether it is in the **medium** today, or one of the former clouds near Sol.
-    pub today: bool,
     /// Its number in its tile: distinct, and in the clouds' canonical order.
     pub number: i64,
 }
@@ -88,7 +86,7 @@ pub(crate) struct Nursery {
 const NUMBER_BITS: u32 = 14;
 
 impl Nursery {
-    fn new(seed: u64, record: CloudRecord, today: bool) -> Nursery {
+    fn new(seed: u64, record: CloudRecord) -> Nursery {
         let id = record.id;
         let (source, index) = match (id.catalogued_index(), id.named_index(), id.seeded_parts()) {
             (Some(index), _, _) => (Zone::ALL.len() + 1, index),
@@ -97,7 +95,7 @@ impl Nursery {
             _ => unreachable!("a molecular cloud is catalogued, named or seeded"),
         };
         assert!(index < 1 << NUMBER_BITS, "cloud {id} is number {index} of its tile");
-        Nursery { seed, record, today, number: ((source << NUMBER_BITS) | index) as i64 }
+        Nursery { seed, record, number: ((source << NUMBER_BITS) | index) as i64 }
     }
 
     pub fn id(&self) -> MolecularCloudId {
@@ -109,15 +107,14 @@ impl Nursery {
         self.record.mass_solar * TOTAL_PER_HYDROGEN
     }
 
-    /// Star formation rate (M☉ yr⁻¹) of the groups embedded in it: none in a former cloud.
+    /// Star formation rate (M☉ yr⁻¹) of the groups embedded in it.
     pub fn rate_today(&self) -> f64 {
-        if self.today { rate(&self.record) } else { 0.0 }
+        rate(&self.record)
     }
 
     /// Star formation rate (M☉ yr⁻¹) of the groups that have left it: its gas over the depletion time.
-    /// None in the clouds catalogued near Sol, whose place the former clouds there take.
     pub fn average_rate(&self) -> f64 {
-        if self.record.id.catalogued_index().is_some() { 0.0 } else { average_rate(&self.record) }
+        average_rate(&self.record)
     }
 
     /// One-dimensional velocity dispersion (km/s) of its gas, and so of the groups born in it.
@@ -146,9 +143,9 @@ pub(crate) fn nurseries(seed: u64, [tx, ty]: [i64; 2]) -> Vec<Nursery> {
     let named = Sites::get().named[slot].iter().map(|&index| named_cloud(seed, index));
     seeded
         .into_iter()
-        .chain(catalogued.chain(named).map(|record| (record, true)))
-        .filter(|(record, _)| record.phase == Phase::Molecular && record.mass_solar > 0.0)
-        .map(|(record, today)| Nursery::new(seed, record, today))
+        .chain(catalogued.chain(named))
+        .filter(|record| record.phase == Phase::Molecular && record.mass_solar > 0.0)
+        .map(|record| Nursery::new(seed, record))
         .collect()
 }
 
@@ -229,22 +226,15 @@ mod tests {
     }
 
     #[test]
-    fn nurseries_are_the_medium_s_clouds_and_its_former_ones_near_sol() {
+    fn nurseries_are_the_medium_s_clouds() {
         let medium = crate::medium::Medium::new(42);
         let tile = |c: [f64; 3]| [(c[0] / TILE_PC).floor() as i64, (c[1] / TILE_PC).floor() as i64];
-        let mut former = 0;
         for place in [[4500.0, 2300.0, 0.0], [0.0, 130.0, 0.0], [8000.0, 200.0, 0.0], [-9000.0, 400.0, 0.0]] {
             let nurseries = nurseries(42, tile(place));
-            let today: Vec<_> = nurseries.iter().filter(|n| n.today).map(|n| (n.id(), n.record.centre_pc, n.record.mass_solar)).collect();
+            let today: Vec<_> = nurseries.iter().map(|n| (n.id(), n.record.centre_pc, n.record.mass_solar)).collect();
             let clouds: Vec<_> = medium.molecular_clouds().filter(|c| tile(c.centre_pc) == tile(place) && c.mass_solar > 0.0).map(|c| (c.id, c.centre_pc, c.mass_solar)).collect();
             assert_eq!(today, clouds);
             assert!(nurseries.windows(2).all(|w| w[0].number < w[1].number), "numbers follow the canonical order");
-            for n in nurseries.iter().filter(|n| !n.today) {
-                former += 1;
-                assert_eq!(medium.molecular_cloud(n.id()), None, "a former cloud is not in the medium");
-                assert!(n.rate_today() == 0.0 && n.average_rate() > 0.0);
-            }
         }
-        assert!(former > 0, "the catalogues replace seeded clouds near Sol");
     }
 }

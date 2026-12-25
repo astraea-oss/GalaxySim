@@ -81,9 +81,8 @@ pub fn group_max_drift_pc() -> f64 {
 pub struct YoungGroup {
     /// (tile x, tile y, number of its cloud and of the group in it)
     pub id: [i64; 3],
-    /// The **molecular cloud** it was born in, if the **medium** holds that cloud today. Near Sol groups
-    /// that have left their cloud come from ones the catalogues say are gone.
-    pub cloud: Option<MolecularCloudId>,
+    /// The **molecular cloud** it was born in.
+    pub cloud: MolecularCloudId,
     pub member_seed: u64,
     /// Where it was born.
     pub birthplace_pc: [f64; 3],
@@ -188,7 +187,7 @@ fn nursery_groups(seed: u64, tile: [i64; 2], cloud: &Nursery, out: &mut Vec<Youn
             );
             out.push(YoungGroup {
                 id: [tile[0], tile[1], cloud.number << CLOUD_GROUP_BITS | number],
-                cloud: cloud.today.then(|| cloud.id()),
+                cloud: cloud.id(),
                 member_seed: rng.next_u64(),
                 birthplace_pc: birthplace,
                 center_pc: center,

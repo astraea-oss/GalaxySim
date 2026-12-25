@@ -99,15 +99,20 @@ footprint and the conversions.
   Σ of clouds in the smoothed map is 1–10). The completeness limit is therefore
   **M_min(d) = Σ_min Ω_min d² = 1.278×10⁻⁴ (d/pc)² M☉** across the footprint (all sky, 68.6–1248 pc),
   and infinite outside it. Seeded molecular clouds are drawn only below M_min there.
-* **Molecular core and atomic envelope (ADR 0001):** the gas behind more than A_V = 0.5 of the map's
-  extinction through the cloud's whole complex is molecular. That is the column at which atomic gas
-  saturates, Σ_HI ≈ 9 M☉ pc⁻² with helium (Bigiel et al. 2008), at the model's N_H/E(B−V). At
-  A_V = 1 the map's smoothed columns would leave Taurus 11% molecular against more than half from
-  CO. The core's radius comes from the solid angle of its molecular sight lines. The rest of the
+* **Molecular core and atomic envelope (ADR 0001):** the gas on sight lines with more than A_V = 0.5
+  of the map's extinction through the cloud's whole complex is molecular. That is the column at which
+  atomic gas saturates, Σ_HI ≈ 9 M☉ pc⁻² with helium (Bigiel et al. 2008), at the model's
+  N_H/E(B−V). The atomic gas that shields such a sight line is already in the smooth layers, which
+  were subtracted from the map, so it isn't subtracted again. The core's radius comes from the solid angle of its molecular sight lines. The rest of the
   mass is cold atomic gas in the envelope.
 * **Checks:** total masses match dust-based masses of named clouds. For example, Orion A has
-  5.4×10⁴ M☉ against Lombardi et al. 2011's 7.5×10⁴ M☉ with helium (5.5×10⁴ hydrogen). The map's
-  columns are smoothed, so molecular masses are low: 6.5×10⁵ M☉ inside 1.25 kpc. Chen et al. 2020
+  5.4×10⁴ M☉ against Lombardi et al. 2011's 7.5×10⁴ M☉ with helium (5.5×10⁴ hydrogen). The
+  molecular cores hold 1.42×10⁶ M☉ of hydrogen inside 1.25 kpc. Within 1 kpc of Sol that is
+  0.33 M☉ pc⁻² (0.58 with the envelopes), against 0.68 from CO in the same area (Dame et al. 1987,
+  at X = 2×10²⁰) and about 1.25 on the solar circle on average: the Sun's surroundings really are poor
+  in molecular gas. Summed over six nearby clouds (Orion A and B, California, Perseus, Taurus,
+  Ophiuchus) the cores have 0.56 of Lada et al. 2010's extinction masses, and the clouds 0.66. The
+  map is made from stars seen through the clouds, so it likely misses their densest parts. Chen et al. 2020
   and Planck are offline cross-checks only (no stated commercial licence, or CC BY-NC); neither is
   bundled.
 * **Bayestar19** (Green et al. 2019, CC0, doi:10.7910/DVN/2EJ9TX) is to add 1.25–3 kpc at

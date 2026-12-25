@@ -893,11 +893,19 @@ fn ring_mean_at(medium: &Medium, radius: f64, dz: f64, f: impl Fn(&gx_galaxy::me
 }
 
 /// The gas mid-plane 500 pc from Sol along the solar circle: the local disc just beyond the Local
-/// Bubble's wall, whose cavity holds less warm ionised gas (YMW16's J_LB) than the disc around it.
+/// Bubble's wall, whose cavity holds less warm ionised gas (YMW16's J_LB) than the disc around it. On
+/// the side where no **superbubble** or **supernova remnant** of this seed stands.
 fn beside_sol(medium: &Medium) -> [f64; 3] {
-    let (radius, phi) = (SUN[0].hypot(SUN[1]), SUN[1].atan2(SUN[0]) + 500.0 / SUN[0].hypot(SUN[1]));
-    let (x, y) = (radius * phi.cos(), radius * phi.sin());
-    [x, y, medium.midplane_pc(x, y)]
+    let radius = SUN[0].hypot(SUN[1]);
+    [500.0, -500.0]
+        .map(|along| {
+            let phi = SUN[1].atan2(SUN[0]) + along / radius;
+            let (x, y) = (radius * phi.cos(), radius * phi.sin());
+            [x, y, medium.midplane_pc(x, y)]
+        })
+        .into_iter()
+        .find(|&p| medium.sample(p, 0.0).remnant.is_none())
+        .expect("undisturbed gas on one side of Sol")
 }
 
 
