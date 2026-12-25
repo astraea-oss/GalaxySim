@@ -271,6 +271,21 @@ fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
     (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
 }
 
+/// A model's bins, with the state of the nearest bin that has one (the later of two) in those no zone of
+/// the model fell in. At low ionisation parameters a single thick zone can absorb the light of several
+/// bins; the table leaves the rest at zero, temperature included. They keep their share of nothing.
+fn filled(bins: Vec<[f64; IONS + 2]>) -> Vec<[f64; IONS + 2]> {
+    let held: Vec<usize> = (0..bins.len()).filter(|&k| bins[k][IONS + 1] > 0.).collect();
+    (0..bins.len())
+        .map(|k| {
+            let nearest = *held.iter().rev().min_by_key(|&&h| h.abs_diff(k)).expect("a model absorbs its light");
+            let mut bin = bins[nearest];
+            bin[IONS + 1] = bins[k][IONS + 1];
+            bin
+        })
+        .collect()
+}
+
 impl Grids {
     fn parse(text: &str) -> Grids {
         let v: serde_json::Value = serde_json::from_str(text).expect("nebular line table");
@@ -280,7 +295,7 @@ impl Grids {
             .as_array()
             .unwrap()
             .iter()
-            .map(|m| m["bins"].as_array().unwrap().iter().map(|b| floats(b).try_into().unwrap()).collect())
+            .map(|m| filled(m["bins"].as_array().unwrap().iter().map(|b| floats(b).try_into().unwrap()).collect()))
             .collect();
         let shock = v["shock"]["models"].as_array().unwrap();
         let speeds = shock.iter().map(|m| m["speed_km_s"].as_f64().unwrap()).collect();
@@ -413,6 +428,15 @@ pub(crate) fn weights(band: crate::SkyBand) -> [f64; LINES] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_bin_of_every_h_ii_model_holds_a_state_and_its_own_share() {
+        for model in &GRIDS.models {
+            assert!((model.iter().map(|b| b[IONS + 1]).sum::<f64>() - 1.).abs() < 1e-4);
+            assert!(model.iter().all(|b| b[IONS] > 1000. && b[Ion::HII as usize] > 0.), "{model:?}");
+        }
+    }
+
 
     /// Research L1: EM = 2.75 T₄^0.9 I_Hα(R) pc cm⁻⁶, to 3%.
     #[test]

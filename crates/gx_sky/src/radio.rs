@@ -24,8 +24,8 @@
 //!   its own conversion, X_CO = X_bright/(1 − f_dark), so [`co_dark_fraction`] is the share of
 //!   molecular gas this conversion treats as dark, taking Pineda's Galaxy-wide 30% inside R₀.
 //! - **Continuum**: synchrotron of the cosmic-ray leptons in the field (see `cosmic`), free-free
-//!   emission and absorption of warm ionised gas (clumped by its filling factor), hot gas and
-//!   H II regions (Rybicki & Lightman 1979 eq. 5.14b with Draine 2011 eq. 10.9's Gaunt factor;
+//!   emission and absorption of the diffuse warm ionised gas (clumped by its filling factor), hot gas
+//!   and, on their own, H II regions, whose gas is taken out of the diffuse layer's (Rybicki & Lightman 1979 eq. 5.14b with Draine 2011 eq. 10.9's Gaunt factor;
 //!   absorption by Kirchhoff's law), spinning dust at 22.8 GHz, and the uniform microwave
 //!   background (2.7255 K, Fixsen 2009) behind everything. Spinning dust is 20 µK per MJy sr⁻¹ of
 //!   100 µm emission at 22.8 GHz (Dickinson et al. 2018, New Astron. Rev. 80, 1, §3.1: diffuse
@@ -628,7 +628,8 @@ fn march(e: &Emission, r: &RadioRequest, needs: &Needs, nebulae: &[(Vec3, f64, f
             }
             next_nebula += 1;
         }
-        let column = m.column(crate::ray_position(o, d, s0), crate::ray_position(o, d, s1));
+        let (from, to) = (crate::ray_position(o, d, s0), crate::ray_position(o, d, s1));
+        let column = m.column(from, to);
         let length_cm = (s1 - s0) * PC_CM;
         let hydrogen = column.hydrogen / length_cm;
         let r_mid = hypot(mid[0], mid[1]);
@@ -650,18 +651,23 @@ fn march(e: &Emission, r: &RadioRequest, needs: &Needs, nebulae: &[(Vec3, f64, f
             if nc > 0 {
                 let b_perp_sq = m.magnetic_field(mid).perpendicular_sq(d);
                 let s = sample.as_ref();
+                // The H II regions' gas shines on its own, below and in `nebula_crossings`: only the
+                // diffuse layer is left to the ray, as in the optical (`nebulae::Diffuse`).
+                let diffuse = crate::nebulae::diffuse_density(m, &column, from, to);
                 // Free electrons squared per cm⁶ with their temperatures, clumped by the filling factor.
                 let thermal: Vec<(f64, f64)> = s
                     .map(|s| {
                         [Phase::WarmIonised, Phase::HotDisc, Phase::HotHalo]
                             .iter()
                             .map(|&p| {
-                                let n = column.phase[p] / length_cm;
-                                let f = s.filling_factor[p].max(1e-3);
-                                let x = s.ionised_fraction[p];
+                                if p == Phase::WarmIonised {
+                                    let (temperature, filling) = m.warm_ionised_conditions(mid, diffuse);
+                                    let electrons = s.ionised_fraction[p] * diffuse;
+                                    return (electrons * electrons / filling.max(1e-3), temperature);
+                                }
                                 // Hot gas: helium fully ionised too (n_e = 1.2 n_H, Σ Z² n_i = 1.38 n_H).
-                                let product = if p == Phase::WarmIonised { (x * n) * (x * n) } else { 1.2 * 1.38 * n * n };
-                                (product / f, s.temperature[p])
+                                let n = column.phase[p] / length_cm;
+                                (1.2 * 1.38 * n * n / s.filling_factor[p].max(1e-3), s.temperature[p])
                             })
                             .collect()
                     })

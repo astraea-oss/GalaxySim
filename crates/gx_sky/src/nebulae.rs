@@ -8,6 +8,9 @@
 //!   local O/H, at the share of the absorbed light reached from the inner face. A density-bounded
 //!   region absorbs only 1 − its leak fraction, so it stops short of the ionisation front and has no
 //!   [S II] rim; a radiation-bounded one reaches the front, its ionised rim.
+//!   The light the rims of its **pillars** and **globules** stop is not taken from the shell's, so it is
+//!   counted twice, but it is little: those rims hold 0.006% of the shells' Hα over the galaxy, under 1%
+//!   in 99 regions of 100 and 9% in the worst (seeds 42 and 43).
 //! - **Ionised rims** (#51), on **pillars**, **cometary globules** and the **molecular clouds** leaked
 //!   light reaches: the same models at the rim's own flux and density, entered from the stars' side,
 //!   so [O III] glows on the outside and [S II] against the cloud. A rim's density fades as
@@ -121,6 +124,17 @@ fn diffuse_h_alpha(clouds: f64, state: &Ionisation) -> (f64, f64) {
     (protons * electrons * h_alpha_emissivity(state.temperature), electrons)
 }
 
+/// Mean hydrogen density (cm⁻³) of the diffuse warm ionised gas along the segment a→b of this column:
+/// less the gas of the H II regions, which shine as emitters of their own.
+pub(crate) fn diffuse_density(m: &Medium, column: &gx_galaxy::medium::Column, a: Vec3, b: Vec3) -> f64 {
+    let all = column.phase[Phase::WarmIonised];
+    if all <= 0. {
+        return 0.;
+    }
+    let length_cm = (0..3).map(|k| (b[k] - a[k]).powi(2)).sum::<f64>().sqrt() * PC_CM;
+    (all - m.hii_column(a, b)).max(0.) / length_cm
+}
+
 /// What the diffuse grid needs per galaxy.
 pub(crate) struct Diffuse<'a> {
     pub medium: &'a Medium,
@@ -141,11 +155,10 @@ impl<'a> Diffuse<'a> {
         if length_pc <= 0. {
             return out;
         }
-        let gas = column.phase[Phase::WarmIonised] - self.medium.hii_column(a, b);
-        if gas <= 0. {
+        let density = diffuse_density(self.medium, column, a, b);
+        if density <= 0. {
             return out;
         }
-        let density = gas / (length_pc * PC_CM);
         let mid: Vec3 = std::array::from_fn(|k| 0.5 * (a[k] + b[k]));
         let (_, filling) = self.medium.warm_ionised_conditions(mid, density);
         let z_rel = mid[2] - self.medium.midplane_pc(mid[0], mid[1]);
@@ -813,14 +826,27 @@ mod tests {
         for r in rims.iter().filter(bright).step_by(97) {
             // Case B turns 0.45 of the ionising photons into Hα (Osterbrock & Ferland 2006); a rim fading as
             // (1 + cos θ)/2 recombines its facing flux over 4π/3 r², r in the middle of the rim. Helium's
-            // electrons add 9%, and gas at 5000 K, in the metal-rich inner disc, recombines 1.5 times as
-            // fast as the 10⁴ K the density is set at: 0.74 at most.
+            // electrons add 9%, neutral gas takes some off, and gas colder than the 10⁴ K the rim's density
+            // is set at recombines faster, up to twice as fast in the metal-rich centre.
             let middle = 0.5 * (r.rim.radius_pc + r.rim.outer_radius_pc) * PC_CM;
             let photons = r.rim.ionising_flux * 4. / 3. * std::f64::consts::PI * middle * middle;
-            let share = r.h_alpha_erg_s / H_ALPHA_ERG / photons;
-            assert!((0.4..0.74).contains(&share), "{share} Hα photons per ionising photon on {:?}", r.rim);
+            let temperature = rim_sphere(&r.rim).unwrap().2;
+            let share = r.h_alpha_erg_s / H_ALPHA_ERG / photons * h_alpha_emissivity(1e4) / h_alpha_emissivity(temperature);
+            assert!((0.3..0.52).contains(&share), "{share} Hα photons per ionising photon at 10⁴ K, from {temperature} K, on {:?}", r.rim);
             assert!(r.limb_brightness > r.face_brightness, "limb brightening on {:?}", r.rim);
         }
+    }
+
+    #[test]
+    fn the_diffuse_gas_across_an_h_ii_region_leaves_the_region_out() {
+        let m = Medium::shared(42);
+        let region = m.hii_regions().max_by(|a, b| a.shell_density.total_cmp(&b.shell_density)).unwrap();
+        let end = |side: f64| -> Vec3 { [region.centre_pc[0] + side * region.radius_pc, region.centre_pc[1], region.centre_pc[2]] };
+        let (a, b) = (end(-1.), end(1.));
+        let column = m.column(a, b);
+        let whole = column.phase[Phase::WarmIonised] / (2. * region.radius_pc * PC_CM);
+        let diffuse = diffuse_density(&m, &column, a, b);
+        assert!(whole > 10. && diffuse < 1., "{diffuse} cm⁻³ of the {whole} across {region:?} left to the diffuse layer");
     }
 
     #[test]
