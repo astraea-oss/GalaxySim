@@ -79,7 +79,7 @@ pub const PROFILES: [Profile; 24] = [
 const LOCAL_BUBBLE: &str = "the Local Bubble's hot gas (#49 follow-up): the 3D dust cavity at n_e = 4.68×10⁻³ cm⁻³ gives an emission measure of 2–5×10⁻³ cm⁻⁶ pc and ~500 of this count rate, against ~200–300 seen; the likely cause is hot gas that fills less of the cavity, or is thinner, than the pressure-balance density";
 const HOT_HALO: &str = "the hot halo's inner gas (follow-up), likely too dense, as inner_hot_mass_3kpc has it: halo emission measures are 0.16 cm⁻⁶ pc toward l = 0, |b| = 60° and 0.02–0.03 away from it, and emission goes as density squared";
 const REMNANTS: &str = "the inner and outer plane's supernova remnants (follow-up): they give 167 of the 383 at ¾ keV toward the inner Galaxy (stars 126), 141 of the 494 at 1.5 keV there (stars 258) and 94 of the 130 at ¾ keV toward the anticentre (1386 before the cut on beams over 10 times the median), HB9 and its like shining far too brightly; the likely cause is that catalogued remnants expand into the medium's smooth ~0.5 cm⁻³ rather than their own measured surroundings";
-const DUST_GLOW: &str = "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.8–2.8 times too bright. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes";
+const DUST_GLOW: &str = "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.7–2.7 times too bright even after the scattering and starlight-colour fixes, which took 1–6% off (FUV 5140 and 3490 against 2560 and 1590; NUV 7360, 6730, 4030 and 1710 against 3310, 2510, 1880 and 1010). The phase series, still 15–40% high at 0.15 µm above 35°, may add to it; nearer the plane its error is not measured. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes";
 
 /// Rows that trace to other work, and what they wait for.
 const PENDING: [(&str, &str); 18] = [
@@ -100,7 +100,7 @@ const PENDING: [(&str, &str); 18] = [
     ("galex_nuv_mid_inner", DUST_GLOW),
     ("galex_nuv_mid_outer", DUST_GLOW),
     ("galex_nuv_upper", DUST_GLOW),
-    ("galex_fuv_high", "the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. They are the likely shortfall (follow-up: add the two-photon and H₂ light, then an isotropic term for the rest)"),
+    ("galex_fuv_high", "inside its range only since the scattering and starlight-colour fixes (376 against 454, 245 before), and likely by offsetting errors: the phase series is 15–40% high at 0.15 µm, while the model lacks the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. (Follow-up: a longer phase series in the FUV, then add the two-photon and H₂ light, and an isotropic term for the rest)"),
 ];
 
 /// What ROSAT's diffuse maps left out: remnants its 0.025 counts s⁻¹ source cut would have caught

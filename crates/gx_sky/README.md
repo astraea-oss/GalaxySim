@@ -59,13 +59,13 @@ starlight grid if its seed has none yet; the 60 s budget covers the grid and a V
   emits colder. Each phase's dust counts as hydrogen at the table's
   dust-to-gas ratio, so the model's dust gradient shows.
 - **The starlight grid** (`Starlight::of(seed)`, ~90 s of CPU time to build on
-  eight threads and about 110 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
+  eight threads and about 260 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
   Its sources are the field luminosity functions plus every young group explicitly, with
   their ionising light reprocessed as Case B line light. It convolves them by
   FFT with a kernel dimmed by the medium's diffuse dust at the solar circle.
   The fine grid is 125 pc (±16 kpc × ±2 kpc) and the coarse grid 500 pc beyond it.
   U is the absorbed power relative to Mathis, Mezger & Panagia 1983, scaled
-  to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value, 1.19 for
+  to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value, 1.40 for
   seed 42). Dipole
   terms give the field's direction (`anisotropy`). Young groups add point
   heating within tens of pc (U > 1 out to ~11 pc × (L/10⁵ L☉)^½) and warm dust
