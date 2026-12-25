@@ -1,8 +1,35 @@
 {
-  "bake_seconds": 25.389742823,
-  "budget_seconds": 60,
+  "all_bands": {
+    "light_bands": 29,
+    "light_budget_seconds": 60.0,
+    "light_resolution": 1024,
+    "light_seconds": 50.321032077,
+    "load_average_after": "9.83 16.46 35.44",
+    "load_average_before": "7.01 19.12 38.58",
+    "marched": [
+      {
+        "radio_and_gamma_seconds": 4.496727471,
+        "resolution": 16,
+        "x_ray_seconds": 3.744917753
+      },
+      {
+        "radio_and_gamma_seconds": 13.280279815,
+        "resolution": 32,
+        "x_ray_seconds": 7.065923363
+      }
+    ],
+    "radio_and_gamma_bands": 6,
+    "starlight_grid_seconds": 29.9730913,
+    "within_budget": true,
+    "x_ray_bands": 4
+  },
+  "bake_budget_seconds": 30.0,
+  "bake_seconds": 25.641818396,
   "faces": 6,
+  "grid_budget_seconds": 30.0,
   "limit_v": 6,
+  "load_average_after": "7.01 19.12 38.58",
+  "load_average_before": "6.11 21.38 40.45",
   "observer_pc": [
     8178.0,
     0.0,
@@ -10,9 +37,9 @@
   ],
   "resolution": 1024,
   "resolved": 5897,
-  "seconds": 54.703785295,
+  "seconds": 55.013716409,
   "seed": 42,
-  "starlight_grid_seconds": 29.314042472,
+  "starlight_grid_seconds": 29.371898013,
   "threads": 8,
   "validity_pc": 0.001442834036919208,
   "within_budget": true
