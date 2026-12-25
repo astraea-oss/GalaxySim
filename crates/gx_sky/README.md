@@ -49,8 +49,8 @@ exceed the local field radius.
 `SkyBand::Infrared(InfraredBand)` adds dust emission at 3.3 and 7.7 µm (PAH),
 12, 24, 70, 100, 160, 250, 350 and 500 µm. Requests mix them freely with the
 optical bands (`Request.bands: Vec<SkyBand>`; a `Band` converts with `.into()`).
-Adding infrared bands leaves the optical cubes bit-identical. Optical-only
-requests never build the starlight grid, so the 60 s optical bake costs nothing more.
+Adding infrared bands leaves the optical cubes bit-identical. Every bake builds the
+starlight grid if its seed has none yet; the 60 s budget covers the grid and a V bake.
 
 - **Emission per H** comes from `data/dust_emission.json`, our own Draine & Li
   2007 MW3.1_60 dust physics against starlight intensity U

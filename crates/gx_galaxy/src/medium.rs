@@ -696,9 +696,10 @@ pub fn smooth_gas_warp_pc(x: f64, y: f64) -> f64 {
 
 /// Atomic surface density (M☉ pc⁻², hydrogen) at a galactocentric radius.
 fn atomic_surface_density(radius: f64) -> f64 {
+    static SOLAR_RISE: OnceLock<f64> = OnceLock::new();
     let rise = |r: f64| -libm::expm1(-libm::pow(r / ATOMIC_INNER_RISE_PC, ATOMIC_INNER_RISE_POWER));
     let inner = ATOMIC_CENTRE_SURFACE_DENSITY
-        + (ATOMIC_PLATEAU_SURFACE_DENSITY - ATOMIC_CENTRE_SURFACE_DENSITY) * rise(radius) / rise(SOLAR_RADIUS_PC);
+        + (ATOMIC_PLATEAU_SURFACE_DENSITY - ATOMIC_CENTRE_SURFACE_DENSITY) * rise(radius) / *SOLAR_RISE.get_or_init(|| rise(SOLAR_RADIUS_PC));
     let outer = ATOMIC_OUTER_SURFACE_DENSITY_AT_R0 * exp(-(radius - SOLAR_RADIUS_PC) / ATOMIC_OUTER_SCALE_LENGTH_PC);
     soft_min(inner, outer)
 }
@@ -718,8 +719,9 @@ pub(super) fn soft_min_with_power(a: f64, b: f64, power: f64) -> f64 {
 /// The flare is a function of hypot(R, 1 kpc) rather than R, so the layer has no cusp on the axis;
 /// it differs from KK09's e^{(R−R₀)/9.8 kpc} by under 1% outside 5 kpc and is exactly 1 at R₀.
 fn atomic_flare(radius: f64) -> f64 {
+    static SOLAR: OnceLock<f64> = OnceLock::new();
     let soft = |r: f64| hypot(soft_min(r, ATOMIC_FLARE_LIMIT_PC), ATOMIC_FLARE_CORE_PC);
-    exp((soft(radius) - soft(SOLAR_RADIUS_PC)) / ATOMIC_FLARE_SCALE_LENGTH_PC)
+    exp((soft(radius) - *SOLAR.get_or_init(|| soft(SOLAR_RADIUS_PC))) / ATOMIC_FLARE_SCALE_LENGTH_PC)
 }
 
 /// Gaussian smoothing width (in units of scale height h) of the vertical two-sided exponential
@@ -1325,7 +1327,8 @@ fn complex_populations() -> [Population; 3] {
 /// eq. 2), floored smoothly inside 4 kpc.
 pub(super) fn dust_metallicity_scale(radius: f64) -> f64 {
     let dex = |r: f64| pow(10.0, -GAS_TO_DUST_GRADIENT_PER_PC * (r - SOLAR_RADIUS_PC));
-    soft_min(dex(radius), dex(GAS_TO_DUST_INNER_LIMIT_PC))
+    static INNER: OnceLock<f64> = OnceLock::new();
+    soft_min(dex(radius), *INNER.get_or_init(|| dex(GAS_TO_DUST_INNER_LIMIT_PC)))
 }
 
 /// The completeness limit M_min (M☉, hydrogen) of the **catalogued** clouds near Sol at
@@ -1445,6 +1448,44 @@ impl State {
     }
 }
 
+/// The smooth layers at one place in the plane: every factor that does not depend on height, so that a
+/// vertical line works them out once.
+struct PlaneFactors {
+    x: f64,
+    y: f64,
+    radius: f64,
+    azimuth: f64,
+    ring: Ring,
+    lane_fade: f64,
+    fades: SolarFades,
+    midplane_pc: f64,
+}
+
+impl PlaneFactors {
+    fn new(x: f64, y: f64, midplane_pc: f64) -> PlaneFactors {
+        let (radius, azimuth) = (hypot(x, y), atan2(y, x));
+        PlaneFactors {
+            x,
+            y,
+            radius,
+            azimuth,
+            ring: Ring::new(radius),
+            lane_fade: morphology::solar_fade(radius, azimuth, SOLAR_RADIUS_PC, DUST_LANE_SOLAR_FADE_PC),
+            fades: SolarFades { complexes: catalogue_fade(x, y), arms: warm_ionised_arm_fade(x, y) },
+            midplane_pc,
+        }
+    }
+
+    /// See [`Contents::vertical_mean`].
+    fn vertical_mean(&self, low: f64, high: f64, arm_scale: f64) -> Contents {
+        let means = self.ring.vertical_means(low - self.midplane_pc, high - self.midplane_pc);
+        let mut gas = self.ring.gas(&means, self.azimuth, self.fades, arm_scale) + inner::smooth_gas(self.x, self.y, low, high, self.midplane_pc);
+        gas.0[Phase::HotHalo as usize] = hot_halo_mean(self.radius, low, high);
+        let dust = dust_of(gas, self.ring.dust.scale(self.azimuth, self.lane_fade));
+        Contents { gas, dust }
+    }
+}
+
 /// What the quadratures carry: each phase's gas, and the dust it carries in units of fully depleted
 /// gas at R₀ (H nuclei of that gas per cm³, or per cm² for a column).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1457,15 +1498,7 @@ impl Contents {
     /// The mean contents over heights [low, high] above (x, y), with the vertical profile centred
     /// on the warped and rippled gas mid-plane `midplane_pc`.
     fn vertical_mean(x: f64, y: f64, low: f64, high: f64, midplane_pc: f64, arm_scale: f64) -> Contents {
-        let (radius, azimuth) = (hypot(x, y), atan2(y, x));
-        let ring = Ring::new(radius);
-        let lane_fade = morphology::solar_fade(radius, azimuth, SOLAR_RADIUS_PC, DUST_LANE_SOLAR_FADE_PC);
-        let fades = SolarFades { complexes: catalogue_fade(x, y), arms: warm_ionised_arm_fade(x, y) };
-        let means = ring.vertical_means(low - midplane_pc, high - midplane_pc);
-        let mut gas = ring.gas(&means, azimuth, fades, arm_scale) + inner::smooth_gas(x, y, low, high, midplane_pc);
-        gas.0[Phase::HotHalo as usize] = hot_halo_mean(radius, low, high);
-        let dust = dust_of(gas, ring.dust.scale(azimuth, lane_fade));
-        Contents { gas, dust }
+        PlaneFactors::new(x, y, midplane_pc).vertical_mean(low, high, arm_scale)
     }
 
     /// Every phase's gas, then every phase's dust.
@@ -1933,10 +1966,19 @@ impl Medium {
         let mut column = Contents::default();
         if length > 0.0 {
             let pos = |t: f64| [from_pc[0] + t * d[0], from_pc[1] + t * d[1], from_pc[2] + t * d[2]];
-            let at = |t: f64| self.point(pos(t));
+            // A vertical line stays over one place in the plane.
+            let vertical = (d[0] == 0.0 && d[1] == 0.0).then(|| PlaneFactors::new(from_pc[0], from_pc[1], self.midplane_pc(from_pc[0], from_pc[1])));
+            let arm_scale = self.hii_index().arm_scale;
+            let at = |t: f64| {
+                let p = pos(t);
+                match &vertical {
+                    Some(plane) => plane.vertical_mean(p[2], p[2], arm_scale),
+                    None => self.point(p),
+                }
+            };
             let signed_height = |t: f64| {
                 let p = pos(t);
-                p[2] - self.midplane_pc(p[0], p[1])
+                p[2] - vertical.as_ref().map_or_else(|| self.midplane_pc(p[0], p[1]), |plane| plane.midplane_pc)
             };
             // Break where the line crosses the warped/rippled mid-plane and where it passes closest to the axis.
             let mut breaks = vec![0.0, 1.0];
