@@ -81,13 +81,13 @@
     {
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
-      "value": 7400000000.0,
+      "value": 6600000000.0,
       "accepted": [
-        6300000000.0,
-        8500000000.0
+        5600000000.0,
+        7600000000.0
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Kalberla & Dedes 2008, A&A 487, 951 (arXiv:0804.4831); McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.1–5.2 and Table 2 (arXiv:1509.05334); Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); Marasco et al. 2017, A&A 607, A106, Table 1 (arXiv:1707.00743)",
-      "note": "Hydrogen only and corrected for 21 cm opacity, like the medium's own columns (multiply by 1.36 for helium). KK09 §3.1's ~8×10⁹ M☉ integrates Kalberla & Dedes 2008's optically thin surface densities, which include helium (MPH15 §5.2: Kalberla \"has stated that this includes He\"). Removing helium with MPH15's ×1.4 (§5.1) gives 5.7×10⁹ M☉ of optically thin hydrogen. Restoring the opacity with MPH15's factor of 1.30 (§5.2.1; §8: \"the total amount of HI is 1.3 times the optically thin value\", from Heiles & Troland 2003, Strasser & Taylor 2004 and Braun 2012) gives 7.4×10⁹ M☉. The range is ±15%, MPH15's fractional error on the local opacity-corrected H I (10.9 ± 1.6 M☉ pc⁻²). NS16 find 7.2×10⁹ M☉ of optically thin H I inside 30 kpc (R₀ = 8 kpc) and state no helium factor: read as hydrogen, their opacity-corrected mass would be 9.4×10⁹ M☉; read as including helium, 6.7×10⁹ M☉. Marasco et al. 2017 put 9.0×10⁸ M☉ of it inside R₀. The previous range [6.8, 9.2]×10⁹ read KK09's value as hydrogen only. Measured by integrating line-query columns through the disc over rings to 35 kpc."
+      "note": "Hydrogen only and corrected for 21 cm opacity, like the medium's own columns (multiply by 1.36 for helium). KK09 §3.1's ~8×10⁹ M☉ integrates Kalberla & Dedes 2008's optically thin surface densities, which include helium (MPH15 §5.2: Kalberla \"has stated that this includes He\"). Removing helium with MPH15's ×1.4 (§5.1) gives 5.7×10⁹ M☉ of optically thin hydrogen. Restoring the opacity with MPH15's factor of 1.30 (§5.2.1; §8: \"the total amount of HI is 1.3 times the optically thin value\", from Heiles & Troland 2003, Strasser & Taylor 2004 and Braun 2012) gives 7.4×10⁹ M☉. That total carries Kalberla & Dedes' inner disc, 1.8×10⁹ M☉ inside the solar circle (as NS16 §4.2 quote it), 1.67×10⁹ on the same footing (÷1.4, ×1.3); the medium takes the inner disc from Marasco et al. 2017 instead (Table 1: 9.0×10⁸ M☉ of hydrogen inside R₀, helium excluded, with the 21 cm opacity of an effective 152 K spin temperature), so the target is 7.4 − 1.67 + 0.90 ≈ 6.6×10⁹ M☉. The range is ±15%, MPH15's fractional error on the local opacity-corrected H I (10.9 ± 1.6 M☉ pc⁻²). NS16 find 7.2×10⁹ M☉ of optically thin H I inside 30 kpc (R₀ = 8 kpc) and state no helium factor: read as hydrogen, their opacity-corrected mass would be 9.4×10⁹ M☉; read as including helium, 6.7×10⁹ M☉. The previous range [6.8, 9.2]×10⁹ read KK09's value as hydrogen only. Measured by integrating line-query columns through the disc over rings to 35 kpc."
     },
     {
       "key": "atomic_surface_density_solar",
