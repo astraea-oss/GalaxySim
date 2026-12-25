@@ -1,12 +1,12 @@
 {
-  "build_seconds": 6.784620495,
-  "column_3kpc_seconds": 0.0010993233828125,
-  "columns_per_second": 909.6504410209197,
-  "cube_0_1pc_seconds": 0.000676783546875,
-  "cube_2kpc_seconds": 0.1509607995,
-  "cube_50pc_seconds": 0.00375564984375,
-  "point_seconds": 0.0000234482646484375,
-  "points_per_second": 42647.079218573905,
+  "build_seconds": 7.62012508,
+  "column_3kpc_seconds": 0.00067656578125,
+  "columns_per_second": 1478.052877803595,
+  "cube_0_1pc_seconds": 0.000401226546875,
+  "cube_2kpc_seconds": 0.1068994425,
+  "cube_50pc_seconds": 0.00130787290625,
+  "point_seconds": 0.00001528074853515625,
+  "points_per_second": 65441.820320471285,
   "seed": 42,
   "threads": 1
 }

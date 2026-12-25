@@ -1,5 +1,5 @@
 {
-  "bake_seconds": 23.303782907,
+  "bake_seconds": 25.389742823,
   "budget_seconds": 60,
   "faces": 6,
   "limit_v": 6,
@@ -9,10 +9,10 @@
     20.0
   ],
   "resolution": 1024,
-  "resolved": 6040,
-  "seconds": 47.61941348,
+  "resolved": 5897,
+  "seconds": 54.703785295,
   "seed": 42,
-  "starlight_grid_seconds": 24.315630573,
+  "starlight_grid_seconds": 29.314042472,
   "threads": 8,
   "validity_pc": 0.001442834036919208,
   "within_budget": true
