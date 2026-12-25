@@ -100,7 +100,7 @@ const PENDING: [(&str, &str); 18] = [
     ("galex_nuv_mid_inner", DUST_GLOW),
     ("galex_nuv_mid_outer", DUST_GLOW),
     ("galex_nuv_upper", DUST_GLOW),
-    ("galex_fuv_high", "inside its range only since the scattering and starlight-colour fixes (376 against 454, 245 before), and likely by offsetting errors: the phase series is 15–40% high at 0.15 µm, while the model lacks the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. (Follow-up: a longer phase series in the FUV, then add the two-photon and H₂ light, and an isotropic term for the rest)"),
+    ("galex_fuv_high", "293 against 454: young groups born from the gas (#64) are few near Sol in this galaxy, and light the dust above it less (376 before, inside the range by offsetting errors). The phase series is 15–40% high at 0.15 µm, while the model lacks the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. (Follow-up: a longer phase series in the FUV, then add the two-photon and H₂ light, and an isotropic term for the rest)"),
 ];
 
 /// What ROSAT's diffuse maps left out: remnants its 0.025 counts s⁻¹ source cut would have caught
