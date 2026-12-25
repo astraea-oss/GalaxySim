@@ -1139,7 +1139,7 @@
       "inside": false,
       "key": "galex_fuv_high",
       "label": "GALEX diffuse FUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
-      "pending": "293 against 454: young groups born from the gas (#64) are few near Sol in this galaxy, and light the dust above it less (376 before, inside the range by offsetting errors). The phase series is 15–40% high at 0.15 µm, while the model lacks the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. (Follow-up: a longer phase series in the FUV, then add the two-photon and H₂ light, and an isotropic term for the rest)",
+      "pending": "293 against 454 (376 before #64, inside the range by offsetting errors). The drop came with young groups born from the gas, likely because few lie near Sol in this galaxy; the cause was not isolated. The phase series is 15–40% high at 0.15 µm, while the model lacks the ~300 photon units of diffuse FUV that dust does not scatter (Hamden et al. 2013), of unknown origin and not modelled; nor is hydrogen's two-photon light or fluorescent H₂. (Follow-up: a longer phase series in the FUV, then add the two-photon and H₂ light, and an isotropic term for the rest)",
       "published": 454.0,
       "rust": 292.7682411402109,
       "rust_seeds": 1,
