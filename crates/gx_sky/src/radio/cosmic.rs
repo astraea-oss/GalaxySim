@@ -10,6 +10,7 @@
 //! the medium's public queries. Positrons carry the smooth lepton factor (they have no bubble
 //! term); a test checks the tables against direct queries.
 
+use crate::starlight;
 use gx_galaxy::medium::{CosmicRays, Medium, lis};
 use gx_galaxy::model::SUN;
 use libm::{exp, log, pow, sqrt};
@@ -381,13 +382,6 @@ static LOCAL: LazyLock<LocalEmissivity> = LazyLock::new(|| {
     out
 });
 
-/// A target photon field: a diluted blackbody of temperature `temperature_k` and dilution `dilution`.
-#[derive(Clone, Copy, Debug)]
-pub(super) struct Graybody {
-    pub temperature_k: f64,
-    pub dilution: f64,
-}
-
 const BOLTZMANN_GEV_K: f64 = 8.617_333e-14;
 const R0_SQ_C: f64 = 2.817_940_3e-13 * 2.817_940_3e-13 * C_CM_S;
 /// (8π / (hc)³) in cm⁻³ GeV⁻³: hc = 1.239_842e-13 GeV cm.
@@ -415,32 +409,44 @@ fn inverse_compton_kernel(gamma: f64, e1: f64, t: f64) -> f64 {
     })
 }
 
-/// The interstellar radiation field: the microwave background, dust emission and starlight.
-/// Starlight is Mathis, Mezger & Panagia 1983's three diluted blackbodies (A&A 128, 212, Table 2:
-/// 3000, 4000 and 7500 K with W = 7.0×10⁻¹³, 1.65×10⁻¹³ and 1.0×10⁻¹⁴); dust emission is a
-/// diluted 25 K blackbody holding 0.31 eV cm⁻³ at the Sun (Draine 2011, Physics of the Interstellar
-/// and Intergalactic Medium, Table 12.1; 25 K puts the photons' mean energy where a 17.6 K
-/// modified blackbody with β ≈ 1.8 puts it).
-pub(super) const RADIATION: [Graybody; 5] = [
-    Graybody { temperature_k: 2.7255, dilution: 1.0 },
-    Graybody { temperature_k: 25.0, dilution: DUST_DILUTION },
-    Graybody { temperature_k: 3000.0, dilution: 7.0e-13 },
-    Graybody { temperature_k: 4000.0, dilution: 1.65e-13 },
-    Graybody { temperature_k: 7500.0, dilution: 1.0e-14 },
-];
-/// 0.31 eV cm⁻³ over a T = 25 K blackbody's a T⁴ = 1844 eV cm⁻³ (a = 4.722×10⁻³ eV cm⁻³ K⁻⁴).
-const DUST_DILUTION: f64 = 0.31 / (4.722e-3 * 25.0 * 25.0 * 25.0 * 25.0);
+/// Components of the interstellar radiation field: the microwave background, dust emission and the
+/// starlight grid's bands.
+pub(super) const RADIATION: usize = 2 + starlight::BANDS;
+/// Radiation constant a (eV cm⁻³ K⁻⁴).
+const RADIATION_CONSTANT: f64 = 4.722e-3;
+/// Dust emission's blackbody temperature: puts the photons' mean energy where a 17.6 K modified
+/// blackbody with β ≈ 1.8 puts it.
+const DUST_TEMPERATURE_K: f64 = 25.0;
+/// λT (µm K) of a photon with a blackbody's mean energy, 2.701 kT.
+const MEAN_PHOTON_UM_K: f64 = 14_387.77 / 2.701;
 
-/// Inverse Compton kernels per field component, γ energy and lepton energy.
+/// Each component's blackbody temperature (K). A starlight band's is the one whose mean photon
+/// energy is that of its central wavelength, 3200 K (near infrared) to 36 000 K (far ultraviolet):
+/// its photons' energy sets the scattered energy, and where Klein–Nishina suppression starts.
+fn radiation_temperature(component: usize) -> f64 {
+    match component {
+        0 => super::CMB_TEMPERATURE_K,
+        1 => DUST_TEMPERATURE_K,
+        c => MEAN_PHOTON_UM_K / starlight::CENTRES_UM[c - 2],
+    }
+}
+
+/// Energy density (eV cm⁻³) of the microwave background.
+pub(super) fn microwave_energy_density() -> f64 {
+    RADIATION_CONSTANT * pow(super::CMB_TEMPERATURE_K, 4.0)
+}
+
+/// Inverse Compton kernels per field component (at 1 eV cm⁻³), γ energy and lepton energy.
 static INVERSE_COMPTON: LazyLock<Vec<[[f64; LEPTON_ENERGIES]; GAMMA_ENERGIES]>> = LazyLock::new(|| {
-    RADIATION
-        .iter()
-        .map(|g| {
+    (0..RADIATION)
+        .map(|c| {
+            let t = radiation_temperature(c);
+            let dilution = 1.0 / (RADIATION_CONSTANT * pow(t, 4.0));
             let mut k = [[0.0; LEPTON_ENERGIES]; GAMMA_ENERGIES];
             for (i, row) in k.iter_mut().enumerate() {
                 for (j, v) in row.iter_mut().enumerate() {
                     let gamma = 1.0 + lepton_energy(j) / ELECTRON_MASS_GEV;
-                    *v = g.dilution * inverse_compton_kernel(gamma, gamma_energy(i), g.temperature_k);
+                    *v = dilution * inverse_compton_kernel(gamma, gamma_energy(i), t);
                 }
             }
             k
@@ -465,8 +471,8 @@ impl GammaEmissivity {
 }
 
 /// γ-ray emissivity at a point: `hydrogen` nuclei per cm³ of every phase, the leptons there, the
-/// proton ratio, and the radiation field's starlight scale (1 at the Sun) for each component.
-pub(super) fn gamma(hydrogen: f64, leptons: &LeptonSpectrum, protons: &ProtonRatio, starlight: f64) -> GammaEmissivity {
+/// proton ratio, and the energy density (eV cm⁻³) of each component of the radiation field.
+pub(super) fn gamma(hydrogen: f64, leptons: &LeptonSpectrum, protons: &ProtonRatio, radiation: &[f64; RADIATION]) -> GammaEmissivity {
     let local = &*LOCAL;
     let kernels = &*INVERSE_COMPTON;
     let mut out = GammaEmissivity::default();
@@ -479,10 +485,9 @@ pub(super) fn gamma(hydrogen: f64, leptons: &LeptonSpectrum, protons: &ProtonRat
         }
         let mut ic = 0.0;
         let mut bubble = 0.0;
-        for (c, kernel) in kernels.iter().enumerate() {
-            let scale = if c == 0 { 1.0 } else { starlight };
+        for (density, kernel) in radiation.iter().zip(kernels) {
             for j in 0..LEPTON_ENERGIES {
-                let n = lepton_weight(j) * lepton_energy(j) * DENSITY_PER_INTENSITY * scale * kernel[i][j];
+                let n = lepton_weight(j) * lepton_energy(j) * DENSITY_PER_INTENSITY * density * kernel[i][j];
                 ic += n * leptons.total(j);
                 bubble += n * leptons.bubble_electrons[j];
             }
@@ -547,13 +552,17 @@ mod tests {
     }
 
     #[test]
-    fn the_local_radiation_field_holds_draine_s_energy_densities() {
-        // a T⁴ W per component (eV cm⁻³): CMB 0.26, dust 0.31, starlight (MMP83) ≈ 0.62.
-        let u: Vec<f64> = RADIATION.iter().map(|g| 4.722e-3 * g.temperature_k.powi(4) * g.dilution).collect();
-        assert!((u[0] - 0.2606).abs() < 0.002, "CMB {}", u[0]);
-        assert!((u[1] - 0.31).abs() < 1e-9, "dust {}", u[1]);
-        let stars: f64 = u[2..].iter().sum();
-        assert!((0.5..0.7).contains(&stars), "starlight {stars}");
+    fn every_radiation_component_scatters_the_thomson_power_of_its_energy_density() {
+        // A 0.1 GeV electron, γ ≈ 197, loses (4/3) σ_T c γ² U to any field below Klein–Nishina
+        // energies, whatever its spectrum (4γε/m_e c² ≤ 0.013 for far-ultraviolet photons).
+        let gamma = 1.0 + 0.1 / ELECTRON_MASS_GEV;
+        let thomson = 4.0 / 3.0 * 6.652_458_7e-25 * C_CM_S * gamma * gamma * 1e-9;
+        for c in 0..RADIATION {
+            let t = radiation_temperature(c);
+            let power = integrate_log(1e-16, 0.09, 200, |e1| e1 * inverse_compton_kernel(gamma, e1, t)) / (RADIATION_CONSTANT * pow(t, 4.0));
+            assert!((power / thomson - 1.0).abs() < 0.03, "component {c} at {t} K: {power} vs {thomson}");
+        }
+        assert!((microwave_energy_density() - 0.2606).abs() < 0.002);
     }
 
     #[test]
