@@ -202,8 +202,7 @@ mod tests {
             lognormal.extend(std::iter::repeat_n(0.6 * pow(10.0, x), count));
             tail.push(pow(1.0 - (k as f64 + 0.5) / 4000.0, -1.0 / 1.3));
         }
-        // The lognormal is fitted below the power-law tail.
-    let (peak, sigma) = lognormal_fit(&lognormal, 0.1, 1.0);
+        let (peak, sigma) = lognormal_fit(&lognormal, 0.1, 1.0);
         assert!((peak - 0.6).abs() < 0.02 && (sigma - 0.5).abs() < 0.02, "{peak} {sigma}");
         assert!((mass_slope(&tail, 1.0, 5.0) + 1.3).abs() < 0.02);
     }
