@@ -801,54 +801,27 @@ fn size_mass_fit(clouds: &[MolecularCloud]) -> (f64, f64) {
     (beta, norm)
 }
 
-/// Mass-weighted vertical centroid (pc) of molecular gas at `14 kpc` toward `l = 90°`
-/// (`R ∈ [13, 15] kpc`, within `±20°` of `atan2(sqrt(14² − R₀²), R₀)`), measured purely through
-/// `Medium::sample` point queries.
-fn molecular_centroid_14kpc(medium: &Medium) -> f64 {
-    let target_phi = atan2(sqrt(14_000.0 * 14_000.0 - SOLAR_RADIUS_PC * SOLAR_RADIUS_PC), SOLAR_RADIUS_PC);
-    let half_wedge = 20.0_f64.to_radians();
-    const R_STEPS: usize = 32;
-    const PHI_STEPS: usize = 160;
-    const Z_MAX: f64 = 1200.0;
-    const Z_STEP: f64 = 12.0;
-    const COARSE_STRIDE: isize = 2; // 24 pc scan, refine hits at 12 pc
-    const PHI_INV: f64 = 0.618_033_988_749_894_9;
-    let half_z = (Z_MAX / Z_STEP).round() as isize;
-    let dr = 2000.0 / R_STEPS as f64;
-    let dphi = 2.0 * half_wedge / PHI_STEPS as f64;
+/// Longitude and latitude windows (degrees) of the Exeter–FCRAO CO survey that Roman-Duval et al.
+/// 2016 (§2.4) measured the outer molecular disc in.
+const EXFC_WINDOWS: [([f64; 2], [f64; 2]); 2] = [([55.0, 100.0], [-1.4, 1.9]), ([135.0, 165.0], [-3.6, 5.6])];
 
-    let (mut mz, mut m) = (0.0_f64, 0.0_f64);
-    for ir in 0..R_STEPS {
-        let r = 13_000.0 + (ir as f64 + 0.5) * dr;
-        let offset = (ir as f64 * PHI_INV).fract();
-        for ip in 0..PHI_STEPS {
-            let phi = target_phi - half_wedge + (ip as f64 + offset) * dphi;
-            let (x, y) = (r * cos(phi), r * sin(phi));
-            let mut hit = false;
-            let mut iz = -half_z;
-            while iz <= half_z {
-                let z = iz as f64 * Z_STEP;
-                if medium.sample([x, y, z], 0.0).density[Phase::Molecular] > 0.0 {
-                    hit = true;
-                    break;
-                }
-                iz += COARSE_STRIDE;
-            }
-            if !hit {
-                continue;
-            }
-            for iz in -half_z..=half_z {
-                let z = iz as f64 * Z_STEP;
-                let rho = medium.sample([x, y, z], 0.0).density[Phase::Molecular];
-                if rho > 0.0 {
-                    let w = r * rho;
-                    mz += w * z;
-                    m += w;
-                }
-            }
-        }
-    }
-    if m > 0.0 { mz / m } else { 0.0 }
+/// Mass-weighted vertical centroid (pc) of the molecular clouds at `R ∈ [13, 15] kpc` as Roman-Duval
+/// et al. 2016 measured the gas: height d·tan b above the Sun's plane, inside [`EXFC_WINDOWS`]. Toward
+/// l = 90° the warped layer (Levine et al. 2006: ~560 pc up at 14 kpc) is mostly above the survey's
+/// b = 1.9°, so this is far below the layer's own centroid (~450 pc over the same longitudes). A few
+/// clouds of one galaxy fall in the windows, so 64 seeds are pooled.
+fn molecular_centroid_14kpc() -> Estimate {
+    let moments = |seed: u64| {
+        let medium = Medium::new(seed);
+        medium.molecular_clouds().fold((0.0, 0.0), |(mz, m), cloud| {
+            let [x, y, z] = cloud.centre_pc;
+            let (l, distance, height) = (atan2(y, SUN[0] - x).to_degrees(), hypot(x - SUN[0], y), z - SUN[2]);
+            let b = atan2(height, distance).to_degrees();
+            let surveyed = EXFC_WINDOWS.iter().any(|(ls, bs)| (ls[0]..=ls[1]).contains(&l) && (bs[0]..=bs[1]).contains(&b));
+            if surveyed && (13_000.0..15_000.0).contains(&hypot(x, y)) { (mz + cloud.mass_solar * height, m + cloud.mass_solar) } else { (mz, m) }
+        })
+    };
+    Estimate::Ratio((SEED..SEED + 64).map(moments).collect())
 }
 
 /// Hydrogen mass (M☉) of one phase over a cube of side `box_pc` centred on the Galactic centre, from
@@ -1055,7 +1028,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
             ring_points(r0, 256).map(|(_, x, y)| atomic_sum(medium.sample([x, y, medium.midplane_pc(x, y)], 0.0).density)).sum::<f64>() / 256.0,
         ),
         exact("atomic_hwhm_solar", "Atomic layer half width at half maximum at R₀ (pc)", hwhm(r0))
-            .pending("#46 follow-up: complexes thicken the ring-averaged layer to ~186 pc; retune complex heights"),
+            .pending("#46 follow-up: complexes thicken the ring-averaged layer to ~168 pc (150 published; inside the range); retune complex heights"),
         exact("atomic_hwhm_15kpc", "Atomic layer half width at half maximum at 15 kpc (pc)", hwhm(15_000.0)),
         exact("atomic_hwhm_25kpc", "Atomic layer half width at half maximum at 25 kpc (pc)", hwhm(25_000.0)),
         exact("atomic_warp_m1_slope", "Atomic gas warp m=1 linear slope k₁, 11–29 kpc (pc/kpc)", gas_warp_m1_slope(&medium)),
@@ -1072,12 +1045,12 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
             .pending("#46 follow-up: phase-mix scatter of dust per H moves the proxy's peak; needs gas arms (#37)"),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
-            .pending("an inner-Galaxy extinction law: at R_V = 3.1 the smooth disc in front of the bar region alone gives A_Ks ≈ 2.7, and this exact sightline also crosses two seeded clouds of the 1.3–3 kpc depression"),
+            .pending("the clouds on this one sight line, and an inner-Galaxy extinction law (R_V = 3.1 here): seeded molecular clouds give 2.8 of its A_Ks 3.6 and smooth gas only 0.8"),
         exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium))
-            .pending("smooth layers above the Local Bubble (follow-up to #49)"),
+            .pending("smooth layers above the Local Bubble (follow-up to #49): with the bubble cleared the poles still have E(B−V) 0.026, twice SFD's"),
         exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium)),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
-            .pending("#46 follow-up: turbulent structure left it near 9×10²¹ on its own"),
+            .pending("#46 follow-up: still 8.3×10²¹ with catalogued clouds and turbulent structure in"),
         exact("local_bubble_shell_mass", "Local Bubble shell gas mass (M☉, hydrogen ×1.37)", local::shell_mass(&medium)),
         exact(
             "local_neutral_column_offset",
@@ -1096,8 +1069,7 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         exact("molecular_mass_slope_outer", "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)", mass_function_slope(&outer_masses, 3.0e4, 6.0e5, 8)),
         exact("molecular_size_mass_exponent", "Molecular cloud size–mass exponent β in M = A R^β", size_mass_beta),
         exact("molecular_size_mass_norm", "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)", size_mass_norm),
-        exact("molecular_centroid_14kpc", "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)", molecular_centroid_14kpc(&medium))
-            .pending("#41 gas warp"),
+        Row::new("molecular_centroid_14kpc", "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)", molecular_centroid_14kpc(), 1),
         exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
         exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
         exact(

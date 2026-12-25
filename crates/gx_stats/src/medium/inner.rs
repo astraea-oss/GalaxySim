@@ -164,6 +164,6 @@ pub(super) fn rows(medium: &Medium) -> Vec<Row> {
         exact("bar_lane_inflow", "Both bar lanes: inflow, their mass over their 15.7 Myr transit (M☉ yr⁻¹, hydrogen only)", lane_mass / BAR_LANE_TRANSIT_YR),
         exact("inner_warm_ionised_mass_3kpc", "Warm ionised hydrogen inside R = 3 kpc, |z| < 5 kpc (M☉)", mass_inside_3kpc(medium, &[Phase::WarmIonised])),
         exact("inner_hot_mass_3kpc", "Hot hydrogen (hot disc and hot halo gas) inside R = 3 kpc, |z| < 5 kpc (M☉)", mass_inside_3kpc(medium, &[Phase::HotDisc, Phase::HotHalo]))
-            .pending("an inner hot-gas profile: the hot halo β-model alone puts ≈ 3.9×10⁷ M☉ inside 3 kpc, ~3× Almy et al.'s X-ray bulge"),
+            .pending("an inner hot-gas profile: 5.2×10⁷ M☉, ~4× Almy et al.'s X-ray bulge, of which the hot halo β-model is ≈ 3.4×10⁷, the Fermi and eROSITA bubbles' gas (#53) ≈ 1.4×10⁷ and the hot disc ≈ 0.4×10⁷"),
     ]
 }

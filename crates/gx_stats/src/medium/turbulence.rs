@@ -366,7 +366,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("turb_atomic_power_index", "Atomic column 2D power-spectrum index, face-on, 10–130 pc", power_index(&atomic, 256, (1280.0 / 130.0, 128.0)))
         .pending("#46 follow-up: warm complexes stop at 50 pc, short of the 6–130 pc range"),
         exact("turb_cirrus_contrast", "Dust column contrast σ/⟨E(B−V)⟩ on 12.5° high-latitude fields", cirrus_contrast(medium))
-        .pending("#49 Local Bubble: a smooth foreground dominates high-latitude dust columns"),
+        .pending("#46 follow-up: a smooth foreground dominates high-latitude dust columns, even with the Local Bubble (#49) cleared"),
         exact(
             "turb_atomic_sightline_scatter_low",
             "σ of log₁₀ sight-line mean atomic density to stars at |b| < 5°",
@@ -384,9 +384,9 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
             sightline_scatter(medium, (0.0, 40.0), (300.0, 4000.0), |c| c.phase[Phase::WarmIonised], 3),
         ),
         exact("turb_warm_ionised_em_mean", "Mean log₁₀ EM sin|b| at |b| > 10° (pc cm⁻⁶)", em_mean)
-        .pending("#50 H II regions (Hill et al. remove them) and #42's filling factor"),
+        .pending("follow-up: the row counts the H II regions' gas (#50), which Hill et al. remove, and the diffuse gas's filling factor (#42) sets the rest"),
         exact("turb_warm_ionised_em_width", "σ of log₁₀ EM sin|b| at |b| > 10° (dex)", em_width)
-        .pending("#50 H II regions (Hill et al. remove them) and #42's filling factor"),
+        .pending("follow-up: the row counts the H II regions' gas (#50), which Hill et al. remove, and the diffuse gas's filling factor (#42) sets the rest"),
         exact("turb_warm_ionised_structure_slope", "Warm ionised density structure-function slope, 32–256 pc", structure_function_slope(medium))
         .pending("#46 follow-up: complexes' smooth profiles flatten D(r) between 32 and 256 pc"),
     ]
