@@ -512,6 +512,23 @@ impl Thread {
         self.sum(a.min(b), a.max(b), |sphere| sphere.chord_integral(from, dir, length))
     }
 
+    /// Hands `visit` the centre, radius (pc) and gas (cm⁻³ pc³) of its spheres. Beads thinner than
+    /// `finest` are gathered into fewer, still four to the length `finest`.
+    pub fn draw(&self, finest: f64, visit: &mut impl FnMut([f64; 3], f64, f64)) {
+        for layer in &self.layers {
+            let count = layer.count.min(ceil(4.0 * layer.reach * self.crest.half_length / finest.max(1e-9)).max(1.0) as u32);
+            let step = 2.0 * layer.reach / count as f64;
+            let bead = layer.bead * layer.count as f64 / count as f64;
+            for i in 0..count {
+                visit(self.crest.at((i as f64 + 0.5) * step - layer.reach), layer.radius, bead);
+            }
+        }
+        for core in &self.cores {
+            let core = self.core_sphere(core);
+            visit(core.centre_pc, core.radius_pc, core.total_h_vol);
+        }
+    }
+
     /// ∫ n_H dV (cm⁻³ pc³) over `bounds`.
     pub fn box_integral(&self, bounds: Bounds3) -> f64 {
         let axes = [bounds.x, bounds.y, bounds.z];

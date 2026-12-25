@@ -33,7 +33,7 @@
 //!   shocks need non-radiative shock physics the grid lacks, and superbubbles, whose walls the H II
 //!   regions and diffuse gas already light, add nothing.
 use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, ratios};
-use crate::{Bands, ExtinctionGrid, Shells, direction, index, solid_angle};
+use crate::{direction, index, paint::{GlowSource, Glows}, solid_angle};
 use gx_galaxy::medium::{HiiRegion, HiiRegionId, IonisedRim, Medium, Phase, Remnant, RemnantId, RemnantStage};
 
 type Vec3 = [f64; 3];
@@ -110,9 +110,15 @@ fn diffuse_emission(density: f64, filling: f64, z_rel: f64, radius: f64, hardnes
     let temperature = Medium::warm_ionised_cloud_temperature(clouds);
     let mut state = GRIDS.whole(diffuse_hardness(hardness, z_rel), DIFFUSE_LOG_U, oxygen(radius));
     state.temperature = temperature;
-    let (protons, electrons) = (clouds * state.fractions[Ion::HII as usize], clouds * (state.fractions[Ion::HII as usize] + HELIUM * state.fractions[Ion::HeII as usize]));
-    let h_alpha = filling * protons * electrons * h_alpha_emissivity(temperature);
-    (h_alpha, ratios(&state, electrons, abundances(radius)), state)
+    let (h_alpha, electrons) = diffuse_h_alpha(clouds, &state);
+    (filling * h_alpha, ratios(&state, electrons, abundances(radius)), state)
+}
+
+/// 4πj_Hα (erg s⁻¹ cm⁻³) inside clouds of hydrogen density `clouds` (cm⁻³), and their electron density.
+fn diffuse_h_alpha(clouds: f64, state: &Ionisation) -> (f64, f64) {
+    let protons = clouds * state.fractions[Ion::HII as usize];
+    let electrons = protons + clouds * HELIUM * state.fractions[Ion::HeII as usize];
+    (protons * electrons * h_alpha_emissivity(state.temperature), electrons)
 }
 
 /// What the diffuse grid needs per galaxy.
@@ -149,6 +155,83 @@ impl<'a> Diffuse<'a> {
             *o = radiance * r;
         }
         out
+    }
+}
+
+/// [`diffuse_emission`] tabulated for a sky's texels over what it depends on but the gas's own
+/// density: height above the gas mid-plane and Galactocentric radius.
+///
+/// Of gas of mean density n in clouds of density c, the emissivity is n c E(T), the clouds' T running
+/// between two limits as S/(S + c) falls from 1 to 0 with their density; E is kept at both limits
+/// and halfway, for the parabola through them.
+pub(crate) struct EmissionTable {
+    /// Index in [`crate::lines::ALL_LINES`] of each line held.
+    pub lines: Vec<usize>,
+    /// S (cm⁻³).
+    pub sparse_density: f32,
+    /// By height and radius: [`EmissionTable::VALUES`] and then E of each line at the three temperatures.
+    values: Vec<f32>,
+}
+
+impl EmissionTable {
+    /// The filling factor and the clouds' greatest density (cm⁻³).
+    pub const VALUES: usize = 2;
+    const HEIGHTS: usize = 48;
+    const RADII: usize = 48;
+    /// Node k is at `k / (nodes − k)` times this height and radius (pc).
+    const MIDDLE_PC: (f64, f64) = (400., 8000.);
+
+    pub fn new(m: &Medium, lines: Vec<usize>) -> Self {
+        let hardness = leaked_temperature(m);
+        // T = a + b S/(S + c).
+        let t = Medium::warm_ionised_cloud_temperature;
+        let (sparse, dense) = (t(1e-12), t(1e12));
+        let share = (t(1.) - dense) / (sparse - dense);
+        let sparse_density = share / (1. - share);
+        let rows = crate::galaxies::queue(Self::HEIGHTS * Self::RADII, |i| {
+            let at = |k: usize, of: usize, middle: f64| middle * k as f64 / (of - k) as f64;
+            let (z, radius) = (at(i / Self::RADII, Self::HEIGHTS, Self::MIDDLE_PC.0), at(i % Self::RADII, Self::RADII, Self::MIDDLE_PC.1));
+            let midplane = m.midplane_pc(radius, 0.);
+            let filling = m.warm_ionised_conditions([radius, 0., midplane + z], 1.).1;
+            // However dense its clumps would be, the clouds stop at the pressure balance.
+            let greatest = cloud_density(1e-4, 1e-6, radius);
+            let mut row = vec![filling as f32, greatest as f32];
+            let at_share: [_; 3] = [1e-6, 0.5, 1. - 1e-6].map(|share| {
+                // Of gas that fills all space, so that its own density is its clouds'.
+                let density = sparse_density * (1. - share) / share;
+                let mut state = GRIDS.whole(diffuse_hardness(hardness, z), DIFFUSE_LOG_U, oxygen(radius));
+                state.temperature = t(density);
+                let (h_alpha, electrons) = diffuse_h_alpha(density, &state);
+                // Few of these clouds are dense enough for collisions to quench a line.
+                (h_alpha / (density * density), ratios(&state, electrons.min(1.), abundances(radius)))
+            });
+            for &l in &lines {
+                row.extend(at_share.iter().map(|(h_alpha, ratio)| (h_alpha * ratio[l] * PC_CM / (4. * std::f64::consts::PI) * 1e-3) as f32));
+            }
+            row
+        });
+        Self { lines, sparse_density: sparse_density as f32, values: rows.concat() }
+    }
+
+    /// Every value at a height and radius (pc).
+    pub fn at(&self, z: f64, radius: f64, out: &mut [f32]) {
+        let place = |x: f64, of: usize, middle: f64| {
+            let k = (of as f64 * x / (middle + x)).min((of - 1) as f64 - 1e-9);
+            (k as usize, (k - k.floor()) as f32)
+        };
+        let ((i, u), (j, v)) = (place(z.abs(), Self::HEIGHTS, Self::MIDDLE_PC.0), place(radius, Self::RADII, Self::MIDDLE_PC.1));
+        let row = |i: usize, j: usize| &self.values[(i * Self::RADII + j) * out.len()..];
+        let (a, b, c, d) = (row(i, j), row(i, j + 1), row(i + 1, j), row(i + 1, j + 1));
+        for (k, o) in out.iter_mut().enumerate() {
+            *o = (a[k] * (1. - v) + b[k] * v) * (1. - u) + (c[k] * (1. - v) + d[k] * v) * u;
+        }
+    }
+
+    /// The clouds' density times the gas's mean density, and the weights of the three temperatures.
+    pub fn clouds(&self, density: f32, filling: f32, greatest: f32) -> (f32, [f32; 3]) {
+        let clouds = (density / filling).min(greatest.max(density));
+        let share = self.sparse_density / (self.sparse_density + clouds);
+        (density * clouds, [(1. - share) * (1. - 2. * share), 4. * share * (1. - share), share * (2. * share - 1.)])
     }
 }
 
@@ -385,27 +468,29 @@ fn remnant_sphere(r: &Remnant) -> Option<Sphere> {
     Some(Sphere { lit: None, centre: r.centre_pc, radius: r.radius_pc, inner, nodes, emissivity })
 }
 
-/// Line radiance (erg s⁻¹ cm⁻² sr⁻¹ per line, before extinction) a sphere adds to each texel it
-/// covers seen from `o`, with its total flux kept.
-fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
+/// A sphere seen from `o`: its line radiance (W m⁻² sr⁻¹ per line, before extinction) at positions
+/// along a profile, and each texel it covers with its distance (pc) and position on the profile. Its
+/// total flux is kept.
+fn glow(sphere: &Sphere, o: Vec3, n: usize) -> Option<(Vec<[f32; LINES]>, Vec<(usize, f64, f64)>)> {
     let delta: Vec3 = std::array::from_fn(|k| sphere.centre[k] - o[k]);
     let d = delta.iter().map(|x| x * x).sum::<f64>().sqrt();
     if d < 1e-6 {
-        return Vec::new();
+        return None;
     }
     let toward = delta.map(|x| x / d);
-    let four_pi = 4. * std::f64::consts::PI;
-    let luminosity = sphere.luminosity();
-    let flux: [f64; LINES] = luminosity.map(|l| l / (four_pi * (d * PC_CM).powi(2)));
+    // erg s⁻¹ cm⁻² over 4π sr to W m⁻² sr⁻¹.
+    let unit = 1e-3 / (4. * std::f64::consts::PI);
+    let flux: [f64; LINES] = sphere.luminosity().map(|l| unit * l / (d * PC_CM).powi(2));
     let texel = std::f64::consts::FRAC_PI_2 / n as f64;
     let inside = d <= sphere.radius;
     let angle = if inside { std::f64::consts::PI } else { (sphere.radius / d).asin() };
     if angle < 0.75 * texel {
         let i = index(toward, n);
-        return vec![(i, flux.map(|f| f / solid_angle(i, n)))];
+        return Some((vec![flux.map(|f| (f / solid_angle(i, n)) as f32)], vec![(i, d, 0.)]));
     }
-    let profile = (!inside && sphere.lit.is_none()).then(|| sphere.profile());
-    let mut out = Vec::new();
+    let shared = (!inside && sphere.lit.is_none()).then(|| sphere.profile());
+    let mut own: Vec<[f64; LINES]> = Vec::new();
+    let mut over = Vec::new();
     for i in crate::galaxies::texels_near(toward, angle + texel, n) {
         let u = direction(i, n);
         let along = (0..3).map(|k| u[k] * delta[k]).sum::<f64>();
@@ -413,46 +498,50 @@ fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
         if b >= sphere.radius || (!inside && along <= 0.) {
             continue;
         }
-        let column = match &profile {
-            Some(p) => {
-                let x = (b / sphere.radius * IMPACTS as f64 - 0.5).clamp(0., (IMPACTS - 1) as f64);
-                let k = (x as usize).min(IMPACTS - 2);
-                let t = x - k as f64;
-                std::array::from_fn(|l| p[k][l] * (1. - t) + p[k + 1][l] * t)
-            }
+        let half = (sphere.radius * sphere.radius - b * b).max(0.).sqrt();
+        let at = if shared.is_some() {
+            (b / sphere.radius * IMPACTS as f64 - 0.5).clamp(0., (IMPACTS - 1) as f64)
+        } else {
             // From the near side, or the observer (at −along from the closest approach), to the far side.
-            None => {
-                let half = (sphere.radius * sphere.radius - b * b).max(0.).sqrt();
-                sphere.sight(std::array::from_fn(|k| along * u[k] - delta[k]), u, (-along).max(-half), half)
-            }
+            own.push(sphere.sight(std::array::from_fn(|k| along * u[k] - delta[k]), u, (-along).max(-half), half));
+            (own.len() - 1) as f64
         };
-        out.push((i, column.map(|c| c / four_pi)));
+        // The middle of the stretch of line inside it.
+        over.push((i, 0.5 * ((along - half).max(0.) + along + half), at));
     }
+    let mut profile = shared.unwrap_or(own);
+    if profile.is_empty() {
+        return None;
+    }
+    let mut scale = unit;
     // Keep the flux: the profile is sampled at texel centres.
     if !inside {
-        let seen: f64 = out.iter().map(|(i, c)| c[Line::HAlpha.index()] * solid_angle(*i, n)).sum();
-        let total = flux[Line::HAlpha.index()];
-        if seen > 0. && total > 0. {
-            for (_, c) in &mut out {
-                for x in c.iter_mut() {
-                    *x *= total / seen;
-                }
-            }
+        let h_alpha = Line::HAlpha.index();
+        let seen: f64 = over
+            .iter()
+            .map(|&(i, _, at)| {
+                let k = at as usize;
+                let (a, b) = (profile[k][h_alpha], profile[(k + 1).min(profile.len() - 1)][h_alpha]);
+                (a + (at - k as f64) * (b - a)) * solid_angle(i, n)
+            })
+            .sum();
+        if seen > 0. && flux[h_alpha] > 0. {
+            scale = flux[h_alpha] / seen;
         }
     }
-    out
+    profile.iter_mut().flatten().for_each(|x| *x *= scale);
+    Some((profile.into_iter().map(|p| p.map(|x| x as f32)).collect(), over))
 }
 
-/// Add every H II region, halo, ionised rim and radiative remnant to the cubes, each dimmed by the dust in front
-/// of its centre; the nearest distance (pc) to any of them.
-pub(crate) fn render(m: &Medium, o: Vec3, n: usize, bands: &Bands, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) -> f64 {
+/// Add every H II region, halo, ionised rim and radiative remnant to the glows; the nearest distance
+/// (pc) to any of them.
+pub(crate) fn add(m: &Medium, o: Vec3, n: usize, glows: &mut Glows) -> f64 {
     let hardness = leaked_temperature(m);
     let regions: Vec<HiiRegion> = m.hii_regions().collect();
     let remnants: Vec<Remnant> = m.remnants().collect();
     let rims: Vec<IonisedRim> = m.ionised_rims().collect();
     let tasks = 2 * regions.len() + remnants.len() + rims.len();
-    let nb = bands.slots.len();
-    let results = crate::galaxies::queue(tasks, |t| {
+    let found = crate::galaxies::queue(tasks, |t| {
         let sphere = if t < regions.len() {
             hii_sphere(&regions[t]).map(|s| s.0)
         } else if t < 2 * regions.len() {
@@ -461,33 +550,14 @@ pub(crate) fn render(m: &Medium, o: Vec3, n: usize, bands: &Bands, grid: &Extinc
             remnant_sphere(&remnants[t - 2 * regions.len()])
         } else {
             rim_sphere(&rims[t - 2 * regions.len() - remnants.len()]).map(|s| s.0)
-        };
-        let Some(sphere) = sphere else { return (f64::INFINITY, Vec::new()) };
-        let delta: Vec3 = std::array::from_fn(|k| sphere.centre[k] - o[k]);
-        let d = delta.iter().map(|x| x * x).sum::<f64>().sqrt();
-        let nearest = (d - sphere.radius).max(0.);
-        let av = if d > 0. { grid.av_at(index(delta.map(|x| x / d), n), n, &shells.edges, d) } else { 0. };
-        let texels = splat(&sphere, o, n)
-            .into_iter()
-            .filter_map(|(i, per_line)| {
-                let mut values = vec![0.; nb];
-                // erg s⁻¹ cm⁻² sr⁻¹ to W m⁻² sr⁻¹.
-                bands.fold_lines(&per_line.map(|x| x * 1e-3), av, &mut values);
-                values.iter().any(|&v| v > 0.).then_some((i, values))
-            })
-            .collect::<Vec<_>>();
-        (nearest, texels)
+        }?;
+        let distance = (0..3).map(|k| (sphere.centre[k] - o[k]).powi(2)).sum::<f64>().sqrt();
+        glow(&sphere, o, n).map(|g| ((distance - sphere.radius).max(0.), g))
     });
     let mut nearest = f64::INFINITY;
-    for (near, texels) in results {
-        if !texels.is_empty() {
-            nearest = nearest.min(near);
-        }
-        for (i, values) in texels {
-            for (cube, v) in cubes.iter_mut().zip(values) {
-                cube[i] += v;
-            }
-        }
+    for (near, (profile, over)) in found.into_iter().flatten() {
+        nearest = nearest.min(near);
+        glows.add(GlowSource::Lines(profile), over);
     }
     nearest
 }
@@ -705,6 +775,31 @@ pub fn line_checks() -> LineChecks {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_emission_table_holds_the_diffuse_gas_s_lines() {
+        let m = Medium::shared(42);
+        let table = EmissionTable::new(&m, (0..LINES).collect());
+        let hardness = leaked_temperature(&m);
+        let mut held = vec![0.; EmissionTable::VALUES + 3 * LINES];
+        for (x, z) in [(8300., 10.), (8300., 250.), (3700., 60.), (900., 900.), (12000., 1500.), (15500., 90.)] {
+            let p = [x, 0., m.midplane_pc(x, 0.) + z];
+            let filling = m.warm_ionised_conditions(p, 1.).1;
+            table.at(z, x, &mut held);
+            for density in [1e-4, 3e-3, 0.02, 0.1, 1.5] {
+                let (h_alpha, ratio, _) = diffuse_emission(density, filling, z, x, hardness);
+                let (squared, weights) = table.clouds(density as f32, held[0], held[1]);
+                for line in crate::lines::ALL_LINES {
+                    let l = line.index();
+                    let exact = h_alpha * ratio[l] * PC_CM / (4. * std::f64::consts::PI) * 1e-3;
+                    let found: f32 = (0..3).map(|i| squared * weights[i] * held[EmissionTable::VALUES + 3 * l + i]).sum();
+                    // Collisional lines rise steeply with temperature, where the parabola is loosest.
+                    let within = if line == Line::HAlpha { 0.02 } else { 0.08 };
+                    assert!((f64::from(found) / exact - 1.).abs() < within, "{line:?} at R {x}, z {z}, {density} cm⁻³: {found} against {exact}");
+                }
+            }
+        }
+    }
+
     /// Energy (erg) of an Hα photon.
     const H_ALPHA_ERG: f64 = 6.626_070_15e-27 * LIGHT_CM_S / 6562.8e-8;
 
@@ -742,14 +837,15 @@ mod tests {
         let from: Vec3 = std::array::from_fn(|k| rim.centre_pc[k] + d * side[k] / length);
         let n = 128;
         let (mut near, mut far, mut flux) = (0., 0., 0.);
-        for (i, lines) in splat(&sphere, from, n) {
-            let light = lines[Line::HAlpha.index()] * solid_angle(i, n);
+        let (profile, over) = glow(&sphere, from, n).unwrap();
+        for (i, _, at) in over {
+            let light = f64::from(profile[at as usize][Line::HAlpha.index()]) * solid_angle(i, n);
             let u = direction(i, n);
             if (0..3).map(|k| u[k] * star[k]).sum::<f64>() > 0. { near += light } else { far += light }
             flux += light;
         }
         assert!(near > 5. * far, "{near} on the stars' side against {far} behind");
-        let expected = luminosity[Line::HAlpha.index()] / (4. * std::f64::consts::PI * (d * PC_CM).powi(2));
-        assert!((flux / expected - 1.).abs() < 1e-9, "{flux} of {expected}");
+        let expected = 1e-3 * luminosity[Line::HAlpha.index()] / (4. * std::f64::consts::PI * (d * PC_CM).powi(2));
+        assert!((flux / expected - 1.).abs() < 1e-6, "{flux} of {expected}");
     }
 }

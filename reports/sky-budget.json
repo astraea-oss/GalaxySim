@@ -3,33 +3,33 @@
     "light_bands": 29,
     "light_budget_seconds": 60.0,
     "light_resolution": 1024,
-    "light_seconds": 50.321032077,
-    "load_average_after": "9.83 16.46 35.44",
-    "load_average_before": "7.01 19.12 38.58",
+    "light_seconds": 51.530455806,
+    "load_average_after": "8.13 14.19 24.97",
+    "load_average_before": "6.83 16.59 27.00",
     "marched": [
       {
-        "radio_and_gamma_seconds": 4.496727471,
+        "radio_and_gamma_seconds": 4.426753778,
         "resolution": 16,
-        "x_ray_seconds": 3.744917753
+        "x_ray_seconds": 3.634361342
       },
       {
-        "radio_and_gamma_seconds": 13.280279815,
+        "radio_and_gamma_seconds": 13.311475298,
         "resolution": 32,
-        "x_ray_seconds": 7.065923363
+        "x_ray_seconds": 6.8074791789999995
       }
     ],
     "radio_and_gamma_bands": 6,
-    "starlight_grid_seconds": 29.9730913,
+    "starlight_grid_seconds": 30.075337044,
     "within_budget": true,
     "x_ray_bands": 4
   },
   "bake_budget_seconds": 30.0,
-  "bake_seconds": 25.641818396,
+  "bake_seconds": 31.10097891,
   "faces": 6,
   "grid_budget_seconds": 30.0,
   "limit_v": 6,
-  "load_average_after": "7.01 19.12 38.58",
-  "load_average_before": "6.11 21.38 40.45",
+  "load_average_after": "7.42 16.87 27.15",
+  "load_average_before": "4.97 18.61 28.35",
   "observer_pc": [
     8178.0,
     0.0,
@@ -37,10 +37,10 @@
   ],
   "resolution": 1024,
   "resolved": 5897,
-  "seconds": 55.013716409,
+  "seconds": 61.051058991999994,
   "seed": 42,
-  "starlight_grid_seconds": 29.371898013,
+  "starlight_grid_seconds": 29.950080082,
   "threads": 8,
   "validity_pc": 0.001442834036919208,
-  "within_budget": true
+  "within_budget": false
 }

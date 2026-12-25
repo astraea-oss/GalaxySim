@@ -245,6 +245,7 @@ mod hii;
 mod inner;
 mod local;
 mod local_group;
+mod pieces;
 mod polar;
 mod remnants;
 mod rims;
@@ -257,6 +258,7 @@ pub use hii::{HiiRegion, HiiRegionId, ionised_rim_density};
 pub use inner::Zone as InnerZone;
 pub use local::Bubble;
 pub use local_group::{CataloguedGalaxy, LocalGroup, LocalGroupColumn, LocalGroupGalaxy, LocalGroupGas, LocalGroupSample, POWER_21CM_PER_ATOM, STARLIGHT_BANDS, StreamPart, Subgroup, equatorial_direction};
+pub use pieces::{DustBody, DustPiece, DustShell, DustSphere};
 pub use rims::IonisedRim;
 pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 

@@ -1,6 +1,6 @@
 //! Other galaxies (#61), visual-only (ADR 0005, 0007): the Local Group galaxies modelled in 3D, the
 //! catalogued dwarfs, seeded background galaxies and the extragalactic background light. Every
-//! layer is dimmed by the Milky Way's dust through the bake's own extinction grid, at the distance
+//! layer is dimmed by the Milky Way's dust through the bake's own dust, at the distance
 //! the light comes from, so the view is right from any observer.
 //!
 //! - **Local Group galaxies** (LMC, SMC, Andromeda, Triangulum): the canonical line query
@@ -16,7 +16,7 @@
 //!   [`COUNTS`]) on fixed equal-area sky cells, brightest first, down to a limit set by the
 //!   resolution. The rest of the integrated galaxy light (Driver et al. 2016 Table 2, [`IGL`]) is a
 //!   uniform floor, so the two together keep the measured total and nothing is counted twice.
-use crate::{Bands, ExtinctionGrid, LUMINOSITY_FUNCTIONS, Shells, WORKERS, direction, index, ray, solid_angle, thin_index};
+use crate::{Bands, LUMINOSITY_FUNCTIONS, WORKERS, direction, index, ray, solid_angle, thin_index};
 use crate::photometry::{STARLIT, V, pivot_and_width, slot, zero_flux_w_m2, zero_radiance};
 use gx_core::rng::Rng;
 use gx_galaxy::{
@@ -46,41 +46,41 @@ pub(crate) enum Layer {
     Background,
 }
 
-/// What the layers need from a bake: the observer, the requested bands and the dust in front.
+/// What the layers need from a bake: the observer, the resolution and the galaxies.
 pub(crate) struct View<'a> {
     pub seed: u64,
     pub observer: Vec3,
     pub n: usize,
-    pub bands: &'a Bands,
     pub local_group: &'a LocalGroup,
-    pub grid: &'a ExtinctionGrid,
-    pub shells: &'a Shells,
 }
 
-impl View<'_> {
-    /// Add `radiance` (W m⁻² sr⁻¹ in every starlit slot) from `distance` pc to
-    /// texel i, through the Milky Way's dust in front of it.
-    fn add(&self, i: usize, distance: f64, radiance: &[f64; STARLIT], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
-        let av = self.grid.av_at(i, self.n, &self.shells.edges, distance);
-        self.add_through(i, av, radiance, out, layer);
+/// Light on one texel before the Milky Way's dust in front of it.
+pub(crate) struct Light {
+    pub layer: Layer,
+    pub texel: u32,
+    /// Where it comes from (pc).
+    pub distance: f64,
+    /// Radiance (W m⁻² sr⁻¹) in every starlit slot, and in Hα.
+    radiance: [f32; STARLIT],
+    h_alpha: f32,
+}
+
+impl Light {
+    fn new(layer: Layer, i: usize, distance: f64, radiance: &[f64; STARLIT]) -> Self {
+        Self { layer, texel: i as u32, distance, radiance: radiance.map(|r| r as f32), h_alpha: 0. }
     }
 
-    /// The same through a known A_V.
-    fn add_through(&self, i: usize, av: f64, radiance: &[f64; STARLIT], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
-        self.add_through_lines(i, av, radiance, &[0.; crate::lines::LINES], out, layer);
-    }
-
-    /// The same with line radiance per line (W m⁻² sr⁻¹) on top, each line at its own extinction.
-    fn add_through_lines(&self, i: usize, av: f64, radiance: &[f64; STARLIT], lines: &[f64; crate::lines::LINES], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
+    /// Hands `out` its radiance per requested band behind `av` mag of A_V, if any is left.
+    pub fn through(&self, bands: &Bands, av: f64, mut out: impl FnMut(&[f64])) {
         let mut values = [0.; 2 * STARLIT];
         let mut spill = Vec::new();
-        let values: &mut [f64] = if self.bands.slots.len() <= values.len() {
-            &mut values[..self.bands.slots.len()]
+        let values: &mut [f64] = if bands.slots.len() <= values.len() {
+            &mut values[..bands.slots.len()]
         } else {
-            spill.resize(self.bands.slots.len(), 0.);
+            spill.resize(bands.slots.len(), 0.);
             &mut spill
         };
-        for ((v, &k), r) in values.iter_mut().zip(&self.bands.slots).zip(&self.bands.relative_extinction) {
+        for ((v, &k), r) in values.iter_mut().zip(&bands.slots).zip(&bands.relative_extinction) {
             // Other galaxies carry starlight in the ultraviolet to near-IR bands only: their dust
             // emission is not modelled, so infrared slots (past STARLIT) stay dark, and line bands hold
             // no starlight.
@@ -88,24 +88,31 @@ impl View<'_> {
                 && av * r <= crate::OPAQUE
                 && k < STARLIT
             {
-                *v = radiance[k] * 10f64.powf(-0.4 * av * r);
+                *v = f64::from(self.radiance[k]) * 10f64.powf(-0.4 * av * r);
             }
         }
-        if lines.iter().any(|&x| x > 0.) {
-            self.bands.fold_lines(lines, av, values);
+        if self.h_alpha > 0. {
+            let mut lines = [0.; crate::lines::LINES];
+            lines[crate::lines::Line::HAlpha.index()] = f64::from(self.h_alpha);
+            bands.fold_lines(&lines, av, values);
         }
-        let any = values.iter().any(|&v| v > 0.);
-        if any {
-            out(layer, i, values);
+        if values.iter().any(|&v| v > 0.) {
+            out(values);
         }
     }
 }
 
-/// Render every layer, handing each texel's radiance per requested band to `out`.
-pub(crate) fn render(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
-    local_group(view, out);
-    dwarfs(view, out);
-    background(view, out);
+/// Every layer's light, and the even background behind all of it.
+pub(crate) struct Lights {
+    pub lights: Vec<Light>,
+    pub floor: Light,
+}
+
+pub(crate) fn lights(view: &View) -> Lights {
+    let mut lights = local_group(view);
+    dwarfs(view, &mut lights);
+    let floor = background(view, &mut lights);
+    Lights { lights, floor }
 }
 
 /// The nearest distance (pc) from the observer to any galaxy's light, for the validity distance.
@@ -394,7 +401,7 @@ impl Refiner<'_> {
     }
 }
 
-fn local_group(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
+fn local_group(view: &View) -> Vec<Light> {
     let n = view.n;
     let refiner = Refiner {
         view,
@@ -415,7 +422,7 @@ fn local_group(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
         texels
     });
     let o = view.observer;
-    for (i, ubv) in texels.into_iter().flatten() {
+    let light = |(i, ubv): (usize, [f64; 4])| {
         // Dim by the Milky Way's dust out to the galaxy the sight line passes closest to its light
         // radius, so a galaxy between the observer and the Milky Way is not dimmed by dust behind it.
         let d = direction(i, n);
@@ -430,11 +437,9 @@ fn local_group(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
             })
             .min_by(|a, b| a.0.total_cmp(&b.0))
             .map_or(FAR_PC, |(_, t)| t);
-        let mut h_alpha = [0.; crate::lines::LINES];
-        h_alpha[crate::lines::Line::HAlpha.index()] = ubv[3];
-        let av = view.grid.av_at(i, view.n, &view.shells.edges, along);
-        view.add_through_lines(i, av, &full_spectrum([ubv[0], ubv[1], ubv[2]]), &h_alpha, out, Layer::LocalGroup);
-    }
+        Light { h_alpha: ubv[3] as f32, ..Light::new(Layer::LocalGroup, i, along, &full_spectrum([ubv[0], ubv[1], ubv[2]])) }
+    };
+    texels.into_iter().flatten().map(light).collect()
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -554,7 +559,7 @@ pub(crate) fn texels_near(d: Vec3, radius: f64, n: usize) -> Vec<usize> {
 /// Exponential scale lengths a dwarf's light is drawn out to.
 const DWARF_REACH: f64 = 8.;
 
-fn dwarfs(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
+fn dwarfs(view: &View, out: &mut Vec<Light>) {
     let n = view.n;
     let o = view.observer;
     for dwarf in Dwarf::all(view.local_group) {
@@ -589,11 +594,11 @@ fn dwarfs(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
         if total > 0. {
             for (i, weight) in weights {
                 let radiance = flux.map(|f| f * weight / total / solid_angle(i, n));
-                view.add(i, r, &radiance, out, Layer::Dwarfs);
+                out.push(Light::new(Layer::Dwarfs, i, r, &radiance));
             }
         } else {
             let i = index(w, n);
-            view.add(i, r, &flux.map(|f| f / solid_angle(i, n)), out, Layer::Dwarfs);
+            out.push(Light::new(Layer::Dwarfs, i, r, &flux.map(|f| f / solid_angle(i, n))));
         }
     }
 }
@@ -723,7 +728,8 @@ fn seeding_limit(n: usize) -> f64 {
     magnitude_at(0.05 / texel_deg2).unwrap_or(30.).min(20.)
 }
 
-fn background(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
+/// Adds the seeded galaxies; the light of the rest, the same everywhere.
+fn background(view: &View, out: &mut Vec<Light>) -> Light {
     let n = view.n;
     let total = igl();
     let r_slot = slot(Band::SdssR).unwrap();
@@ -742,19 +748,15 @@ fn background(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
             .sum()
     };
     let floor = per_r_flux.map(|x| x * (total[r_slot] - seeded).max(0.));
-    let mut far = vec![0.; 6 * n * n];
-    crate::parallel(&mut far, |i, av| *av = view.grid.av_at(i, n, &view.shells.edges, FAR_PC));
-    for (i, &av) in far.iter().enumerate() {
-        view.add_through(i, av, &floor, out, Layer::Background);
-    }
     let galaxies = queue(CELL_ROWS * CELL_COLUMNS / 64, |block| {
         (block * 64..(block + 1) * 64).flat_map(|cell| background_galaxies(view.seed, cell, limit)).collect::<Vec<_>>()
     });
     for g in galaxies.into_iter().flatten() {
         let i = index(g.direction, n);
         let flux = zero_r * 10f64.powf(-0.4 * g.r) / solid_angle(i, n);
-        view.add(i, FAR_PC, &per_r_flux.map(|x| x * flux), out, Layer::Background);
+        out.push(Light::new(Layer::Background, i, FAR_PC, &per_r_flux.map(|x| x * flux)));
     }
+    Light::new(Layer::Background, 0, FAR_PC, &floor)
 }
 
 #[cfg(test)]

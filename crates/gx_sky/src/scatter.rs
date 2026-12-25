@@ -52,9 +52,6 @@ struct Scatterer {
     asymmetry: f64,
     /// Extinction relative to A_V.
     relative: f64,
-    /// A_V beyond which this band's scattered light is not followed: where it alone is opaque,
-    /// as the starlight march stops, plus the margin the extinction grid samples beyond.
-    limit_av: f64,
     /// Watts in this band per watt in each grid channel, times its interpolation weight.
     weight: [f64; CHANNELS],
 }
@@ -115,7 +112,6 @@ impl Scatterer {
             albedo: outside::albedo(lambda),
             asymmetry: outside::asymmetry(lambda),
             relative,
-            limit_av: crate::OPAQUE / relative + 2.,
             weight,
         }
     }
@@ -180,47 +176,32 @@ impl Scattering {
         (!out.is_empty()).then_some(Self { bands: out })
     }
 
-    pub(crate) fn len(&self) -> usize {
-        self.bands.len()
-    }
-
-    /// Request index of each scattered band, in the order of [`Scattering::segment`]'s output.
+    /// Request index of each scattered band, in the order of [`Scattering::source`]'s output.
     pub(crate) fn outputs(&self) -> impl Iterator<Item = usize> + '_ {
         self.bands.iter().map(|b| b.out)
     }
 
-    /// Light a ray segment's dust scatters toward the observer, dimmed by the dust before it
-    /// (W m⁻² sr⁻¹ per scattered band): the segment has V extinction `av` (mag) and lies behind
-    /// `av_before`; `d` is the direction from the observer.
-    pub(crate) fn segment(&self, starlight: &Starlight, mid: Vec3, d: Vec3, av: f64, av_before: f64, out: &mut [f64]) {
-        if av <= 0. {
-            return;
-        }
+    /// What optically thick dust at `mid` would scatter toward an observer who sees it along `d`
+    /// (W m⁻² sr⁻¹ per scattered band): dust of depth Δτ behind depth τ gives this times
+    /// e^{−τ} − e^{−τ−Δτ}.
+    pub(crate) fn source(&self, starlight: &Starlight, mid: Vec3, d: Vec3) -> Vec<f32> {
         let (u, m) = starlight.raw_field(mid);
         let boost = starlight.scattering_boost(mid);
         // Light travels along −d.
         let legendre = vertical_legendre(-d[2]);
-        for (b, o) in self.bands.iter().zip(out.iter_mut()) {
-            if av_before > b.limit_av {
-                continue;
-            }
-            let g = b.asymmetry;
-            let mut phase = 0.;
-            for q in 0..CHANNELS {
-                phase += b.weight[q] * boost[q] * turned(u[q], &m[q], g, d, &legendre);
-            }
-            let source = phase * C_CM / (4. * std::f64::consts::PI) * 1e-3;
-            let (tau, before) = (av * b.relative / MAG_PER_TAU, av_before * b.relative / MAG_PER_TAU);
-            *o += b.albedo * source * -(-tau).exp_m1() * (-before).exp();
-        }
+        self.bands
+            .iter()
+            .map(|b| {
+                let phase: f64 = (0..CHANNELS).map(|q| b.weight[q] * boost[q] * turned(u[q], &m[q], b.asymmetry, d, &legendre)).sum();
+                (b.albedo * phase * C_CM / (4. * std::f64::consts::PI) * 1e-3) as f32
+            })
+            .collect()
     }
 
     /// Every young group's reflection nebula as seen from `observer`: its direction, angular
-    /// radius (rad) and flux (W m⁻²) per scattered band after the observer's extinction, whose V
-    /// column `av_to` gives for a direction, distance and the band's cap on it.
-    pub(crate) fn nebulae(&self, starlight: &Starlight, observer: Vec3, av_to: impl Fn(Vec3, f64, f64) -> f64, mut emit: impl FnMut(Vec3, f64, &[(usize, f64)])) {
+    /// radius (rad), distance (pc) and flux (W m⁻²) per scattered band before the dust in front of it.
+    pub(crate) fn nebulae(&self, starlight: &Starlight, observer: Vec3, mut emit: impl FnMut(Vec3, f64, f64, Vec<(usize, f64)>)) {
         let r_c = cell_radius_pc();
-        let mut flux = Vec::with_capacity(self.bands.len());
         for s in starlight.young_sources() {
             let delta: Vec3 = std::array::from_fn(|k| s.centre_pc[k] - observer[k]);
             let distance = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
@@ -229,20 +210,14 @@ impl Scattering {
                 continue;
             }
             let direction = delta.map(|v| v / distance);
-            flux.clear();
             // One disc for every band, the size the nebula has in V.
             let radius = nebula(s.av_per_pc / MAG_PER_TAU * r_c).1 * r_c;
-            for b in &self.bands {
+            let flux = self.bands.iter().map(|b| {
                 let luminosity = ((0..GRID_BANDS).map(|q| b.weight[q] * s.luminosity_lsun[q]).sum::<f64>() + b.weight[H_ALPHA] * s.h_alpha_lsun) * L_SUN_W;
-                let av = av_to(direction, distance, b.limit_av);
-                if av >= b.limit_av {
-                    continue;
-                }
                 let share = nebula(s.av_per_pc * b.relative / MAG_PER_TAU * r_c).0;
-                let seen = b.albedo * luminosity * share / (4. * std::f64::consts::PI * (distance * PC_M).powi(2)) * 10f64.powf(-0.4 * av * b.relative);
-                flux.push((b.out, seen));
-            }
-            emit(direction, (radius / distance).atan(), &flux);
+                (b.out, b.albedo * luminosity * share / (4. * std::f64::consts::PI * (distance * PC_M).powi(2)))
+            });
+            emit(direction, (radius / distance).atan(), distance, flux.collect());
         }
     }
 }

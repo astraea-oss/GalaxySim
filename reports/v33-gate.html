@@ -94,15 +94,20 @@
 </ol>
 
 <h2>Postcards</h2>
-<p>All 22 are in <a href="sky/index.html">the gallery</a> (V band). I looked at every one. There are no blank faces and
+<p>All 22 are in <a href="sky/v33/index.html">the gallery</a> (V band). I looked at every one. There are no blank faces and
   no seams at cube edges.</p>
 <div class="pics">
-  <figure><img src="sky/Sol-42.png" alt="Sky from Sol, seed 42, with blocky dust and a straight edge at the Galactic centre"><figcaption class="small">From Sol, seed 42</figcaption></figure>
-  <figure><img src="sky/Sol-43.png" alt="Sky from Sol, seed 43, with a large white disc at the left"><figcaption class="small">From Sol, seed 43</figcaption></figure>
-  <figure><img src="sky/Face-on.png" alt="Galaxy face-on, with one ring-like square dust patch and no dust lanes"><figcaption class="small">Face-on from 30 kpc</figcaption></figure>
-  <figure><img src="sky/Oblique.png" alt="Galaxy from an angle, with one dust patch beside the bar"><figcaption class="small">Oblique from 30 kpc</figcaption></figure>
+  <figure><img src="sky/v33/Sol-42.png" alt="Sky from Sol, seed 42, with blocky dust and a straight edge at the Galactic centre"><figcaption class="small">From Sol, seed 42</figcaption></figure>
+  <figure><img src="sky/v33/Sol-43.png" alt="Sky from Sol, seed 43, with a large white disc at the left"><figcaption class="small">From Sol, seed 43</figcaption></figure>
+  <figure><img src="sky/v33/Face-on.png" alt="Galaxy face-on, with one ring-like square dust patch and no dust lanes"><figcaption class="small">Face-on from 30 kpc</figcaption></figure>
+  <figure><img src="sky/v33/Oblique.png" alt="Galaxy from an angle, with one dust patch beside the bar"><figcaption class="small">Oblique from 30 kpc</figcaption></figure>
 </div>
 <h3>What looks wrong</h3>
+<p><b>Note added 25 December 2026: fixed after this gate.</b> The first two defects below, blocky dust and missing dust
+  seen from outside, came from the coarse dust sampling. The bake now draws dust at the image’s own resolution
+  (commit <code>c428059</code>, merged after model version 34). This report still describes v33: its pictures are kept in
+  <code>sky/v33</code>, and <a href="sky/index.html">the current gallery</a> has the new ones. The results on this page
+  were not measured again.</p>
 <ul>
   <li><b>Blocky, hard-edged dust, in every view from Sol.</b> Dark patches are rectangles, and a straight horizontal edge
     crosses the Galactic centre. The bake follows 33 × 33 dust sight lines per cube face
