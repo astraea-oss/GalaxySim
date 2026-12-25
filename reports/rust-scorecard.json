@@ -1481,7 +1481,7 @@
       "key": "ir_dirbe_100um_per_hydrogen",
       "label": "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "published": 0.61,
-      "rust": 0.5115303544774387,
+      "rust": 0.5115303548609225,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1496,7 +1496,7 @@
       "label": "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "pending": "follow-up to #56: PAH charge balance",
       "published": 0.029,
-      "rust": 0.015570799488647181,
+      "rust": 0.015570799498183805,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1510,7 +1510,7 @@
       "key": "ir_dirbe_240um_per_hydrogen",
       "label": "250 µm (DIRBE 240 µm) emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)",
       "published": 0.84,
-      "rust": 0.6720146469257811,
+      "rust": 0.6720146471893786,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1524,7 +1524,7 @@
       "key": "ir_dust_power_per_hydrogen",
       "label": "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)",
       "published": 3.4,
-      "rust": 3.8711564824975375,
+      "rust": 3.871156484868466,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1568,7 +1568,7 @@
       "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (β = 1.8, 100–500 µm; K)",
       "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
       "published": 17.6,
-      "rust": 19.49050314311443,
+      "rust": 19.49050314319919,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1765,7 +1765,7 @@
       "key": "lines_sky_em_sinb_log_mean",
       "label": "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)",
       "published": 0.146,
-      "rust": 0.05505865028362705,
+      "rust": 0.05505865053388,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1779,7 +1779,7 @@
       "key": "lines_sky_em_sinb_log_sigma",
       "label": "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°",
       "published": 0.19,
-      "rust": 0.18670706179981936,
+      "rust": 0.18670706153806965,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1793,7 +1793,7 @@
       "key": "lines_sky_h_alpha_sinb",
       "label": "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)",
       "published": 0.68,
-      "rust": 0.43869390866464364,
+      "rust": 0.4386938320932352,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1807,7 +1807,7 @@
       "key": "lines_wim_n_ii_h_alpha",
       "label": "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°",
       "published": 0.5,
-      "rust": 0.4145623738949188,
+      "rust": 0.4145623775641682,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1822,7 +1822,7 @@
       "label": "[N II]/Hα from Sol where I_Hα < 1 R over where I_Hα > 3 R (medians, |b| > 10°)",
       "pending": "follow-up: the line sky at |b| > 10° spans too little Hα (σ of log EM sin|b| 0.10 against 0.19); its bright sight lines are diffuse gas at the pressure-balance temperature, not H II regions and their low [N II]",
       "published": null,
-      "rust": 1.1882160856720878,
+      "rust": 1.1882160000611954,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -1906,7 +1906,7 @@
       "key": "lines_wim_s_ii_h_alpha_1kpc",
       "label": "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°",
       "published": 0.3,
-      "rust": 0.28951894038345216,
+      "rust": 0.2895189088733061,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -3128,6 +3128,65 @@
       "rust_seeds": 1,
       "standard_error": 0.0,
       "tolerance": 0.0
+    },
+    "scattering_100um_b": {
+      "accepted": [
+        1.0,
+        4.5
+      ],
+      "citation": "Matsuoka et al. 2011, ApJ 736, 119 (Pioneer 10/11, |b| > 35°): 2.1 ± 0.1 at 0.44 µm, as compiled in Ienaka et al. 2013, ApJ 767, 80, Table 3",
+      "inside": false,
+      "key": "scattering_100um_b",
+      "label": "Scattered B light per 100 µm emission, I_ν ratio at |b| > 35° (×10⁻³)",
+      "pending": "follow-up to #56: far-IR grain emissivity (THEMIS)",
+      "published": 2.1,
+      "rust": 4.648848654556228,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "scattering_colour_rb": {
+      "accepted": [
+        1.6,
+        2.6
+      ],
+      "citation": "Ienaka et al. 2013, ApJ 767, 80, Table 3: b(R)/b(B) 2.1 (MBM32), 2.0 (Witt et al. 2008), 2.2 (Matsuoka et al. 2011), 1.9 (Brandt & Draine 2012), 1.7–2.3 elsewhere",
+      "inside": false,
+      "key": "scattering_colour_rb",
+      "label": "Scattered light colour b(R)/b(B) at |b| > 35°",
+      "pending": "follow-up to #57: red excess of scattered starlight (extended red emission or grains)",
+      "published": 2.0,
+      "rust": 1.5663013329150264,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "scattering_h_alpha_share": {
+      "accepted": [
+        0.11,
+        0.27
+      ],
+      "citation": "Brandt & Draine 2012, ApJ 744, 129 (arXiv:1109.4175), abstract: 19 ± 4% of high-latitude Hα is scattered light, from the Hα correlation of 92,000 SDSS sky spectra with 100 µm emission",
+      "inside": false,
+      "key": "scattering_h_alpha_share",
+      "label": "Scattered share of Hα at |b| > 30°",
+      "pending": "follow-up to #57: high-latitude scattered light ~2× the observed (Hα share, b(B))",
+      "published": 0.19,
+      "rust": 0.40196111709461846,
+      "rust_seeds": 1,
+      "standard_error": 0.0
+    },
+    "scattering_share_high_latitude": {
+      "accepted": [
+        0.1,
+        0.2
+      ],
+      "citation": "Leinert et al. 1998, A&AS 127, 1, Table 39 (from Toller 1981), as read by Zagury 2007 (arXiv:0709.0826) §4.2 and §6: diffuse galactic light / integrated starlight below 0.2 at |b| ≥ 30°, 0.15–0.20 at high latitude; Masana et al. 2021, MNRAS 501, 5443, Table 4: 10 against 75 nW m⁻² sr⁻¹ at the zenith (0.13)",
+      "inside": true,
+      "key": "scattering_share_high_latitude",
+      "label": "Scattered V light / starlight at |b| > 30°",
+      "published": 0.15,
+      "rust": 0.1119668083309604,
+      "rust_seeds": 1,
+      "standard_error": 0.0
     },
     "sky_aquila_rift": {
       "accepted": [
