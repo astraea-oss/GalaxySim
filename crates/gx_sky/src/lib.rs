@@ -12,7 +12,6 @@ use gx_galaxy::{
     extinction::Band,
     medium::Medium,
     model::{self, POPULATIONS},
-    morphology::disc_structure,
     sampler::cell_births,
 };
 use std::sync::LazyLock;
@@ -506,24 +505,24 @@ fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
 /// Indices of the luminosity functions and their weights at a position: one each for the thick disc, halo and bulge,
 /// and a bilinear blend of thin-disc nodes for the old and young thin disc.
 fn luminosity_functions_at(pos: Vec3) -> [(usize, f64); 11] {
-    let warp = disc_structure(
-        (pos[0] / model::CELL_PC).floor() as i64,
-        (pos[1] / model::CELL_PC).floor() as i64,
-        model::CELL_PC,
-        model::SUN[0],
-    )
-    .1;
-    let (i, u) = bracket(&THIN_RADII, pos[0].hypot(pos[1]));
-    let (j, v) = bracket(&THIN_HEIGHTS, (pos[2] - warp).abs());
-    let mut out = [(0, 1.); 11];
-    out[1] = (1, 1.);
-    out[2] = (2, 1.);
-    let corners = [(0, 0, (1. - u) * (1. - v)), (1, 0, u * (1. - v)), (0, 1, (1. - u) * v), (1, 1, u * v)];
-    for (k, (di, dj, w)) in corners.into_iter().enumerate() {
-        out[3 + 2 * k] = (thin_index(i + di, j + dj, false), w);
-        out[4 + 2 * k] = (thin_index(i + di, j + dj, true), w);
+    luminosity_functions_along(pos[0], pos[1], model::cell_structure(pos[0], pos[1]).1)(pos[2])
+}
+
+/// [`luminosity_functions_at`] every height over (x, y), where the stellar warp is `warp`.
+fn luminosity_functions_along(x: f64, y: f64, warp: f64) -> impl Fn(f64) -> [(usize, f64); 11] {
+    let (i, u) = bracket(&THIN_RADII, x.hypot(y));
+    move |z| {
+        let (j, v) = bracket(&THIN_HEIGHTS, (z - warp).abs());
+        let mut out = [(0, 1.); 11];
+        out[1] = (1, 1.);
+        out[2] = (2, 1.);
+        let corners = [(0, 0, (1. - u) * (1. - v)), (1, 0, u * (1. - v)), (0, 1, (1. - u) * v), (1, 1, u * v)];
+        for (k, (di, dj, w)) in corners.into_iter().enumerate() {
+            out[3 + 2 * k] = (thin_index(i + di, j + dj, false), w);
+            out[4 + 2 * k] = (thin_index(i + di, j + dj, true), w);
+        }
+        out
     }
-    out
 }
 
 fn ray_position(o: Vec3, d: Vec3, s: f64) -> Vec3 {
@@ -538,21 +537,52 @@ fn extinction(m: &Medium, a: Vec3, b: Vec3) -> f64 {
 // sides of a cube seam interpolate the same column.
 const EXTINCTION_GRID_SIZE: usize = 32;
 fn parallel<T: Send>(items: &mut [T], f: impl Fn(usize, &mut T) + Sync) {
+    parallel_with(items, || (), |(), i, item| f(i, item));
+}
+
+/// Calls `f` with every item and its index on the bake's worker threads, each with its own `state`
+/// (scratch or a cache: no result may depend on it). Workers take the next chunk as they finish one,
+/// so uneven items do not leave them idle.
+fn parallel_with<T: Send, S>(items: &mut [T], state: impl Fn() -> S + Sync, f: impl Fn(&mut S, usize, &mut T) + Sync) {
     if items.is_empty() {
         return;
     }
-    let chunk = items.len().div_ceil(WORKERS);
+    let chunk = items.len().div_ceil(WORKERS * 32);
+    let chunks = std::sync::Mutex::new(items.chunks_mut(chunk).enumerate());
     std::thread::scope(|scope| {
-        for (k, part) in items.chunks_mut(chunk).enumerate() {
-            let f = &f;
-            scope.spawn(move || {
-                for (i, item) in part.iter_mut().enumerate() {
-                    f(k * chunk + i, item)
+        for _ in 0..WORKERS {
+            scope.spawn(|| {
+                let mut state = state();
+                loop {
+                    let next = chunks.lock().unwrap().next();
+                    let Some((k, part)) = next else { return };
+                    for (i, item) in part.iter_mut().enumerate() {
+                        f(&mut state, k * chunk + i, item)
+                    }
                 }
             });
         }
     });
 }
+
+/// [`model::cell_structure`], remembering the cells looked up last: neighbouring rays cross the same ones.
+struct CellStructures(Vec<([i64; 2], (f64, f64))>);
+impl CellStructures {
+    const SLOTS_LOG2: u32 = 15;
+    fn new() -> Self {
+        Self(vec![([i64::MAX; 2], (0., 0.)); 1 << Self::SLOTS_LOG2])
+    }
+    fn at(&mut self, x: f64, y: f64) -> (f64, f64) {
+        let cell = [x, y].map(|v| (v / model::CELL_PC).floor() as i64);
+        let hash = (cell[0].wrapping_mul(0x9E37_79B9).wrapping_add(cell[1]) as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let slot = &mut self.0[(hash >> (64 - Self::SLOTS_LOG2)) as usize];
+        if slot.0 != cell {
+            *slot = (cell, model::cell_structure(x, y));
+        }
+        slot.1
+    }
+}
+
 struct Shells {
     edges: Vec<f64>,
     exterior_step: Option<f64>,
@@ -773,59 +803,122 @@ fn unresolved_light(r: &Request, bands: &Bands, shells: &Shells) -> Vec<Vec<f64>
         .collect()
 }
 
-fn march(r: &Request, bands: &Bands, unresolved: &[Vec<f64>], extinction_grid: &ExtinctionGrid, shells: &Shells, i: usize) -> Vec<f64> {
-    let n = r.resolution;
-    let o = r.observer_pc;
-    let d = direction(i, n);
+/// The texel whose ray mirrors texel i's in the Galactic plane.
+fn mirrored(i: usize, n: usize) -> usize {
+    let (face, row, column) = (i / n / n, i / n % n, i % n);
+    match face / 2 {
+        0 => (face * n + n - 1 - row) * n + column,
+        1 => (face * n + row) * n + n - 1 - column,
+        _ => ((face ^ 1) * n + row) * n + column,
+    }
+}
 
-    let columns = RayColumns {
-        corners: extinction_grid.corners(i, n),
-        shells,
-        dir_z: d[2],
-    };
-    let mut light = vec![0.; bands.slots.len()];
+/// One texel's ray through the shells.
+struct Ray<'a> {
+    direction: Vec3,
+    columns: RayColumns<'a>,
+    light: Vec<f64>,
+    opaque: bool,
+}
+impl<'a> Ray<'a> {
+    fn new(grid: &'a ExtinctionGrid, shells: &'a Shells, bands: &Bands, i: usize, n: usize) -> Self {
+        let direction = direction(i, n);
+        let columns = RayColumns { corners: grid.corners(i, n), shells, dir_z: direction[2] };
+        Self { direction, columns, light: vec![0.; bands.slots.len()], opaque: false }
+    }
+}
+
+/// Starlight along the rays of texels that share their path over the plane (one, or two mirrored in
+/// it), whose stellar densities share every factor that does not depend on height.
+fn march(r: &Request, bands: &Bands, unresolved: &[Vec<f64>], shells: &Shells, structures: &mut CellStructures, rays: &mut [Ray]) {
+    let o = r.observer_pc;
+    let nb = bands.slots.len();
+    let mut transmission = vec![0.; nb];
     for (h, pair) in shells.edges.windows(2).enumerate() {
         let s = (pair[0] + pair[1]) * 0.5;
         let ds = pair[1] - pair[0];
-        let pos = ray_position(o, d, s);
-        if pos[2].abs() > HALF_HEIGHT_PC
-            || pos[0] * pos[0] + pos[1] * pos[1] > DISC_RADIUS_PC.powi(2)
-        {
+        let [x, y, _] = ray_position(o, rays[0].direction, s);
+        if x * x + y * y > DISC_RADIUS_PC.powi(2) {
             continue;
         }
-        let av = columns.midpoint_extinction(h, s);
-        if av > bands.opaque_av {
-            break;
-        }
-        // Each band stops where it alone turns opaque.
-        let transmission: Vec<f64> = bands
-            .relative_extinction
-            .iter()
-            .map(|k| if av * k > OPAQUE { 0. } else { 10f64.powf(-0.4 * av * k) })
-            .collect();
-        let densities = model::densities(pos, true);
-        let nb = bands.slots.len();
-        for (j, weight) in luminosity_functions_at(pos) {
-            let density = weight * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
-            if density == 0. {
+        let mut line = None;
+        for ray in rays.iter_mut().filter(|ray| !ray.opaque) {
+            let z = ray_position(o, ray.direction, s)[2];
+            if z.abs() > HALF_HEIGHT_PC {
                 continue;
             }
-            // Inverse square cancels shell area. Fluxes are defined at 10 pc.
-            let per_star = &unresolved[h][j * nb..(j + 1) * nb];
-            for ((light, f), t) in light.iter_mut().zip(per_star).zip(&transmission) {
-                *light += density * ds * 100. * t * f;
+            let av = ray.columns.midpoint_extinction(h, s);
+            if av > bands.opaque_av {
+                ray.opaque = true;
+                continue;
+            }
+            // Each band stops where it alone turns opaque.
+            for (t, k) in transmission.iter_mut().zip(&bands.relative_extinction) {
+                *t = if av * k > OPAQUE { 0. } else { 10f64.powf(-0.4 * av * k) };
+            }
+            let (densities, functions) = line.get_or_insert_with(|| {
+                let structure = structures.at(x, y);
+                (model::VerticalLine::new(x, y, structure), luminosity_functions_along(x, y, structure.1))
+            });
+            let densities = densities.densities(z);
+            for (j, weight) in functions(z) {
+                let density = weight * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
+                if density == 0. {
+                    continue;
+                }
+                // Inverse square cancels shell area. Fluxes are defined at 10 pc.
+                let per_star = &unresolved[h][j * nb..(j + 1) * nb];
+                for ((light, f), t) in ray.light.iter_mut().zip(per_star).zip(&transmission) {
+                    *light += density * ds * 100. * t * f;
+                }
             }
         }
-    }
-    if !extinction_grid.columns[0].lines.is_empty() {
-        for (out, l) in light.iter_mut().enumerate() {
-            *l += columns.corners.iter().map(|(c, w)| w * c.lines[out]).sum::<f64>();
+        if rays.iter().all(|ray| ray.opaque) {
+            break;
         }
     }
-    for (k, &(out, _)) in bands.infrared.iter().enumerate() {
-        light[out] += columns.corners.iter().map(|(c, w)| w * c.dust[k]).sum::<f64>();
+    for Ray { columns, light, .. } in rays {
+        for (out, l) in light.iter_mut().enumerate().filter(|_| !columns.corners[0].0.lines.is_empty()) {
+            *l += columns.corners.iter().map(|(c, w)| w * c.lines[out]).sum::<f64>();
+        }
+        for (k, &(out, _)) in bands.infrared.iter().enumerate() {
+            light[out] += columns.corners.iter().map(|(c, w)| w * c.dust[k]).sum::<f64>();
+        }
     }
-    light
+}
+
+/// The diffuse light of every texel in every requested band.
+fn march_all(r: &Request, bands: &Bands, grid: &ExtinctionGrid, shells: &Shells) -> Vec<Vec<f64>> {
+    let n = r.resolution;
+    let unresolved = unresolved_light(r, bands, shells);
+    // One item per row of texels, holding the lights of the rays it marches: a texel marches its
+    // mirror image with it, or leaves the pair to the mirror image when that comes first.
+    let mut rows: Vec<Vec<(usize, Vec<f64>)>> = vec![Vec::new(); 6 * n];
+    parallel_with(&mut rows, CellStructures::new, |structures, row, out| {
+        for i in row * n..(row + 1) * n {
+            let j = mirrored(i, n);
+            let ray = |i| Ray::new(grid, shells, bands, i, n);
+            let [x, y, z] = direction(i, n);
+            // Off powers of two, rounding can keep the pair from mirroring exactly.
+            let exact = direction(j, n) == [x, y, -z];
+            if exact && j < i {
+                continue;
+            }
+            let mut rays = vec![ray(i)];
+            if exact && j != i {
+                rays.push(ray(j));
+            }
+            march(r, bands, &unresolved, shells, structures, &mut rays);
+            out.extend([i, j].into_iter().zip(rays).map(|(i, ray)| (i, ray.light)));
+        }
+    });
+    let mut cubes = vec![vec![0.; 6 * n * n]; bands.slots.len()];
+    for (i, light) in rows.into_iter().flatten() {
+        for (cube, l) in cubes.iter_mut().zip(light) {
+            cube[i] = f64::from(l as f32);
+        }
+    }
+    cubes
 }
 
 /// Spread a source's flux (W m⁻² per band) over the texels within an angular radius of its
@@ -930,13 +1023,7 @@ pub fn bake(r: &Request) -> Bake {
         let scatter = scattering.as_ref().map(|s| (s, &*starlight));
         ExtinctionGrid::new(&m, o, &shells.edges, bands.opaque_av, dust.as_ref(), warm.as_ref().map(|d| (d, &bands)), scatter)
     });
-    let mut texels = vec![Vec::new(); 6 * n * n];
-    let unresolved = unresolved_light(r, &bands, &shells);
-    parallel(&mut texels, |i, pixel| *pixel = march(r, &bands, &unresolved, &extinction_grid, &shells, i));
-    let mut diffuse: Vec<Vec<f64>> = (0..bands.slots.len())
-        .map(|b| texels.iter().map(|t| f64::from(t[b] as f32)).collect())
-        .collect();
-    drop(texels);
+    let mut diffuse = march_all(r, &bands, &extinction_grid, &shells);
     if dust.is_some() {
         add_warm_dust(r, &bands, &starlight, &extinction_grid, &shells, &mut diffuse);
     }
@@ -1091,11 +1178,7 @@ fn sources(r: &Request, bands: &Bands, m: &Medium) -> Vec<StarAtDistance> {
     // Stars below the requested cut go back into the cube exactly once.
     let limit = r.source_limit();
 
-    let brightest = LUMINOSITY_FUNCTIONS
-        .iter()
-        .filter_map(|lf| lf.magnitudes.last().copied())
-        .fold(f64::INFINITY, f64::min);
-    let reach = 10. * 10f64.powf((limit - brightest) / 5.);
+    let reach = 10. * 10f64.powf((limit - *BRIGHTEST) / 5.);
     // Bound storage by a slab per X index even for deep requests.
     let range = |axis: f64, extent: f64| {
         ((axis - reach).max(-extent) / SAMPLE_CELL_PC).floor() as i64
@@ -1105,31 +1188,61 @@ fn sources(r: &Request, bands: &Bands, m: &Medium) -> Vec<StarAtDistance> {
     batches.resize_with(xs.clone().count(), Vec::new);
     parallel(&mut batches, |i, out| {
         for y in range(o[1], DISC_RADIUS_PC) {
-            for z in range(o[2], HALF_HEIGHT_PC) {
-                let cell = [xs.start + i as i64, y, z];
-                sample_cell(r, bands, m, cell, limit, out);
-            }
+            sample_cells(r, bands, m, [xs.start + i as i64, y], range(o[2], HALF_HEIGHT_PC), limit, out);
         }
     });
     output.extend(batches.into_iter().flatten());
     output
 }
 
+/// Absolute V of the brightest star of any luminosity function.
+static BRIGHTEST: LazyLock<f64> =
+    LazyLock::new(|| LUMINOSITY_FUNCTIONS.iter().filter_map(|lf| lf.magnitudes.last().copied()).fold(f64::INFINITY, f64::min));
+
 const SAMPLE_CELL_PC: f64 = 100.;
-fn sample_cell(r: &Request, bands: &Bands, m: &Medium, cell: [i64; 3], limit: f64, out: &mut Vec<StarAtDistance>) {
+/// The stars brighter than `limit` before extinction of the sampling cells `heights` over [x, y].
+fn sample_cells(r: &Request, bands: &Bands, m: &Medium, [x, y]: [i64; 2], heights: std::ops::Range<i64>, limit: f64, out: &mut Vec<StarAtDistance>) {
+    let [cx, cy] = [x, y].map(|v| (v as f64 + 0.5) * SAMPLE_CELL_PC);
+    if cx.hypot(cy) > DISC_RADIUS_PC {
+        return;
+    }
+    // Most columns are too far away for any star to be bright enough.
+    let mut line = None;
+    for z in heights {
+        sample_cell(r, bands, m, [x, y, z], limit, out, &mut |z| {
+            let (densities, functions) = line.get_or_insert_with(|| {
+                let structure = model::cell_structure(cx, cy);
+                (model::VerticalLine::new(cx, cy, structure), luminosity_functions_along(cx, cy, structure.1))
+            });
+            (functions(z), densities.densities(z))
+        });
+    }
+}
+
+/// One cell's stars, given the luminosity functions with their weights and the densities at a height
+/// over its centre.
+fn sample_cell(
+    r: &Request,
+    bands: &Bands,
+    m: &Medium,
+    cell: [i64; 3],
+    limit: f64,
+    out: &mut Vec<StarAtDistance>,
+    line: &mut impl FnMut(f64) -> ([(usize, f64); 11], model::Densities),
+) {
     let o = r.observer_pc;
     let center = cell.map(|v| (v as f64 + 0.5) * SAMPLE_CELL_PC);
     let closest = length(std::array::from_fn(|k| {
         ((center[k] - o[k]).abs() - SAMPLE_CELL_PC / 2.).max(0.)
     }))
     .max(FIELD_RADIUS_PC);
-    if center[0].hypot(center[1]) > DISC_RADIUS_PC {
+    let max_v = limit - distance_modulus(closest);
+    if *BRIGHTEST >= max_v {
         return;
     }
-    let max_v = limit - distance_modulus(closest);
-    let densities = model::densities(center, true);
+    let (functions, densities) = line(center[2]);
     // The nearest thin-disc node supplies each draw, so a cell's stars never depend on its neighbours.
-    let mut nearest: Vec<_> = luminosity_functions_at(center).to_vec();
+    let mut nearest: Vec<_> = functions.to_vec();
     let pick = (0..4).max_by(|&a, &b| nearest[3 + 2 * a].1.total_cmp(&nearest[3 + 2 * b].1)).unwrap();
     for k in 0..2 {
         nearest[3 + k] = (nearest[3 + 2 * pick + k].0, 1.);
@@ -1198,6 +1311,21 @@ mod tests {
         }
     }
 
+    /// The march pairs each texel with its mirror image in the Galactic plane; at powers of two the pair
+    /// mirrors to the last bit, so none is marched alone.
+    #[test]
+    fn a_texels_mirror_image_looks_the_same_way_across_the_plane() {
+        for n in [1, 5, 8, 64] {
+            for i in 0..6 * n * n {
+                let (j, [x, y, z]) = (mirrored(i, n), direction(i, n));
+                assert_eq!(mirrored(j, n), i);
+                let d = direction(j, n);
+                assert!((0..3).all(|k| (d[k] - [x, y, -z][k]).abs() < 1e-15), "n {n}, texel {i}");
+                assert!(!n.is_power_of_two() || d == [x, y, -z], "n {n}, texel {i}");
+            }
+        }
+    }
+
     /// The Hα sky glows along the Galactic plane, and broad R, whose passband holds Hα, carries at
     /// least its in-band share of the Hα band's light on every texel (each line at its own
     /// extinction, so the two agree texel by texel).
@@ -1233,7 +1361,7 @@ mod tests {
             let cell = |limit: f64| {
                 let r = Request { seed: 42, observer_pc: model::SUN, own_system: None, bands: vec![Band::LandoltV.into()], resolution: 1, magnitude_limit: limit };
                 let mut out = Vec::new();
-                sample_cell(&r, &bands, &m, [x, 0, z], limit, &mut out);
+                sample_cells(&r, &bands, &m, [x, 0], z..z + 1, limit, &mut out);
                 out.into_iter().map(|(s, star)| (s, star.direction, star.flux_w_m2, star.apparent_v)).collect::<Vec<_>>()
             };
             // Apparent V holds extinction; the cut in the walk is before it, so compare what both cuts keep.

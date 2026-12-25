@@ -49,8 +49,8 @@ exceed the local field radius.
 `SkyBand::Infrared(InfraredBand)` adds dust emission at 3.3 and 7.7 µm (PAH),
 12, 24, 70, 100, 160, 250, 350 and 500 µm. Requests mix them freely with the
 optical bands (`Request.bands: Vec<SkyBand>`; a `Band` converts with `.into()`).
-Adding infrared bands leaves the optical cubes bit-identical. Optical-only
-requests never build the starlight grid, so the 60 s optical bake costs nothing more.
+Adding infrared bands leaves the optical cubes bit-identical. Every bake builds the
+starlight grid if its seed has none yet; the 60 s budget covers the grid and a V bake.
 
 - **Emission per H** comes from `data/dust_emission.json`, our own Draine & Li
   2007 MW3.1_60 dust physics against starlight intensity U
@@ -58,8 +58,8 @@ requests never build the starlight grid, so the 60 s optical bake costs nothing 
   the same power with 1.75× the big grains' far-infrared emissivity, so it
   emits colder. Each phase's dust counts as hydrogen at the table's
   dust-to-gas ratio, so the model's dust gradient shows.
-- **The starlight grid** (`Starlight::of(seed)`, ~40 s to build on 24 threads and
-  about 110 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
+- **The starlight grid** (`Starlight::of(seed)`, ~90 s of CPU time to build on
+  eight threads and about 110 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
   Its sources are the field luminosity functions plus every young group explicitly, with
   their ionising light reprocessed as Case B line light. It convolves them by
   FFT with a kernel dimmed by the medium's diffuse dust at the solar circle.
@@ -265,8 +265,9 @@ See [reference terms](../../data/README.md#sky-scorecard-references-adr-0003).
 The gallery in `reports/sky/index.html` uses fixed Sol seeds 42–61 and
 two exterior views at seed 42 (V band). The log stretch belongs only to the
 report. The timing in `reports/sky-budget.json` includes population synthesis
-and excludes file output. A V-only 6 × 1024² bake took 51.9 s on eight threads
-of an AMD Ryzen 9 7900X3D shared with other builds (load ≈ 21). Other galaxies
-took 2.4 s of that, mostly the Local Group line queries (~10⁴ of them). It was not pinned.
+and excludes file output. Starlight grid and V-only 6 × 1024² bake together took 63.8 s
+(25.2 + 38.6 s, 351 s of CPU time) on eight threads of an AMD Ryzen 9 7900X3D shared with other
+builds at load ≈ 30, the run in the report, and 80.7 s (357 s of CPU time) at load ≈ 50: over the
+60 s budget on a machine this busy, and not yet timed on an idle one.
 Each extra band adds marcher work. A mid-range eight-core machine still needs
 a fresh timing.

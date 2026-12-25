@@ -140,7 +140,8 @@ const THICK_TO_THIN_MEAN_MASS: f64 = 0.303 / 0.327;
 const OUTER_BREAK_PC: f64 = 11000.0;
 
 pub fn bar_cos_sin() -> (f64, f64) {
-    (cos(BAR_ANGLE), sin(BAR_ANGLE))
+    static AXES: OnceLock<(f64, f64)> = OnceLock::new();
+    *AXES.get_or_init(|| (cos(BAR_ANGLE), sin(BAR_ANGLE)))
 }
 
 fn smooth_radial_distance(distance: f64, width: f64) -> f64 {
@@ -215,35 +216,63 @@ fn disk_weight_factors(radial: f64, disk_radius: f64, radial_upper: Option<f64>)
     let odds = thick / thin;
     let outer = radial_upper.map_or(disk_radius, disk_equivalent_radius);
     let min_odds = odds * exp(upper_shift);
-    let max_odds = odds * exp(shift + (outer - disk_radius) * (1.0 / rd1 - 1.0 / rd2));
+    // At a point (no upper radius) the two are the same.
+    let max_odds = if radial_upper.is_none() { min_odds } else { odds * exp(shift + (outer - disk_radius) * (1.0 / rd1 - 1.0 / rd2)) };
     ((1.0 + odds) / (1.0 + min_odds), (1.0 + 1.0 / odds) / (1.0 + 1.0 / max_odds))
 }
 
 pub fn halo_profile(radius: f64, height: f64) -> f64 {
+    static SOLAR: OnceLock<f64> = OnceLock::new();
+    let solar = *SOLAR.get_or_init(|| hypot(SUN[0], HALO_CORE_PC));
     let r = (radius * radius + (height / 0.64) * (height / 0.64) + HALO_CORE_PC * HALO_CORE_PC).sqrt();
-    pow(hypot(SUN[0], HALO_CORE_PC) / r, 2.8)
+    pow(solar / r, 2.8)
+}
+
+/// The part of [`bulge_profile`]'s exponent that depends on the place in the plane.
+fn bulge_plane(major: f64, minor: f64) -> f64 {
+    let (length, width, _) = BULGE_SCALES_PC;
+    pow(major.abs() / length, BULGE_PLANE_EXPONENT) + pow(minor.abs() / width, BULGE_PLANE_EXPONENT)
+}
+
+fn bulge_at(plane: f64, height: f64) -> f64 {
+    let (_, _, depth) = BULGE_SCALES_PC;
+    BULGE_DENSITY * exp(-0.5 * (plane + (height / depth) * (height / depth)))
 }
 
 pub fn bulge_profile(major: f64, minor: f64, height: f64) -> f64 {
-    let (length, width, depth) = BULGE_SCALES_PC;
-    let plane = pow(major.abs() / length, BULGE_PLANE_EXPONENT) + pow(minor.abs() / width, BULGE_PLANE_EXPONENT);
-    BULGE_DENSITY * exp(-0.5 * (plane + (height / depth) * (height / depth)))
+    bulge_at(bulge_plane(major, minor), height)
 }
 
 /// Flattened bar tapered at the ends and suppressed inside the bulge.
 pub fn long_bar_profile(major: f64, minor: f64, height: f64, outer_major: Option<f64>) -> f64 {
-    let distance = major.abs();
-    let along = distance / BAR_TAPER_END_PC;
-    if along >= 1.0 {
-        return 0.0;
+    LongBar::new(major, minor, outer_major).at(height)
+}
+
+/// The factors of [`long_bar_profile`] at one place in the plane: its amplitude there and the part of
+/// its exponent that does not depend on height. None beyond the bar's end.
+#[derive(Clone, Copy, Debug)]
+struct LongBar(Option<(f64, f64)>);
+
+impl LongBar {
+    fn new(major: f64, minor: f64, outer_major: Option<f64>) -> LongBar {
+        let distance = major.abs();
+        let along = distance / BAR_TAPER_END_PC;
+        if along >= 1.0 {
+            return LongBar(None);
+        }
+        let inner = outer_major.unwrap_or(distance);
+        let inner_taper = -expm1(-0.5 * (inner / BAR_INNER_SCALE_PC) * (inner / BAR_INNER_SCALE_PC));
+        let taper = 1.0 - pow(along, 8.0);
+        let outer_taper = taper * taper;
+        LongBar(Some((
+            LONG_BAR_DENSITY * inner_taper * outer_taper,
+            -distance / BAR_RADIAL_SCALE_PC - 0.5 * (minor / BAR_WIDTH_PC) * (minor / BAR_WIDTH_PC),
+        )))
     }
-    let inner = outer_major.unwrap_or(distance);
-    let inner_taper = -expm1(-0.5 * (inner / BAR_INNER_SCALE_PC) * (inner / BAR_INNER_SCALE_PC));
-    let outer_taper = (1.0 - pow(along, 8.0)) * (1.0 - pow(along, 8.0));
-    LONG_BAR_DENSITY
-        * inner_taper
-        * outer_taper
-        * exp(-distance / BAR_RADIAL_SCALE_PC - 0.5 * (minor / BAR_WIDTH_PC) * (minor / BAR_WIDTH_PC) - height / BAR_HEIGHT_PC)
+
+    fn at(&self, height: f64) -> f64 {
+        self.0.map_or(0.0, |(amplitude, exponent)| amplitude * exp(exponent - height / BAR_HEIGHT_PC))
+    }
 }
 
 fn thin_density() -> f64 {
@@ -267,47 +296,90 @@ pub struct Bounds {
 }
 
 pub fn densities_from_bounds(radial: f64, height: f64, major: f64, minor: f64, bounds: Bounds, arms: f64) -> Densities {
-    let thin_density = thin_density();
-    let disk_radius = disk_equivalent_radius(radial);
-    let lower_flare = disk_flare_factors(radial);
-    let upper_flare = bounds.radial_upper.map_or(lower_flare, disk_flare_factors);
-    let mix = disk_weight_factors(radial, disk_radius, bounds.radial_upper);
     let thin_height = bounds.thin_height.unwrap_or(height);
-    let lows = [lower_flare.0, lower_flare.1];
-    let highs = [upper_flare.0, upper_flare.1];
-    let adjustments = [mix.0, mix.1];
-    let heights = [thin_height, height];
-    let mut discs = [0.0; 2];
-    for i in 0..2 {
-        let (rd, zd, weight) = DISCS[i];
-        let z = heights[i];
-        let flare = (z / zd).max(lows[i]).min(highs[i]);
-        discs[i] = thin_density * weight * disk_profile(disk_radius, z / flare, rd, zd) / flare * adjustments[i];
+    PlaneFactors::new(radial, major, minor, bounds, arms).at(height, thin_height)
+}
+
+/// Every factor of the densities that depends on the place in the plane alone.
+#[derive(Clone, Copy, Debug)]
+struct PlaneFactors {
+    radial: f64,
+    disk_radius: f64,
+    lows: [f64; 2],
+    highs: [f64; 2],
+    adjustments: [f64; 2],
+    bulge: f64,
+    bar: LongBar,
+    arms: f64,
+}
+
+impl PlaneFactors {
+    fn new(radial: f64, major: f64, minor: f64, bounds: Bounds, arms: f64) -> PlaneFactors {
+        let disk_radius = disk_equivalent_radius(radial);
+        let lower_flare = disk_flare_factors(radial);
+        let upper_flare = bounds.radial_upper.map_or(lower_flare, disk_flare_factors);
+        let mix = disk_weight_factors(radial, disk_radius, bounds.radial_upper);
+        PlaneFactors {
+            radial,
+            disk_radius,
+            lows: [lower_flare.0, lower_flare.1],
+            highs: [upper_flare.0, upper_flare.1],
+            adjustments: [mix.0, mix.1],
+            bulge: bulge_plane(major, minor),
+            bar: LongBar::new(major, minor, bounds.outer_major),
+            arms,
+        }
     }
-    let mut bulge = bulge_profile(major, minor, height);
-    bulge += long_bar_profile(major, minor, height, bounds.outer_major);
-    [discs[0] * arms, discs[1], thin_density * 0.005 * halo_profile(radial, height), bulge]
+
+    fn at(&self, height: f64, thin_height: f64) -> Densities {
+        let thin_density = thin_density();
+        let heights = [thin_height, height];
+        let mut discs = [0.0; 2];
+        for i in 0..2 {
+            let (rd, zd, weight) = DISCS[i];
+            let z = heights[i];
+            let flare = (z / zd).max(self.lows[i]).min(self.highs[i]);
+            discs[i] = thin_density * weight * disk_profile(self.disk_radius, z / flare, rd, zd) / flare * self.adjustments[i];
+        }
+        let mut bulge = bulge_at(self.bulge, height);
+        bulge += self.bar.at(height);
+        [discs[0] * self.arms, discs[1], thin_density * 0.005 * halo_profile(self.radial, height), bulge]
+    }
+}
+
+/// The densities along one vertical line: [`densities`] at every height over a place in the plane,
+/// with what does not depend on height worked out once.
+#[derive(Clone, Copy, Debug)]
+pub struct VerticalLine {
+    plane: PlaneFactors,
+    warp: f64,
+}
+
+impl VerticalLine {
+    /// The line through (x, y), with the spiral structure and warp of its sampling cells
+    /// ([`cell_structure`]).
+    pub fn new(x: f64, y: f64, (arms, warp): (f64, f64)) -> VerticalLine {
+        let (bc, bs) = bar_cos_sin();
+        let major = bc * x + bs * y;
+        let minor = -bs * x + bc * y;
+        VerticalLine { plane: PlaneFactors::new(hypot(x, y), major, minor, Bounds::default(), arms), warp }
+    }
+
+    pub fn densities(&self, z: f64) -> Densities {
+        self.plane.at(z.abs(), (z - self.warp).abs())
+    }
+}
+
+/// (spiral contrast, warp height in pc) of the vertical column of [`CELL_PC`] sampling cells holding
+/// (x, y).
+pub fn cell_structure(x: f64, y: f64) -> (f64, f64) {
+    disc_structure(floor(x / CELL_PC) as i64, floor(y / CELL_PC) as i64, CELL_PC, SUN[0])
 }
 
 /// Densities at a point (Galactocentric pc), with spiral structure and the warp.
 pub fn densities(position: [f64; 3], structured: bool) -> Densities {
     let [x, y, z] = position;
-    let (bc, bs) = bar_cos_sin();
-    let major = bc * x + bs * y;
-    let minor = -bs * x + bc * y;
-    let (arms, warp) = if structured {
-        disc_structure(floor(x / CELL_PC) as i64, floor(y / CELL_PC) as i64, CELL_PC, SUN[0])
-    } else {
-        (1.0, 0.0)
-    };
-    densities_from_bounds(
-        hypot(x, y),
-        z.abs(),
-        major,
-        minor,
-        Bounds { thin_height: Some((z - warp).abs()), ..Bounds::default() },
-        arms,
-    )
+    VerticalLine::new(x, y, if structured { cell_structure(x, y) } else { (1.0, 0.0) }).densities(z)
 }
 
 pub fn min_abs(low: f64, high: f64) -> f64 {

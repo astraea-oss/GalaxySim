@@ -44,8 +44,8 @@
 //!   cloud's volume-mean heating factor, from its mean column (uniform sphere of its mass and
 //!   radius, the medium's N_H/E(B−V) of depleted gas), applies to its molecular gas.
 use crate::dust::{DustState, InfraredBand, TABLE, emission_per_hydrogen};
-use crate::fft::{Complex, fft3};
-use crate::{Component, LUMINOSITY_FUNCTIONS, LuminosityFunction, WORKERS, luminosity_functions_at, outside::planck_above, parallel, photometry};
+use crate::fft::{Complex, Extent, fft3};
+use crate::{Component, LUMINOSITY_FUNCTIONS, LuminosityFunction, luminosity_functions_along, outside::planck_above, parallel, photometry};
 use gx_core::PerSeed;
 use gx_galaxy::{
     clusters::{GROUP_TILE_PC, YoungGroup, groups_in_tile, member_births},
@@ -304,43 +304,63 @@ fn function_light() -> Vec<[f64; CHANNELS]> {
         .collect()
 }
 
-/// Stellar emissivity (L☉ pc⁻³ per band) at a point, without young stars.
-fn emissivity(p: Vec3, light: &[[f64; CHANNELS]]) -> [f64; CHANNELS] {
-    let densities = model::densities(p, true);
-    let mut out = [0.; CHANNELS];
-    for (j, w) in luminosity_functions_at(p) {
-        let d = w * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
-        if d > 0. {
-            for b in 0..CHANNELS {
-                out[b] += d * light[j][b];
-            }
-        }
-    }
-    out
-}
-
-/// Cell mean emissivity: Gauss–Legendre points per axis (`xy` across, `z` through).
-fn cell_emissivity(layout: &Layout, i: usize, xy: usize, z: usize, light: &[[f64; CHANNELS]]) -> [f64; CHANNELS] {
-    let c = layout.centre(i);
-    let h = layout.cell_pc;
-    let nodes = |n: usize| -> Vec<(f64, f64)> {
-        match n {
-            1 => vec![(0., 1.)],
-            2 => vec![(-0.5 / 3f64.sqrt(), 0.5), (0.5 / 3f64.sqrt(), 0.5)],
-            _ => vec![(-0.5 * 0.6f64.sqrt(), 5. / 18.), (0., 8. / 18.), (0.5 * 0.6f64.sqrt(), 5. / 18.)],
-        }
-    };
-    let mut out = [0.; CHANNELS];
-    for &(ox, wx) in &nodes(xy) {
-        for &(oy, wy) in &nodes(xy) {
-            for &(oz, wz) in &nodes(z) {
-                let e = emissivity([c[0] + ox * h, c[1] + oy * h, c[2] + oz * h], light);
+/// Stellar emissivity (L☉ pc⁻³ per band) at every height over (x, y), without young stars.
+fn emissivity(x: f64, y: f64, light: &[[f64; CHANNELS]]) -> impl Fn(f64) -> [f64; CHANNELS] {
+    let structure = model::cell_structure(x, y);
+    let line = model::VerticalLine::new(x, y, structure);
+    let functions = luminosity_functions_along(x, y, structure.1);
+    move |z| {
+        let densities = line.densities(z);
+        let mut out = [0.; CHANNELS];
+        for (j, w) in functions(z) {
+            let d = w * densities[LUMINOSITY_FUNCTIONS[j].component.population()];
+            if d > 0. {
                 for b in 0..CHANNELS {
-                    out[b] += wx * wy * wz * e[b];
+                    out[b] += d * light[j][b];
                 }
             }
         }
+        out
     }
+}
+
+/// Mean emissivity of every cell of a layout that `wanted` (given its centre) accepts, by
+/// Gauss–Legendre points per axis (`xy` across, `z` through); zero elsewhere.
+fn cell_emissivities(layout: &Layout, xy: usize, z: usize, light: &[[f64; CHANNELS]], wanted: impl Fn(Vec3) -> bool + Sync) -> Vec<[f64; CHANNELS]> {
+    let h = layout.cell_pc;
+    let nodes = |n: usize| -> &'static [(f64, f64)] {
+        static NODES: LazyLock<[Vec<(f64, f64)>; 3]> = LazyLock::new(|| {
+            [
+                vec![(0., 1.)],
+                vec![(-0.5 / 3f64.sqrt(), 0.5), (0.5 / 3f64.sqrt(), 0.5)],
+                vec![(-0.5 * 0.6f64.sqrt(), 5. / 18.), (0., 8. / 18.), (0.5 * 0.6f64.sqrt(), 5. / 18.)],
+            ]
+        });
+        &NODES[n - 1]
+    };
+    // Column by column, so that every height over a node shares its place in the plane.
+    let plane = layout.n[0] * layout.n[1];
+    let mut columns = vec![Vec::new(); plane];
+    parallel(&mut columns, |i, column: &mut Vec<[f64; CHANNELS]>| {
+        *column = vec![[0.; CHANNELS]; layout.n[2]];
+        let cells: Vec<(usize, Vec3)> = (0..layout.n[2]).map(|k| (k, layout.centre(k * plane + i))).filter(|&(_, c)| wanted(c)).collect();
+        let Some(&(_, c)) = cells.first() else { return };
+        for &(ox, wx) in nodes(xy) {
+            for &(oy, wy) in nodes(xy) {
+                let e = emissivity(c[0] + ox * h, c[1] + oy * h, light);
+                for &(k, c) in &cells {
+                    for &(oz, wz) in nodes(z) {
+                        let e = e(c[2] + oz * h);
+                        for b in 0..CHANNELS {
+                            column[k][b] += wx * wy * wz * e[b];
+                        }
+                    }
+                }
+            }
+        }
+    });
+    let mut out = vec![[0.; CHANNELS]; layout.len()];
+    parallel(&mut out, |i, e| *e = columns[i % plane][i / plane]);
     out
 }
 
@@ -385,44 +405,52 @@ fn attenuation(m: &Medium) -> (Attenuation, f64, f64) {
     (Attenuation { direct, heating }, thickness, vertical / count as f64 / 1.085_736)
 }
 
+/// Kernel values of a pair of channels, one packed complex value per kernel: the direct light's
+/// isotropic, flux x, y, z and vertical quadrupole P₂, and the heating field's isotropic one.
+type Kernels = [Complex; KERNELS];
+
 /// Kernel values for a displacement (pc) from source to target, cell-averaged over the source
-/// cell near the origin: [isotropic, flux x, y, z, vertical quadrupole P₂] × cell volume.
-fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; 5] {
-    let point = |s: Vec3| -> [f64; 5] {
-        let r2 = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
-        let r = r2.sqrt();
-        let path = if s[2].abs() * r > 0. { r.min(thickness * r / s[2].abs()) } else { r };
-        let v = (-kappa * path).exp() / (4. * std::f64::consts::PI * r2);
-        let mu = s[2] / r;
-        [v, v * s[0] / r, v * s[1] / r, v * mu, v * 0.5 * (3. * mu * mu - 1.)]
-    };
-    let reach = d.iter().map(|v| (v / h).abs().round() as i64).max().unwrap();
-    let n = match reach {
+/// cell near the origin, times the cell volume. `kappa` holds the direct and heating attenuation of
+/// each of the pair's channels.
+fn kernels(d: Vec3, h: f64, kappa: [[f64; 2]; 2], thickness: f64) -> Kernels {
+    let n = match reach(d, h) {
         0 => 24,
         1 => 6,
         2 => 4,
         _ => 1,
     };
-    let mut out = [0.; 5];
+    let mut out = [[0.; 2]; KERNELS];
     for i in 0..n {
         for j in 0..n {
             for k in 0..n {
                 let o = [i, j, k].map(|v| ((v as f64 + 0.5) / n as f64 - 0.5) * h);
-                let v = point([d[0] - o[0], d[1] - o[1], d[2] - o[2]]);
-                for q in 0..5 {
-                    out[q] += v[q];
+                let s = [d[0] - o[0], d[1] - o[1], d[2] - o[2]];
+                let r2 = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
+                let r = r2.sqrt();
+                let path = if s[2].abs() * r > 0. { r.min(thickness * r / s[2].abs()) } else { r };
+                let area = 4. * std::f64::consts::PI * r2;
+                let mu = s[2] / r;
+                for (channel, [direct, heating]) in kappa.into_iter().enumerate() {
+                    let v = (-direct * path).exp() / area;
+                    let values = [v, v * s[0] / r, v * s[1] / r, v * mu, v * 0.5 * (3. * mu * mu - 1.), (-heating * path).exp() / area];
+                    for (o, v) in out.iter_mut().zip(values) {
+                        o[channel] += v;
+                    }
                 }
             }
         }
     }
     let scale = h * h * h / (n * n * n) as f64;
-    out.map(|v| v * scale)
+    out.map(|v| v.map(|v| (v * scale) as f32))
 }
 
-#[derive(Clone, Copy)]
-struct Shared<T>(*mut T);
-unsafe impl<T> Send for Shared<T> {}
-unsafe impl<T> Sync for Shared<T> {}
+/// Largest offset along any axis, in cells.
+fn reach(d: Vec3, h: f64) -> i64 {
+    d.iter().map(|v| (v / h).abs().round() as i64).max().unwrap()
+}
+
+/// Displacements up to this many cells along every axis have their kernels averaged over the cell.
+const AVERAGED_REACH: usize = 2;
 
 fn cmul(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
     (a.0 * b.0 - a.1 * b.1, a.0 * b.1 + a.1 * b.0)
@@ -440,95 +468,105 @@ fn c64(v: Complex) -> (f64, f64) {
 fn propagate(layout: &Layout, sets: &[&[[f64; CHANNELS]]], attenuation: &Attenuation, thickness: f64) -> Vec<Vec<[[f32; KERNELS]; CHANNELS]>> {
     let [nx, ny, nz] = layout.n;
     let p = [2 * nx, 2 * ny, 2 * nz];
-    let total = p[0] * p[1] * p[2];
+    let (row, plane) = (p[0], p[0] * p[1]);
+    let total = plane * p[2];
     let h = layout.cell_pc;
     let mut outs = vec![vec![[[0f32; KERNELS]; CHANNELS]; layout.len()]; sets.len()];
-    let pad_index = |x: usize, y: usize, z: usize| (z * p[1] + y) * p[0] + x;
-    let negative = |i: usize| {
-        let (x, y, z) = (i % p[0], i / p[0] % p[1], i / p[0] / p[1]);
-        pad_index((p[0] - x) % p[0], (p[1] - y) % p[1], (p[2] - z) % p[2])
+    // Each row's mirror image, k → −k along y and z.
+    let negative_row = |r: usize| {
+        let (y, z) = (r % p[1], r / p[1]);
+        (p[2] - z) % p[2] * p[1] + (p[1] - y) % p[1]
     };
-    for pair in [(0, Some(1)), (2, Some(3)), (4, Some(5))] {
+    for pair in [[0, 1], [2, 3], [4, 5]] {
         let xs: Vec<Vec<Complex>> = sets
             .iter()
             .map(|emissivity| {
                 let mut x = vec![[0f32; 2]; total];
-                for i in 0..layout.len() {
-                    let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
-                    let a = emissivity[i][pair.0];
-                    let b = pair.1.map_or(0., |k| emissivity[i][k]);
-                    x[pad_index(cx, cy, cz)] = [a as f32, b as f32];
-                }
-                fft3(&mut x, p, false);
+                let mut rows: Vec<&mut [Complex]> = x.chunks_mut(row).collect();
+                parallel(&mut rows, |r, line| {
+                    let (y, z) = (r % p[1], r / p[1]);
+                    if y < ny && z < nz {
+                        for (x, v) in line[..nx].iter_mut().enumerate() {
+                            *v = pair.map(|b| emissivity[(z * ny + y) * nx + x][b] as f32);
+                        }
+                    }
+                });
+                fft3(&mut x, p, false, Extent::PaddedInput);
                 x
             })
             .collect();
+        // Each kernel is even or odd along each axis, exactly so where it is not averaged over a
+        // cell: one octant of displacements holds them all.
+        let kappa = pair.map(|b| [attenuation.direct[b], attenuation.heating[b]]);
+        let mut octant = vec![[[0f32; 2]; KERNELS]; layout.len()];
+        parallel(&mut octant, |i, k| {
+            let d = [i % nx, i / nx % ny, i / nx / ny];
+            if d.iter().any(|&c| c > AVERAGED_REACH) {
+                *k = kernels(d.map(|c| c as f64 * h), h, kappa, thickness);
+            }
+        });
+        let signed = |c: usize, n: usize| if c < n { c as i64 } else { c as i64 - 2 * n as i64 };
+        let side = 2 * AVERAGED_REACH + 1;
+        let mut averaged = vec![[[0f32; 2]; KERNELS]; side * side * side];
+        parallel(&mut averaged, |i, k| {
+            let d = [i % side, i / side % side, i / side / side].map(|c| (c as i64 - AVERAGED_REACH as i64) as f64 * h);
+            *k = kernels(d, h, kappa, thickness);
+        });
         for t in 0..KERNELS {
-            let mut y = vec![[0f32; 2]; total];
-            // The last kernel is the heating field's isotropic one.
-            let (kappa, q) = if t == 5 { (&attenuation.heating, 0) } else { (&attenuation.direct, t) };
-            let ka = kappa[pair.0];
-            let kb = pair.1.map_or(ka, |k| kappa[k]);
-            parallel(&mut y, |i, v| {
-                let (ix, iy, iz) = (i % p[0], i / p[0] % p[1], i / p[0] / p[1]);
-                let signed = |c: usize, n: usize| if c < n { c as i64 } else { c as i64 - 2 * n as i64 };
-                let (dx, dy, dz) = (signed(ix, nx), signed(iy, ny), signed(iz, nz));
-                if ix == nx || iy == ny || iz == nz {
+            let mut transform = vec![[0f32; 2]; total];
+            let mut rows: Vec<&mut [Complex]> = transform.chunks_mut(row).collect();
+            parallel(&mut rows, |r, line| {
+                let (iy, iz) = (r % p[1], r / p[1]);
+                if iy == ny || iz == nz {
                     return;
                 }
-                let d = [dx as f64 * h, dy as f64 * h, dz as f64 * h];
-                let a = kernel(d, h, ka, thickness)[q];
-                let b = if pair.1.is_some() { kernel(d, h, kb, thickness)[q] } else { 0. };
-                *v = [a as f32, b as f32];
+                let (dy, dz) = (signed(iy, ny), signed(iz, nz));
+                let base = (dz.unsigned_abs() as usize * ny + dy.unsigned_abs() as usize) * nx;
+                for (ix, v) in line.iter_mut().enumerate().filter(|&(ix, _)| ix != nx) {
+                    let d = [signed(ix, nx), dy, dz];
+                    if d.iter().all(|c| c.unsigned_abs() as usize <= AVERAGED_REACH) {
+                        let c = d.map(|c| (c + AVERAGED_REACH as i64) as usize);
+                        *v = averaged[(c[2] * side + c[1]) * side + c[0]][t];
+                        continue;
+                    }
+                    let k = octant[base + d[0].unsigned_abs() as usize][t];
+                    // The flux kernels 1–3 are odd along their own axis.
+                    *v = if (1..4).contains(&t) && d[t - 1] < 0 { k.map(|v| -v) } else { k };
+                }
             });
-            fft3(&mut y, p, false);
+            fft3(&mut transform, p, false, Extent::Whole);
             for (x, out) in xs.iter().zip(outs.iter_mut()) {
                 // Combine: Z(k) = Â K̂a + i B̂ K̂b, unpacking both packed transforms by symmetry.
                 let mut z = vec![[0f32; 2]; total];
-                let zs = Shared(z.as_mut_ptr());
-                let (xs, ys) = (x, &y);
-                let chunk = total.div_ceil(WORKERS);
-                std::thread::scope(|scope| {
-                    for w in 0..WORKERS {
-                        scope.spawn(move || {
-                            let zs = zs;
-                            for k in w * chunk..((w + 1) * chunk).min(total) {
-                                let nk = negative(k);
-                                if nk < k {
-                                    continue;
-                                }
-                                let (xk, xn) = (c64(xs[k]), c64(xs[nk]));
-                                let (kk, kn) = (c64(ys[k]), c64(ys[nk]));
-                                let half = |a: (f64, f64)| (0.5 * a.0, 0.5 * a.1);
-                                let a_hat = half((xk.0 + conj(xn).0, xk.1 + conj(xn).1));
-                                let b_hat = { let d = (xk.0 - conj(xn).0, xk.1 - conj(xn).1); (0.5 * d.1, -0.5 * d.0) };
-                                let ka_hat = half((kk.0 + conj(kn).0, kk.1 + conj(kn).1));
-                                let kb_hat = { let d = (kk.0 - conj(kn).0, kk.1 - conj(kn).1); (0.5 * d.1, -0.5 * d.0) };
-                                let combine = |a: (f64, f64), ka: (f64, f64), b: (f64, f64), kb: (f64, f64)| {
-                                    let first = cmul(a, ka);
-                                    let second = cmul(b, kb);
-                                    [(first.0 - second.1) as f32, (first.1 + second.0) as f32]
-                                };
-                                // SAFETY: each pair (k, −k) is written only by the thread owning min(k, −k).
-                                unsafe {
-                                    *zs.0.add(k) = combine(a_hat, ka_hat, b_hat, kb_hat);
-                                    if nk != k {
-                                        *zs.0.add(nk) = combine(conj(a_hat), conj(ka_hat), conj(b_hat), conj(kb_hat));
-                                    }
-                                }
-                            }
-                        });
+                let mut rows: Vec<&mut [Complex]> = z.chunks_mut(row).collect();
+                parallel(&mut rows, |r, line| {
+                    let nr = negative_row(r);
+                    let (x_row, k_row) = (&x[r * row..][..row], &transform[r * row..][..row]);
+                    let (x_mirror, k_mirror) = (&x[nr * row..][..row], &transform[nr * row..][..row]);
+                    for (i, v) in line.iter_mut().enumerate() {
+                        let ni = (row - i) % row;
+                        // Unpack the lower of k and −k, whose combination is the other's conjugate pair.
+                        let lower = (r, i) <= (nr, ni);
+                        let ((xk, xn), (kk, kn)) = if lower { ((x_row[i], x_mirror[ni]), (k_row[i], k_mirror[ni])) } else { ((x_mirror[ni], x_row[i]), (k_mirror[ni], k_row[i])) };
+                        let unpack = |k: Complex, n: Complex| {
+                            let (k, n) = (c64(k), conj(c64(n)));
+                            ((0.5 * (k.0 + n.0), 0.5 * (k.1 + n.1)), (0.5 * (k.1 - n.1), -0.5 * (k.0 - n.0)))
+                        };
+                        let (mut a, mut b) = unpack(xk, xn);
+                        let (mut ka, mut kb) = unpack(kk, kn);
+                        if !lower {
+                            (a, b, ka, kb) = (conj(a), conj(b), conj(ka), conj(kb));
+                        }
+                        let (first, second) = (cmul(a, ka), cmul(b, kb));
+                        *v = [(first.0 - second.1) as f32, (first.1 + second.0) as f32];
                     }
                 });
-                fft3(&mut z, p, true);
-                for (i, o) in out.iter_mut().enumerate() {
-                    let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
-                    let v = z[pad_index(cx, cy, cz)];
-                    o[pair.0][t] = v[0];
-                    if let Some(k) = pair.1 {
-                        o[k][t] = v[1];
-                    }
-                }
+                fft3(&mut z, p, true, Extent::PaddedOutput);
+                parallel(out, |i, o| {
+                    let v = z[(i / nx / ny * p[1] + i / nx % ny) * row + i % nx];
+                    o[pair[0]][t] = v[0];
+                    o[pair[1]][t] = v[1];
+                });
             }
         }
     }
@@ -597,9 +635,9 @@ fn light_per_mass(age_gyr: f64) -> [f64; CHANNELS] {
 /// Every young group within reach, with its members' light per band.
 fn young_groups(seed: u64) -> Vec<(YoungGroup, [f64; CHANNELS])> {
     let tiles = (GROUP_REACH_PC / GROUP_TILE_PC).ceil() as i64;
-    // Interleaved, so every worker gets inner and outer rows alike.
+    // The groups' order fixes the order their light is summed in.
     let mut rows: Vec<i64> = (-tiles..tiles).collect();
-    rows.sort_by_key(|&r| (r.rem_euclid(WORKERS as i64 * 4), r));
+    rows.sort_by_key(|&r| (r.rem_euclid(32), r));
     let mut per_row: Vec<Vec<(YoungGroup, [f64; CHANNELS])>> = vec![Vec::new(); rows.len()];
     parallel(&mut per_row, |r, out| {
         let tx = rows[r];
@@ -641,14 +679,8 @@ impl Starlight {
         let light = function_light();
         let fine = fine_layout();
         let coarse = coarse_layout();
-        let mut fine_emissivity = vec![[0.; CHANNELS]; fine.len()];
-        parallel(&mut fine_emissivity, |i, e| *e = cell_emissivity(&fine, i, 1, 3, &light));
-        let mut coarse_outside = vec![[0.; CHANNELS]; coarse.len()];
-        parallel(&mut coarse_outside, |i, e| {
-            if !fine.contains(coarse.centre(i)) {
-                *e = cell_emissivity(&coarse, i, 2, 3, &light);
-            }
-        });
+        let mut fine_emissivity = cell_emissivities(&fine, 1, 3, &light, |_| true);
+        let mut coarse_outside = cell_emissivities(&coarse, 2, 3, &light, |c| !fine.contains(c));
         let mut groups = young_groups(seed);
         // The Hα channel carries the line light the medium's H II regions make: Case B of their
         // ionising photons, shared among the groups by their own ionising output.
