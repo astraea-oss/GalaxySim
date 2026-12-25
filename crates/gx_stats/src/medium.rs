@@ -3,6 +3,7 @@
 
 mod inner;
 mod field;
+mod filaments;
 mod local;
 mod remnants;
 mod turbulence;
@@ -1021,6 +1022,7 @@ pub fn rows() -> Vec<Row> {
         rows.extend(lines::rows(&medium));
         rows.extend(crate::medium_dust::rows(&medium, &starlight.join().expect("starlight grid")));
         rows.extend(join(turbulence));
+        rows.extend(filaments::rows(&medium));
         rows
     })
 }
@@ -1231,6 +1233,7 @@ mod tests {
         .chain(field::KEYS)
         .chain(lines::KEYS)
         .chain(turbulence::KEYS)
+        .chain(filaments::KEYS)
         {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }
