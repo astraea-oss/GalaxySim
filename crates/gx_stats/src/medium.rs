@@ -4,6 +4,7 @@
 mod inner;
 mod field;
 mod filaments;
+mod pillars;
 mod local;
 mod remnants;
 mod turbulence;
@@ -1012,6 +1013,7 @@ pub fn rows() -> Vec<Row> {
         rows.extend(crate::medium_scattering::rows(SEED));
         rows.extend(join(turbulence));
         rows.extend(filaments::rows(&medium));
+        rows.extend(pillars::rows(&medium));
         rows
     })
 }
@@ -1224,6 +1226,7 @@ mod tests {
         .chain(lines::KEYS)
         .chain(turbulence::KEYS)
         .chain(filaments::KEYS)
+        .chain(pillars::KEYS)
         {
             assert!(keys.contains(&key), "{key} missing from medium rows: {keys:?}");
         }

@@ -9,6 +9,8 @@
 //! bodies; this module is private to `medium`. Every canonical value uses only basic `f64`
 //! arithmetic and `libm` (ADR 0005).
 
+use super::clouds::CloudIndex;
+use super::rims::{IonisedRim, Rims};
 use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale, soft_min_with_power};
 use crate::clusters::{GROUP_TILE_PC, YoungGroup, groups_in_tile};
 use crate::nebulae::{can_host_nebula, ionizing_photons, massive_members, parent_cloud_density};
@@ -95,12 +97,12 @@ pub struct HiiRegion {
 
 /// Case B recombination coefficient at 10⁴ K (cm³ s⁻¹; Storey & Hummer 1995, as quoted by Kewley et
 /// al. 2019 §1.3), the value [`crate::nebulae`] uses.
-const CASE_B_RECOMBINATION_CM3_S: f64 = 2.6e-13;
+pub(super) const CASE_B_RECOMBINATION_CM3_S: f64 = 2.6e-13;
 /// 1 km/s in pc/Myr.
-const KM_S_PC_MYR: f64 = 1.022_712;
+pub(super) const KM_S_PC_MYR: f64 = 1.022_712;
 /// Sound speed of ionised gas (km/s): c_i = 11.4 km/s (Bertoldi 1989, as adopted by Morgan et al.
 /// 2004, A&A 426, 535, eq. 3), i.e. ~10⁴ K gas with singly ionised helium.
-const IONISED_SOUND_SPEED_KM_S: f64 = 11.4;
+pub(super) const IONISED_SOUND_SPEED_KM_S: f64 = 11.4;
 /// Thermal sound speed of 15 K molecular gas (μ = 2.33), km/s.
 const MOLECULAR_SOUND_SPEED_KM_S: f64 = 0.23;
 /// Size–linewidth relation of molecular clouds: σ_v = 0.72 S^0.5 km/s, S in pc (Solomon et al.
@@ -125,10 +127,10 @@ const HII_DISC_RADIUS_PC: f64 = 30_000.0;
 /// Bertoldi 1989's thickness of an ionised boundary layer as a fraction of the lit surface's
 /// radius of curvature: 0.1–0.2, 0.2 as Thompson, Urquhart & White 2004 (A&A 415, 627) and Morgan
 /// et al. 2004 adopt.
-const RIM_THICKNESS_FRACTION: f64 = 0.2;
+pub(super) const RIM_THICKNESS_FRACTION: f64 = 0.2;
 /// Hydrogen atoms per M☉.
-const HYDROGEN_PER_SOLAR_MASS: f64 = M_SUN / HYDROGEN_MASS;
-const PC3_CM3: f64 = PC_CM * PC_CM * PC_CM;
+pub(super) const HYDROGEN_PER_SOLAR_MASS: f64 = M_SUN / HYDROGEN_MASS;
+pub(super) const PC3_CM3: f64 = PC_CM * PC_CM * PC_CM;
 
 /// Hydrogen density (cm⁻³) of the **ionised rim** on a lit surface: the photoevaporating ionised
 /// boundary layer whose recombinations absorb the incident ionising flux Φ (photons cm⁻² s⁻¹),
@@ -159,7 +161,7 @@ struct Body {
 }
 
 /// Coefficients of P(t) = Σ c_k (a + t)^k as a polynomial in t.
-fn shifted(c: [f64; 5], a: f64) -> [f64; 5] {
+pub(super) fn shifted(c: [f64; 5], a: f64) -> [f64; 5] {
     const BINOMIAL: [[f64; 5]; 5] =
         [[1.0, 0.0, 0.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0, 0.0], [1.0, 2.0, 1.0, 0.0, 0.0], [1.0, 3.0, 3.0, 1.0, 0.0], [1.0, 4.0, 6.0, 4.0, 1.0]];
     let mut out = [0.0; 5];
@@ -174,7 +176,7 @@ fn shifted(c: [f64; 5], a: f64) -> [f64; 5] {
 }
 
 /// ∫₀^q Σ d_j s^(2j) ds.
-fn even_antiderivative(d: [f64; 5], q: f64) -> f64 {
+pub(super) fn even_antiderivative(d: [f64; 5], q: f64) -> f64 {
     let q2 = q * q;
     q * (d[0] + q2 * (d[1] / 3.0 + q2 * (d[2] / 5.0 + q2 * (d[3] / 7.0 + q2 * d[4] / 9.0))))
 }
@@ -301,7 +303,7 @@ impl Body {
 
 /// ∫ f over [lo, hi] with r² weight already in f, by 8-point Gauss–Legendre on eight panels: exact
 /// for the polynomials (degree ≤ 18) the bodies use, to rounding.
-fn radial_moment(lo: f64, hi: f64, f: impl Fn(f64) -> f64) -> f64 {
+pub(super) fn radial_moment(lo: f64, hi: f64, f: impl Fn(f64) -> f64) -> f64 {
     const PANELS: usize = 8;
     let step = (hi - lo) / PANELS as f64;
     (0..PANELS).map(|k| gauss_8(&f, lo + step * k as f64, lo + step * (k + 1) as f64)).sum()
@@ -314,7 +316,7 @@ fn gauss_8(f: &impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
 
 /// ∫ f over [lo, hi], split at `breaks` (any order, any outside [lo, hi] ignored), each piece by
 /// adaptive Gauss–Legendre to an absolute tolerance shared in proportion to its width.
-fn integrate_pieces(f: &impl Fn(f64) -> f64, lo: f64, hi: f64, mut breaks: Vec<f64>, tolerance: f64) -> f64 {
+pub(super) fn integrate_pieces(f: &impl Fn(f64) -> f64, lo: f64, hi: f64, mut breaks: Vec<f64>, tolerance: f64) -> f64 {
     breaks.retain(|&t| t >= lo && t <= hi);
     breaks.sort_by(f64::total_cmp);
     breaks.dedup();
@@ -358,7 +360,7 @@ fn shell_inner_radius(radius: f64, thickness: f64) -> f64 {
 }
 
 /// The shell's shape: ((u − u_in)(u_out − u))² normalised to a peak of 1, as coefficients in u.
-fn shell_shape(r_in: f64, r_out: f64) -> [f64; 5] {
+pub(super) fn shell_shape(r_in: f64, r_out: f64) -> [f64; 5] {
     let (a, b) = (r_in * r_in, r_out * r_out);
     let peak = pow(0.5 * (b - a), 4.0);
     // (u − a)(b − u) = −ab + (a + b) u − u².
@@ -377,9 +379,80 @@ fn scaled(c: [f64; 5], factor: f64) -> [f64; 5] {
 /// R_stag = R_St (8/3)^{2/3} (c_i/c_o)^{4/3} (their eq. 17, the stagnation radius of the same
 /// equation of motion, their eq. 11, with c_o the clump's turbulent and thermal speed).
 fn expansion_radius(stromgren: f64, c_i: f64, c_o: f64, age: f64) -> (f64, f64) {
-    let expanding = stromgren * pow(1.0 + 1.75 * sqrt(4.0 / 3.0) * c_i * age / stromgren, 4.0 / 7.0);
-    let stall = stromgren * pow(8.0 / 3.0, 2.0 / 3.0) * pow(c_i / c_o, 4.0 / 3.0);
-    (soft_min_with_power(expanding, stall, STALL_SOFT_MIN_POWER), stall)
+    let front = Front::new(stromgren, c_i, c_o);
+    (front.radius_pc(age), front.stall)
+}
+
+/// The expansion law of one ionisation front.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Front {
+    stromgren: f64,
+    c_i: f64,
+    stall: f64,
+}
+
+impl Front {
+    fn new(stromgren: f64, c_i: f64, c_o: f64) -> Front {
+        Front { stromgren, c_i, stall: stromgren * pow(8.0 / 3.0, 2.0 / 3.0) * pow(c_i / c_o, 4.0 / 3.0) }
+    }
+
+    /// Its radius (pc) `age` Myr after the stars lit up.
+    pub fn radius_pc(&self, age: f64) -> f64 {
+        let expanding = self.stromgren * pow(1.0 + 1.75 * sqrt(4.0 / 3.0) * self.c_i * age / self.stromgren, 4.0 / 7.0);
+        soft_min_with_power(expanding, self.stall, STALL_SOFT_MIN_POWER)
+    }
+}
+
+impl HiiRegion {
+    /// Radius (pc) of the ionisation front `age` Myr after the stars lit up: the expansion law that
+    /// gives [`HiiRegion::radius_pc`] at the region's own age.
+    pub fn front_radius_pc(&self, age_myr: f64) -> f64 {
+        self.front().radius_pc(age_myr)
+    }
+
+    pub(super) fn front(&self) -> Front {
+        let n0 = self.parent_density;
+        let parent_radius = cbrt(3.0 * self.parent_mass_solar * HYDROGEN_PER_SOLAR_MASS / (4.0 * PI * n0)) / PC_CM;
+        Front::new(stromgren_radius(self.ionising_photons_per_s, n0), IONISED_SOUND_SPEED_KM_S * KM_S_PC_MYR, clump_speed(parent_radius))
+    }
+
+    /// Age (Myr) at which the front passed `radius` (pc), at most the region's own age, by bisection.
+    pub(super) fn front_age_myr(&self, radius: f64) -> f64 {
+        let front = self.front();
+        let (mut lo, mut hi) = (0.0, self.age_myr);
+        for _ in 0..50 {
+            let mid = 0.5 * (lo + hi);
+            if front.radius_pc(mid) < radius { lo = mid } else { hi = mid }
+        }
+        0.5 * (lo + hi)
+    }
+
+    /// Ionising flux (photons cm⁻² s⁻¹) at `distance` (pc) from the stars inside the bubble: their light
+    /// less what the ionised shell on this side absorbs.
+    pub fn ionising_flux(&self, distance_pc: f64) -> f64 {
+        let shape = shell_shape(self.shell_inner_radius_pc, self.radius_pc);
+        let recombinations = |outer: f64| {
+            radial_moment(self.shell_inner_radius_pc, outer, |r| {
+                let u = r * r;
+                let n = shape[0] + u * (shape[1] + u * (shape[2] + u * (shape[3] + u * shape[4])));
+                n * n * u
+            })
+        };
+        let outer = distance_pc.clamp(self.shell_inner_radius_pc, self.radius_pc);
+        let absorbed = (1.0 - self.leak_fraction) * recombinations(outer) / recombinations(self.radius_pc);
+        self.ionising_photons_per_s * (1.0 - absorbed).max(0.0) / (4.0 * PI * distance_pc * distance_pc * PC_CM * PC_CM)
+    }
+}
+
+/// Strömgren radius (pc) of `q` ionising photons per second in hydrogen of density `n0`.
+fn stromgren_radius(q: f64, n0: f64) -> f64 {
+    cbrt(3.0 * q / (4.0 * PI * CASE_B_RECOMBINATION_CM3_S * n0 * n0)) / PC_CM
+}
+
+/// Turbulent and thermal speed (pc/Myr) of a parent clump of this radius (pc).
+fn clump_speed(radius_pc: f64) -> f64 {
+    let sigma = LINEWIDTH_NORM_KM_S * sqrt(radius_pc);
+    sqrt(sigma * sigma + MOLECULAR_SOUND_SPEED_KM_S * MOLECULAR_SOUND_SPEED_KM_S) * KM_S_PC_MYR
 }
 
 /// One region before its halo: what the expansion and leakage give.
@@ -426,11 +499,10 @@ fn draft(group: &YoungGroup, grid: &StellarGrid) -> Option<Draft> {
 
     // Strömgren radius, Hosokawa–Inutsuka expansion and the turbulent stall.
     let alpha = CASE_B_RECOMBINATION_CM3_S;
-    let stromgren = cbrt(3.0 * q / (4.0 * PI * alpha * n0 * n0)) / PC_CM;
+    let stromgren = stromgren_radius(q, n0);
     let c_i = IONISED_SOUND_SPEED_KM_S * KM_S_PC_MYR;
     let age = group.age_gyr * 1000.0;
-    let sigma = LINEWIDTH_NORM_KM_S * sqrt(parent_radius);
-    let c_o = sqrt(sigma * sigma + MOLECULAR_SOUND_SPEED_KM_S * MOLECULAR_SOUND_SPEED_KM_S) * KM_S_PC_MYR;
+    let c_o = clump_speed(parent_radius);
     let (radius, stall) = expansion_radius(stromgren, c_i, c_o, age);
     let inner = shell_inner_radius(radius, thickness);
 
@@ -478,6 +550,8 @@ pub(super) struct HiiIndex {
     regions: Vec<HiiRegion>,
     bodies: Vec<Body>,
     max_radius: f64,
+    /// The rims leaked light raises on molecular clouds.
+    cloud_rims: Rims,
     /// Share of the spiral-arm warm ionised gas left in the smooth arms: the rest is reshaped into
     /// the regions' halos.
     pub arm_scale: f64,
@@ -490,12 +564,67 @@ pub(super) struct HiiGas {
     pub dust: f64,
 }
 
+impl HiiGas {
+    pub fn scaled(self, factor: f64) -> HiiGas {
+        HiiGas { gas: self.gas * factor, dust: self.dust * factor }
+    }
+
+    pub fn add(self, other: HiiGas) -> HiiGas {
+        HiiGas { gas: self.gas + other.gas, dust: self.dust + other.dust }
+    }
+}
+
+/// The **ionised rims** a region's leaked light raises on the **molecular clouds** inside its halo of
+/// `radius` pc, their hydrogen (M☉), and the share of the light they stop. The light reaching a cloud is
+/// what the clouds and the halo's (1 − r²/R²)² gas nearer the stars have left of it, and a rim's
+/// recombinations never exceed the light its cloud stops. A rim no denser than the `ambient` warm
+/// ionised gas around it (cm⁻³) is not a rim: nothing would flow off the cloud. A cloud around the stars
+/// themselves, or one their bubble has reached, has no face for leaked light: its rims are on its
+/// **pillars** and **globules**.
+fn cloud_rims(draft: &Draft, radius: f64, ambient: f64, clouds: &CloudIndex) -> (Vec<IonisedRim>, f64, f64) {
+    let region = &draft.region;
+    let mut lit: Vec<(f64, [f64; 3], f64)> = clouds
+        .clouds_within(region.centre_pc, radius)
+        .iter()
+        .filter(|c| c.mass_solar > 0.0)
+        .map(|c| {
+            let to: [f64; 3] = std::array::from_fn(|i| region.centre_pc[i] - c.centre_pc[i]);
+            (sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]), c.centre_pc, c.radius_pc)
+        })
+        .filter(|&(distance, _, size)| distance - size > region.radius_pc && distance - size < radius)
+        .collect();
+    lit.sort_by(|a, b| (a.0 - a.2).total_cmp(&(b.0 - b.2)));
+    let (mut rims, mut mass, mut stopped) = (Vec::new(), 0.0, 0.0);
+    for (distance, centre, size) in lit {
+        let face = distance - size;
+        let x = face / radius;
+        let x2 = x * x;
+        let absorbed = x * x2 * (35.0 - 42.0 * x2 + 15.0 * x2 * x2) / 8.0;
+        let light = draft.leaked * (1.0 - absorbed) * (1.0 - stopped);
+        // The share of the sky the cloud covers from the stars.
+        let sine = size / distance;
+        let covered = 0.5 * (1.0 - sqrt(1.0 - sine * sine));
+        // A rim fading as (1 + cos θ)/2 absorbs its peak flux over 4π/3 r².
+        let area = |r: f64| 4.0 * PI * r * r * PC_CM * PC_CM;
+        let flux = (light / area(face)).min(light * covered / (area(size) / 3.0));
+        let toward: [f64; 3] = std::array::from_fn(|i| (region.centre_pc[i] - centre[i]) / distance);
+        let rim = IonisedRim::new(centre, size, toward, flux, region.ionising_temperature_k);
+        if rim.density <= ambient {
+            continue;
+        }
+        mass += rim.mass_solar();
+        stopped += covered * (1.0 - absorbed) * (1.0 - stopped);
+        rims.push(rim);
+    }
+    (rims, mass, stopped)
+}
+
 impl HiiIndex {
     /// Every region in canonical order (young-group tile, then index), from young groups out to 30
     /// kpc, built on parallel threads (one row of tiles each; the result does not depend on how
     /// many). `warm_ionised` gives the warm ionised gas at a point before leakage reshapes it, and
     /// `arm_mass_solar` the hydrogen mass of the spiral-arm warm ionised gas.
-    pub fn build(seed: u64, warm_ionised: impl Fn([f64; 3]) -> WarmIonisedAt + Sync, arm_mass_solar: f64) -> HiiIndex {
+    pub fn build(seed: u64, warm_ionised: impl Fn([f64; 3]) -> WarmIonisedAt + Sync, arm_mass_solar: f64, clouds: &CloudIndex) -> HiiIndex {
         let grid = StellarGrid::get();
         let half = floor(HII_DISC_RADIUS_PC / GROUP_TILE_PC) as i64 + 1;
         let rows: Vec<i64> = (-half..half).collect();
@@ -533,22 +662,42 @@ impl HiiIndex {
         // layer's mean density n. Only the arm share n_arm/n of it is laid down as the halo: that is
         // the spiral-arm gas the light reshapes, the rest staying in the thick disc and ring.
         let alpha = CASE_B_RECOMBINATION_CM3_S;
-        let wanted: Vec<(f64, f64)> = drafts
+        let wanted: Vec<(f64, f64, f64)> = drafts
             .iter()
             .map(|d| {
                 let wim = warm_ionised(d.region.centre_pc);
                 if d.leaked <= 0.0 || wim.arms <= 0.0 {
-                    return (0.0, 0.0);
+                    return (0.0, 0.0, 0.0);
                 }
                 let mass = d.leaked * wim.filling * wim.arms / (alpha * wim.total * wim.total) / HYDROGEN_PER_SOLAR_MASS;
-                (mass, wim.arms)
+                (mass, wim.arms, wim.total / wim.filling)
+            })
+            .collect();
+        // Clouds in the light's way stop their share of it, which boils an ionised rim off each of
+        // them instead: gas of the same layer, whose mass YMW16 measured with the rims in it.
+        let halo_radius = |mass: f64, density: f64| cbrt(3.0 * mass * HYDROGEN_PER_SOLAR_MASS / (4.0 * PI * density * PC3_CM3));
+        let mut cloud_rims_found = Vec::new();
+        let mut rim_mass = 0.0;
+        let wanted: Vec<(f64, f64)> = drafts
+            .iter()
+            .zip(wanted)
+            .map(|(d, (mass, density, ambient))| {
+                if mass <= 0.0 {
+                    return (mass, density);
+                }
+                let (rims, skins, stopped) = cloud_rims(d, halo_radius(mass, density), ambient, clouds);
+                cloud_rims_found.extend(rims);
+                rim_mass += skins;
+                (mass * (1.0 - stopped), density)
             })
             .collect();
         let total: f64 = wanted.iter().map(|w| w.0).sum();
+        let arm_mass_solar_left = arm_mass_solar - rim_mass;
+        assert!(arm_mass_solar_left > 0.0, "ionised rims hold more than the spiral arms' warm ionised gas");
         // If the regions could ionise more than the arms hold, every halo shrinks in proportion and
         // the arms are wholly reshaped.
-        let share = if total > arm_mass_solar { arm_mass_solar / total } else { 1.0 };
-        let arm_scale = 1.0 - total * share / arm_mass_solar;
+        let share = if total > arm_mass_solar_left { arm_mass_solar_left / total } else { 1.0 };
+        let arm_scale = 1.0 - (total * share + rim_mass) / arm_mass_solar;
 
         let mut bodies = Vec::with_capacity(2 * drafts.len());
         for (index, (d, &(mass, density))) in drafts.iter_mut().zip(&wanted).enumerate() {
@@ -558,7 +707,7 @@ impl HiiIndex {
             if mass > 0.0 {
                 let mass = mass * share;
                 // A (1 − r²/R²)² ball holds 8/105 × 4π R³ of its central density: mean density n_arm.
-                let radius = cbrt(3.0 * mass * HYDROGEN_PER_SOLAR_MASS / (4.0 * PI * density * PC3_CM3));
+                let radius = halo_radius(mass, density);
                 let central = density * 105.0 / 32.0 * 4.0 / 3.0;
                 let u = radius * radius;
                 r.halo_radius_pc = radius;
@@ -568,7 +717,7 @@ impl HiiIndex {
         }
         bodies.sort_by(|a, b| a.centre[0].total_cmp(&b.centre[0]).then(a.region.cmp(&b.region)));
         let max_radius = bodies.iter().map(|b| b.r_hi).fold(0.0, f64::max);
-        HiiIndex { regions: drafts.into_iter().map(|d| d.region).collect(), bodies, max_radius, arm_scale }
+        HiiIndex { regions: drafts.into_iter().map(|d| d.region).collect(), bodies, max_radius, cloud_rims: Rims::new(cloud_rims_found), arm_scale }
     }
 
     /// Hydrogen (M☉) the halo bodies hold, from their own integrals.
@@ -605,7 +754,7 @@ impl HiiIndex {
                 inside = Some(inside.map_or(b.region, |k| k.min(b.region)));
             }
         }
-        (out, inside.map(|k| self.regions[k as usize].id))
+        (out.add(self.cloud_rims.point(p)), inside.map(|k| self.regions[k as usize].id))
     }
 
     /// Mean gas over the cube of side `scale` centred on `centre`.
@@ -620,7 +769,7 @@ impl HiiIndex {
             out.gas += n;
             out.dust += n * b.dust_per_h;
         }
-        out
+        out.add(self.cloud_rims.box_integral(lo, hi).scaled(1.0 / volume))
     }
 
     /// Column (cm⁻³ pc) along the segment.
@@ -635,7 +784,11 @@ impl HiiIndex {
             out.gas += n;
             out.dust += n * b.dust_per_h;
         }
-        out
+        out.add(self.cloud_rims.column(from, dir, length))
+    }
+
+    pub fn cloud_rims(&self) -> &Rims {
+        &self.cloud_rims
     }
 }
 

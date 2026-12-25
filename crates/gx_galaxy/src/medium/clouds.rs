@@ -16,9 +16,13 @@
 mod complexes;
 mod filaments;
 mod hierarchy;
+mod pillars;
 
 pub(super) use complexes::Population;
+pub(super) use pillars::ShadowIndex;
+pub use pillars::{Pillar, PillarId};
 pub use filaments::{CRITICAL_LINE_MASS, Filament, FilamentId, PrestellarCore, PrestellarCoreId};
+pub(super) use filaments::TOTAL_PER_HYDROGEN;
 use filaments::{DenseHit, StarFormation};
 
 use super::catalogue::{Catalogue, heliocentric};
@@ -214,6 +218,8 @@ pub(super) struct PointMolecular {
     pub total: CloudGas,
     pub molecular_cloud: Option<MolecularCloudId>,
     pub filament: Option<FilamentId>,
+    /// Hydrogen density (cm⁻³) of that filament's gas, its cores included.
+    pub filament_density: f64,
     pub prestellar_core: Option<PrestellarCoreId>,
 }
 
@@ -228,7 +234,7 @@ struct Bounds3 {
 /// Planar tile size (pc) for independent seeded molecular cloud generation.
 const CLOUD_TILE_PC: f64 = 500.0;
 /// Outer cutoff radius (pc) for disc molecular cloud seeding (beyond 25 kpc, Σ < 3×10⁻⁴ M☉ pc⁻²).
-const CLOUD_DISC_RADIUS_PC: f64 = 25_000.0;
+pub(super) const CLOUD_DISC_RADIUS_PC: f64 = 25_000.0;
 /// Number of tiles from the origin along each axis (`-50..50` covers `[-25_000, +25_000] pc`).
 const GRID_HALF_TILES: i32 = (CLOUD_DISC_RADIUS_PC / CLOUD_TILE_PC) as i32;
 const GRID_SIDE: usize = (2 * GRID_HALF_TILES) as usize;
@@ -306,11 +312,11 @@ const CENTRE_SIGMA_Z_CAP_RADIUS_PC: f64 = 15_000.0;
 const CENTRE_SIGMA_Z_MAX_SIGMAS: f64 = 5.0;
 
 /// Hydrogen nuclei in `1 M☉` divided by `1 pc³` (units: `cm⁻³ pc³` per `M☉`).
-const HYDROGEN_CM3_PC3_PER_SOLAR_MASS: f64 = HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
+pub(super) const HYDROGEN_CM3_PC3_PER_SOLAR_MASS: f64 = HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM;
 
 /// Axisymmetric molecular hydrogen surface density (M☉ pc⁻², hydrogen only) used solely as the
 /// molecular cloud seeding rate (ADR 0001).
-fn molecular_surface_density_radial(radius: f64) -> f64 {
+pub(super) fn molecular_surface_density_radial(radius: f64) -> f64 {
     if radius >= CLOUD_DISC_RADIUS_PC {
         return 0.0;
     }
@@ -331,6 +337,43 @@ fn molecular_arm_contrast(radius: f64, azimuth: f64) -> f64 {
     strength *= morphology::smooth_transition((MOLECULAR_ARM_END_PC - radius) / (MOLECULAR_ARM_END_PC - MOLECULAR_ARM_FULL_HIGH_PC));
     let phase = morphology::stellar_arm_phase(radius);
     1.0 + strength * cos(2.0 * (azimuth - phase))
+}
+
+/// Molecular surface density (M☉ pc⁻²) of the disc that seeds clouds and **Bok globules** at (x, y).
+pub(super) fn seeding_surface_density(x: f64, y: f64) -> f64 {
+    let radius = hypot(x, y);
+    molecular_surface_density_radial(radius) * molecular_arm_contrast(radius, atan2(y, x))
+}
+
+/// An upper bound of [`seeding_surface_density`] over the tile of this corner and side (pc).
+pub(super) fn seeding_bound([x0, y0]: [f64; 2], side: f64) -> f64 {
+    let r_min = hypot(min_abs(x0, x0 + side), min_abs(y0, y0 + side));
+    if r_min >= CLOUD_DISC_RADIUS_PC {
+        return 0.0;
+    }
+    let r_max = hypot(x0.abs().max((x0 + side).abs()), y0.abs().max((y0 + side).abs()));
+    let sigma = [r_min, r_max, MOLECULAR_RING_PEAK_APPROX_PC.clamp(r_min, r_max)].map(molecular_surface_density_radial).into_iter().fold(0.0, f64::max);
+    let arms = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC { 1.0 } else { 1.0 + MOLECULAR_ARM_AMPLITUDE };
+    1.02 * sigma * arms
+}
+
+/// Height (pc) about the gas mid-plane of the centre of a cloud far smaller than the molecular layer is
+/// thick, drawn at (x, y).
+pub(super) fn centre_offset(rng: &mut Rng, x: f64, y: f64) -> f64 {
+    let sigma_z = cloud_centre_sigma_z(hypot(x, y), 0.0);
+    rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z)
+}
+
+/// Whether a cloud of hydrogen mass `mass_solar` at `p` is left to the catalogues near Sol: one they
+/// would have found, or one inside the Local Bubble's cavity or Loop I's interior.
+pub(super) fn unseeded_near_sol(p: [f64; 3], mass_solar: f64) -> bool {
+    mass_solar >= Catalogue::get().completeness_mass(heliocentric(p)) || super::local::bubble_at(p).is_some()
+}
+
+/// ∫ n_H dV (cm⁻³ pc³) over a box of a `(1 − r²/R²)²` sphere holding `total`.
+pub(super) fn sphere_in_box(centre_pc: [f64; 3], radius_pc: f64, total: f64, lo: [f64; 3], hi: [f64; 3]) -> f64 {
+    let sphere = CloudRecord::new(MolecularCloudId(0), Phase::Molecular, centre_pc, radius_pc, total / HYDROGEN_CM3_PC3_PER_SOLAR_MASS);
+    hierarchy::sphere_box(&sphere, Bounds3 { x: [lo[0], hi[0]], y: [lo[1], hi[1]], z: [lo[2], hi[2]] })
 }
 
 /// Parameters of one broken power-law mass distribution on `[MASS_MIN_SOLAR, m_max]`.
@@ -682,7 +725,7 @@ fn adaptive_gl8(f: &impl Fn(f64) -> f64, a: f64, b: f64, whole: f64, tol: f64, a
 
 /// Antiderivative `∫ (a − q²/R²)² dq = q (a² − (2/3) a q²/R² + (1/5) q⁴/R⁴)`.
 #[inline]
-fn chord_antideriv(q: f64, a: f64, inv_r2: f64) -> f64 {
+pub(super) fn chord_antideriv(q: f64, a: f64, inv_r2: f64) -> f64 {
     let u2 = q * q * inv_r2;
     q * (a * a - (2.0 / 3.0) * a * u2 + 0.2 * u2 * u2)
 }
@@ -758,6 +801,8 @@ impl CloudIndex {
         let inner_law = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
         let outer_law = MassLaw::new(MASS_OUTER_SLOPE, MASS_OUTER_MAX_SOLAR);
         let zones = ZoneLaws { disc: inner_law, central: MassLaw::new(MASS_INNER_SLOPE, inner::CMZ_CLOUD_MAX_MASS), central_norm: inner::cmz_size_mass_norm() };
+        // The share of the seeding budget that **Bok globules** hold.
+        let clouds_share = 1.0 - super::globules::mass_share();
         let min_mean_mass = inner_law.mean_mass.min(outer_law.mean_mass);
 
         let mut clouds = Vec::with_capacity(10_000);
@@ -814,6 +859,7 @@ impl CloudIndex {
                     let law = if radius < SOLAR_RADIUS_PC { &inner_law } else { &outer_law };
                     let rate = molecular_surface_density_radial(radius)
                         * molecular_arm_contrast(radius, atan2(y, x))
+                        * clouds_share
                         / law.mean_mass;
                     debug_assert!(rate <= bound, "thinning bound exceeded at ({x}, {y}): {rate} > {bound}");
                     if rng.random() * bound >= rate {
@@ -947,7 +993,7 @@ impl CloudIndex {
     pub fn filaments(&self, id: MolecularCloudId) -> Vec<Filament> {
         let mut found = Vec::new();
         if let Some(record) = self.molecular_record(id) {
-            hierarchy::filaments(self.seed, record, &|_, _, _| true, &mut |f| found.push(f));
+            hierarchy::filaments(self.seed, record, &|_, _, _| true, &mut |f| found.push(f.describe()));
         }
         found
     }
@@ -959,26 +1005,55 @@ impl CloudIndex {
         let length = |path: u32| u32::BITS - path.leading_zeros();
         let leads = |_, _, path: u32| path != 0 && length(path) <= length(id.path) && id.path >> (length(id.path) - length(path)) == path;
         let mut found = None;
-        hierarchy::filaments(self.seed, record, &leads, &mut |f| found = Some(f));
+        hierarchy::filaments(self.seed, record, &leads, &mut |f| found = Some(f.describe()));
         found.filter(|f| f.id == id)
     }
 
     /// Every **filament** passing within `radius_pc` of `centre_pc`, in canonical order.
     pub fn filaments_within(&self, centre_pc: [f64; 3], radius_pc: f64) -> Vec<Filament> {
+        let mut found = Vec::new();
+        self.threads_within(centre_pc, radius_pc, &mut |_, thread| {
+            let f = thread.describe();
+            if f.distance_pc(centre_pc) <= radius_pc {
+                found.push(f);
+            }
+        });
+        found
+    }
+
+    /// Calls `visit` with every filament, and its cloud, whose clump comes within `radius_pc` of `centre_pc`, in
+    /// canonical order.
+    fn threads_within(&self, centre_pc: [f64; 3], radius_pc: f64, visit: &mut impl FnMut(&CloudRecord, filaments::Thread)) {
         let near = |c: [f64; 3], r: f64| {
             let d = [c[0] - centre_pc[0], c[1] - centre_pc[1], c[2] - centre_pc[2]];
             d[0] * d[0] + d[1] * d[1] + d[2] * d[2] <= (r + radius_pc) * (r + radius_pc)
         };
-        let mut found = Vec::new();
         for tx in self.tile_span(centre_pc[0] - radius_pc, centre_pc[0] + radius_pc) {
             for ty in self.tile_span(centre_pc[1] - radius_pc, centre_pc[1] + radius_pc) {
                 for cloud in self.tiles[tile_slot(tx, ty)].slice(&self.clouds) {
                     if cloud.phase == Phase::Molecular && near(cloud.centre_pc, cloud.radius_pc) {
-                        hierarchy::filaments(self.seed, cloud, &|c, r, _| near(c, r), &mut |f| {
-                            if f.distance_pc(centre_pc) <= radius_pc {
-                                found.push(f);
-                            }
-                        });
+                        hierarchy::filaments(self.seed, cloud, &|c, r, _| near(c, r), &mut |thread| visit(cloud, thread));
+                    }
+                }
+            }
+        }
+    }
+
+    /// The known **Bok globules** near Sol.
+    pub fn known_globules(&self) -> impl Iterator<Item = &MolecularCloud> {
+        self.catalogued.iter().filter(|c| c.name.is_some())
+    }
+
+    /// The **molecular clouds** whose gas reaches within `radius_pc` of `centre_pc`, in canonical order.
+    pub fn clouds_within(&self, centre_pc: [f64; 3], radius_pc: f64) -> Vec<MolecularCloud> {
+        let mut found = Vec::new();
+        for tx in self.tile_span(centre_pc[0] - radius_pc, centre_pc[0] + radius_pc) {
+            for ty in self.tile_span(centre_pc[1] - radius_pc, centre_pc[1] + radius_pc) {
+                for cloud in self.tiles[tile_slot(tx, ty)].slice(&self.clouds).iter().filter(|c| c.phase == Phase::Molecular) {
+                    let d: [f64; 3] = std::array::from_fn(|i| cloud.centre_pc[i] - centre_pc[i]);
+                    let reach = radius_pc + cloud.radius_pc;
+                    if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < reach * reach {
+                        found.push(cloud.seeded_summary());
                     }
                 }
             }
@@ -1051,6 +1126,7 @@ impl CloudIndex {
             total,
             molecular_cloud: best.map(|(_, id)| id),
             filament: hit.filament.map(|(_, id)| id),
+            filament_density: hit.filament.map_or(0.0, |(density, _)| density),
             prestellar_core: hit.core.map(|(_, id)| id),
         }
     }
