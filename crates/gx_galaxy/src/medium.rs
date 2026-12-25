@@ -261,6 +261,7 @@ pub use rims::IonisedRim;
 pub use remnants::{CompactObject, Remnant, RemnantId, RemnantKind, RemnantStage, SupernovaCounts, SupernovaType};
 
 pub(crate) use clouds::formation;
+pub(crate) use hii::KM_S_PC_MYR;
 
 use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};

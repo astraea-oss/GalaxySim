@@ -171,7 +171,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("core_mass_slope", "Prestellar core mass function slope dN/dlog M, 1–5 M☉", mass_slope(&masses, 1.0, 5.0), masses.len()),
         exact("core_supercritical_share", "Share of prestellar cores on filaments above 16 M☉/pc", supercritical, masses.len()),
         exact("core_star_mass_ratio", "Peak of the stellar mass function over the peak of the core mass function", star_mass_peak() / peak, masses.len()),
-        exact("dense_gas_star_formation_rate", "Star formation rate the dense gas of every molecular cloud sustains (M☉/yr)", rate, 1),
+        exact("dense_gas_star_formation_rate", "Star formation rate today of every molecular cloud (M☉/yr)", rate, 1),
     ]
 }
 

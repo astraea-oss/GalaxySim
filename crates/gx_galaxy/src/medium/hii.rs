@@ -3,9 +3,8 @@
 //! the medium stays scale consistent (ADR 0004).
 //!
 //! The regions are those of [`crate::nebulae`]: one per young group younger than 8 Myr, at least
-//! 350 M☉, with stars hot enough to ionise, centred on its stars' ionising-photon centroid. They
-//! still come from the fitted formation rate, so nothing here moves a star or a group; the medium
-//! only reads them (H II regions are downstream of young groups). Callers never see tiles or
+//! 350 M☉, with stars hot enough to ionise, centred on its stars' ionising-photon centroid. Groups are born
+//! in the medium's molecular clouds and the regions are downstream of both (ADR 0008). Callers never see tiles or
 //! bodies; this module is private to `medium`. Every canonical value uses only basic `f64`
 //! arithmetic and `libm` (ADR 0005).
 
@@ -99,7 +98,7 @@ pub struct HiiRegion {
 /// al. 2019 §1.3), the value [`crate::nebulae`] uses.
 pub(super) const CASE_B_RECOMBINATION_CM3_S: f64 = 2.6e-13;
 /// 1 km/s in pc/Myr.
-pub(super) const KM_S_PC_MYR: f64 = 1.022_712;
+pub(crate) const KM_S_PC_MYR: f64 = 1.022_712;
 /// Sound speed of ionised gas (km/s): c_i = 11.4 km/s (Bertoldi 1989, as adopted by Morgan et al.
 /// 2004, A&A 426, 535, eq. 3), i.e. ~10⁴ K gas with singly ionised helium.
 pub(super) const IONISED_SOUND_SPEED_KM_S: f64 = 11.4;
@@ -121,8 +120,8 @@ const SHELL_THICKNESS: (f64, f64) = (0.25, 0.40);
 const SHELL_HALF_MAXIMUM_WIDTH: f64 = 0.541_196_100_146_197;
 /// Power of the smooth minimum joining the expansion law to the stall radius.
 const STALL_SOFT_MIN_POWER: f64 = 4.0;
-/// Young groups are enumerated out to this radius (pc). Beyond it the fitted formation rate
-/// (Elia et al. 2022, 10^(−0.30 − 0.28 R)) expects ≪ 0.1 H II regions in the whole galaxy.
+/// Young groups are enumerated out to this radius (pc). The clouds they are born
+/// in end at 25 kpc.
 const HII_DISC_RADIUS_PC: f64 = 30_000.0;
 /// Bertoldi 1989's thickness of an ionised boundary layer as a fraction of the lit surface's
 /// radius of curvature: 0.1–0.2, 0.2 as Thompson, Urquhart & White 2004 (A&A 415, 627) and Morgan
@@ -401,6 +400,17 @@ impl Front {
         let expanding = self.stromgren * pow(1.0 + 1.75 * sqrt(4.0 / 3.0) * self.c_i * age / self.stromgren, 4.0 / 7.0);
         soft_min_with_power(expanding, self.stall, STALL_SOFT_MIN_POWER)
     }
+
+    /// The age (Myr) at which it reaches `radius` pc, [`Front::radius_pc`] solved for its argument: none
+    /// before the stars light up, and never at the stall radius.
+    fn age_myr(&self, radius: f64) -> f64 {
+        if radius >= self.stall {
+            return f64::INFINITY;
+        }
+        let expanding = radius / pow(1.0 - pow(radius / self.stall, STALL_SOFT_MIN_POWER), 1.0 / STALL_SOFT_MIN_POWER);
+        let growth = pow(expanding / self.stromgren, 7.0 / 4.0) - 1.0;
+        (growth * self.stromgren / (1.75 * sqrt(4.0 / 3.0) * self.c_i)).max(0.0)
+    }
 }
 
 impl HiiRegion {
@@ -416,15 +426,9 @@ impl HiiRegion {
         Front::new(stromgren_radius(self.ionising_photons_per_s, n0), IONISED_SOUND_SPEED_KM_S * KM_S_PC_MYR, clump_speed(parent_radius))
     }
 
-    /// Age (Myr) at which the front passed `radius` (pc), at most the region's own age, by bisection.
+    /// Age (Myr) at which the front passed `radius` (pc), at most the region's own age.
     pub(super) fn front_age_myr(&self, radius: f64) -> f64 {
-        let front = self.front();
-        let (mut lo, mut hi) = (0.0, self.age_myr);
-        for _ in 0..50 {
-            let mid = 0.5 * (lo + hi);
-            if front.radius_pc(mid) < radius { lo = mid } else { hi = mid }
-        }
-        0.5 * (lo + hi)
+        self.front().age_myr(radius).min(self.age_myr)
     }
 
     /// Ionising flux (photons cm⁻² s⁻¹) at `distance` (pc) from the stars inside the bubble: their light

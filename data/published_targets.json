@@ -2788,7 +2788,7 @@
     },
     {
       "key": "dense_gas_star_formation_rate",
-      "label": "Star formation rate the dense gas of every molecular cloud sustains (M☉/yr)",
+      "label": "Star formation rate today of every molecular cloud (M☉/yr)",
       "value": 1.65,
       "accepted": [
         1.46,

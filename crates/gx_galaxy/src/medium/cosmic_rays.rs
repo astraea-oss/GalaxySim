@@ -35,9 +35,9 @@
 //!   uniform in the slab solution, which therefore needs a lower mean to match. At TeV energies
 //!   electrons stay within ~1 kpc of the disc. The research note's catastrophic-loss sinh profile
 //!   was not adopted: at 3 GeV it falls 20–40% below the tent.
-//! - **Sources**: on the sim's own star formation, the Elia et al. disc formation rate
+//! - **Sources**: on the sim's own star formation, molecular gas over its depletion time
 //!   ([`clusters::disc_formation_rate`]) laid on the broad two-armed gas spiral
-//!   ([`morphology::gas_arm_profile`]) with the young groups' arm share (0.72). The central
+//!   ([`morphology::gas_arm_profile`]) with the molecular clouds' arm amplitude (0.31). The central
 //!   molecular zone's star formation is left out: Fermi measures a CR density there below the
 //!   local one (Yang, Aharonian & Evoli 2016, PRD 93, 123007, arXiv:1602.04710 v1 Fig. 7), its
 //!   CRs leaving in the Galactic-centre outflow. Diffusion smooths the sources: in the plane by a
@@ -46,7 +46,7 @@
 //!   tabulated once; the arms, a sinusoid in the arm phase, are smoothed exactly by e^{−k²σ²/2},
 //!   k = 2/(R sin p).
 //! - **The gradient problem**: diffusion from star formation alone falls far too steeply outward
-//!   (Acero et al. 2016, ApJS 223, 26, §5.4): smoothed by 3 kpc, the Elia rate puts the 12–25 kpc
+//!   (Acero et al. 2016, ApJS 223, 26, §5.4): smoothed by 3 kpc, the measured rate puts the 12–25 kpc
 //!   ring at a fifth of the local CR density, where Fermi measures about half. The spatial factor is
 //!   therefore (1 − f) × the smoothed sources + f × e^{−(R − R⊙)/L}, both normalised at R⊙, with
 //!   f = 0.88 and L = 12 kpc fitted to the CR density per Galactocentric ring of Yang et al. 2016
@@ -64,6 +64,7 @@
 //! - **Fermi bubbles** add their own electrons (see `bubbles`).
 
 use super::bubbles;
+use super::formation;
 use crate::clusters::disc_formation_rate;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use gx_core::quadrature::GAUSS_LEGENDRE_8;
@@ -83,8 +84,8 @@ const LOSS_ENERGY_DENSITY: f64 = 0.45;
 const LOSS_RATE_PER_ENERGY_DENSITY: f64 = 1.0184e-16 * 3.155_76e13;
 /// Electron injection index of the Syrovatskii source.
 const ELECTRON_INJECTION_INDEX: f64 = 2.5;
-/// Young groups' arm share, the amplitude of the sources' arm modulation.
-const SOURCE_ARM_SHARE: f64 = morphology::GROUP_ARM_SHARE;
+/// The amplitude of the sources' arm modulation: that of the clouds they are born in.
+const SOURCE_ARM_SHARE: f64 = formation::ARM_AMPLITUDE;
 /// The gradient floor: share f and scale length L (kpc).
 const FLOOR_SHARE: f64 = 0.88;
 const FLOOR_SCALE_KPC: f64 = 12.0;
@@ -172,14 +173,19 @@ fn table_width(k: usize) -> f64 {
 /// ∫ S(R′) R′/σ² e^{−(R−R′)²/2σ²} e^{−RR′/σ²} I₀(RR′/σ²) dR′: the azimuthally symmetric disc
 /// formation rate (M☉ yr⁻¹ kpc⁻²) smoothed by a 2D Gaussian of width σ (kpc).
 fn smoothed_sources(r: f64, sigma: f64) -> f64 {
-    let panels = (SOURCE_OUTER_KPC / SOURCE_PANEL_KPC) as usize;
+    static RATES: OnceLock<Vec<[f64; 8]>> = OnceLock::new();
+    let radius = |k: usize, u: f64| SOURCE_PANEL_KPC * (k as f64 + 0.5 + 0.5 * u);
+    let rates = RATES.get_or_init(|| {
+        let panels = (SOURCE_OUTER_KPC / SOURCE_PANEL_KPC) as usize;
+        (0..panels).map(|k| GAUSS_LEGENDRE_8.map(|(u, _)| disc_formation_rate(radius(k, u) * 1000.0))).collect()
+    });
     let s2 = sigma * sigma;
     let mut sum = 0.0;
-    for k in 0..panels {
-        for (u, w) in GAUSS_LEGENDRE_8 {
-            let rp = SOURCE_PANEL_KPC * (k as f64 + 0.5 + 0.5 * u);
+    for (k, panel) in rates.iter().enumerate() {
+        for ((u, w), rate) in GAUSS_LEGENDRE_8.into_iter().zip(panel) {
+            let rp = radius(k, u);
             let d = r - rp;
-            sum += 0.5 * SOURCE_PANEL_KPC * w * disc_formation_rate(rp * 1000.0) * rp / s2 * exp(-d * d / (2.0 * s2)) * bessel_i0_scaled(r * rp / s2);
+            sum += 0.5 * SOURCE_PANEL_KPC * w * rate * rp / s2 * exp(-d * d / (2.0 * s2)) * bessel_i0_scaled(r * rp / s2);
         }
     }
     sum

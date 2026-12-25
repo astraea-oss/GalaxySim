@@ -32,8 +32,8 @@
 //! clump gas outside the **molecular clouds**, so the gas the front took from a cloud is counted in the
 //! cloud's wall instead. Each is a sum of spheres, integrated exactly (ADR 0004).
 //!
-//! A region's bubble does not otherwise clear the clouds it overlaps: young groups are still seeded
-//! apart from them, until star formation follows the gas (#64).
+//! A region's bubble does not otherwise clear the cloud it was born in: only filaments and cores feel the
+//! front, and the turbulent gas between them stays.
 
 use super::filaments::{FilamentId, PrestellarCoreId, TOTAL_PER_HYDROGEN, Thread};
 use super::hierarchy::{mix, next_state, uniform_of};
@@ -41,7 +41,7 @@ use super::hierarchy::sphere_box;
 use super::{Bounds3, CloudIndex, CloudRecord, GasDust, HYDROGEN_CM3_PC3_PER_SOLAR_MASS};
 use crate::medium::globules::{Globule, GlobuleId};
 use crate::medium::hii::{HiiRegion, HiiRegionId, IONISED_SOUND_SPEED_KM_S, KM_S_PC_MYR, ionised_rim_density};
-use crate::medium::rims::{Bounded, IonisedRim, Rims, Sorted};
+use crate::medium::rims::{Bounded, IonisedRim, Rims, Boxed};
 use gx_core::units::{AU, HYDROGEN_MASS, M_SUN, PC, PC_CM};
 use libm::{cos, exp, log, pow, sqrt};
 use std::f64::consts::{PI, TAU};
@@ -142,9 +142,10 @@ struct Shadow {
     /// Spheres in a row from the tip, `step` pc apart.
     spheres: u32,
     step: f64,
-    sphere: CloudRecord,
-    /// The gas at its foot.
-    foot: CloudRecord,
+    /// Radius (pc) of each and the gas in it (cm⁻³ pc³).
+    row: (f64, f64),
+    /// Where the gas at its foot is, its radius and how much.
+    foot: ([f64; 3], f64, f64),
     /// ∫ n_H dV (cm⁻³ pc³) it adds to the molecular gas: what became its rim, negative.
     net: f64,
     bound: ([f64; 3], f64),
@@ -168,15 +169,30 @@ fn distance(a: [f64; 3], b: [f64; 3]) -> f64 {
 
 impl Shadow {
     fn row(&self) -> impl Iterator<Item = CloudRecord> + '_ {
-        (0..self.spheres).map(|k| CloudRecord { centre_pc: self.at(k), ..self.sphere })
+        let first = self.first();
+        (0..self.spheres).map(move |k| CloudRecord { centre_pc: self.at(k), ..first })
+    }
+
+    /// The sphere at its tip.
+    fn first(&self) -> CloudRecord {
+        sphere(&self.thread.gas, self.tip, self.row.0, self.row.1)
+    }
+
+    fn foot(&self) -> CloudRecord {
+        sphere(&self.thread.gas, self.foot.0, self.foot.1, self.foot.2)
+    }
+
+    fn dust_per_h(&self) -> f64 {
+        self.thread.gas.dust_per_h
     }
 
     /// The density (cm⁻³) of its row at `p`.
     fn row_density(&self, p: [f64; 3]) -> f64 {
         let along: f64 = (0..3).map(|i| (p[i] - self.tip[i]) * self.away[i]).sum();
         let k = |s: f64| (s / self.step).clamp(0.0, self.spheres as f64) as u32;
-        let near = k(along - self.sphere.radius_pc)..(k(along + self.sphere.radius_pc) + 1).min(self.spheres);
-        near.map(|k| CloudRecord { centre_pc: self.at(k), ..self.sphere }.density_at(p)).sum()
+        let first = self.first();
+        let near = k(along - first.radius_pc)..(k(along + first.radius_pc) + 1).min(self.spheres);
+        near.map(|k| CloudRecord { centre_pc: self.at(k), ..first }.density_at(p)).sum()
     }
 
     fn at(&self, k: u32) -> [f64; 3] {
@@ -186,7 +202,7 @@ impl Shadow {
     /// ∫ over the gas it added, less the gas it took from the filament.
     fn change(&self, integral: impl Fn(&CloudRecord) -> f64) -> f64 {
         let taken: f64 = self.thread.stretch(self.stretch.0, self.stretch.1).map(|s| integral(&s)).sum();
-        self.row().map(|s| integral(&s)).sum::<f64>() + integral(&self.foot) - taken
+        self.row().map(|s| integral(&s)).sum::<f64>() + integral(&self.foot()) - taken
     }
 }
 
@@ -222,8 +238,8 @@ pub(in crate::medium) struct ShadowPoint {
 /// Every pillar, cometary globule and globulette of one galaxy seed.
 #[derive(Debug)]
 pub(in crate::medium) struct ShadowIndex {
-    shadows: Sorted<Shadow>,
-    scraps: Sorted<Scrap>,
+    shadows: Boxed<Shadow>,
+    scraps: Boxed<Scrap>,
     pub rims: Rims,
     /// In canonical order: by region, then index.
     pub pillars: Vec<Pillar>,
@@ -248,23 +264,38 @@ fn supported_density(ionised: f64) -> f64 {
     FIELD_DENSITY * pow(sqrt(8.0 * PI * pressure) / FIELD_GAUSS, 1.0 / FIELD_POWER)
 }
 
-impl State {
-    /// Of `gas` (∫ n_H dV, cm⁻³ pc³) spread over `length` pc in this flux, solved from a `guess` at its
-    /// radius (pc).
-    fn new(gas: f64, length: f64, flux: f64, guess: f64) -> State {
-        let mut state = State { radius: guess, density: 0.0, ionised: 0.0 };
-        // Each pass shrinks the error about fourfold (n ∝ radius^−0.38).
+/// Shadows in one ionising flux. The gas boiling off a row of radius r is n_i ∝ r^−½ dense, and the row
+/// that holds up its recoil n ∝ n_i^(1/2·0.65).
+struct Lit {
+    /// The densities (cm⁻³) at a row of radius 1 pc.
+    ionised: f64,
+    density: f64,
+}
+
+/// Power of the radius that a row's density falls as.
+const DENSITY_FALL: f64 = 0.25 / FIELD_POWER;
+
+impl Lit {
+    fn new(flux: f64) -> Lit {
+        let ionised = ionised_rim_density(flux, HALF_WIDTH);
+        Lit { ionised, density: supported_density(ionised) }
+    }
+
+    /// The state of `gas` (∫ n_H dV, cm⁻³ pc³) spread over `length` pc, solved from a `guess` at its
+    /// radius (pc): gas = ROW_AREA n(r) r² (length + r).
+    fn state(&self, gas: f64, length: f64, guess: f64) -> State {
+        let target = log(gas / (ROW_AREA * self.density));
+        let mut radius = guess;
+        // Newton's method in ln r, on a function all but straight in it.
         for _ in 0..32 {
-            state.ionised = ionised_rim_density(flux, HALF_WIDTH * state.radius);
-            state.density = supported_density(state.ionised);
-            let radius = sqrt(gas / (length + state.radius) / (ROW_AREA * state.density));
-            let settled = (radius - state.radius).abs() < 1e-9 * radius;
-            state.radius = radius;
-            if settled {
+            let miss = (2.0 - DENSITY_FALL) * log(radius) + log(length + radius) - target;
+            let step = miss / (2.0 - DENSITY_FALL + radius / (length + radius));
+            radius *= exp(-step);
+            if step.abs() < 1e-6 {
                 break;
             }
         }
-        state
+        State { radius, density: self.density * pow(radius, -DENSITY_FALL), ionised: self.ionised / sqrt(radius) }
     }
 }
 
@@ -278,20 +309,25 @@ struct Fate {
 }
 
 /// The history of a clump `distance` pc from a region's stars, whose shadow held `gas` (cm⁻³ pc³) when
-/// the front passed at `since` Myr; none if it has boiled away. Its cloud ends `edge` pc behind it.
+/// the front passed at `since` Myr; none if it has boiled away or worn narrower than the medium resolves. Its cloud ends `edge` pc behind it.
 fn fate(region: &HiiRegion, distance: f64, edge: f64, since: f64, flux: f64, gas: f64) -> Option<Fate> {
     let step = (region.age_myr - since) / HISTORY_STEPS as f64;
     let speed = IONISED_SOUND_SPEED_KM_S * KM_S_PC_MYR;
     let front = region.front();
+    let lit = Lit::new(flux);
     let (mut left, mut length, mut worn, mut loose, mut radius) = (gas, 0.0, 0.0, false, 0.2);
     for k in 0..HISTORY_STEPS {
         if !loose {
             length = (front.radius_pc(since + step * (k as f64 + 0.5)) - distance).clamp(0.0, edge);
             loose = length >= edge;
         }
-        let state = State::new(left, length, flux, radius);
+        let state = lit.state(left, length, radius);
         radius = state.radius;
         let curvature = HALF_WIDTH * state.radius;
+        // A shadow only ever loses gas and lengthens, so it never widens again.
+        if 2.0 * curvature < FLOOR_PC {
+            return None;
+        }
         let side = 2.0 * PI * curvature * state.ionised * sqrt(DIFFUSE_SHARE) * speed;
         left -= step * (PI * curvature * curvature * state.ionised * speed + side * length);
         worn += step * side;
@@ -304,7 +340,7 @@ fn fate(region: &HiiRegion, distance: f64, edge: f64, since: f64, flux: f64, gas
         length = (region.radius_pc - distance).min(edge);
         loose = length >= edge;
     }
-    Some(Fate { state: State::new(left, length, flux, radius), gas: left, length, loose })
+    Some(Fate { state: lit.state(left, length, radius), gas: left, length, loose })
 }
 
 /// A clump the front met: where it is on its filament's crest, and its core.
@@ -459,8 +495,8 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
             away,
             spheres,
             step: fate.length.max(1e-6) / (spheres - 1) as f64,
-            sphere: sphere(&thread.gas, head.centre, fate.state.radius, gas / spheres as f64),
-            foot: sphere(&thread.gas, foot_pc, foot_radius, foot),
+            row: (fate.state.radius, gas / spheres as f64),
+            foot: (foot_pc, foot_radius, foot),
             net: -skin,
             bound: (middle, span),
             thread: thread.smooth_copy(),
@@ -504,10 +540,10 @@ fn scatter_globulettes(seed: u64, region: &HiiRegion, found: &mut Found) {
         let t = host.stretch.0 + uniform() * (host.stretch.1 - host.stretch.0);
         let crest = host.thread.crest.at(t);
         let centre: [f64; 3] = std::array::from_fn(|i| crest[i] + GLOBULETTE_STRAY_PC * (2.0 * uniform() - 1.0));
-        if gas > host.foot.total_h_vol || distance(centre, region.centre_pc) + radius_pc > region.radius_pc {
+        if gas > host.foot.2 || distance(centre, region.centre_pc) + radius_pc > region.radius_pc {
             continue;
         }
-        host.foot = sphere(&host.foot, host.foot.centre_pc, host.foot.radius_pc, host.foot.total_h_vol - gas);
+        host.foot.2 -= gas;
         host.net -= gas;
         let id = GlobuleId::globulette(region.id, index);
         found.scraps.push(Scrap { id, gas: sphere(&host.thread.gas, centre, radius_pc, gas) });
@@ -526,7 +562,11 @@ impl ShadowIndex {
             handles.into_iter().flat_map(|h| h.join().expect("pillar worker panicked")).collect()
         });
         found.sort_by_key(|f| f.0);
-        let (mut shadows, mut scraps, mut rims, mut pillars, mut globules) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        // Hundreds of thousands of each: made to measure, or half of them would hold nothing.
+        let count = |of: fn(&Found) -> usize| found.iter().map(|(_, f)| of(f)).sum::<usize>();
+        let (mut shadows, mut scraps) = (Vec::with_capacity(count(|f| f.shadows.len())), Vec::with_capacity(count(|f| f.scraps.len())));
+        let (mut pillars, mut globules) = (Vec::with_capacity(count(|f| f.pillars.len())), Vec::with_capacity(count(|f| f.globules.len())));
+        let mut rims = Vec::with_capacity(count(|f| f.rims.len()));
         for (_, f) in found {
             shadows.extend(f.shadows);
             scraps.extend(f.scraps);
@@ -534,7 +574,7 @@ impl ShadowIndex {
             pillars.extend(f.pillars);
             globules.extend(f.globules);
         }
-        ShadowIndex { shadows: Sorted::new(shadows), scraps: Sorted::new(scraps), rims: Rims::new(rims), pillars, globules }
+        ShadowIndex { shadows: Boxed::new(shadows), scraps: Boxed::new(scraps), rims: Rims::new(rims), pillars, globules }
     }
 
     pub fn point(&self, p: [f64; 3]) -> ShadowPoint {
@@ -542,7 +582,7 @@ impl ShadowIndex {
         for s in self.shadows.at(p) {
             let row = s.row_density(p);
             let taken = s.thread.stretch_density(s.stretch.0, s.stretch.1, p);
-            out.gas.add_scaled(row + s.foot.density_at(p) - taken, s.sphere.dust_per_h);
+            out.gas.add_scaled(row + s.foot().density_at(p) - taken, s.dust_per_h());
             if row > 0.0 {
                 out.pillar = out.pillar.or(s.pillar);
                 out.globule = out.globule.or(s.globule);
@@ -566,7 +606,7 @@ impl ShadowIndex {
     pub fn column(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> GasDust {
         let mut out = GasDust::default();
         for s in self.shadows.along(from, dir, length) {
-            out.add_scaled(s.change(|sphere| sphere.chord_integral(from, dir, length)), s.sphere.dust_per_h);
+            out.add_scaled(s.change(|sphere| sphere.chord_integral(from, dir, length)), s.dust_per_h());
         }
         for s in self.scraps.along(from, dir, length) {
             out.add_scaled(s.gas.chord_integral(from, dir, length), s.gas.dust_per_h);
@@ -581,7 +621,7 @@ impl ShadowIndex {
         for s in self.shadows.in_box(lo, hi) {
             let (c, r) = s.bound;
             let whole = (0..3).all(|k| lo[k] <= c[k] - r && hi[k] >= c[k] + r);
-            out.add_scaled(if whole { s.net } else { s.change(|sphere| sphere_box(sphere, bounds)) }, s.sphere.dust_per_h);
+            out.add_scaled(if whole { s.net } else { s.change(|sphere| sphere_box(sphere, bounds)) }, s.dust_per_h());
         }
         for s in self.scraps.in_box(lo, hi) {
             out.add_scaled(sphere_box(&s.gas, bounds), s.gas.dust_per_h);
@@ -601,8 +641,8 @@ mod tests {
         assert!(!index.shadows.items().is_empty() && !index.scraps.items().is_empty());
         for s in index.shadows.items() {
             let change = s.change(|sphere| sphere.total_h_vol);
-            assert!((change - s.net).abs() < 1e-9 * s.row().map(|r| r.total_h_vol).sum::<f64>().max(s.foot.total_h_vol), "{change} against {}", s.net);
-            assert!(s.foot.total_h_vol >= 0.0 && s.sphere.total_h_vol > 0.0);
+            assert!((change - s.net).abs() < 1e-9 * s.row().map(|r| r.total_h_vol).sum::<f64>().max(s.foot.2), "{change} against {}", s.net);
+            assert!(s.foot.2 >= 0.0 && s.row.1 > 0.0);
         }
         let lost: f64 = index.shadows.items().iter().map(|s| s.net).sum();
         let scraps: f64 = index.scraps.items().iter().map(|s| s.gas.total_h_vol).sum();

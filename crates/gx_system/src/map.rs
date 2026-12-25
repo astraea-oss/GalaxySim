@@ -8,7 +8,7 @@ use crate::interest::Table;
 use crate::record::{id_text, star_marker, system_record, versions};
 use crate::rogues::neighbourhood_rogues;
 use gx_core::Rng;
-use gx_galaxy::clusters::{GROUP_TILE_PC, YoungGroup, groups_in_sphere, groups_in_tile};
+use gx_galaxy::clusters::{GROUP_TILE_PC, YoungGroup, group_max_drift_pc, groups_in_sphere, groups_in_tile};
 use gx_galaxy::model::{BULGE_SCALES_PC, BAR_HEIGHT_PC, CELL_PC, DISCS, HALO_CORE_PC, MODEL_VERSION, SUN, bar_cos_sin, densities, disk_flare_factors, long_bar_profile};
 use gx_galaxy::morphology::{ARMS, BAR_HALF_LENGTH_PC, continuations, disc_structure, far_maser, paired_arm_paths};
 use gx_galaxy::nebulae::{MAX_NEBULA_RADIUS_PC, can_host_nebula, emission_nebula, group_record, massive_members};
@@ -300,7 +300,8 @@ fn weighted_pick(cumulative: &[f64], rng: &mut Rng) -> usize {
 }
 
 fn map_groups(seed: u64, limit_pc: f64) -> Vec<YoungGroup> {
-    let tiles = floor(-limit_pc / GROUP_TILE_PC) as i64..=floor(limit_pc / GROUP_TILE_PC) as i64;
+    let reach = limit_pc + group_max_drift_pc();
+    let tiles = floor(-reach / GROUP_TILE_PC) as i64..=floor(reach / GROUP_TILE_PC) as i64;
     let mut out = Vec::new();
     for tx in tiles.clone() {
         for ty in tiles.clone() {

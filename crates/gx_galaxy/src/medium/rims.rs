@@ -192,23 +192,68 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-/// Things with a bounding sphere, sorted by its centre's x so that a query meets only those near it.
+/// Things with a bounding sphere, in a tree of boxes so that a query meets only those near it.
 #[derive(Debug)]
-pub(super) struct Sorted<T> {
+pub(super) struct Boxed<T> {
+    /// In the tree's order.
     items: Vec<T>,
-    reach: f64,
+    /// Each node is followed by the nodes under it.
+    nodes: Vec<Node>,
 }
+
+#[derive(Debug)]
+struct Node {
+    lo: [f64; 3],
+    hi: [f64; 3],
+    /// Where the nodes after this one and those under it start.
+    next: u32,
+    /// The items a node with none under it holds.
+    items: (u32, u32),
+}
+
+/// Most items a node without others under it holds.
+const LEAF_ITEMS: usize = 4;
 
 pub(super) trait Bounded {
     /// Centre and radius (pc) of a sphere holding the whole thing.
     fn bound(&self) -> ([f64; 3], f64);
 }
 
-impl<T: Bounded> Sorted<T> {
-    pub fn new(mut items: Vec<T>) -> Sorted<T> {
-        items.sort_by(|a, b| a.bound().0[0].total_cmp(&b.bound().0[0]));
-        let reach = items.iter().map(|t| t.bound().1).fold(0.0, f64::max);
-        Sorted { items, reach }
+fn grow(nodes: &mut Vec<Node>, bounds: &[([f64; 3], f64)], order: &mut [u32], first: u32) {
+    let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    let (mut near, mut far) = (lo, hi);
+    for &i in order.iter() {
+        let (c, r) = bounds[i as usize];
+        for k in 0..3 {
+            (lo[k], hi[k]) = (lo[k].min(c[k] - r), hi[k].max(c[k] + r));
+            (near[k], far[k]) = (near[k].min(c[k]), far[k].max(c[k]));
+        }
+    }
+    let at = nodes.len();
+    nodes.push(Node { lo, hi, next: 0, items: (first, first) });
+    if order.len() <= LEAF_ITEMS {
+        nodes[at].items.1 += order.len() as u32;
+    } else {
+        let axis = (1..3).fold(0, |best, k| if far[k] - near[k] > far[best] - near[best] { k } else { best });
+        let half = order.len() / 2;
+        order.select_nth_unstable_by(half, |&a, &b| bounds[a as usize].0[axis].total_cmp(&bounds[b as usize].0[axis]).then(a.cmp(&b)));
+        let (low, high) = order.split_at_mut(half);
+        grow(nodes, bounds, low, first);
+        grow(nodes, bounds, high, first + half as u32);
+    }
+    nodes[at].next = nodes.len() as u32;
+}
+
+impl<T: Bounded> Boxed<T> {
+    pub fn new(items: Vec<T>) -> Boxed<T> {
+        let bounds: Vec<_> = items.iter().map(Bounded::bound).collect();
+        let mut order: Vec<u32> = (0..items.len() as u32).collect();
+        let mut nodes = Vec::with_capacity(items.len());
+        if !items.is_empty() {
+            grow(&mut nodes, &bounds, &mut order, 0);
+        }
+        let mut items: Vec<Option<T>> = items.into_iter().map(Some).collect();
+        Boxed { items: order.iter().map(|&i| items[i as usize].take().expect("each item is placed once")).collect(), nodes }
     }
 
     #[cfg(test)]
@@ -216,15 +261,28 @@ impl<T: Bounded> Sorted<T> {
         &self.items
     }
 
-    fn slice(&self, lo: f64, hi: f64) -> &[T] {
-        let start = self.items.partition_point(|t| t.bound().0[0] < lo - self.reach);
-        let len = self.items[start..].partition_point(|t| t.bound().0[0] <= hi + self.reach);
-        &self.items[start..start + len]
+    /// The items of the nodes whose boxes `meets` picks, in the tree's order.
+    fn visit(&self, meets: impl Fn(&[f64; 3], &[f64; 3]) -> bool) -> impl Iterator<Item = &T> {
+        let mut at = 0;
+        std::iter::from_fn(move || {
+            while let Some(node) = self.nodes.get(at) {
+                if !meets(&node.lo, &node.hi) {
+                    at = node.next as usize;
+                    continue;
+                }
+                at += 1;
+                if node.items.0 < node.items.1 {
+                    return Some(&self.items[node.items.0 as usize..node.items.1 as usize]);
+                }
+            }
+            None
+        })
+        .flatten()
     }
 
     /// The things whose spheres hold `p`.
     pub fn at(&self, p: [f64; 3]) -> impl Iterator<Item = &T> {
-        self.slice(p[0], p[0]).iter().filter(move |t| {
+        self.visit(move |lo, hi| (0..3).all(|k| lo[k] <= p[k] && p[k] <= hi[k])).filter(move |t| {
             let (c, r) = t.bound();
             let d: [f64; 3] = std::array::from_fn(|i| p[i] - c[i]);
             dot(d, d) < r * r
@@ -233,7 +291,7 @@ impl<T: Bounded> Sorted<T> {
 
     /// The things whose spheres' own boxes meet the box.
     pub fn in_box(&self, lo: [f64; 3], hi: [f64; 3]) -> impl Iterator<Item = &T> {
-        self.slice(lo[0], hi[0]).iter().filter(move |t| {
+        self.visit(move |a, b| (0..3).all(|k| b[k] >= lo[k] && a[k] <= hi[k])).filter(move |t| {
             let (c, r) = t.bound();
             (0..3).all(|k| c[k] + r > lo[k] && c[k] - r < hi[k])
         })
@@ -241,8 +299,25 @@ impl<T: Bounded> Sorted<T> {
 
     /// The things whose spheres the line `from + s dir`, s ∈ [0, length], enters.
     pub fn along(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> impl Iterator<Item = &T> {
-        let end = from[0] + length * dir[0];
-        self.slice(from[0].min(end), from[0].max(end)).iter().filter(move |t| {
+        let inverse = dir.map(|d| 1.0 / d);
+        // A hair wide, so that rounding never loses a sphere the line grazes.
+        let slack = 1e-9 * (1.0 + length);
+        self.visit(move |lo, hi| {
+            let (mut start, mut end) = (-slack, length + slack);
+            for k in 0..3 {
+                if dir[k] == 0.0 {
+                    if from[k] < lo[k] || from[k] > hi[k] {
+                        return false;
+                    }
+                    continue;
+                }
+                let (a, b) = ((lo[k] - from[k]) * inverse[k], (hi[k] - from[k]) * inverse[k]);
+                start = start.max(a.min(b));
+                end = end.min(a.max(b));
+            }
+            start <= end + slack
+        })
+        .filter(move |t| {
             let (c, r) = t.bound();
             let d: [f64; 3] = std::array::from_fn(|i| c[i] - from[i]);
             let s = dot(d, dir).clamp(0.0, length);
@@ -261,13 +336,13 @@ impl Bounded for Body {
 /// Every rim of one kind in a galaxy.
 #[derive(Debug)]
 pub(super) struct Rims {
-    bodies: Sorted<Body>,
+    bodies: Boxed<Body>,
     rims: Vec<IonisedRim>,
 }
 
 impl Rims {
     pub fn new(rims: Vec<IonisedRim>) -> Rims {
-        Rims { bodies: Sorted::new(rims.iter().map(Body::new).collect()), rims }
+        Rims { bodies: Boxed::new(rims.iter().map(Body::new).collect()), rims }
     }
 
     pub fn rims(&self) -> &[IonisedRim] {
@@ -312,6 +387,43 @@ mod tests {
     fn numeric(f: impl Fn(f64) -> f64, a: f64, b: f64) -> f64 {
         let n = 20_000;
         (0..n).map(|k| f(a + (b - a) * (k as f64 + 0.5) / n as f64)).sum::<f64>() * (b - a) / n as f64
+    }
+
+    #[test]
+    fn a_tree_finds_everything_a_query_touches() {
+        struct Ball([f64; 3], f64);
+        impl Bounded for Ball {
+            fn bound(&self) -> ([f64; 3], f64) {
+                (self.0, self.1)
+            }
+        }
+        let mut rng = gx_core::Rng::from_seed(5);
+        let balls: Vec<_> = (0..700).map(|_| Ball([0; 3].map(|_| rng.uniform(-50.0, 50.0)), rng.uniform(0.1, 6.0))).collect();
+        let copy: Vec<_> = balls.iter().map(Bounded::bound).collect();
+        let tree = Boxed::new(balls);
+        let distance = |a: [f64; 3], b: [f64; 3]| (0..3).map(|k| (a[k] - b[k]) * (a[k] - b[k])).sum::<f64>().sqrt();
+        let mut met = [0; 3];
+        for trial in 0..300 {
+            let (p, q) = ([0; 3].map(|_| rng.uniform(-55.0, 55.0)), [0; 3].map(|_| rng.uniform(-55.0, 55.0)));
+            // Every third line runs along an axis.
+            let q = if trial % 3 == 0 { [p[0], p[1], q[2]] } else { q };
+            let length = distance(p, q);
+            let dir: [f64; 3] = std::array::from_fn(|k| (q[k] - p[k]) / length);
+            let (lo, hi): ([f64; 3], [f64; 3]) = (std::array::from_fn(|k| p[k].min(q[k])), std::array::from_fn(|k| p[k].max(q[k])));
+            let near = |c: [f64; 3]| {
+                let s = (0..3).map(|k| (c[k] - p[k]) * dir[k]).sum::<f64>().clamp(0.0, length);
+                distance(c, std::array::from_fn(|k| p[k] + s * dir[k]))
+            };
+            let expected = [
+                copy.iter().filter(|(c, r)| distance(*c, p) < *r).count(),
+                copy.iter().filter(|(c, r)| (0..3).all(|k| c[k] + r > lo[k] && c[k] - r < hi[k])).count(),
+                copy.iter().filter(|(c, r)| near(*c) < *r).count(),
+            ];
+            assert_eq!([tree.at(p).count(), tree.in_box(lo, hi).count(), tree.along(p, dir, length).count()], expected);
+            (0..3).for_each(|k| met[k] += expected[k]);
+        }
+        assert!(met.iter().all(|&n| n > 50));
+        assert_eq!(Boxed::<Ball>::new(Vec::new()).at([0.0; 3]).count(), 0);
     }
 
     #[test]

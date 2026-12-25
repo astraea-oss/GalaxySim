@@ -62,8 +62,8 @@ use crate::starlight::Starlight;
 use cosmic::{LeptonSpectrum, Leptons, ProtonRatio};
 use gx_galaxy::clusters::{group_surface_density, groups_in_sphere};
 use gx_galaxy::medium::{Medium, Phase, RemnantKind};
-use gx_galaxy::model::{self, SUN};
-use gx_galaxy::morphology::{SOLAR_RADIUS_PC, disc_structure};
+use gx_galaxy::model::SUN;
+use gx_galaxy::morphology::SOLAR_RADIUS_PC;
 use gx_galaxy::nebulae::{emission_nebula, massive_members};
 use gx_galaxy::stellar::StellarGrid;
 use gx_core::{PerSeed, units::PC_CM};
@@ -263,6 +263,8 @@ impl Emission {
 /// high-latitude atomic gas that the spinning-dust emissivity is quoted against.
 struct HiiLight {
     photons_per_group: f64,
+    /// Exponential scale height (pc) of that output about the gas mid-plane, by ring of [`LAYER_RING_PC`].
+    layer_pc: [f64; LAYER_RINGS],
     reference_dust_per_hydrogen: f64,
 }
 
@@ -270,6 +272,9 @@ struct HiiLight {
 const SEEDS_KEPT: usize = 4;
 /// Radius (pc) of the disc around the Sun whose young groups set the mean ionising output.
 const HII_SAMPLE_RADIUS_PC: f64 = 3000.0;
+/// Rings the height of the ionising output is measured in: out to 20 kpc, past nearly all of it.
+const LAYER_RING_PC: f64 = 2000.0;
+const LAYER_RINGS: usize = 10;
 /// Within this distance of the observer H II regions are the sim's own nebulae.
 const NEBULA_RADIUS_PC: f64 = 1000.0;
 const HII_TEMPERATURE_K: f64 = 8000.0;
@@ -295,23 +300,34 @@ impl HiiLight {
         let atomic = [Phase::ColdAtomic, Phase::WarmAtomic];
         let dust: f64 = atomic.iter().map(|&p| polar.dust[p]).sum();
         let hydrogen: f64 = atomic.iter().map(|&p| polar.phase[p]).sum();
+        // An exponential layer's mean distance from its middle is its scale height.
+        let mut heights = [[0.0; 2]; LAYER_RINGS];
+        for region in medium.hii_regions() {
+            let [x, y, z] = region.centre_pc;
+            if let Some(ring) = heights.get_mut((hypot(x, y) / LAYER_RING_PC) as usize) {
+                ring[0] += region.ionising_photons_per_s * (z - medium.midplane_pc(x, y)).abs();
+                ring[1] += region.ionising_photons_per_s;
+            }
+        }
+        let whole = heights.iter().fold([0.0; 2], |s, r| [s[0] + r[0], s[1] + r[1]]);
         HiiLight {
             photons_per_group: photons / groups.len().max(1) as f64,
+            // The few rings with next to no regions take the galaxy's mean.
+            layer_pc: heights.map(|[sum, weight]| if weight > 1e-3 * whole[1] { sum / weight } else { whole[0] / whole[1] }),
             reference_dust_per_hydrogen: dust / hydrogen,
         }
     }
 
     /// Ionising photons per second per cm³ at `p`: young groups per pc² times the mean output, spread
-    /// over the groups' exponential layer (70 pc, flared, on the stellar warp).
-    fn photons(&self, p: Vec3) -> f64 {
-        let r = hypot(p[0], p[1]);
+    /// over an exponential layer as thick as the H II regions' about the gas mid-plane, `midplane` pc
+    /// high at `p`.
+    fn photons(&self, p: Vec3, midplane: f64) -> f64 {
         let per_pc2 = group_surface_density(p[0], p[1]);
         if per_pc2 <= 0.0 {
             return 0.0;
         }
-        let warp = disc_structure((p[0] / model::CELL_PC).floor() as i64, (p[1] / model::CELL_PC).floor() as i64, model::CELL_PC, SUN[0]).1;
-        let h = 70.0 * model::disk_flare_factors(r).0;
-        per_pc2 * self.photons_per_group * exp(-(p[2] - warp).abs() / h) / (2.0 * h) / (PC_CM * PC_CM * PC_CM)
+        let h = self.layer_pc[((hypot(p[0], p[1]) / LAYER_RING_PC) as usize).min(LAYER_RINGS - 1)];
+        per_pc2 * self.photons_per_group * exp(-(p[2] - midplane).abs() / h) / (2.0 * h) / (PC_CM * PC_CM * PC_CM)
     }
 }
 
@@ -651,7 +667,7 @@ fn march(e: &Emission, r: &RadioRequest, needs: &Needs, nebulae: &[(Vec3, f64, f
                     })
                     .unwrap_or_default();
                 let dust: f64 = column.dust.total() / length_cm;
-                let hii = if s0 >= NEBULA_RADIUS_PC { e.hii.photons(mid) } else { 0.0 };
+                let hii = if s0 >= NEBULA_RADIUS_PC { e.hii.photons(mid, e.medium.midplane_pc(mid[0], mid[1])) } else { 0.0 };
                 for k in 0..nc {
                     let nu = needs.continuum[k];
                     let mut j = cosmic::synchrotron(&leptons, b_perp_sq, nu) * 0.1;

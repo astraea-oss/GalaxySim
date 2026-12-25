@@ -25,6 +25,11 @@ use libm::{atan2, exp, hypot, pow};
 
 /// Side (pc) of the tiles clouds are seeded by.
 pub(crate) const TILE_PC: f64 = CLOUD_TILE_PC;
+/// Tiles from the galactic centre to the edge of the clouds' grid.
+pub(crate) const GRID_HALF_TILES: i64 = super::GRID_HALF_TILES as i64;
+
+/// Radius (pc) beyond which only the disc has molecular gas, no inner-galaxy zone.
+pub(crate) const INNER_ZONES_PC: f64 = 5500.0;
 
 /// How long (Myr) a young group stays where it formed: 2–3 Myr embedded in its cloud (Lada & Lada
 /// 2003, ARA&A 41, 57), and 1–5 Myr from the first massive stars to the gas's dispersal (Chevance et
