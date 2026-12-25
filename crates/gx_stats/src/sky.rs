@@ -13,28 +13,75 @@ fn request(seed: u64, resolution: usize, observer_pc: [f64; 3]) -> Request {
     }
 }
 
+/// Bake budgets (#63) at 6×1024² from Sol on [`gx_sky::WORKERS`] threads, in seconds: the starlight
+/// grid, built once per galaxy, then each V bake, or each bake of all 29 bands of [`bake`]. The first
+/// two add up to #37's one minute.
+const GRID_BUDGET_SECONDS: f64 = 30.;
+const V_BUDGET_SECONDS: f64 = 30.;
+const LIGHT_BUDGET_SECONDS: f64 = 60.;
+
 /// Time a 6×1024² V bake from Sol: the starlight grid, built once per galaxy and shared by every
-/// later bake of it, and the bake itself.
-pub fn budget() {
+/// later bake of it, and the bake itself. With `--all-bands`, time [`all_bands`] instead and add it to
+/// the same report.
+pub fn budget(args: &[String]) {
+    let path = crate::root().join("reports/sky-budget.json");
+    let load_before = crate::medium::load_average();
     let start = Instant::now();
     gx_sky::Starlight::of(42);
     let grid_seconds = start.elapsed().as_secs_f64();
-    let start = Instant::now();
-    let sky = bake(&request(42, 1024, SUN));
-    let bake_seconds = start.elapsed().as_secs_f64();
-    let seconds = grid_seconds + bake_seconds;
-    let report = serde_json::json!({
-        "seed":42, "observer_pc":SUN, "resolution":1024, "faces":6,
-        "threads":gx_sky::WORKERS, "limit_v":6, "seconds":seconds, "starlight_grid_seconds":grid_seconds,
-        "bake_seconds":bake_seconds, "budget_seconds":60,
-        "within_budget":seconds<=60., "resolved":sky.resolved.len(), "validity_pc":sky.validity_pc
-    });
+    let report = if args.iter().any(|a| a == "--all-bands") {
+        let mut report: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        report["all_bands"] = all_bands();
+        report["all_bands"]["starlight_grid_seconds"] = grid_seconds.into();
+        report["all_bands"]["load_average_before"] = load_before.into();
+        report
+    } else {
+        let start = Instant::now();
+        let sky = bake(&request(42, 1024, SUN));
+        let bake_seconds = start.elapsed().as_secs_f64();
+        let seconds = grid_seconds + bake_seconds;
+        serde_json::json!({
+            "seed":42, "observer_pc":SUN, "resolution":1024, "faces":6,
+            "threads":gx_sky::WORKERS, "limit_v":6, "seconds":seconds, "starlight_grid_seconds":grid_seconds,
+            "bake_seconds":bake_seconds, "grid_budget_seconds":GRID_BUDGET_SECONDS, "bake_budget_seconds":V_BUDGET_SECONDS,
+            "within_budget":grid_seconds<=GRID_BUDGET_SECONDS && bake_seconds<=V_BUDGET_SECONDS, "resolved":sky.resolved.len(), "validity_pc":sky.validity_pc,
+            "load_average_before":load_before, "load_average_after":crate::medium::load_average()
+        })
+    };
     println!("{report}");
-    std::fs::write(
-        crate::root().join("reports/sky-budget.json"),
-        serde_json::to_string_pretty(&report).unwrap() + "\n",
-    )
-    .unwrap();
+    std::fs::write(&path, serde_json::to_string_pretty(&report).unwrap() + "\n").unwrap();
+}
+
+/// Seconds to bake every band of the sky with the starlight grid already built: the 29 bands of
+/// [`bake`] at 6×1024², and the radio, γ-ray and X-ray ones at 6×16² and 6×32². Those march every
+/// texel on its own, so their cost grows with the texels and 6×1024² would take hours.
+fn all_bands() -> serde_json::Value {
+    use gx_sky::{InfraredBand, LineBand, UltravioletBand, radio, radio::RadioBand, xray};
+    let mut r = request(42, 1024, SUN);
+    r.bands = gx_sky::BANDS.iter().map(|&b| b.into()).collect();
+    r.bands.extend(UltravioletBand::ALL.map(gx_sky::SkyBand::from));
+    r.bands.extend(InfraredBand::ALL.map(gx_sky::SkyBand::from));
+    r.bands.extend(LineBand::ALL.map(gx_sky::SkyBand::from));
+    let seconds = |work: &dyn Fn()| {
+        let start = Instant::now();
+        work();
+        start.elapsed().as_secs_f64()
+    };
+    let light = seconds(&|| drop(bake(&r)));
+    let radio_bands = [RadioBand::Hi21cm, RadioBand::CoJ10, RadioBand::Continuum408Mhz, RadioBand::Continuum1420Mhz, RadioBand::Continuum23Ghz, RadioBand::GAMMA];
+    let marched: Vec<_> = [16, 32]
+        .into_iter()
+        .map(|resolution| {
+            let radio = seconds(&|| drop(radio::bake(&radio::RadioRequest { seed: 42, observer_pc: SUN, bands: radio_bands.to_vec(), resolution })));
+            let x_ray = seconds(&|| drop(xray::bake(&xray::XrayRequest { seed: 42, observer_pc: SUN, bands: xray::XrayBand::ALL.to_vec(), resolution })));
+            serde_json::json!({"resolution": resolution, "radio_and_gamma_seconds": radio, "x_ray_seconds": x_ray})
+        })
+        .collect();
+    serde_json::json!({
+        "light_resolution": 1024, "light_bands": r.bands.len(), "light_seconds": light, "light_budget_seconds": LIGHT_BUDGET_SECONDS, "within_budget": light <= LIGHT_BUDGET_SECONDS,
+        "radio_and_gamma_bands": radio_bands.len(), "x_ray_bands": xray::XrayBand::ALL.len(), "marched": marched,
+        "load_average_after": crate::medium::load_average()
+    })
 }
 
 fn galactic(l: f64, b: f64) -> [f64; 3] {

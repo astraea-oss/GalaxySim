@@ -458,6 +458,12 @@ Criterion benchmarks with starting budgets, to be revised once measured:
 - One sector at map level of detail: ≤ 5 ms
 - A g/T field query: ≤ 1 µs
 - Galaxy map overview: interactive frame rate on mid-range hardware
+- Sky bake at 6×1024² on 8 threads (v33, `gx_stats sky-budget`): starlight grid ≤ 30 s, once per
+  galaxy, then ≤ 30 s for a V bake or ≤ 60 s for all 29 ultraviolet to infrared and line bands. Radio,
+  γ-ray and X-ray bakes have no budget yet: they march every texel and take hours at this size
+- Medium queries on one thread, on average (v33, `gx_stats medium-budget`): a point ≤ 0.05 ms; cubes up to
+  1 pc ≤ 1 ms, 50 pc ≤ 15 ms, 800 pc ≤ 150 ms, 3.2 kpc ≤ 600 ms, 12.8 kpc ≤ 1.5 s, 25.6 kpc ≤ 5 s,
+  51.2 kpc ≤ 1.5 s, wider ≤ 0.5 s; a 40 kpc sight line in the plane ≤ 6 ms
 
 ### 5.6 Autonomous flight playtests
 
