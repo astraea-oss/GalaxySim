@@ -15,7 +15,7 @@
 //!
 //! Groups of one 500 pc tile of clouds need nothing outside it, so any query order gives the same ones.
 
-use crate::medium::formation::{self, CloudMasses, EMBEDDED_MYR, Nursery};
+use crate::medium::formation::{self, CloudMasses, EMBEDDED_MYR, ParentCloud};
 use crate::medium::{KM_S_PC_MYR, MolecularCloudId};
 use crate::model::{CELL_PC, IMF_EDGES, POPULATIONS, YOUNG_GROUP_AGE_GYR, initial_mass, thin_disc_iron_offset};
 use crate::morphology::{SOLAR_RADIUS_PC, smoothstep};
@@ -81,9 +81,8 @@ pub fn group_max_drift_pc() -> f64 {
 pub struct YoungGroup {
     /// (tile x, tile y, number of its cloud and of the group in it)
     pub id: [i64; 3],
-    /// The **molecular cloud** it was born in, if the **medium** holds that cloud today. Near Sol groups
-    /// that have left their cloud come from ones the catalogues say are gone.
-    pub cloud: Option<MolecularCloudId>,
+    /// The **molecular cloud** it was born in.
+    pub cloud: MolecularCloudId,
     pub member_seed: u64,
     /// Where it was born.
     pub birthplace_pc: [f64; 3],
@@ -158,7 +157,7 @@ fn drift_per_km_s(radius: f64, myr: f64) -> [f64; 2] {
 /// Bits of a group's index that count the groups of one cloud.
 const CLOUD_GROUP_BITS: u32 = 14;
 
-fn nursery_groups(seed: u64, tile: [i64; 2], cloud: &Nursery, out: &mut Vec<YoungGroup>) {
+fn groups_of_cloud(seed: u64, tile: [i64; 2], cloud: &ParentCloud, out: &mut Vec<YoungGroup>) {
     let Some((mean_mass, max_mass)) = group_masses(cloud.gas_solar()) else { return };
     let mut rng = Rng::from_key(key(seed, b"young groups", &[cloud.id().as_u64() as i64]));
     let oldest = 1000.0 * YOUNG_GROUP_AGE_GYR;
@@ -188,7 +187,7 @@ fn nursery_groups(seed: u64, tile: [i64; 2], cloud: &Nursery, out: &mut Vec<Youn
             );
             out.push(YoungGroup {
                 id: [tile[0], tile[1], cloud.number << CLOUD_GROUP_BITS | number],
-                cloud: cloud.today.then(|| cloud.id()),
+                cloud: cloud.id(),
                 member_seed: rng.next_u64(),
                 birthplace_pc: birthplace,
                 center_pc: center,
@@ -224,8 +223,8 @@ impl Tiles {
         }
         self.0[(i * Self::SIDE + j) as usize].get_or_init(|| {
             let mut out = Vec::new();
-            for cloud in formation::nurseries(seed, tile) {
-                nursery_groups(seed, tile, &cloud, &mut out);
+            for cloud in formation::parent_clouds(seed, tile) {
+                groups_of_cloud(seed, tile, &cloud, &mut out);
             }
             out
         })

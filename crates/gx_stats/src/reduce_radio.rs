@@ -5,13 +5,13 @@
 //! [`crate::non_visible::PROFILES`], and prints the target rows for `data/published_targets.json`.
 //! Only those means are kept. It never runs in CI; `data/README.md` says how to reproduce them.
 
+use crate::download::fetch_sized;
 use crate::fits;
 use crate::non_visible::{CAPS, PROFILES, Region, Survey, Tolerance, photon_index};
 use crate::reduce::round_sig;
 use gx_core::healpix;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 pub(crate) struct File<'a> {
     pub name: &'a str,
@@ -38,12 +38,7 @@ pub(crate) fn fetch_to(root: &Path, folder: &str, file: &File) -> PathBuf {
     let dir = root.join("downloads").join(folder);
     std::fs::create_dir_all(&dir).expect("create downloads folder");
     let path = dir.join(file.name);
-    if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) != file.bytes {
-        eprintln!("downloading {} to {}", file.url, path.display());
-        let status = Command::new("curl").args(["--fail", "--location", "--continue-at", "-", "--output"]).arg(&path).arg(file.url).status().expect("run curl");
-        assert!(status.success(), "download of {} failed", file.url);
-    }
-    assert_eq!(std::fs::metadata(&path).unwrap().len(), file.bytes, "{} has the wrong size; delete it and run again", path.display());
+    fetch_sized(file.url, &path, file.bytes);
     path
 }
 

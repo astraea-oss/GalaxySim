@@ -43,6 +43,12 @@ It uses the nearer of the closest explicit star (including faint halo
 stars) and the start of diffuse emission. Outside the model cylinder
 (35 kpc radius, 15 kpc half-height), the distance to that volume can
 exceed the local field radius.
+The radio, γ-ray and X-ray bakes carry their own `validity_pc`, from the nearest H II region,
+remnant or cavity instead of the nearest star.
+
+**Reflection nebulae** surround each young group and each field star brighter than apparent V = 6,
+out to where its own light falls to the starlight grid's level, and are drawn in every band that
+dust scatters. An observer inside one sees only the grid's level of it.
 
 ## Infrared bands
 
@@ -232,8 +238,8 @@ stars, against the medium's vertical columns. It also returns
 over all directions. Each column is treated as a plane-parallel slab: light
 escapes with ½[E₂(τ_up) + E₂(τ_down)] per wavelength, and dust absorbs
 (1 − albedo) of what it removes. The albedo is Draine 2003's for R_V = 3.1, and
-stellar spectra are blackbodies. Scattered photons count as escaping until
-scattered starlight (#57), and light shortward of 912 Å is not counted as absorbed.
+stellar spectra are blackbodies. Scattered light interacts again until dust absorbs it
+or it escapes, and light shortward of 912 Å is not counted as absorbed.
 
 ## Limits
 
@@ -276,15 +282,15 @@ These fail:
   solar column has B − V 0.51 but reads 0.64. The rest is the stars' ages: see
   "Why the starlight is too blue" below.
 - The plane toward l 330–60° is 0.6–0.8 mag too bright (pending), so the brightest sector is 0°
-  (300° expected). l 120–150° is 0.35 mag too bright too, 0.05 inside its range; the faintest sector, 150°, is
-  right. The medium packs the inner
+  (300° expected). l 120–150° is 0.35 mag too bright too, 0.05 inside its range, which leaves the faintest
+  sector nearly a tie between 150° (expected) and 180° (the model's, pending). The medium packs the inner
   plane's dust into few, compact clouds: half the sight lines to 2 kpc there have A_V of only 1.6–2.1,
   against a mean of 3.6–4.7, and starlight comes through the gaps.
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
 These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
 R₀, the Ks arm/interarm ratio and the bulge/bar light share.
-These fail. U − V is 0.62 against 1.11, B − V 0.62 against 0.80
+These fail. NUV − r is 2.61 against 3.60, U − V 0.62 against 1.11, B − V 0.62 against 0.80
 (Bland-Hawthorn & Gerhard 2016 give 0.73), g − r 0.51 against 0.73
 (Licquia et al. 2015: 0.68), and M_B is 0.04 mag beyond the bright end of its range: see
 "Why the starlight is too blue". Face-on V dimming at R₀ is 0.17 against 0.02–0.15, because

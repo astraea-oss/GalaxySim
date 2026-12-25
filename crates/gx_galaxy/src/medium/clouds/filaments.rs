@@ -14,12 +14,9 @@
 
 use super::hierarchy::{mix, next_state, sphere_box, uniform_of};
 use super::{Bounds3, CloudRecord, MolecularCloudId};
+use gx_core::units::GAS_PER_HYDROGEN;
 use libm::{ceil, cos, exp, log, pow, sqrt};
-use std::f64::consts::{PI, TAU};
-
-/// Total mass per hydrogen mass: helium's share (μ = 1.37 per hydrogen nucleus). Filaments' line
-/// masses and cores' masses include helium, as their observers report them.
-pub(in crate::medium) const TOTAL_PER_HYDROGEN: f64 = 1.37;
+use std::f64::consts::TAU;
 
 /// A clump smaller than this (pc) and larger than half of it holds one filament; so does a whole
 /// cloud between this and [`HOST_RADIUS_MIN_PC`]. Filaments are then 1.5–3 pc long in all but the
@@ -131,7 +128,7 @@ impl StarFormation {
     pub fn catalogued(seed: u64, id: MolecularCloudId, radius_pc: f64, mass_solar: f64, published_rate: Option<f64>) -> StarFormation {
         match published_rate {
             Some(rate) => {
-                let dense_share = rate / (DENSE_GAS_RATE_PER_YR * mass_solar * TOTAL_PER_HYDROGEN);
+                let dense_share = rate / (DENSE_GAS_RATE_PER_YR * mass_solar * GAS_PER_HYDROGEN);
                 StarFormation { published_rate, ..StarFormation::with_dense_share(dense_share, radius_pc) }
             }
             None => StarFormation::of(seed, id, radius_pc),
@@ -440,10 +437,10 @@ impl Thread {
             return None;
         }
         let critical = CRITICAL_LINE_MASS * if gas.id.is_central() { super::inner::CMZ_MOLECULAR_TEMPERATURE / crate::medium::MOLECULAR_TEMPERATURE } else { 1.0 };
-        let mass = total / super::HYDROGEN_CM3_PC3_PER_SOLAR_MASS * TOTAL_PER_HYDROGEN;
+        let mass = total / super::HYDROGEN_CM3_PC3_PER_SOLAR_MASS * GAS_PER_HYDROGEN;
         let line_mass = mass / crest.length();
         let cores = draw_cores(id, &crest, mass, line_mass / critical, &mut state);
-        let smooth = total - cores.iter().map(|core| core.mass_solar).sum::<f64>() * super::HYDROGEN_CM3_PC3_PER_SOLAR_MASS / TOTAL_PER_HYDROGEN;
+        let smooth = total - cores.iter().map(|core| core.mass_solar).sum::<f64>() * super::HYDROGEN_CM3_PC3_PER_SOLAR_MASS / GAS_PER_HYDROGEN;
         let layers = std::array::from_fn(|k| {
             let radius = radius(k);
             let reach = 1.0 - radius / half_length;
@@ -461,13 +458,13 @@ impl Thread {
             radius_pc,
             inv_r2: 1.0 / (radius_pc * radius_pc),
             total_h_vol: total,
-            central_n_h: total * (105.0 / (32.0 * PI * radius_pc * radius_pc * radius_pc)),
+            central_n_h: super::ball_central_density(total, radius_pc),
             ..self.gas
         }
     }
 
     fn core_sphere(&self, core: &PrestellarCore) -> CloudRecord {
-        self.sphere(core.centre_pc, core.radius_pc, core.mass_solar / TOTAL_PER_HYDROGEN * super::HYDROGEN_CM3_PC3_PER_SOLAR_MASS)
+        self.sphere(core.centre_pc, core.radius_pc, core.mass_solar / GAS_PER_HYDROGEN * super::HYDROGEN_CM3_PC3_PER_SOLAR_MASS)
     }
 
     /// Sum of `integral` over the filament's spheres that may touch gas between `low` and `high`

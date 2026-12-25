@@ -19,6 +19,7 @@ use super::clouds::{self, GasDust, MolecularCloudId, PrestellarCoreId};
 use super::hii::HiiRegionId;
 use gx_core::Rng;
 use gx_core::rng::key;
+use gx_core::units::GAS_PER_HYDROGEN;
 use libm::{cbrt, exp, floor, sqrt};
 use std::f64::consts::PI;
 
@@ -144,7 +145,7 @@ fn per_solar_mass() -> f64 {
 
 /// Share of the disc's molecular gas in seeded Bok globules, which the clouds hand over.
 pub(super) fn mass_share() -> f64 {
-    per_solar_mass() * MEAN_SOLAR / clouds::TOTAL_PER_HYDROGEN
+    per_solar_mass() * MEAN_SOLAR / GAS_PER_HYDROGEN
 }
 
 /// One seeded Bok globule: density n (1 − r²/R²)².
@@ -161,7 +162,7 @@ impl Bok {
     const CENTRAL: f64 = DENSITY * 105.0 / 24.0;
 
     fn new(centre: [f64; 3], mass_solar: f64, index: u32) -> Bok {
-        let volume = mass_solar / clouds::TOTAL_PER_HYDROGEN * clouds::HYDROGEN_CM3_PC3_PER_SOLAR_MASS / DENSITY;
+        let volume = mass_solar / GAS_PER_HYDROGEN * clouds::HYDROGEN_CM3_PC3_PER_SOLAR_MASS / DENSITY;
         Bok { centre, radius: cbrt(volume * 3.0 / (4.0 * PI)), index }
     }
 
@@ -170,7 +171,7 @@ impl Bok {
     }
 
     fn mass_solar(&self) -> f64 {
-        self.total() / clouds::HYDROGEN_CM3_PC3_PER_SOLAR_MASS * clouds::TOTAL_PER_HYDROGEN
+        self.total() / clouds::HYDROGEN_CM3_PC3_PER_SOLAR_MASS * GAS_PER_HYDROGEN
     }
 }
 
@@ -233,7 +234,7 @@ impl BokIndex {
                         }
                     };
                     let centre = [x, y, midplane_pc(x, y) + clouds::centre_offset(&mut rng, x, y)];
-                    if clouds::unseeded_near_sol(centre, mass / clouds::TOTAL_PER_HYDROGEN) {
+                    if clouds::unseeded_near_sol(centre, mass / GAS_PER_HYDROGEN) {
                         continue;
                     }
                     globules.push(Bok::new(centre, mass, index as u32));
@@ -249,7 +250,7 @@ impl BokIndex {
                 centre_pc,
                 radius_pc,
                 tail_pc: None,
-                mass_solar: hydrogen * clouds::TOTAL_PER_HYDROGEN,
+                mass_solar: hydrogen * GAS_PER_HYDROGEN,
                 hii_region: None,
                 core: None,
                 molecular_cloud: Some(cloud),

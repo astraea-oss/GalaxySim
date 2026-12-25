@@ -1,5 +1,6 @@
 //! Young groups are born in the galaxy's molecular clouds (#64, ADR 0006 and 0008).
 
+use gx_core::units::GAS_PER_HYDROGEN;
 use gx_galaxy::clusters::{
     GROUP_TILE_PC, YoungGroup, central_formation_rate, depletion_time_yr, disc_formation_rate, formation_rate, group_surface_density, groups_in_sphere, groups_in_tile,
     measured_formation_rate,
@@ -69,8 +70,8 @@ fn a_sphere_holds_every_group_that_reaches_into_it() {
 fn groups_are_born_at_the_cores_of_their_cloud_s_filaments() {
     let medium = medium();
     let (mut at_core, mut checked) = (0, 0);
-    for group in all_groups().iter().filter(|g| g.cloud.is_some()).step_by(1009) {
-        let cloud = medium.molecular_cloud(group.cloud.unwrap()).expect("the medium holds the group's cloud");
+    for group in all_groups().iter().step_by(1009) {
+        let cloud = medium.molecular_cloud(group.cloud).expect("the medium holds the group's cloud");
         assert!(distance(group.birthplace_pc, cloud.centre_pc) < 1.1 * cloud.radius_pc, "{:?} was born outside its cloud", group.id);
         checked += 1;
         at_core += medium.filaments_within(group.birthplace_pc, 0.05).iter().flat_map(|f| &f.cores).any(|c| distance(c.centre_pc, group.birthplace_pc) < 1e-6) as usize;
@@ -84,7 +85,7 @@ fn the_youngest_groups_are_still_embedded_and_older_ones_have_drifted_off() {
     for group in all_groups() {
         let moved = distance(group.center_pc, group.birthplace_pc);
         if group.age_gyr < 0.003 {
-            assert!(moved == 0.0 && group.cloud.is_some());
+            assert_eq!(moved, 0.0);
         } else {
             assert!(moved > 0.0);
         }
@@ -99,9 +100,7 @@ fn each_cloud_forms_stars_at_its_own_rate() {
     let medium = medium();
     let mut formed: BTreeMap<MolecularCloudId, [f64; 2]> = BTreeMap::new();
     for group in all_groups() {
-        if let Some(id) = group.cloud {
-            formed.entry(id).or_default()[(group.age_gyr >= 0.003) as usize] += group.target_mass;
-        }
+        formed.entry(group.cloud).or_default()[(group.age_gyr >= 0.003) as usize] += group.target_mass;
     }
     // Clouds of the disc by activity: what they made in the last 2 Myr follows their rate today, and what
     // they made before that their gas over its depletion time.
@@ -110,13 +109,24 @@ fn each_cloud_forms_stars_at_its_own_rate() {
     for (name, part) in [("quiet", &clouds[..clouds.len() * 3 / 4]), ("active", &clouds[clouds.len() * 3 / 4..])] {
         let sum = |k: usize| part.iter().filter_map(|c| formed.get(&c.id)).map(|f| f[k]).sum::<f64>();
         let today: f64 = part.iter().map(|c| c.star_formation_rate).sum();
-        let average: f64 = part.iter().map(|c| 1.37 * c.mass_solar / depletion_time_yr(radius(c.centre_pc))).sum();
+        let average: f64 = part.iter().map(|c| GAS_PER_HYDROGEN * c.mass_solar / depletion_time_yr(radius(c.centre_pc))).sum();
         assert!((sum(0) / 2.0e6 / today - 1.0).abs() < 0.12, "{name}: {} of {today} M☉/yr today", sum(0) / 2.0e6);
         assert!((sum(1) / 27.0e6 / average - 1.0).abs() < 0.05, "{name}: {} of {average} M☉/yr on average", sum(1) / 27.0e6);
     }
-    // Orion A at its published rate (Lada, Lombardi & Alves 2010): the most active cloud near Sol.
-    let near: f64 = all_groups().iter().filter(|g| g.cloud.is_some_and(|id| medium.molecular_cloud(id).unwrap().catalogued) && g.age_gyr >= 0.003 && radius(g.birthplace_pc) > 1000.0).map(|g| g.target_mass).sum();
-    assert_eq!(near, 0.0, "groups that have left their cloud come from the solar circle's former clouds");
+}
+
+#[test]
+fn groups_near_sol_come_from_the_catalogued_clouds_at_the_measured_rate() {
+    let medium = medium();
+    let within = |p: [f64; 3]| (p[0] - SUN[0]).hypot(p[1] - SUN[1]) < 1000.0;
+    let older: Vec<&YoungGroup> = all_groups().iter().filter(|g| within(g.birthplace_pc) && g.age_gyr >= 0.003).collect();
+    let catalogued = older.iter().filter(|g| medium.molecular_cloud(g.cloud).expect("every group's cloud is in the medium").catalogued).count();
+    assert!(catalogued as f64 > 0.95 * older.len() as f64, "{catalogued} of {} older groups come from catalogued clouds", older.len());
+    // Quintana, Wright & Martínez García 2025: 2896 M☉ Myr⁻¹ within 1 kpc, against some 8000 at the
+    // solar circle's mean.
+    let rate = older.iter().map(|g| g.target_mass).sum::<f64>() / 27.0;
+    println!("{rate} M☉/Myr within 1 kpc, from {} groups", older.len());
+    assert!((1200.0..4500.0).contains(&rate), "{rate} M☉/Myr within 1 kpc");
 }
 
 #[test]

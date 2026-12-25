@@ -219,6 +219,9 @@ you've signed off.
     galaxy-wide, above Licquia & Newman 2015's 1.65 ± 0.19 and inside Elia et al. 2022's 2.0 ± 0.7.
   - The way dense gas forms stars then varies with radius (1.5 times Lada et al. 2010's rate at 5 kpc,
     1.05 at the Sun, 0.4 at 15 kpc), because clouds' dense shares do not.
+  - Near Sol groups are born in the catalogued clouds (review of Phase 2b), whose molecular cores hold
+    0.33 M☉ pc⁻² of hydrogen within 1 kpc against CO's 0.68 and the solar circle's 1.25: half the shortfall
+    is real. Their rate agrees with the one counted from OB stars there.
   - Young groups cover ages 1–30 Myr and field stars start at 30 Myr, so stars under 1 Myr are in
     neither. The field disc's own recent star formation is far higher than the groups'; changing it
     would move field stars, and waits for its own decision.
@@ -269,14 +272,15 @@ you've signed off.
   dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
   bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
   HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
-  enough in latitude for the plane. Seven plane rows are pending. The inner atomic disc follows Marasco et al.
+  enough in latitude for the plane. Four plane rows are pending. The inner atomic disc follows Marasco et al.
   2017 (4.5 M☉ pc⁻² averaged over 3 kpc–R₀, rising to the local 6.9 at R₀), which brings the inner
   21 cm and inner γ rays inside their ranges, with `atomic_mass` restated as hydrogen only (Kalberla
   & Dedes' surface densities include helium, per McKee et al. 2015). The anticentre's 21 cm is still
-  1.26× HI4PI, like the local sky; the inner 23 GHz is 2.6× WMAP. The outer
+  1.26× HI4PI, like the local sky. The outer
   molecular gas is low (CO), #53's
-  synchrotron is bright (408 MHz), the arm warm ionised gas after #42's fix-up is bright in
-  free-free toward the anticentre (23 GHz), and the outer γ-ray index is too steep (2.80 against 2.65). #52's supernova
+  synchrotron is bright (408 MHz), and the outer γ-ray index is too steep (2.80 against 2.65). The
+  free-free was counted too high until the code review: the ray took the H II regions' gas a second
+  time and packed the rest denser than the optical sky's pressure balance allows. #52's supernova
   remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
   lines come from #58's own Cloudy shock grid (the published libraries carry no licence).
 - Molecular clouds hold **filaments** and **prestellar cores** (#47): curved Plummer cylinders 0.10 pc

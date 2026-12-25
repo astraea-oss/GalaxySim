@@ -21,6 +21,7 @@
 //!   temperature.
 //! - **Shocks** (radiative supernova remnants): the grid's time-integrated emission per gram of gas
 //!   cooling behind a shock of the remnant's speed.
+use crate::bracket;
 use crate::photometry::BANDS;
 use gx_galaxy::extinction::{Band, R_V, relative_extinction};
 use std::sync::LazyLock;
@@ -224,16 +225,23 @@ pub(crate) struct Ionisation {
     pub temperature: f64,
 }
 
-fn log_interpolate(nodes: &[f64], values: &[f64], x: f64) -> f64 {
-    let lx = x.max(nodes[0]).ln();
-    let i = nodes.partition_point(|&n| n.ln() <= lx).clamp(1, nodes.len() - 1) - 1;
-    let t = ((lx - nodes[i].ln()) / (nodes[i + 1].ln() - nodes[i].ln())).clamp(0., 1.);
-    values[i] + t * (values[i + 1] - values[i])
+/// The interval of [`DENSITY_NODES`] holding a density, and how far along it in log density it lies.
+fn density_place(electrons: f64) -> (usize, f64) {
+    static LOGS: LazyLock<[f64; DENSITY_NODES.len()]> = LazyLock::new(|| DENSITY_NODES.map(f64::ln));
+    let logs = &*LOGS;
+    let x = electrons.max(DENSITY_NODES[0]).ln();
+    let i = logs.partition_point(|&n| n <= x).clamp(1, logs.len() - 1) - 1;
+    (i, ((x - logs[i]) / (logs[i + 1] - logs[i])).clamp(0., 1.))
 }
 
 /// Every line's emissivity relative to Hα (energy units) in gas of this ionisation, electron
 /// density (cm⁻³) and abundances (O, N, S per H).
 pub(crate) fn ratios(state: &Ionisation, electrons: f64, abundance: [f64; 3]) -> [f64; LINES] {
+    quenched(thin_ratios(state, abundance), electrons)
+}
+
+/// [`ratios`] in the thinnest gas, where no collision quenches a line: all that depends on the state.
+pub(crate) fn thin_ratios(state: &Ionisation, abundance: [f64; 3]) -> [f64; LINES] {
     let t = state.temperature.max(1000.) * 1e-4;
     let hydrogen = state.fractions[Ion::HII as usize].max(1e-6);
     ALL_LINES.map(|line| {
@@ -245,9 +253,14 @@ pub(crate) fn ratios(state: &Ionisation, electrons: f64, abundance: [f64; 3]) ->
             Kind::Helium => HELIUM * state.fractions[Ion::HeII as usize] / hydrogen,
             Kind::Forbidden(element, ion) => abundance[element as usize] * state.fractions[ion as usize] / hydrogen,
         };
-        let density = spec.density.map_or(1., |d| log_interpolate(&DENSITY_NODES, &d, electrons));
-        shape * per_ion * density
+        shape * per_ion
     })
+}
+
+/// [`thin_ratios`] at an electron density (cm⁻³).
+pub(crate) fn quenched(thin: [f64; LINES], electrons: f64) -> [f64; LINES] {
+    let (i, t) = density_place(electrons);
+    std::array::from_fn(|k| thin[k] * ALL_LINES[k].spec().density.map_or(1., |d| d[i] + t * (d[i + 1] - d[i])))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -266,9 +279,19 @@ pub(crate) struct Grids {
 
 pub(crate) static GRIDS: LazyLock<Grids> = LazyLock::new(|| Grids::parse(include_str!("../../../data/nebular_lines.json")));
 
-fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
-    let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
-    (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
+/// A model's bins, with the state of the nearest bin that has one (the later of two) in those no zone of
+/// the model fell in. At low ionisation parameters a single thick zone can absorb the light of several
+/// bins; the table leaves the rest at zero, temperature included. They keep their share of nothing.
+fn filled(bins: Vec<[f64; IONS + 2]>) -> Vec<[f64; IONS + 2]> {
+    let held: Vec<usize> = (0..bins.len()).filter(|&k| bins[k][IONS + 1] > 0.).collect();
+    (0..bins.len())
+        .map(|k| {
+            let nearest = *held.iter().rev().min_by_key(|&&h| h.abs_diff(k)).expect("a model absorbs its light");
+            let mut bin = bins[nearest];
+            bin[IONS + 1] = bins[k][IONS + 1];
+            bin
+        })
+        .collect()
 }
 
 impl Grids {
@@ -280,7 +303,7 @@ impl Grids {
             .as_array()
             .unwrap()
             .iter()
-            .map(|m| m["bins"].as_array().unwrap().iter().map(|b| floats(b).try_into().unwrap()).collect())
+            .map(|m| filled(m["bins"].as_array().unwrap().iter().map(|b| floats(b).try_into().unwrap()).collect()))
             .collect();
         let shock = v["shock"]["models"].as_array().unwrap();
         let speeds = shock.iter().map(|m| m["speed_km_s"].as_f64().unwrap()).collect();
@@ -413,6 +436,14 @@ pub(crate) fn weights(band: crate::SkyBand) -> [f64; LINES] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_bin_of_every_h_ii_model_holds_a_state_and_its_own_share() {
+        for model in &GRIDS.models {
+            assert!((model.iter().map(|b| b[IONS + 1]).sum::<f64>() - 1.).abs() < 1e-4);
+            assert!(model.iter().all(|b| b[IONS] > 1000. && b[Ion::HII as usize] > 0.), "{model:?}");
+        }
+    }
 
     /// Research L1: EM = 2.75 T₄^0.9 I_Hα(R) pc cm⁻⁶, to 3%.
     #[test]

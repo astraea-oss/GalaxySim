@@ -5,6 +5,7 @@
 //! starlight and line light of every band short of 5 µm (across the sky and in reflection nebulae,
 //! `scatter.rs`). Positions are Galactocentric pc. Canonical nearby stars and a world-space
 //! realization of the distant bright tail.
+use gx_core::units::PC;
 use gx_core::rng::Rng;
 use gx_galaxy::{
     Birth, SystemId,
@@ -145,7 +146,8 @@ pub struct Bake {
     /// across the sky and in reflection nebulae. Zero in bands beyond 5 µm.
     pub scattered_w_m2_sr: Vec<Vec<f32>>,
     pub resolved: Vec<ResolvedStar>,
-    /// Validity distance in pc, estimated from parallax.
+    /// **Validity distance** (pc): how far the observer may move before the bake is out of date,
+    /// estimated from parallax.
     pub validity_pc: f64,
 }
 
@@ -481,20 +483,7 @@ fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64)
             Some(w) => w.age((order[i] as f64 + rng.random()) / draws as f64),
             None => model::sample_age(p, 0., 0., |_, _| rng.random()),
         };
-        let mut birth = Birth {
-            cell: [0; 3],
-            population: p as u8,
-            index: i as i64,
-            position_pc: model::SUN,
-            initial_mass: 0.,
-            age_gyr,
-            feh: rng.gauss(profile.mean_feh, profile.sigma_feh) + iron,
-            group_id: None,
-            component: 0,
-            system_size: 1,
-            orbit: None,
-            evolution: Default::default(),
-        };
+        let mut birth = Birth { population: p as u8, ..Birth::single(0., age_gyr, rng.gauss(profile.mean_feh, profile.sigma_feh) + iron) };
         let (mass, weight) = mass_draw(i, draws, jitter, heaviest_living(&mut birth));
         birth.initial_mass = mass;
         if let Some(m) = absolute_magnitudes(&birth) {
@@ -539,7 +528,8 @@ static LUMINOSITY_FUNCTIONS: LazyLock<Vec<LuminosityFunction>> = LazyLock::new(|
     out.into_iter().map(Option::unwrap).collect()
 });
 
-fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
+/// The interval of an ascending axis holding `x`, and how far along it `x` lies; held at the ends.
+pub(crate) fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
     let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
     (i, ((x - axis[i]) / (axis[i + 1] - axis[i])).clamp(0., 1.))
 }
@@ -713,8 +703,6 @@ fn spread(n: usize, direction: Vec3, angular_radius: f64) -> Vec<(usize, f64)> {
         .collect()
 }
 
-const PC_M: f64 = 3.085_677_581e16;
-
 /// The warm dust each young group heats above the starlight grid's level, as extended sources.
 fn add_warm_dust(o: Vec3, n: usize, bands: &Bands, starlight: &Starlight, glows: &mut Glows) {
     for s in starlight.young_sources() {
@@ -723,10 +711,56 @@ fn add_warm_dust(o: Vec3, n: usize, bands: &Bands, starlight: &Starlight, glows:
         if distance < 1e-3 || s.warm_w_sr.iter().all(|&v| v <= 0.) {
             continue;
         }
-        let radiance = bands.infrared.iter().map(|&(out, band)| (out, s.warm_w_sr[band.index()] / (distance * PC_M).powi(2) * band.log_width())).collect();
+        let radiance = bands.infrared.iter().map(|&(out, band)| (out, s.warm_w_sr[band.index()] / (distance * PC).powi(2) * band.log_width())).collect();
         let over = spread(n, unit(delta), (s.warm_radius_pc / distance).atan());
         glows.add(GlowSource::Bands { radiance, scattered: false }, over.into_iter().map(|(i, share)| (i, distance, share)));
     }
+}
+
+/// The reflection nebulae of the field's naked-eye stars, where each outshines the starlight grid. Young
+/// stars' light is in their groups' nebulae.
+#[allow(clippy::too_many_arguments)]
+fn add_star_nebulae(o: Vec3, n: usize, bands: &Bands, m: &Medium, starlight: &Starlight, scattering: &Scattering, stars: &[Source], glows: &mut Glows) {
+    let bright: Vec<&Source> = stars.iter().filter(|s| !s.young && s.star.apparent_v < NAKED_EYE).collect();
+    let mut nebulae: Vec<Vec<scatter::StarNebula>> = Vec::new();
+    nebulae.resize_with(bright.len(), Vec::new);
+    parallel(&mut nebulae, |i, out| {
+        let Source { distance_pc, star, av, .. } = bright[i];
+        let centre = ray_position(o, star.direction, *distance_pc);
+        let flux: Vec<f64> = star.flux_w_m2.iter().zip(&bands.relative_extinction).map(|(f, r)| f * 10f64.powf(0.4 * av * r)).collect();
+        *out = scattering.star_nebulae(starlight, m, centre, *distance_pc, &flux);
+    });
+    for (Source { distance_pc, star, .. }, nebulae) in bright.iter().zip(nebulae) {
+        for nebula in nebulae {
+            let over = spread(n, star.direction, (nebula.radius_pc / distance_pc).atan());
+            let radiance = vec![(nebula.band, nebula.flux_w_m2)];
+            glows.add(GlowSource::Bands { radiance, scattered: true }, over.into_iter().map(|(i, share)| (i, *distance_pc, share)));
+        }
+    }
+}
+
+/// How far (pc) the diffuse light that sets the **validity distance** is from the observer. Inside the
+/// Galaxy the light nearer than the field radius is smooth on that scale; outside, there is none before
+/// the bounding cylinder.
+fn nearest_diffuse_pc(o: Vec3) -> f64 {
+    let radial_gap = (o[0].hypot(o[1]) - DISC_RADIUS_PC).max(0.);
+    let vertical_gap = (o[2].abs() - HALF_HEIGHT_PC).max(0.);
+    radial_gap.hypot(vertical_gap).max(FIELD_RADIUS_PC)
+}
+
+/// The **validity distance** of a bake whose closest light is `nearest` pc away: about half a
+/// face-centre texel of parallax there.
+fn validity_pc(nearest: f64, resolution: usize) -> f64 {
+    nearest / resolution as f64
+}
+
+/// The same for the radio, γ-ray and X-ray skies, whose separate light is that of `bodies`: centres
+/// and radii (pc).
+fn validity_among(o: Vec3, bodies: impl Iterator<Item = (Vec3, f64)>, resolution: usize) -> f64 {
+    let to = |centre: Vec3| length(std::array::from_fn(|k| centre[k] - o[k]));
+    // From inside a body, its wall or gas is all around.
+    let nearest = bodies.map(|(centre, radius)| (to(centre) - radius).max(1e-3)).fold(nearest_diffuse_pc(o), f64::min);
+    validity_pc(nearest, resolution)
 }
 
 /// Least texels per face edge the sky is drawn with. Dust dims by the exponent of its column, so a
@@ -789,6 +823,7 @@ pub fn bake(r: &Request) -> Bake {
         }
         (Veil::new(&m, r.seed, o, drawn, &shells.edges), galaxies::lights(&view))
     });
+    let stars = sources(r, &bands, &m);
     let mut glows = Glows::default();
     if !bands.infrared.is_empty() {
         add_warm_dust(o, drawn, &bands, &starlight, &mut glows);
@@ -798,6 +833,7 @@ pub fn bake(r: &Request) -> Bake {
             let over = spread(drawn, direction, radius);
             glows.add(GlowSource::Bands { radiance, scattered: true }, over.into_iter().map(|(i, share)| (i, distance, share)));
         });
+        add_star_nebulae(o, drawn, &bands, &m, &starlight, s, &stars, &mut glows);
     }
     let nebulae = if bands.any_lines() { nebulae::add(&m, o, drawn, &mut glows).max(1e-3) } else { f64::INFINITY };
     let unresolved = unresolved_light(r, &bands, &shells);
@@ -807,13 +843,9 @@ pub fn bake(r: &Request) -> Bake {
     let scattered = painted.scattered.into_iter().map(|c| averaged(c, drawn, n));
     let scattered: Vec<Vec<f32>> = scattered.map(|c| c.into_iter().map(|v| v as f32).collect()).collect();
     let mut resolved = Vec::new();
-    // The diffuse march starts at the field radius inside the Galaxy.
-    // Outside, no shell can contribute before reaching the bounding cylinder.
-    let radial_gap = (o[0].hypot(o[1]) - DISC_RADIUS_PC).max(0.);
-    let vertical_gap = (o[2].abs() - HALF_HEIGHT_PC).max(0.);
-    let mut nearest = radial_gap.hypot(vertical_gap).max(FIELD_RADIUS_PC);
-    for (distance, star) in sources(r, &bands, &m) {
-        nearest = nearest.min(distance);
+    let mut nearest = nearest_diffuse_pc(o);
+    for Source { distance_pc, star, .. } in stars {
+        nearest = nearest.min(distance_pc);
         if star.apparent_v < r.magnitude_limit {
             resolved.push(star);
         } else {
@@ -821,7 +853,6 @@ pub fn bake(r: &Request) -> Bake {
         }
     }
     nearest = nearest.min(galaxies::nearest(&view).max(FIELD_RADIUS_PC)).min(nebulae);
-    // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
         diffuse_w_m2_sr: diffuse
@@ -830,7 +861,7 @@ pub fn bake(r: &Request) -> Bake {
             .collect(),
         scattered_w_m2_sr: scattered,
         resolved,
-        validity_pc: nearest / n as f64,
+        validity_pc: validity_pc(nearest, n),
     }
 }
 
@@ -863,12 +894,20 @@ fn cells(o: Vec3, width: f64, radius: f64) -> Vec<[i64; 3]> {
     cells
 }
 
-type StarAtDistance = (f64, ResolvedStar);
+/// One star the bake places by itself.
+struct Source {
+    distance_pc: f64,
+    star: ResolvedStar,
+    /// A_V in front of it.
+    av: f64,
+    /// Whether it belongs to a **young group** or the young disc that stands for groups far away.
+    young: bool,
+}
 
-fn sources(r: &Request, bands: &Bands, m: &Medium) -> Vec<StarAtDistance> {
+fn sources(r: &Request, bands: &Bands, m: &Medium) -> Vec<Source> {
     let o = r.observer_pc;
     let mut output = vec![];
-    let add_births = |births: Vec<Birth>, group_av: Option<f64>, out: &mut Vec<StarAtDistance>| {
+    let add_births = |births: Vec<Birth>, group_av: Option<f64>, out: &mut Vec<Source>| {
         for b in births {
             let s = b.distance_to(o);
             if s == 0. || s > GROUP_RADIUS || Some(b.system_id()) == r.own_system {
@@ -884,13 +923,13 @@ fn sources(r: &Request, bands: &Bands, m: &Medium) -> Vec<StarAtDistance> {
                     .filter(|_| apparent >= r.source_limit() && s > FIELD_RADIUS_PC)
                     .unwrap_or_else(|| extinction(m, o, b.position_pc));
                 let source = Some((b.system_id(), b.component));
-                out.push((s, bands.star(source, d, &absolute, modulus, av)));
+                out.push(Source { distance_pc: s, star: bands.star(source, d, &absolute, modulus, av), av, young: group_av.is_some() });
             }
         }
     };
     let local = cells(o, model::CELL_PC, FIELD_RADIUS_PC);
     let groups = groups_in_sphere(r.seed, o, GROUP_RADIUS);
-    let mut batches: Vec<Vec<StarAtDistance>> = Vec::new();
+    let mut batches: Vec<Vec<Source>> = Vec::new();
     batches.resize_with(local.len(), Vec::new);
     parallel(&mut batches, |i, out| {
         let mut births = vec![];
@@ -942,7 +981,7 @@ static BRIGHTEST: LazyLock<f64> =
 
 const SAMPLE_CELL_PC: f64 = 100.;
 /// The stars brighter than `limit` before extinction of the sampling cells `heights` over [x, y].
-fn sample_cells(r: &Request, bands: &Bands, m: &Medium, [x, y]: [i64; 2], heights: std::ops::Range<i64>, limit: f64, out: &mut Vec<StarAtDistance>) {
+fn sample_cells(r: &Request, bands: &Bands, m: &Medium, [x, y]: [i64; 2], heights: std::ops::Range<i64>, limit: f64, out: &mut Vec<Source>) {
     let [cx, cy] = [x, y].map(|v| (v as f64 + 0.5) * SAMPLE_CELL_PC);
     if cx.hypot(cy) > DISC_RADIUS_PC {
         return;
@@ -968,7 +1007,7 @@ fn sample_cell(
     m: &Medium,
     cell: [i64; 3],
     limit: f64,
-    out: &mut Vec<StarAtDistance>,
+    out: &mut Vec<Source>,
     line: &mut impl FnMut(f64) -> ([(usize, f64); 11], model::Densities),
 ) {
     let o = r.observer_pc;
@@ -1024,7 +1063,8 @@ fn sample_cell(
             let modulus = distance_modulus(s);
             if v + modulus < limit {
                 let av = extinction(m, o, pos);
-                out.push((s, bands.star(None, unit(delta), &lf.absolute(j), modulus, av)));
+                let star = bands.star(None, unit(delta), &lf.absolute(j), modulus, av);
+                out.push(Source { distance_pc: s, star, av, young: lf.component == Component::YoungThin });
             }
         }
     }
@@ -1052,8 +1092,6 @@ mod tests {
         }
     }
 
-    /// The march pairs each texel with its mirror image in the Galactic plane; at powers of two the pair
-    /// mirrors to the last bit, so none is marched alone.
     #[test]
     fn a_wide_nebula_is_an_even_disc_that_keeps_its_flux() {
         let (n, radius) = (256, 8f64.to_radians());
@@ -1119,7 +1157,7 @@ mod tests {
                 let r = Request { seed: 42, observer_pc: model::SUN, own_system: None, bands: vec![Band::LandoltV.into()], resolution: 1, magnitude_limit: limit };
                 let mut out = Vec::new();
                 sample_cells(&r, &bands, &m, [x, 0], z..z + 1, limit, &mut out);
-                out.into_iter().map(|(s, star)| (s, star.direction, star.flux_w_m2, star.apparent_v)).collect::<Vec<_>>()
+                out.into_iter().map(|s: Source| (s.distance_pc, s.star.direction, s.star.flux_w_m2, s.star.apparent_v)).collect::<Vec<_>>()
             };
             // Apparent V holds extinction; the cut in the walk is before it, so compare what both cuts keep.
             let deepest = cell(40.);

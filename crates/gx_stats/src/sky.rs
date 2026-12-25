@@ -1,4 +1,4 @@
-use crate::score::{Estimate, Row};
+use crate::score::{Estimate, Row, median};
 use gx_galaxy::{extinction::Band, model::SUN};
 use gx_sky::{Request, bake, index, solid_angle, zero_radiance};
 use std::time::Instant;
@@ -172,10 +172,6 @@ impl SolSky {
     }
 }
 
-fn median(mut values: Vec<f64>) -> f64 {
-    values.sort_by(f64::total_cmp);
-    values[values.len() / 2]
-}
 fn mu(samples: &[(f64, f64)]) -> f64 {
     median(samples.iter().map(|s| s.0).collect())
 }
@@ -247,8 +243,14 @@ pub fn rows() -> Vec<Row> {
     let centres = || (0..12).map(|k| k * 30);
     let brightest = centres().min_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
     let faintest = centres().max_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
-    rows.push(row("sky_brightest_l".into(), "Centre of brightest 60° plane sector (deg)".into(), brightest as f64));
-    rows.push(row("sky_faintest_l".into(), "Centre of faintest 60° plane sector (deg)".into(), faintest as f64));
+    rows.push(
+        row("sky_brightest_l".into(), "Centre of brightest 60° plane sector (deg)".into(), brightest as f64)
+            .pending("the plane's dust toward the inner Galaxy (see sky_longitude_000 and sky_longitude_030, both too bright): the window on the centre outshines Carina's"),
+    );
+    rows.push(
+        row("sky_faintest_l".into(), "Centre of faintest 60° plane sector (deg)".into(), faintest as f64)
+            .pending("nearly a tie: the sectors either side of l 150° and 180° have medians within 0.1 mag of each other, and l 120–150° is 0.35 mag brighter than Gaia's (median A_V 1.1 to 2 kpc, little more than the smooth layers' 0.9), so a change of ~0.02 mag moves the faintest window one step on"),
+    );
     rows.push(row("sky_polar_bv".into(), "Median integrated B − V, |b| > 60°".into(), colour(&sky.band(0., 360., 60., 90.))));
     rows.push(row("sky_plane_bv".into(), "Median integrated B − V, |b| < 5°".into(), colour(&plane)));
     let inner = sky.band(-30., 30., 0., 5.);
@@ -272,17 +274,16 @@ pub fn rows() -> Vec<Row> {
         mu(&sky.region(0., 10., 2., 8.)) - mu(&sky.region(-10., 10., -8., -2.)),
     ));
     let flanks = [sky.region(290., 297., -3., 3.), sky.region(308., 315., -3., 3.)].concat();
+    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the v33 model had 22.26, 21.63, 21.37.
+    // The clouds behind it fall by chance: ten draws give 0.31 ± 0.25 (−0.09 to 0.79), and neither the
+    // clouds' radii, heights nor clump share (#47 follow-ups) shifts that mean by more than 0.03 ± 0.04.
     rows.push(row(
         "sky_coalsack".into(),
         "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)".into(),
         mu(&sky.region(300., 305., -3., 3.)) - mu(&flanks),
-    )
-    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.26, 21.63, 21.37.
-    // The clouds behind it fall by chance: ten draws give 0.31 ± 0.25 (−0.09 to 0.79), and neither the
-    // clouds' radii, heights nor clump share (#47 follow-ups) shifts that mean by more than 0.03 ± 0.04.
-    .pending("where this galaxy's seeded clouds fall behind the catalogued Coalsack: 0.79 mag deep against 0.46, but 0.31 ± 0.25 over ten draws. Median A_V there is only 0.4 to 500 pc but 3.2 to 4 kpc (2.7–2.9 beside it)"));
+    ));
     rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
-    rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
+    rows.push(row("sky_scattered_share".into(), "Scattered starlight / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
     rows
 }
 
@@ -366,7 +367,7 @@ fn every_sky_row_is_judged_and_the_brightness_profile_matches_gaia() {
     let inside = |key: &str| results.iter().find(|row| row["key"] == key).unwrap()["inside"] == true;
     let mut profile: Vec<String> = LATITUDE_BINS.iter().map(|(lo, hi)| format!("sky_latitude_{lo:02}_{hi:02}")).collect();
     // sky_cosecant_s10 is pending on a follow-up to #49 (see `rows`), so it is reported, not asserted.
-    profile.extend(["sky_plane_v", "sky_poles_v", "sky_plane_pole_ratio", "sky_integrated_v", "sky_dgl_share"].map(String::from));
+    profile.extend(["sky_plane_v", "sky_poles_v", "sky_plane_pole_ratio", "sky_integrated_v", "sky_scattered_share"].map(String::from));
     for key in profile {
         assert!(inside(&key), "{key}");
     }

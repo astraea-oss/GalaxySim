@@ -14,7 +14,7 @@
 //! found: the completeness rule of ADR 0002.
 
 use gx_core::healpix;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashSet, VecDeque};
 use std::f64::consts::PI;
 
 /// Thresholds of one segmentation.
@@ -47,8 +47,6 @@ pub struct Grid {
     pub excess: Vec<f32>,
     /// Hydrogen mass (M☉) per unit `excess` in each shell's voxel: volume × n_H → M☉.
     pub mass_per_density: Vec<f64>,
-    /// N_H/E(B−V) (cm⁻² mag⁻¹) of cloud gas at a heliocentric position (pc).
-    hydrogen_per_reddening: Box<dyn Fn([f64; 3]) -> f64 + Sync>,
     neighbours: Vec<[u32; 8]>,
     mark: Vec<u32>,
     generation: u32,
@@ -125,13 +123,7 @@ fn pixel_neighbours(nside: u32) -> Vec<[u32; 8]> {
 }
 
 impl Grid {
-    pub fn new(
-        nside: u32,
-        edges: Vec<f64>,
-        raw: Vec<f32>,
-        excess: Vec<f32>,
-        hydrogen_per_reddening: Box<dyn Fn([f64; 3]) -> f64 + Sync>,
-    ) -> Grid {
+    pub fn new(nside: u32, edges: Vec<f64>, raw: Vec<f32>, excess: Vec<f32>) -> Grid {
         let npix = healpix::pixel_count(nside) as usize;
         assert_eq!(raw.len(), npix * (edges.len() - 1));
         assert_eq!(excess.len(), raw.len());
@@ -149,7 +141,6 @@ impl Grid {
             raw,
             excess,
             mass_per_density,
-            hydrogen_per_reddening,
             neighbours: pixel_neighbours(nside),
             mark: vec![0; len],
             generation: 0,
@@ -276,67 +267,58 @@ impl Grid {
         out
     }
 
-    /// Per-pixel sums over `voxels`: (pixel, hydrogen mass, mass × distance, cloud column cm⁻², map A_V).
-    fn pixel_sums(&self, voxels: &[u32], t: &Thresholds) -> Vec<(usize, f64, f64, f64, f64)> {
+    /// Per-pixel sums over `voxels`: (pixel, hydrogen mass, mass × distance, map E(B−V)).
+    fn pixel_sums(&self, voxels: &[u32]) -> Vec<(usize, f64, f64, f64)> {
         let mut sorted: Vec<u32> = voxels.to_vec();
         sorted.sort_unstable_by_key(|&v| (v as usize % self.npix, v));
-        let mut out: Vec<(usize, f64, f64, f64, f64)> = Vec::new();
+        let mut out: Vec<(usize, f64, f64, f64)> = Vec::new();
         for v in sorted {
             let (shell, pix) = (v as usize / self.npix, v as usize % self.npix);
             let (r0, r1) = (self.edges[shell], self.edges[shell + 1]);
-            let n = self.excess[v as usize].max(0.0) as f64;
-            let m = n * self.mass_per_density[shell];
+            let m = self.excess[v as usize].max(0.0) as f64 * self.mass_per_density[shell];
             if out.last().is_none_or(|p| p.0 != pix) {
-                out.push((pix, 0.0, 0.0, 0.0, 0.0));
+                out.push((pix, 0.0, 0.0, 0.0));
             }
             let p = out.last_mut().unwrap();
             p.1 += m;
             p.2 += m * 0.5 * (r0 + r1);
-            p.3 += n * (r1 - r0) * gx_core::units::PC_CM;
-            p.4 += self.raw[v as usize].max(0.0) as f64 * (r1 - r0) * t.rv;
+            p.3 += self.raw[v as usize].max(0.0) as f64 * (r1 - r0);
         }
         out
     }
 
-    /// The molecular share of the cloud gas on each sight line through `voxels` (a whole complex):
-    /// the gas behind more than `molecular_av` of the map's extinction through the complex. The
-    /// map's whole column shields; the complex holds only its excess over the smooth medium.
-    fn molecular_shares(&self, voxels: &[u32], t: &Thresholds) -> HashMap<usize, f64> {
-        self.pixel_sums(voxels, t)
-            .into_iter()
-            .filter(|&(_, m, _, _, av)| av > t.molecular_av && m > 0.0)
-            .map(|(pix, m, mr, column, av)| {
-                let at = healpix::pix2vec_nest(self.nside, pix as u64).map(|c| c * mr / m);
-                let cloud_av = column * t.rv / (self.hydrogen_per_reddening)(at);
-                (pix, ((av - t.molecular_av) / cloud_av).min(1.0))
-            })
-            .collect()
+    /// The sight lines through `voxels` (a whole complex) whose cloud gas is molecular: those with more
+    /// than `molecular_av` of the map's extinction through the complex. All their cloud gas is, for the
+    /// atomic column that shields it is in the smooth layers already: the voxels hold only the dust in
+    /// excess of those. Published cloud masses are counted the same way, inside an extinction contour.
+    fn molecular_sight_lines(&self, voxels: &[u32], t: &Thresholds) -> HashSet<usize> {
+        self.pixel_sums(voxels).into_iter().filter(|&(_, m, _, reddening)| reddening * t.rv > t.molecular_av && m > 0.0).map(|(pix, ..)| pix).collect()
     }
 
-    /// Measure the cloud made of `voxels`, its molecular gas from `shares` (by default, the
-    /// cloud's own sight lines).
-    pub fn measure(&self, voxels: &[u32], t: &Thresholds, shares: Option<&HashMap<usize, f64>>) -> Cloud {
+    /// Measure the cloud made of `voxels`, its molecular gas on the sight lines `molecular` (by
+    /// default, the cloud's own).
+    pub fn measure(&self, voxels: &[u32], t: &Thresholds, molecular: Option<&HashSet<usize>>) -> Cloud {
         let own;
-        let shares = match shares {
-            Some(s) => s,
+        let molecular = match molecular {
+            Some(m) => m,
             None => {
-                own = self.molecular_shares(voxels, t);
+                own = self.molecular_sight_lines(voxels, t);
                 &own
             }
         };
         let omega_pix = healpix::pixel_area(self.nside);
         let (mut mass, mut weighted_r, mut molecular_mass, mut molecular_pixels) = (0.0, 0.0, 0.0, 0usize);
         let mut centroid = [0.0; 3];
-        let sums = self.pixel_sums(voxels, t);
-        for &(pix, m, mr, _, _) in &sums {
+        let sums = self.pixel_sums(voxels);
+        for &(pix, m, mr, _) in &sums {
             let dir = healpix::pix2vec_nest(self.nside, pix as u64);
             mass += m;
             weighted_r += mr;
             for k in 0..3 {
                 centroid[k] += mr * dir[k];
             }
-            if let Some(&share) = shares.get(&pix) {
-                molecular_mass += m * share;
+            if molecular.contains(&pix) {
+                molecular_mass += m;
                 molecular_pixels += 1;
             }
         }
@@ -354,7 +336,7 @@ impl Grid {
 
     /// Mass, distance and solid angle only (for detection while splitting).
     fn detected(&self, voxels: &[u32], t: &Thresholds) -> bool {
-        self.measure(voxels, t, Some(&HashMap::new())).detected(t)
+        self.measure(voxels, t, Some(&HashSet::new())).detected(t)
     }
 
     /// Segment the whole grid into detected clouds.
@@ -378,10 +360,10 @@ impl Grid {
             if !self.detected(&trunk, t) {
                 continue;
             }
-            let shares = self.molecular_shares(&trunk, t);
+            let molecular = self.molecular_sight_lines(&trunk, t);
             let mut leaves = Vec::new();
             self.split(trunk, 0, t, &mut leaves);
-            clouds.extend(leaves.iter().map(|leaf| self.measure(leaf, t, Some(&shares))));
+            clouds.extend(leaves.iter().map(|leaf| self.measure(leaf, t, Some(&molecular))));
         }
         clouds
     }
@@ -445,7 +427,7 @@ mod tests {
         excess[5 * npix + a] = 20.0;
         excess[5 * npix + b] = 20.0;
         let raw = excess.iter().map(|&n| n * 1e-3).collect();
-        let mut grid = Grid::new(nside, edges, raw, excess, Box::new(|_| 5e21));
+        let mut grid = Grid::new(nside, edges, raw, excess);
         let clouds = grid.segment(&thresholds());
         assert_eq!(clouds.len(), 2, "{clouds:?}");
         let total: usize = clouds.iter().map(|c| c.voxels).sum();
@@ -463,20 +445,18 @@ mod tests {
         let edges = vec![99.0, 101.0];
         let mut excess = vec![0.0f32; npix];
         let mut raw = vec![0.0f32; npix];
-        // Excess column 10 cm⁻³ × 2 pc = 6.17e19 cm⁻², A_V 0.0383 at 5e21 cm⁻² per E(B−V); the raw
-        // map's A_V is 0.01 pc⁻¹ × 2 pc × 3.1 = 0.062 mag through it, so 0.062 − 0.05 = 0.012 of
-        // the cloud's 0.0383 mag is molecular.
+        // The map's A_V is 0.01 pc⁻¹ × 2 pc × 3.1 = 0.062 mag through it.
         excess[0] = 10.0;
         raw[0] = 0.01;
-        let grid = Grid::new(nside, edges, raw, excess, Box::new(|_| 5e21));
+        let grid = Grid::new(nside, edges, raw, excess);
         let c = grid.measure(&[0], &thresholds(), None);
         assert!((c.distance - 100.0).abs() < 1e-9);
         let expected_mass = 10.0 * grid.mass_per_density[0];
         assert!((c.mass / expected_mass - 1.0).abs() < 1e-12);
-        let t = Thresholds { molecular_av: 0.05, ..thresholds() };
-        let c = grid.measure(&[0], &t, None);
-        let cloud_av = 10.0 * 2.0 * gx_core::units::PC_CM * 3.1 / 5e21;
-        assert!((c.molecular_mass / c.mass - (0.062 - 0.05) / cloud_av).abs() < 1e-6, "{}", c.molecular_mass / c.mass);
+        for (molecular_av, share) in [(0.05, 1.0), (0.07, 0.0)] {
+            let c = grid.measure(&[0], &Thresholds { molecular_av, ..thresholds() }, None);
+            assert_eq!(c.molecular_mass, share * c.mass);
+        }
         assert!((c.omega - healpix::pixel_area(nside)).abs() < 1e-15);
     }
 }

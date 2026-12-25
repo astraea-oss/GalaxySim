@@ -681,12 +681,7 @@ fn fetch(root: &Path) -> Vec<std::path::PathBuf> {
         .iter()
         .map(|s| {
             let path = dir.join(s.file);
-            if !path.exists() {
-                let url = format!("{SOURCE_URL}{}", s.file);
-                eprintln!("downloading {url}");
-                let status = Command::new("curl").args(["--fail", "--location", "--output"]).arg(&path).arg(&url).status().expect("run curl");
-                assert!(status.success(), "download of {url} failed");
-            }
+            crate::download::fetch(&format!("{SOURCE_URL}{}", s.file), &path);
             let out = Command::new("sha256sum").arg(&path).output().expect("run sha256sum");
             let digest = String::from_utf8_lossy(&out.stdout);
             assert!(digest.starts_with(s.sha256), "{} changed upstream (sha256 {}); check it before regenerating", path.display(), digest.trim());

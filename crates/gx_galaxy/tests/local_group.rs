@@ -1,6 +1,7 @@
 //! The **Local Group galaxies** and the **Magellanic Stream** through the medium's Local Group
 //! query: the catalogued list, the four galaxies modelled in 3D, and the Stream's gas.
 
+use gx_core::units::PC_CM;
 use gx_galaxy::medium::{LocalGroupGalaxy, Medium, Subgroup};
 
 const SUN: [f64; 3] = gx_galaxy::model::SUN;
@@ -53,7 +54,6 @@ fn toward(l: f64, b: f64, distance_pc: f64) -> [f64; 3] {
 }
 
 const HYDROGEN_PER_SOLAR_MASS: f64 = 1.98847e33 / 1.6735575e-24;
-const PC_CM: f64 = gx_core::units::PC * 100.0;
 
 #[test]
 fn the_magellanic_stream_holds_its_measured_mass_seen_from_the_sun() {

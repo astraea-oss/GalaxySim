@@ -45,7 +45,7 @@
 //! layers keep the rest), splits into five sub-clumps of half its radius, recursively down to its
 //! phase's floor (0.1 pc for molecular gas, 0.5 to 6 pc for the diffuse phases), each level
 //! handing on the share of mass that gives the phase's measured power spectrum and fractal dimension
-//! (`clouds::hierarchy`). Hot gas is subsonic and stays smooth. Within the catalogue's 1.25 kpc
+//! (`clouds::hierarchy`, whose floors depart from ADR 0004: see its note). Hot gas is subsonic and stays smooth. Within the catalogue's 1.25 kpc
 //! reach of Sol the catalogued clouds are the atomic gas's structure: they hold the dust map's excess
 //! over the whole smooth layers, so there the layers keep their whole mass and no atomic complexes
 //! are seeded, and the two together reproduce the map with no gas counted twice.
@@ -142,13 +142,13 @@
 //!   therefore rises with the gas's density, as depletions do (Jenkins 2009 §10.2: F* = 0.772 +
 //!   0.461 log⟨n_H⟩ along sight lines), through the phases: a sight line's F* is its mix of cold and
 //!   warm gas.
-//! - **The gas-to-dust ratio** sets the absolute scale: the local ISM as a whole has a gas-to-dust
+//! - **The gas-to-dust ratio** sets the absolute scale: the local interstellar medium has a gas-to-dust
 //!   mass ratio γ (gas including helium, ×1.36) of 136, a hydrogen-to-dust ratio of ~100 (Giannetti
 //!   et al. 2017, A&A 606, L12, §1), every phase's gas over every phase's dust. The mid-plane mix at
 //!   R₀ (37% cold, 63% warm by hydrogen) carries it, so fully depleted gas has γ ≈ 86 and warm atomic
 //!   gas ≈ 205. Jenkins' absolute grain masses would give γ ≈ 143 and ≈ 340 instead, ≈ 225 for the
-//!   mix: dust masses summed from depletions fall short of the dust the local ISM is measured to
-//!   hold (carbon's depletion in particular is measured on few sight lines), so the table sets only
+//!   mix: dust masses summed from depletions fall short of the dust the local interstellar
+//!   medium is measured to hold (carbon's depletion in particular is measured on few sight lines), so the table sets only
 //!   the contrast between the phases and the measured local ratio sets the scale.
 //! - γ's log rises 0.087 dex/kpc outward (Giannetti et al. 2017, eq. 2; γ ∝ Z^−1.4) in every phase.
 //!   Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc; the model keeps 136 at its own R₀ and their
@@ -161,17 +161,20 @@
 //!   point value at the Sun to ~139.
 //! - **Dust lanes** sit 300 pc inside the gas arm ridge (Vallée 2016, ApJ 821, 53: hot dust 340 ± 56
 //!   pc inside the CO mid-arm; Vallée 2018, arXiv:1808.01379: ~315 pc; inside for every arm, Vallée
-//!   2017, arXiv:1711.05228). Gas uses the broad two-armed log spiral of the stars (#37), and the gas
-//!   is still axisymmetric, so the lane is carried by the dust alone: dust per hydrogen is modulated
+//!   2017, arXiv:1711.05228). Molecular clouds and warm ionised gas follow the broad two-armed log
+//!   spiral of the stars (#37), but the smooth atomic gas, which holds most of the dust, is axisymmetric.
+//!   Its arms wait for a contrast measured on arms the model has: beyond R₀ Levine, Blitz & Heiles 2006
+//!   (Science 312, 1773) find about 3, on four arms of their own 20–25° pitch that the broad pair does
+//!   not follow, and nothing is published for the inner Galaxy. So dust carries the lane: dust per hydrogen is modulated
 //!   by [`morphology::arm_lane_contrast`], the broad arms' modulation taken 300 pc radially inward
 //!   at each azimuth, with an arm-to-inter-arm ratio of 1.5 (the gas arm contrast of #37; amplitude
-//!   0.2) and unit ring mean, so ring-averaged dust-to-gas ratios are untouched. It fades out within
+//!   0.2) and unit ring mean, so ring-averaged gas-to-dust ratios are untouched. It fades out within
 //!   1.5 kpc of Sol, about the reach of the catalogued clouds that will replace the seeded medium
 //!   there (ADR 0002: Edenhofer 2024 within 1.25 kpc), so the Sun keeps the mean dust of its ring,
 //!   on which the extinction scale below is set; the broad two-armed pattern has no Local Arm and
 //!   would otherwise put Sol in an inter-arm trough at 0.8. The fade moves the ring mean near the
-//!   solar circle by under 0.1%. When gas gets its own arm contrast, the lane stays defined against
-//!   the same ridge.
+//!   solar circle by under 0.1%. When atomic gas gets its own arm contrast, the lane stays defined
+//!   against the same ridge.
 //!
 //! Extinction (crate::extinction): reddening E(B−V) is proportional to the dust column, A_V = R_V ·
 //! E(B−V) with R_V = 3.1, and every band follows Gordon et al. 2023. The scale is set by the atomic
@@ -184,9 +187,9 @@
 //!
 //! **H II regions** stay discrete objects ([`HiiRegion`], [`Medium::hii_regions`]): one for each
 //! young group of [`crate::nebulae`] (younger than 8 Myr, at least 350 M☉, with stars hot enough to
-//! ionise), centred on its stars' ionising-photon centroid. They still come from the fitted
-//! formation rate, so no star or group moves; the medium reads them, and the point query names the
-//! region whose bubble holds its centre.
+//! ionise), centred on its stars' ionising-photon centroid. The groups are born
+//! in the medium's molecular clouds (ADR 0006, ADR 0008); the medium reads them, and the point query
+//! names the region whose bubble holds its centre.
 //! - **The bubble** is blown into the region's parent clump at the density [`crate::nebulae`] draws
 //!   for it (30–900 cm⁻³). The clump holds M★(1 − ε)/ε of gas, with the star-formation efficiency ε
 //!   uniform in 10–30% (Lada & Lada 2003, ARA&A 41, 57). The bubble grows as Hosokawa & Inutsuka
@@ -250,7 +253,7 @@ mod polar;
 mod remnants;
 mod rims;
 
-pub use clouds::{CRITICAL_LINE_MASS, Filament, FilamentId, MolecularCloud, MolecularCloudId, Pillar, PillarId, PrestellarCore, PrestellarCoreId};
+pub use clouds::{CRITICAL_LINE_MASS, Filament, FilamentId, MolecularCloud, MolecularCloudId, Pillar, PillarId, PrestellarCore, PrestellarCoreId, ball_central_density};
 pub use cosmic_rays::{CosmicRays, lis};
 pub use field::{CoherentField, FieldModel, MagneticField, RandomField, unwarped_coherent_field};
 pub use globules::{Globule, GlobuleId, GlobuleKind};
@@ -269,13 +272,13 @@ use crate::extinction::Band;
 use crate::morphology::{self, SOLAR_RADIUS_PC};
 use clouds::{CloudGas, GasDust, CloudIndex, PointMolecular, Population, ShadowIndex};
 use globules::BokIndex;
-use hii::{HiiGas, HiiIndex, WarmIonisedAt};
+use hii::{HiiIndex, WarmIonisedAt};
 use local::LocalMedium;
 use remnants::RemnantIndex;
 use gx_core::PerSeed;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_5, GAUSS_LEGENDRE_8};
 use gx_core::rng::Rng;
-use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
+use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM};
 use libm::{atan2, cos, erfc, exp, hypot, log, log1p, pow, sin, sqrt};
 use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
@@ -547,11 +550,9 @@ const COLD_SCALE_HEIGHT_PC: f64 = 150.0;
 const WARM_SCALE_HEIGHT_PC: f64 = 200.0;
 const EXTRAPLANAR_SCALE_HEIGHT_PC: f64 = 1600.0;
 
-/// Gas-to-dust mass ratio of the local ISM as a whole, gas including helium, every phase's gas over
+/// Gas-to-dust mass ratio of the local interstellar medium as a whole, gas including helium, every phase's gas over
 /// every phase's dust (Giannetti et al. 2017, §1: hydrogen-to-dust ~100).
 const GAS_TO_DUST_LOCAL: f64 = 136.0;
-/// Gas mass per hydrogen mass (helium and heavier elements), the medium's ×1.36.
-const GAS_PER_HYDROGEN: f64 = 1.36;
 /// d log₁₀ γ / dR (per pc): 0.087 dex/kpc (Giannetti et al. 2017, eq. 2).
 const GAS_TO_DUST_GRADIENT_PER_PC: f64 = 0.087e-3;
 /// Inside this radius the gas-to-dust ratio stops falling inward.
@@ -1007,16 +1008,16 @@ fn hot_halo_mean(radius: f64, low: f64, high: f64) -> f64 {
 /// ionised in hydrogen (Reynolds et al. 1998, ApJ 494, L99: H⁺/H ≳ 0.9) and helium about half
 /// singly ionised (Madsen, Reynolds & Haffner 2006, ApJ 652, 401: He⁺/He 0.3–0.6), one free
 /// electron per hydrogen nucleus.
-const WIM_THICK_DENSITY: f64 = 0.01132;
-const WIM_THICK_HEIGHT_PC: f64 = 1673.0;
-const WIM_CUTOFF_RADIUS_PC: f64 = 15_000.0;
-const WIM_CUTOFF_WIDTH_PC: f64 = 2500.0;
+const WARM_IONISED_THICK_DENSITY: f64 = 0.01132;
+const WARM_IONISED_THICK_HEIGHT_PC: f64 = 1673.0;
+const WARM_IONISED_CUTOFF_RADIUS_PC: f64 = 15_000.0;
+const WARM_IONISED_CUTOFF_WIDTH_PC: f64 = 2500.0;
 /// The cut-off's onset is softened over this (pc) so the profile is smooth for quadrature (ADR 0004).
-const WIM_CUTOFF_SOFT_PC: f64 = 200.0;
-const WIM_RING_DENSITY: f64 = 0.404;
-const WIM_RING_RADIUS_PC: f64 = 4000.0;
-const WIM_RING_WIDTH_PC: f64 = 1200.0;
-const WIM_RING_HEIGHT_FACTOR: f64 = 1.54;
+const WARM_IONISED_CUTOFF_SOFT_PC: f64 = 200.0;
+const WARM_IONISED_RING_DENSITY: f64 = 0.404;
+const WARM_IONISED_RING_RADIUS_PC: f64 = 4000.0;
+const WARM_IONISED_RING_WIDTH_PC: f64 = 1200.0;
+const WARM_IONISED_RING_HEIGHT_FACTOR: f64 = 1.54;
 /// Radii are softened on the axis by this (pc), removing the cone a function of R has there.
 const AXIS_CORE_PC: f64 = 200.0;
 
@@ -1049,7 +1050,7 @@ fn sech2_mean(low: f64, high: f64, h: f64) -> f64 {
 
 /// YMW16's radial cut-off of the thick disc g_d(R), its onset softened.
 fn warm_ionised_cutoff(radius: f64) -> f64 {
-    sech2(softplus(radius - WIM_CUTOFF_RADIUS_PC, WIM_CUTOFF_SOFT_PC) / WIM_CUTOFF_WIDTH_PC)
+    sech2(softplus(radius - WARM_IONISED_CUTOFF_RADIUS_PC, WARM_IONISED_CUTOFF_SOFT_PC) / WARM_IONISED_CUTOFF_WIDTH_PC)
 }
 
 /// YMW16's H(R) (pc), the thin disc's height before K₂.
@@ -1073,40 +1074,40 @@ fn ymw16_height(radius: f64) -> f64 {
 /// 16° of arm phase from Sol, so the arm gas fades to nothing within 1.5 kpc of Sol (as the dust
 /// lanes fade; it removes ~10⁷ M☉). About 4×10⁸ M☉ of hydrogen.
 /// (n_a cm⁻³, w_a pc, pitch °, r_min pc)
-const WIM_ARMS: [(f64, f64, f64, f64); 4] =
+const WARM_IONISED_ARMS: [(f64, f64, f64, f64); 4] =
     [(0.135, 300.0, 11.43, 3350.0), (0.129, 500.0, 9.84, 3707.0), (0.103, 300.0, 10.38, 3560.0), (0.116, 500.0, 10.54, 3670.0)];
-const WIM_ARM_RADIUS_PC: f64 = 4000.0;
-const WIM_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
-const WIM_ARM_HEIGHT_FACTOR: f64 = 5.015;
-const WIM_ARM_SOLAR_FADE_PC: f64 = 1500.0;
-/// Carina–Sagittarius (`WIM_ARMS[2]`): YMW16's θ_min (radians, in its frame: Sol at θ = 90°) and
+const WARM_IONISED_ARM_RADIUS_PC: f64 = 4000.0;
+const WARM_IONISED_ARM_RADIAL_SCALE_PC: f64 = 11_680.0;
+const WARM_IONISED_ARM_HEIGHT_FACTOR: f64 = 5.015;
+const WARM_IONISED_ARM_SOLAR_FADE_PC: f64 = 1500.0;
+/// Carina–Sagittarius (`WARM_IONISED_ARMS[2]`): YMW16's θ_min (radians, in its frame: Sol at θ = 90°) and
 /// tan p (`spiral.txt`).
-const WIM_CARINA_THETA_MIN: f64 = 3.81;
-const WIM_CARINA_TAN_PITCH: f64 = 0.183;
+const WARM_IONISED_CARINA_THETA_MIN: f64 = 3.81;
+const WARM_IONISED_CARINA_TAN_PITCH: f64 = 0.183;
 /// YMW16's Carina enhancement (n_cn, θ_cn °, w_cn °, applied in full beyond R_cn pc) and
 /// Sagittarius gap (n_sg, θ_sg °, w_sg °) (Table 2; `ymw16par.txt`).
-const WIM_CARINA_ENHANCEMENT: (f64, f64, f64, f64) = (2.4, 109.0, 8.2, 6000.0);
-const WIM_SAGITTARIUS_GAP: (f64, f64, f64) = (0.626, 75.8, 20.0);
+const WARM_IONISED_CARINA_ENHANCEMENT: (f64, f64, f64, f64) = (2.4, 109.0, 8.2, 6000.0);
+const WARM_IONISED_SAGITTARIUS_GAP: (f64, f64, f64) = (0.626, 75.8, 20.0);
 /// YMW16's enhancement stops where its azimuth wraps through 0° (R = 17.6 kpc along the arm); the
 /// step is smoothed logistically over this scale (pc) so the profile suits quadrature (ADR 0004).
-const WIM_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
+const WARM_IONISED_CARINA_WRAP_SMOOTH_PC: f64 = 500.0;
 /// Beyond R_cn YMW16 holds the Carina enhancement at its peak for θ > θ_cn, a join whose curvature
 /// jumps and stalls adaptive quadrature; the angular distance short of θ_cn is softened over this
 /// (degrees), which lowers the enhancement at the join by 0.7% (×3.38 for ×3.40).
-const WIM_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
+const WARM_IONISED_CARINA_JOIN_SOFT_DEG: f64 = 1.0;
 /// Hydrogen mass (M☉) of the spiral-arm warm ionised gas before leakage reshapes it, from the
 /// constants above (checked by the tests below).
-const WIM_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
+const WARM_IONISED_ARM_HYDROGEN_SOLAR: f64 = 4.0761e8;
 
 /// YMW16's Carina–Sagittarius density factor (`spiral.cpp` l.160–161) at azimuth θ (degrees, its
 /// frame) and radius R: the Sagittarius gap 1 − n_sg e^{−((θ − θ_sg)/w_sg)²} times the Carina
 /// enhancement, 1 + n_cn where R > R_cn and θ > θ_cn, else 1 + n_cn e^{−((θ − θ_cn)/w_cn)²} (the
-/// join softened by `WIM_CARINA_JOIN_SOFT_DEG`).
+/// join softened by `WARM_IONISED_CARINA_JOIN_SOFT_DEG`).
 fn carina_sagittarius_factor(theta_deg: f64, radius: f64) -> f64 {
-    let (n_cn, theta_cn, w_cn, radius_cn) = WIM_CARINA_ENHANCEMENT;
-    let (n_sg, theta_sg, w_sg) = WIM_SAGITTARIUS_GAP;
+    let (n_cn, theta_cn, w_cn, radius_cn) = WARM_IONISED_CARINA_ENHANCEMENT;
+    let (n_sg, theta_sg, w_sg) = WARM_IONISED_SAGITTARIUS_GAP;
     let gap = 1.0 - n_sg * exp(-((theta_deg - theta_sg) / w_sg) * ((theta_deg - theta_sg) / w_sg));
-    let short = if radius > radius_cn { softplus(theta_cn - theta_deg, WIM_CARINA_JOIN_SOFT_DEG) } else { theta_cn - theta_deg };
+    let short = if radius > radius_cn { softplus(theta_cn - theta_deg, WARM_IONISED_CARINA_JOIN_SOFT_DEG) } else { theta_cn - theta_deg };
     let enhancement = 1.0 + n_cn * exp(-(short / w_cn) * (short / w_cn));
     gap * enhancement
 }
@@ -1119,10 +1120,10 @@ fn carina_sagittarius_factor(theta_deg: f64, radius: f64) -> f64 {
 /// kpc) are continued as −142° to 0°, where YMW16's factor and this one are both 1 to within
 /// 4×10⁻⁷, so only the wrap at 4π needs smoothing.
 fn carina_sagittarius_ring_factor(radius: f64) -> f64 {
-    let (_, _, _, r_min) = WIM_ARMS[2];
-    let unwrapped = (WIM_CARINA_THETA_MIN + log(radius / r_min) / WIM_CARINA_TAN_PITCH).to_degrees();
-    let wrap_radius = r_min * exp((2.0 * TAU - WIM_CARINA_THETA_MIN) * WIM_CARINA_TAN_PITCH);
-    let after = logistic((radius - wrap_radius) / WIM_CARINA_WRAP_SMOOTH_PC);
+    let (_, _, _, r_min) = WARM_IONISED_ARMS[2];
+    let unwrapped = (WARM_IONISED_CARINA_THETA_MIN + log(radius / r_min) / WARM_IONISED_CARINA_TAN_PITCH).to_degrees();
+    let wrap_radius = r_min * exp((2.0 * TAU - WARM_IONISED_CARINA_THETA_MIN) * WARM_IONISED_CARINA_TAN_PITCH);
+    let after = logistic((radius - wrap_radius) / WARM_IONISED_CARINA_WRAP_SMOOTH_PC);
     (1.0 - after) * carina_sagittarius_factor(unwrapped - 360.0, radius) + after * carina_sagittarius_factor(unwrapped - 720.0, radius)
 }
 
@@ -1130,9 +1131,9 @@ fn carina_sagittarius_ring_factor(radius: f64) -> f64 {
 fn warm_ionised_arm_ring_mean(radius: f64) -> f64 {
     // n_a 2w_a / sin p per arm, fixed by the constants above.
     static ARMS: OnceLock<[f64; 4]> = OnceLock::new();
-    let arms = ARMS.get_or_init(|| WIM_ARMS.map(|(density, width, pitch_deg, _)| density * 2.0 * width / sin(pitch_deg.to_radians())));
+    let arms = ARMS.get_or_init(|| WARM_IONISED_ARMS.map(|(density, width, pitch_deg, _)| density * 2.0 * width / sin(pitch_deg.to_radians())));
     let crossing = arms[0] + arms[1] + arms[2] * carina_sagittarius_ring_factor(radius) + arms[3];
-    crossing / (TAU * radius) * sech2((radius - WIM_ARM_RADIUS_PC) / WIM_ARM_RADIAL_SCALE_PC)
+    crossing / (TAU * radius) * sech2((radius - WARM_IONISED_ARM_RADIUS_PC) / WARM_IONISED_ARM_RADIAL_SCALE_PC)
 }
 
 /// YMW16's warm ionised gas around one galactocentric ring: every factor that depends on the radius
@@ -1160,18 +1161,18 @@ impl IonisedRing {
         let window = morphology::gas_arm_window(radius);
         let soft = hypot(radius, AXIS_CORE_PC);
         let arms = (window > 0.0)
-            .then(|| (window, morphology::stellar_arm_phase(radius), warm_ionised_arm_ring_mean(soft), WIM_ARM_HEIGHT_FACTOR * ymw16_height(soft)));
+            .then(|| (window, morphology::stellar_arm_phase(radius), warm_ionised_arm_ring_mean(soft), WARM_IONISED_ARM_HEIGHT_FACTOR * ymw16_height(soft)));
         IonisedRing {
             cutoff: warm_ionised_cutoff(soft),
-            ring: (WIM_RING_DENSITY * sech2((soft - WIM_RING_RADIUS_PC) / WIM_RING_WIDTH_PC), WIM_RING_HEIGHT_FACTOR * ymw16_height(soft)),
+            ring: (WARM_IONISED_RING_DENSITY * sech2((soft - WARM_IONISED_RING_RADIUS_PC) / WARM_IONISED_RING_WIDTH_PC), WARM_IONISED_RING_HEIGHT_FACTOR * ymw16_height(soft)),
             arms,
-            complex_share: complex_share(WIM_COMPLEX_SHARE, radius),
+            complex_share: complex_share(WARM_IONISED_COMPLEX_SHARE, radius),
         }
     }
 
     fn vertical_means(&self, low: f64, high: f64) -> IonisedMeans {
         IonisedMeans {
-            thick_profile: sech2_mean(low, high, WIM_THICK_HEIGHT_PC),
+            thick_profile: sech2_mean(low, high, WARM_IONISED_THICK_HEIGHT_PC),
             ring: self.ring.0 * sech2_mean(low, high, self.ring.1),
             arms: self.arms.map_or(0.0, |(.., height)| sech2_mean(low, high, height)),
         }
@@ -1179,7 +1180,7 @@ impl IonisedRing {
 
     /// (thick disc and ring, spiral arms) at `azimuth`.
     fn parts(&self, means: &IonisedMeans, azimuth: f64, solar_fade: f64) -> (f64, f64) {
-        let thick = WIM_THICK_DENSITY * means.thick_profile;
+        let thick = WARM_IONISED_THICK_DENSITY * means.thick_profile;
         let arms = self.arms.map_or(0.0, |(window, crest, ring_mean, _)| {
             let profile = window * (1.0 + cos(2.0 * (azimuth - crest))) * solar_fade;
             profile * ring_mean * means.arms
@@ -1189,14 +1190,14 @@ impl IonisedRing {
 
     /// The thick disc's gas that complexes hold.
     fn complexes(&self, means: &IonisedMeans) -> f64 {
-        self.complex_share * (self.cutoff * WIM_THICK_DENSITY * means.thick_profile)
+        self.complex_share * (self.cutoff * WARM_IONISED_THICK_DENSITY * means.thick_profile)
     }
 }
 
 /// The share of the spiral-arm warm ionised gas left near the Sun: 0 there, 1 from
-/// `WIM_ARM_SOLAR_FADE_PC` out.
+/// `WARM_IONISED_ARM_SOLAR_FADE_PC` out.
 fn warm_ionised_arm_fade(x: f64, y: f64) -> f64 {
-    morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WIM_ARM_SOLAR_FADE_PC)
+    morphology::smooth_transition(hypot(x - SOLAR_RADIUS_PC, y) / WARM_IONISED_ARM_SOLAR_FADE_PC)
 }
 
 /// YMW16's warm ionised gas at (x, y) over heights [low, high] from the mid-plane: (thick disc and
@@ -1210,7 +1211,7 @@ fn warm_ionised_parts(x: f64, y: f64, low: f64, high: f64) -> (f64, f64) {
 /// warm ionised complexes (#46) take their share of. The thin ring is thinner than any complex,
 /// and the arm gas is the H II regions' (#50).
 fn warm_ionised_thick_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
-    warm_ionised_cutoff(hypot(hypot(x, y), AXIS_CORE_PC)) * WIM_THICK_DENSITY * sech2_mean(low, high, WIM_THICK_HEIGHT_PC)
+    warm_ionised_cutoff(hypot(hypot(x, y), AXIS_CORE_PC)) * WARM_IONISED_THICK_DENSITY * sech2_mean(low, high, WARM_IONISED_THICK_HEIGHT_PC)
 }
 
 /// **Complexes** (#46): the share of each diffuse phase that carries its turbulent structure, as
@@ -1224,7 +1225,7 @@ fn warm_ionised_thick_mean(x: f64, y: f64, low: f64, high: f64) -> f64 {
 /// between 22 and 24 kpc, inside the 25 kpc reach of the seeding grid.
 const COLD_COMPLEX_SHARE: f64 = 0.5;
 const WARM_COMPLEX_SHARE: f64 = 0.25;
-const WIM_COMPLEX_SHARE: f64 = 0.15;
+const WARM_IONISED_COMPLEX_SHARE: f64 = 0.15;
 const COMPLEX_FADE_PC: (f64, f64) = (22_000.0, 24_000.0);
 /// Complex radii (pc): the outer scale of each phase's measured structure. Atomic: H I power
 /// spectra run to 130 pc (Dickey et al. 2001), cold complexes are 128 pc across; warm atomic and
@@ -1232,7 +1233,7 @@ const COMPLEX_FADE_PC: (f64, f64) = (22_000.0, 24_000.0);
 /// extraplanar and thick layers, so their complexes are 512 pc across.
 const COLD_COMPLEX_RADIUS_PC: f64 = 64.0;
 const WARM_COMPLEX_RADIUS_PC: f64 = 256.0;
-const WIM_COMPLEX_RADIUS_PC: f64 = 256.0;
+const WARM_IONISED_COMPLEX_RADIUS_PC: f64 = 256.0;
 /// A complex at the R₀ mid-plane has its phase's mid-plane density there (H cm⁻³): cold atomic
 /// 0.26, warm atomic 0.44 and warm ionised 0.0113 (YMW16's thick disc). Elsewhere a complex keeps
 /// its mass and takes the radius at which its mean density is its layer's local mean density
@@ -1240,7 +1241,7 @@ const WIM_COMPLEX_RADIUS_PC: f64 = 256.0;
 /// as dilute as the gas around them instead of dense knots at the solar mid-plane's density.
 const COLD_COMPLEX_DENSITY: f64 = 0.26;
 const WARM_COMPLEX_DENSITY: f64 = 0.44;
-const WIM_COMPLEX_DENSITY: f64 = 0.0113;
+const WARM_IONISED_COMPLEX_DENSITY: f64 = 0.0113;
 
 /// Inside the catalogue's reach of Sol the dust map is the atomic gas's structure: the catalogued
 /// clouds hold the dust in excess of the whole smooth atomic layers (`gx_stats reduce-clouds`
@@ -1318,17 +1319,17 @@ fn complex_populations() -> [Population; 3] {
             phase: Phase::WarmIonised,
             stage: b"warm ionised complexes",
             kind: 10,
-            radius_pc: WIM_COMPLEX_RADIUS_PC,
-            mean_mass_solar: sphere_mass(WIM_COMPLEX_RADIUS_PC, WIM_COMPLEX_DENSITY),
+            radius_pc: WARM_IONISED_COMPLEX_RADIUS_PC,
+            mean_mass_solar: sphere_mass(WARM_IONISED_COMPLEX_RADIUS_PC, WARM_IONISED_COMPLEX_DENSITY),
             surface_density: |x, y| {
                 // A sech² layer of mid-plane density n and height h holds 2nh (cm⁻³ pc).
-                let column = 2.0 * warm_ionised_thick_mean(x, y, 0.0, 0.0) * WIM_THICK_HEIGHT_PC;
-                complex_share(WIM_COMPLEX_SHARE, hypot(x, y)) * column * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2
+                let column = 2.0 * warm_ionised_thick_mean(x, y, 0.0, 0.0) * WARM_IONISED_THICK_HEIGHT_PC;
+                complex_share(WARM_IONISED_COMPLEX_SHARE, hypot(x, y)) * column * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2
             },
             height: |_, _, _, v| {
                 // A logistic deviate: sech²(z/h) is the logistic density of scale h/2.
                 let v = v.clamp(1e-300, 1.0 - 1e-16);
-                0.5 * WIM_THICK_HEIGHT_PC * libm::log(v / (1.0 - v))
+                0.5 * WARM_IONISED_THICK_HEIGHT_PC * libm::log(v / (1.0 - v))
             },
             local_density: |x, y, dz| warm_ionised_thick_mean(x, y, dz, dz),
             catalogued_near_sol: false,
@@ -1387,14 +1388,14 @@ const HOT_HALO_TEMPERATURE: f64 = 2.0e6;
 /// 6000 K (photoionisation alone) to T_p + ΔT = 12 000 K. n_s = 0.0565 cm⁻³ puts YMW16's mid-plane
 /// clouds (n₁₀/f₀ = 0.28 cm⁻³) at 7000 K, which then gives ~9200 K at 1 kpc, as [N II]/Hα shows
 /// (Haffner, Reynolds & Tufte 1999, ApJ 523, 223: ~7000 K at the plane, > 9000 K by |z| ≈ 1 kpc).
-const WIM_PHOTOIONISED_TEMPERATURE: f64 = 6000.0;
-const WIM_SUPPLEMENTAL_RISE: f64 = 6000.0;
-const WIM_SUPPLEMENTAL_DENSITY: f64 = 0.0565;
+const WARM_IONISED_PHOTOIONISED_TEMPERATURE: f64 = 6000.0;
+const WARM_IONISED_SUPPLEMENTAL_RISE: f64 = 6000.0;
+const WARM_IONISED_SUPPLEMENTAL_DENSITY: f64 = 0.0565;
 /// Warm ionised filling factor f(z) = 0.04 e^{|z|/0.70 kpc}, reaching 0.30 at 1–1.5 kpc (Gaensler et
 /// al. 2008, PASA 25, 184), joined to its ceiling by a smooth minimum.
-const WIM_FILLING_MIDPLANE: f64 = 0.04;
-const WIM_FILLING_HEIGHT_PC: f64 = 700.0;
-const WIM_FILLING_MAX: f64 = 0.30;
+const WARM_IONISED_FILLING_MIDPLANE: f64 = 0.04;
+const WARM_IONISED_FILLING_HEIGHT_PC: f64 = 700.0;
+const WARM_IONISED_FILLING_MAX: f64 = 0.30;
 /// Hot disc gas fills cavities at the Local Bubble's interior density: n_e = 4.68×10⁻³ cm⁻³ (Snowden
 /// et al. 2014, ApJ 791, L14), 1.2 electrons per hydrogen nucleus in fully ionised gas. Near the Sun
 /// that gives ~12% of the volume, against Ferrière 1998's ~20% (via Ferrière 2001).
@@ -1407,7 +1408,7 @@ const IONISED_FRACTION: PerPhase = PerPhase([5e-4, 0.02, 1e-7, 0.95, 1.0, 1.0]);
 
 /// Warm ionised filling factor at height `z_rel` above the gas mid-plane.
 fn warm_ionised_filling(z_rel: f64) -> f64 {
-    soft_min(WIM_FILLING_MIDPLANE * exp(z_rel.abs() / WIM_FILLING_HEIGHT_PC), WIM_FILLING_MAX)
+    soft_min(WARM_IONISED_FILLING_MIDPLANE * exp(z_rel.abs() / WARM_IONISED_FILLING_HEIGHT_PC), WARM_IONISED_FILLING_MAX)
 }
 
 /// How many galaxy seeds' media (about 31 MiB each, fully built) stay in memory between uses.
@@ -1422,8 +1423,8 @@ fn hii_cache(seed: u64) -> Arc<OnceLock<HiiIndex>> {
 /// Temperature (K) of warm ionised gas of mean density `density` (cm⁻³) where its filling factor is
 /// `filling`: photoionised gas warmed by the supplemental heating that dominates where it is sparse.
 fn warm_ionised_temperature(filling: f64, density: f64) -> f64 {
-    let x = WIM_SUPPLEMENTAL_DENSITY * filling / density.max(f64::MIN_POSITIVE);
-    WIM_PHOTOIONISED_TEMPERATURE + WIM_SUPPLEMENTAL_RISE * x / (1.0 + x)
+    let x = WARM_IONISED_SUPPLEMENTAL_DENSITY * filling / density.max(f64::MIN_POSITIVE);
+    WARM_IONISED_PHOTOIONISED_TEMPERATURE + WARM_IONISED_SUPPLEMENTAL_RISE * x / (1.0 + x)
 }
 
 /// The derived state of each phase at a point.
@@ -1549,7 +1550,7 @@ impl Contents {
     }
 
     /// H II regions' ionised gas is warm ionised gas.
-    fn add_hii(&mut self, hii: HiiGas) {
+    fn add_hii(&mut self, hii: GasDust) {
         self.gas.0[Phase::WarmIonised as usize] += hii.gas;
         self.dust.0[Phase::WarmIonised as usize] += hii.dust;
     }
@@ -1696,7 +1697,7 @@ impl Medium {
                 let (smooth, arms) = warm_ionised_parts(p[0], p[1], z, z);
                 WarmIonisedAt { total: smooth + arms, arms, filling: warm_ionised_filling(z) }
             };
-            HiiIndex::build(self.seed, warm_ionised, WIM_ARM_HYDROGEN_SOLAR, self.cloud_index())
+            HiiIndex::build(self.seed, warm_ionised, WARM_IONISED_ARM_HYDROGEN_SOLAR, self.cloud_index())
         })
     }
 
@@ -1782,8 +1783,8 @@ impl Medium {
         warm_ionised_temperature(1.0, cloud_density)
     }
 
-    /// Reddening E(B−V) per parsec (mag pc⁻¹) of the smooth atomic layers alone at `p`, without any
-    /// cloud. The catalogue reduction (`gx_stats reduce-clouds`) subtracts it from a dust map so
+    /// Reddening E(B−V) per parsec (mag pc⁻¹) of the smooth layers at `p`, atomic and warm ionised,
+    /// without any cloud. The catalogue reduction (`gx_stats reduce-clouds`) subtracts it from a dust map so
     /// that **catalogued** clouds carry only the dust in excess of the smooth medium, and the two
     /// together reproduce the map instead of double counting it.
     pub fn smooth_reddening_per_pc(&self, p: [f64; 3]) -> f64 {
@@ -2347,7 +2348,7 @@ mod tests {
             sum += ring / nphi as f64 * TAU * r * r_max / nr as f64;
         }
         let mass = sum * PC_CM / HYDROGEN_CM2_PER_SOLAR_MASS_PC2;
-        assert!((mass / WIM_ARM_HYDROGEN_SOLAR - 1.0).abs() < 2e-3, "spiral-arm warm ionised hydrogen: {mass:e}");
+        assert!((mass / WARM_IONISED_ARM_HYDROGEN_SOLAR - 1.0).abs() < 2e-3, "spiral-arm warm ionised hydrogen: {mass:e}");
     }
 
     #[test]
@@ -2357,7 +2358,7 @@ mod tests {
         let halos: f64 = medium.hii_regions().map(|r| r.halo_mass_solar).sum();
         let rims: f64 = index.cloud_rims().rims().iter().map(IonisedRim::mass_solar).sum();
         assert!(halos > 0.0 && rims > 0.0 && index.arm_scale < 1.0);
-        let moved = (1.0 - index.arm_scale) * WIM_ARM_HYDROGEN_SOLAR;
+        let moved = (1.0 - index.arm_scale) * WARM_IONISED_ARM_HYDROGEN_SOLAR;
         assert!((moved / (halos + rims) - 1.0).abs() < 1e-12, "arm gas moved {moved:e} against halos {halos:e} and rims {rims:e}");
         assert!((index.halo_hydrogen_solar() / halos - 1.0).abs() < 1e-9, "halo bodies hold their stated mass");
     }

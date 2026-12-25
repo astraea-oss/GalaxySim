@@ -6,7 +6,7 @@
 //! [`SEEDS`] galaxies and its error says how far they scatter; `gx_stats star-formation` prints each.
 
 use super::par_map;
-use crate::score::{Estimate, Row, jackknife};
+use crate::score::{Estimate, Row, jackknife, median};
 use gx_core::Rng;
 use gx_galaxy::clusters::{GROUP_TILE_PC, disc_formation_rate, formation_rate, formation_window_myr, groups_in_tile};
 use gx_galaxy::medium::Medium;
@@ -18,11 +18,12 @@ use std::ops::Range;
 use std::sync::OnceLock;
 
 #[cfg(test)]
-pub const KEYS: [&str; 10] = [
+pub const KEYS: [&str; 11] = [
     "star_formation_rate",
     "star_formation_profile_slope",
     "star_formation_profile_intercept",
     "star_formation_inside_solar_circle",
+    "molecular_arm_mask_contrast",
     "young_star_arm_contrast",
     "young_star_ridge_contrast",
     "bar_end_formation_near",
@@ -72,6 +73,8 @@ struct Galaxy {
     inside_solar: [f64; 2],
     arms: [[f64; 3]; ARM_RINGS],
     ridges: [[f64; 2]; ARM_RINGS],
+    /// Molecular hydrogen (M☉) on and between the arms, as [`arm_masses`] sorts stars.
+    gas_arms: [[f64; 3]; ARM_RINGS],
     /// The two with every group turned to a random azimuth: a galaxy without arms.
     armless: ([[f64; 3]; ARM_RINGS], [[f64; 2]; ARM_RINGS]),
     bar_ends: [[f64; 2]; 2],
@@ -183,12 +186,6 @@ fn ridge_contrast(mass: &[[f64; 2]; ARM_RINGS]) -> f64 {
     median(mass.iter().zip(cover).map(|([between, on], cover)| on / cover / (between / (1.0 - cover))).collect())
 }
 
-fn median(mut values: Vec<f64>) -> f64 {
-    values.sort_by(f64::total_cmp);
-    let half = values.len() / 2;
-    0.5 * (values[half - 1] + values[half])
-}
-
 /// The groups at their own radii but random azimuths.
 fn turned(groups: &[Group]) -> Vec<Group> {
     let mut rng = Rng::keyed(SEEDS.start, b"armless", &[groups.len() as i64]);
@@ -298,8 +295,11 @@ impl Galaxy {
             .flat_map(|x| (-tiles..tiles).flat_map(move |y| groups_in_tile(seed, [x, y])))
             .map(|g| Group { place: g.center_pc, mass: g.target_mass, age: 1000.0 * g.age_gyr })
             .collect();
-        let nebulae: Vec<([f64; 3], f64)> = Medium::new(seed).hii_regions().map(|r| (r.centre_pc, r.ionising_photons_per_s)).collect();
-        Galaxy::measure(&groups, &nebulae)
+        let medium = Medium::new(seed);
+        // Clouds sort into the arms' masks as groups of any age that counts do.
+        let clouds: Vec<Group> = medium.molecular_clouds().map(|c| Group { place: c.centre_pc, mass: c.mass_solar, age: YOUNGEST_MYR }).collect();
+        let nebulae: Vec<([f64; 3], f64)> = medium.hii_regions().map(|r| (r.centre_pc, r.ionising_photons_per_s)).collect();
+        Galaxy { gas_arms: arm_masses(&clouds), ..Galaxy::measure(&groups, &nebulae) }
     }
 
     fn measure(groups: &[Group], nebulae: &[([f64; 3], f64)]) -> Galaxy {
@@ -310,6 +310,8 @@ impl Galaxy {
             inside_solar: [embedded_rate(groups, |g| g.radius() < SOLAR_RADIUS_PC), embedded_rate(groups, |_| true)],
             arms: arm_masses(groups),
             ridges: ridge_masses(groups),
+            // The gas itself, unless the clouds are known: stars form from it at one rate per ring.
+            gas_arms: arm_masses(groups),
             armless: (arm_masses(&turned), ridge_masses(&turned)),
             bar_ends: BAR_ENDS.map(|end| end.rates(groups)),
             complex: brightest_complex(nebulae),
@@ -364,6 +366,7 @@ fn rows_of(galaxies: &[Galaxy]) -> Vec<Row> {
             Estimate::Ratio(galaxies.iter().map(|g| (g.inside_solar[0], g.inside_solar[1])).collect()),
         )
         .pending("the inner disc: 17% of the stars form inside 3 kpc against Elia et al. 2022's 7%, whose survey misses sources there, with the depletion time held at 0.46 Gyr inside 5 kpc because neither fit behind it reaches further in"),
+        row("molecular_arm_mask_contrast", "Molecular arm contrast: gas per area in the arms over between them, 5–12 kpc", jackknife(galaxies, |g| Some(arm_contrast(&pooled_rings(g, |g| g.gas_arms))))),
         row("young_star_arm_contrast", "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc", jackknife(galaxies, |g| Some(arm_contrast(&pooled_rings(g, |g| g.arms))))),
         row("young_star_ridge_contrast", "The same contrast on the spiral arms measured in the Milky Way", jackknife(galaxies, |g| Some(ridge_contrast(&pooled_rings(g, |g| g.ridges)))))
             .pending("where the arms lie, not how strong they are: clouds are seeded on the two broad stellar arms of a K-band fit, which only Norma's measured arm follows, with the Local arm in the gap between them; stronger cloud arms would lower this row. Clouds need the measured arms"),

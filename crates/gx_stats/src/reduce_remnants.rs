@@ -6,6 +6,7 @@
 //! every remnant in Green's catalogue with a distance, with its type and age where they are
 //! measured. Only numbers are used. It never runs in CI; `data/README.md` says how to reproduce it.
 
+use crate::download::fetch;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -53,16 +54,7 @@ fn download(root: &Path, source: &Source) -> PathBuf {
     let dir = root.join("downloads").join(source.dir);
     std::fs::create_dir_all(&dir).expect("create downloads folder");
     let path = dir.join(source.file);
-    if !path.exists() {
-        eprintln!("downloading {} to {}", source.url, path.display());
-        let status = Command::new("curl")
-            .args(["--fail", "--location", "--output"])
-            .arg(&path)
-            .arg(source.url)
-            .status()
-            .expect("run curl (the reduction downloads with curl)");
-        assert!(status.success(), "download of {} failed", source.url);
-    }
+    fetch(source.url, &path);
     path
 }
 

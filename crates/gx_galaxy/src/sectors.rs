@@ -89,18 +89,10 @@ fn mean_luminosity(grid: &StellarGrid, population: usize, radius: f64) -> f64 {
         if age >= YOUNG_GROUP_AGE_GYR {
             let mass = initial_mass((index as f64 + rng.random()) / samples as f64);
             let birth = Birth {
-                cell: [0, 0, 0],
                 population: population as u8,
                 index,
                 position_pc: [radius, 0.0, height],
-                initial_mass: mass,
-                age_gyr: age,
-                feh: rng.gauss(profile.mean_feh + iron, profile.sigma_feh),
-                group_id: None,
-                component: 0,
-                system_size: 1,
-                orbit: None,
-                evolution: Default::default(),
+                ..Birth::single(mass, age, rng.gauss(profile.mean_feh + iron, profile.sigma_feh))
             };
             total += grid.evolve(&birth).luminosity.unwrap_or(0.0);
         }
@@ -118,18 +110,8 @@ pub fn young_light_per_mass(grid: &StellarGrid) -> Vec<(f64, f64)> {
             let (mut all, mut faint) = (0.0, 0.0);
             for (index, &mass) in masses.iter().enumerate() {
                 let birth = Birth {
-                    cell: [0, 0, 0],
-                    population: 0,
                     index: index as i64,
-                    position_pc: [0.0; 3],
-                    initial_mass: mass,
-                    age_gyr: myr as f64 / 1000.0,
-                    feh: -0.05,
-                    group_id: None,
-                    component: 0,
-                    system_size: 1,
-                    orbit: None,
-                    evolution: Default::default(),
+                    ..Birth::single(mass, myr as f64 / 1000.0, -0.05)
                 };
                 let light = grid.evolve(&birth).luminosity.unwrap_or(0.0);
                 all += light;

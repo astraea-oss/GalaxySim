@@ -3,6 +3,7 @@
 //! ([`crate::segment`]) and writes the small committed table `data/catalogued_clouds.json`. It
 //! never runs in CI; `data/README.md` says how to reproduce the table.
 
+use crate::download::fetch_sized;
 use crate::fits;
 use crate::segment::{Cloud, Grid, Thresholds};
 use gx_core::healpix;
@@ -10,7 +11,6 @@ use gx_galaxy::medium::{Medium, cloud_hydrogen_per_reddening};
 use gx_galaxy::model::SUN;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 /// One downloadable source file.
 pub(crate) struct Source {
@@ -47,8 +47,7 @@ pub const EDENHOFER_THRESHOLDS: Thresholds = Thresholds {
     // Four HEALPix N_side 256 pixels (≈ 4 beams of the map's 14′ resolution): 0.21 deg².
     omega_min_sr: 4.0 * 4.0 * std::f64::consts::PI / 786_432.0,
     // The atomic column saturates at Σ_HI ≈ 9 M☉ pc⁻² with helium (Bigiel et al. 2008), 6.6 hydrogen
-    // only: 8.2×10²⁰ cm⁻², A_V ≈ 0.5 at the model's N_H/E(B−V). At A_V = 1 the map's smoothed
-    // columns leave Taurus 11% molecular, against more than half from CO.
+    // only: 8.2×10²⁰ cm⁻², A_V ≈ 0.5 at the model's N_H/E(B−V).
     molecular_av: 0.5,
     rv: RV,
 };
@@ -57,30 +56,13 @@ pub(crate) fn download(root: &Path, source: &Source) -> PathBuf {
     let dir = root.join("downloads").join(source.dir);
     std::fs::create_dir_all(&dir).expect("create downloads folder");
     let path = dir.join(source.file);
-    let have = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    if have != source.bytes {
-        eprintln!("downloading {} ({:.2} GB) to {}", source.url, source.bytes as f64 / 1e9, path.display());
-        let status = Command::new("curl")
-            .args(["--fail", "--location", "--continue-at", "-", "--output"])
-            .arg(&path)
-            .arg(source.url)
-            .status()
-            .expect("run curl (the reduction downloads with curl)");
-        assert!(status.success(), "download of {} failed", source.url);
-    }
-    let have = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    assert_eq!(have, source.bytes, "{} has the wrong size; delete it and run again", path.display());
+    fetch_sized(source.url, &path, source.bytes);
     path
 }
 
 /// Heliocentric Galactic Cartesian (x toward l = 0) to the model's galactocentric frame.
 fn galactocentric(h: [f64; 3]) -> [f64; 3] {
     [SUN[0] - h[0], SUN[1] + h[1], SUN[2] + h[2]]
-}
-
-fn hydrogen_per_reddening_helio(h: [f64; 3]) -> f64 {
-    let g = galactocentric(h);
-    cloud_hydrogen_per_reddening(g[0], g[1])
 }
 
 /// Load Edenhofer 2024 and subtract the smooth medium.
@@ -100,7 +82,7 @@ fn edenhofer_grid(path: &Path, medium: &Medium) -> Grid {
         *v = (*v as f64 * e_to_reddening) as f32;
     }
     let excess = subtract_smooth(nside, &edges, &raw, medium);
-    Grid::new(nside, edges, raw, excess, Box::new(hydrogen_per_reddening_helio))
+    Grid::new(nside, edges, raw, excess)
 }
 
 /// Hydrogen density (cm⁻³) of the dust in excess of the smooth medium, voxel by voxel.
@@ -221,7 +203,7 @@ pub fn run(root: &Path, args: &[String]) {
 
     let rows: Vec<Value> = clouds.iter().map(|c| cloud_row(0, c)).collect();
     let table = json!({
-        "description": "Catalogued clouds near Sol (ADR 0002): our own segmentation of 3D dust maps, written by `gx_stats reduce-clouds` (see data/README.md). Positions are heliocentric Galactic Cartesian (pc; x toward l = 0, y toward l = 90°, z toward the north Galactic pole). Masses are hydrogen only (M☉) of the dust in excess of the model's smooth atomic layers; radii are projected, d·sqrt(Ω/π). Molecular gas is the part behind more than molecular_av of extinction; the rest is the cloud's atomic envelope.",
+        "description": "Catalogued clouds near Sol (ADR 0002): our own segmentation of 3D dust maps, written by `gx_stats reduce-clouds` (see data/README.md). Positions are heliocentric Galactic Cartesian (pc; x toward l = 0, y toward l = 90°, z toward the north Galactic pole). Masses are hydrogen only (M☉) of the dust in excess of the model's smooth atomic layers; radii are projected, d·sqrt(Ω/π). Molecular gas is the part on sight lines with more than molecular_av of extinction through the cloud's complex; the rest is the cloud's atomic envelope.",
         "conversion": {
             "av_per_zgr23_e": EDENHOFER_AV_PER_E,
             "rv": RV,

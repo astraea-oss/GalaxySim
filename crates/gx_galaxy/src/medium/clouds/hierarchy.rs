@@ -75,6 +75,11 @@ pub(in crate::medium) struct Shape {
 ///   10¹⁷ m to which that spectrum is measured unbroken from far smaller scales.
 /// - **hot disc gas** and **hot halo gas** do not split: they are subsonic, and no density PDF or
 ///   spectrum has been measured for them (the research note's §4–5).
+///
+/// > _Contradicts ADR-0004 (one structure floor of 0.1 pc), but worth reopening because cold atomic gas
+/// > is subsonic below its 0.5 pc, and warm atomic gas's spectrum isn't measured below 6 pc: splitting
+/// > them further would invent structure. Warm ionised gas is the weak case, since its spectrum is
+/// > measured far below the 3.2 pc it stops at._
 pub(in crate::medium) fn shape(phase: Phase) -> Shape {
     match phase {
         Phase::Molecular => Shape { share: 0.776_019, floor_radius_pc: 0.05, spread: MASS_SPREAD },
@@ -211,7 +216,7 @@ impl Clump {
             radius_pc,
             inv_r2: 1.0 / (radius_pc * radius_pc),
             total_h_vol: total,
-            central_n_h: total * (105.0 / (32.0 * PI * (radius_pc * radius_pc * radius_pc))),
+            central_n_h: super::ball_central_density(total, radius_pc),
             ..self.own
         }
     }

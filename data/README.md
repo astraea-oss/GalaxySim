@@ -26,6 +26,23 @@ Generator data is embedded at build time. The scorecard also reads reference fil
 | `interest_reference.json` | `gx_system::interest` | Rust's interest table (`just interest`): trait counts and raw-score exceedance among 54,721 systems within 25 pc (seeds 42–51). |
 | `reference/python_interest_reference.json` | `gx_stats interest` | Python's interest table, the reference Rust's trait rates are checked against. |
 
+## Licences still to be settled (ADR 0003)
+
+**Redistribution of the MIST tables is not clearly allowed. The owner must settle it before a
+release ships them:** ask the MIST team, or replace the tables. This covers three bundled files:
+`stellar_tracks.bin.gz` (its isochrones), `mist_colours.bin.gz` and `mist_ultraviolet.bin.gz`.
+
+* **MIST:** checked 25 December 2026 at <https://mist.science/> (home, references and model grids
+  pages). Every page is marked "© MIST. All rights reserved". None states a licence or grants
+  redistribution, of the files or of tables made from them. They ask users to cite Dotter 2016,
+  Choi et al. 2016, Dotter 2026 and Bauer et al. 2025.
+* **Draine's dust tables:** checked 25 December 2026 at
+  <https://www.astro.princeton.edu/~draine/dust/dust.html>, `dustmix.html` and `scat.html`. They
+  state no licence or terms, only which papers to cite. No file of Draine's is bundled, but the 35
+  albedo and ⟨cos θ⟩ values in `gx_sky::outside` are copied from one, and `dust_emission.json` is
+  computed from two others (see Dust emission). A few dozen published numbers are likely less of a
+  problem than MIST's grids; the owner should confirm that too.
+
 ## Sky scorecard references (ADR 0003)
 
 The `sky` targets are the rounded project benchmarks in
@@ -90,7 +107,7 @@ footprint and the conversions.
   reddening back. Each voxel keeps only the dust **in excess of the model's smooth atomic layers**
   (`Medium::smooth_reddening_per_pc`, galaxy seed 42), so catalogued and smooth dust together
   reproduce the map instead of double counting it. **Re-run the reduction whenever the smooth atomic
-  layers or the dust-to-gas scale change.**
+  layers or the gas-to-dust ratio change.**
 * **Segmentation:** voxels whose excess hydrogen density is at least 5 cm⁻³ form connected trunks.
   Each trunk is split, dendrogram fashion, at densities ×2, ×4, … (8 levels) wherever two or more
   sub-regions are detected clouds on their own. The remaining voxels go to the nearest sub-region.
@@ -99,20 +116,27 @@ footprint and the conversions.
   Σ of clouds in the smoothed map is 1–10). The completeness limit is therefore
   **M_min(d) = Σ_min Ω_min d² = 1.278×10⁻⁴ (d/pc)² M☉** across the footprint (all sky, 68.6–1248 pc),
   and infinite outside it. Seeded molecular clouds are drawn only below M_min there.
-* **Molecular core and atomic envelope (ADR 0001):** the gas behind more than A_V = 0.5 of the map's
-  extinction through the cloud's whole complex is molecular. That is the column at which atomic gas
-  saturates, Σ_HI ≈ 9 M☉ pc⁻² with helium (Bigiel et al. 2008), at the model's N_H/E(B−V). At
-  A_V = 1 the map's smoothed columns would leave Taurus 11% molecular against more than half from
-  CO. The core's radius comes from the solid angle of its molecular sight lines. The rest of the
+* **Molecular core and atomic envelope (ADR 0001):** the gas on sight lines with more than A_V = 0.5
+  of the map's extinction through the cloud's whole complex is molecular. That is the column at which
+  atomic gas saturates, Σ_HI ≈ 9 M☉ pc⁻² with helium (Bigiel et al. 2008), at the model's
+  N_H/E(B−V). The atomic gas that shields such a sight line is already in the smooth layers, which
+  were subtracted from the map, so it isn't subtracted again. The core's radius comes from the solid angle of its molecular sight lines. The rest of the
   mass is cold atomic gas in the envelope.
 * **Checks:** total masses match dust-based masses of named clouds. For example, Orion A has
-  5.4×10⁴ M☉ against Lombardi et al. 2011's 7.5×10⁴ M☉ with helium (5.5×10⁴ hydrogen). The map's
-  columns are smoothed, so molecular masses are low: 6.5×10⁵ M☉ inside 1.25 kpc. Chen et al. 2020
+  5.4×10⁴ M☉ against Lombardi et al. 2011's 7.5×10⁴ M☉ with helium (5.5×10⁴ hydrogen). The
+  molecular cores hold 1.42×10⁶ M☉ of hydrogen inside 1.25 kpc. Within 1 kpc of Sol that is
+  0.33 M☉ pc⁻² (0.58 with the envelopes), against 0.68 from CO in the same area (Dame et al. 1987,
+  at X = 2×10²⁰) and about 1.25 on the solar circle on average: the Sun's surroundings really are poor
+  in molecular gas. Summed over six nearby clouds (Orion A and B, California, Perseus, Taurus,
+  Ophiuchus) the cores have 0.56 of Lada et al. 2010's extinction masses, and the clouds 0.66. The
+  map is made from stars seen through the clouds, so it likely misses their densest parts. Chen et al. 2020
   and Planck are offline cross-checks only (no stated commercial licence, or CC BY-NC); neither is
   bundled.
 * **Bayestar19** (Green et al. 2019, CC0, doi:10.7910/DVN/2EJ9TX) is to add 1.25–3 kpc at
-  dec > −30°. That footprint is a per-pixel distance reach, and the medium already reads it. It is
-  not reduced yet.
+  dec > −30° (ADR 0002), and **is not reduced yet**: beyond 1.25 kpc every cloud is seeded. Harvard
+  Dataverse, its only home, was unavailable on 24 and 25 December 2026 (each request redirects to a
+  status page that answers 403). The footprint is a per-pixel distance reach, which the medium
+  already reads, so the reduction needs only the map.
 
 ## Local Bubble (ADR 0002, ADR 0003)
 
@@ -144,7 +168,7 @@ inner edge (and inside Loop I beyond it) and lays that column between the edges 
   threads and 8 GB of memory). It reads the map from `downloads/edenhofer2024/` (downloading it with
   `curl` if missing) and `catalogued_clouds.json`, and rewrites the table deterministically. Run by
   hand, never in CI. **Re-run it after `reduce-clouds`, and whenever the smooth layers or the
-  dust-to-gas scale change.**
+  gas-to-dust ratio change.**
 
 ## Star formation in catalogued clouds
 

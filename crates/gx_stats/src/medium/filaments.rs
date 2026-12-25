@@ -4,7 +4,8 @@
 //! cloud maps in [`super::turbulence`].
 
 use super::turbulence::{Activity, clouds_near_mass, parabola, uniform};
-use crate::score::{Estimate, Row};
+use crate::score::{Estimate, Row, median};
+use gx_core::units::GAS_PER_HYDROGEN;
 use gx_galaxy::medium::{CRITICAL_LINE_MASS, Filament, Medium, Phase};
 use gx_galaxy::model::{IMF_EDGES, imf_cdf};
 use libm::{cos, exp, log, log10, pow, sin, sqrt};
@@ -95,12 +96,6 @@ fn plummer_index(profile: &[f64]) -> f64 {
     best.1
 }
 
-fn median(mut values: Vec<f64>) -> f64 {
-    values.sort_by(f64::total_cmp);
-    let n = values.len();
-    0.5 * (values[(n - 1) / 2] + values[n / 2])
-}
-
 /// Peak (M☉) and σ (dex) of the lognormal through a mass function between two masses.
 fn lognormal_fit(masses: &[f64], low: f64, high: f64) -> (f64, f64) {
     const BINS: usize = 16;
@@ -163,7 +158,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
     let (peak, sigma) = lognormal_fit(&masses, 0.1, 1.0);
     let supercritical = cores.iter().filter(|c| c.1 >= CRITICAL_LINE_MASS).count() as f64 / cores.len() as f64;
     let rate: f64 = medium.molecular_clouds().map(|c| c.star_formation_rate).sum();
-    let gas: f64 = medium.molecular_clouds().map(|c| 1.37 * c.mass_solar).sum();
+    let gas: f64 = medium.molecular_clouds().map(|c| GAS_PER_HYDROGEN * c.mass_solar).sum();
 
     vec![
         exact("filament_width", "Median filament width, full width at half maximum in column (pc)", median(widths.clone()), widths.len()),

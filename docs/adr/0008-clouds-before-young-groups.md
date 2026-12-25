@@ -14,6 +14,6 @@ Clouds are drawn in 500 pc tiles, each from the seed and its own place, and each
 
 Groups younger than 3 Myr follow their cloud's star formation rate today, and older ones its gas over the depletion time, because its activity today says little about its past.
 
-Near Sol the catalogues say which clouds are there now, so only those hold embedded groups. Their molecular cores hold about a tenth of the gas that the solar circle has on average, so groups that have left their cloud come from the *former clouds* there: the seeded ones the catalogues and local bubbles replaced. They are not in the medium.
+Near Sol every group is born in a cloud that is there: the catalogued ones, and the seeded ones below the catalogue's completeness (ADR 0002). Those hold about half the molecular gas the solar circle has on average, which is what CO finds there too, so fewer groups form near Sol than elsewhere on the circle. The rate agrees with the one counted from OB stars within 1 kpc (Quintana, Wright & Martínez García 2025).
 
 Retuning anything about molecular clouds now moves young groups and their stars. Field stars read none of this, and `tests/field_stars.rs` holds their hashes to it.

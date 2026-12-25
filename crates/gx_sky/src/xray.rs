@@ -185,18 +185,8 @@ static MEAN_MASS: LazyLock<[f64; 4]> = LazyLock::new(|| {
             // Ages by a second low-discrepancy coordinate, evenly over the population's span.
             let u = ((i as f64 + 0.5) * 0.618_033_988_749_895).fract();
             let birth = Birth {
-                cell: [0; 3],
                 population: p as u8,
-                index: i as i64,
-                position_pc: model::SUN,
-                initial_mass: model::initial_mass((i as f64 + 0.5) / DRAWS as f64),
-                age_gyr: profile.low_age + u * (profile.high_age - profile.low_age),
-                feh: profile.mean_feh,
-                group_id: None,
-                component: 0,
-                system_size: 1,
-                orbit: None,
-                evolution: Default::default(),
+                ..Birth::single(model::initial_mass((i as f64 + 0.5) / DRAWS as f64), profile.low_age + u * (profile.high_age - profile.low_age), profile.mean_feh)
             };
             mass += grid.evolve(&birth).mass;
         }
@@ -224,6 +214,8 @@ pub struct XrayBake {
     pub resolution: usize,
     /// One cube per requested band of W m⁻² sr⁻¹, faces and texels as [`crate::Bake`].
     pub cubes: Vec<Vec<f32>>,
+    /// **Validity distance** (pc), as [`crate::Bake`]'s: from the nearest remnant and the diffuse gas.
+    pub validity_pc: f64,
 }
 
 /// What a survey leaves out of its diffuse maps, or has corrected for.
@@ -244,7 +236,9 @@ pub fn bake(r: &XrayRequest) -> XrayBake {
     let beams: Vec<(Vec3, f64)> = (0..6 * n * n).map(|i| (crate::direction(i, n), crate::solid_angle(i, n))).collect();
     let sky = sight_lines(r.seed, r.observer_pc, &beams, Survey::default());
     let cubes = r.bands.iter().map(|&b| sky.iter().map(|p| p.total().radiance(b) as f32).collect()).collect();
-    XrayBake { resolution: n, cubes }
+    let medium = Medium::shared(r.seed);
+    let validity_pc = crate::validity_among(r.observer_pc, medium.remnants().map(|x| (x.centre_pc, x.radius_pc)), n);
+    XrayBake { resolution: n, cubes, validity_pc }
 }
 
 /// The X-ray sky toward each of `beams`, each a unit direction and the solid angle (sr) it stands

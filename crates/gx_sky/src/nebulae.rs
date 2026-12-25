@@ -8,6 +8,9 @@
 //!   local O/H, at the share of the absorbed light reached from the inner face. A density-bounded
 //!   region absorbs only 1 − its leak fraction, so it stops short of the ionisation front and has no
 //!   [S II] rim; a radiation-bounded one reaches the front, its ionised rim.
+//!   The light the rims of its **pillars** and **globules** stop is not taken from the shell's, so it is
+//!   counted twice, but it is little: those rims hold 0.006% of the shells' Hα over the galaxy, under 1%
+//!   in 99 regions of 100 and 9% in the worst (seeds 42 and 43).
 //! - **Ionised rims** (#51), on **pillars**, **cometary globules** and the **molecular clouds** leaked
 //!   light reaches: the same models at the rim's own flux and density, entered from the stars' side,
 //!   so [O III] glows on the outside and [S II] against the cloud. A rim's density fades as
@@ -15,7 +18,7 @@
 //!   ionising light falling on them.
 //! - **Halos and the diffuse layer**: warm ionised gas is clumped into clouds of density n/f, so its
 //!   emission measure is n²/f per unit length (Gaensler et al. 2008's filling factor, as the medium
-//!   gives it), but no cloud is denser than thermal pressure balance with the ISM allows (Wolfire et
+//!   gives it), but no cloud is denser than thermal pressure balance with the gas around it allows (Wolfire et
 //!   al. 2003's P(R)): the arms' denser layer fills more of space instead. Its temperature is the
 //!   medium's rule at that cloud density. Its ionisation is a whole Cloudy model at log U =
 //!   −3.25, inside the 10⁻⁴–10⁻³ Reynolds 1995 infers from the Hα skins of H I clouds (as quoted by
@@ -32,13 +35,13 @@
 //!   second. Remnants still in free expansion or the Sedov phase, whose faint Balmer-dominated
 //!   shocks need non-radiative shock physics the grid lacks, and superbubbles, whose walls the H II
 //!   regions and diffuse gas already light, add nothing.
-use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, ratios};
+use gx_core::units::{GAS_PER_HYDROGEN, PC_CM};
+use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, quenched, ratios, thin_ratios};
 use crate::{direction, index, paint::{GlowSource, Glows}, solid_angle};
 use gx_galaxy::medium::{HiiRegion, HiiRegionId, IonisedRim, Medium, Phase, Remnant, RemnantId, RemnantStage};
 
 type Vec3 = [f64; 3];
 
-const PC_CM: f64 = 3.085_677_581e18;
 const LIGHT_CM_S: f64 = 2.997_924_58e10;
 const HYDROGEN_G: f64 = 1.673_557_5e-24;
 const SOLAR_HYDROGEN: f64 = 1.988_92e33 / HYDROGEN_G;
@@ -74,7 +77,7 @@ fn leaked_temperature(m: &Medium) -> f64 {
     if w > 0. { t / w } else { 35_000. }
 }
 
-/// Thermal pressure P/k (K cm⁻³) of the ISM at R₀ = 0 and its radial scale (pc): Wolfire et al.
+/// Thermal pressure P/k (K cm⁻³) of the interstellar medium at R₀ = 0 and its radial scale (pc): Wolfire et al.
 /// 2003 (ApJ 587, 278, eq. 7), 1.4×10⁴ e^{−R/5.5 kpc}, ≈ 3000 K cm⁻³ near the Sun as Jenkins &
 /// Tripp 2011 measure (log P/k = 3.58).
 const PRESSURE_K_CM3: f64 = 1.4e4;
@@ -84,11 +87,11 @@ const PARTICLES_PER_H: f64 = 2.0 + 2.0 * HELIUM;
 
 /// Hydrogen density (cm⁻³) inside the clouds of warm ionised gas of mean density `density` at the
 /// medium's filling factor `filling`, at Galactocentric radius `radius` (pc): n/f, but no denser than
-/// thermal pressure balance with the ISM allows, n_c T(n_c) ≤ P/(2.17 k), unless the gas fills
+/// thermal pressure balance with the gas around allows, n_c T(n_c) ≤ P/(2.17 k), unless the gas fills
 /// all space. The medium's mid-plane filling factor (0.04, Gaensler et al. 2008) is fitted to the
 /// thick disc; applied to the spiral arms' denser layer it would pack 0.1 cm⁻³ into clouds of
 /// 2–5 cm⁻³, ten times over-pressured, and their Hα would outshine what the H II regions leak.
-fn cloud_density(density: f64, filling: f64, radius: f64) -> f64 {
+pub(crate) fn cloud_density(density: f64, filling: f64, radius: f64) -> f64 {
     let clumped = density / filling.max(1e-6);
     let pressure = PRESSURE_K_CM3 * (-radius / PRESSURE_SCALE_PC).exp() / PARTICLES_PER_H;
     // n T(n) rises monotonically; bisect in log n for the balance density.
@@ -121,6 +124,17 @@ fn diffuse_h_alpha(clouds: f64, state: &Ionisation) -> (f64, f64) {
     (protons * electrons * h_alpha_emissivity(state.temperature), electrons)
 }
 
+/// Mean hydrogen density (cm⁻³) of the diffuse warm ionised gas along the segment a→b of this column:
+/// less the gas of the H II regions, which shine as emitters of their own.
+pub(crate) fn diffuse_density(m: &Medium, column: &gx_galaxy::medium::Column, a: Vec3, b: Vec3) -> f64 {
+    let all = column.phase[Phase::WarmIonised];
+    if all <= 0. {
+        return 0.;
+    }
+    let length_cm = (0..3).map(|k| (b[k] - a[k]).powi(2)).sum::<f64>().sqrt() * PC_CM;
+    (all - m.hii_column(a, b)).max(0.) / length_cm
+}
+
 /// What the diffuse grid needs per galaxy.
 pub(crate) struct Diffuse<'a> {
     pub medium: &'a Medium,
@@ -141,11 +155,10 @@ impl<'a> Diffuse<'a> {
         if length_pc <= 0. {
             return out;
         }
-        let gas = column.phase[Phase::WarmIonised] - self.medium.hii_column(a, b);
-        if gas <= 0. {
+        let density = diffuse_density(self.medium, column, a, b);
+        if density <= 0. {
             return out;
         }
-        let density = gas / (length_pc * PC_CM);
         let mid: Vec3 = std::array::from_fn(|k| 0.5 * (a[k] + b[k]));
         let (_, filling) = self.medium.warm_ionised_conditions(mid, density);
         let z_rel = mid[2] - self.medium.midplane_pc(mid[0], mid[1]);
@@ -375,6 +388,8 @@ impl LitShell {
         let abundance = abundances(galactic_radius);
         let mut cumulative = 0.;
         let mut temperature = (0., 0.);
+        // Neighbouring nodes mostly share a bin, and so its state.
+        let mut held: Option<(usize, Ionisation, f64, [f64; LINES])> = None;
         let emissivity = nodes
             .iter()
             .zip(&weights)
@@ -382,15 +397,19 @@ impl LitShell {
                 let within = (cumulative + 0.5 * w) / total;
                 cumulative += w;
                 let q = self.absorbed * if self.lit.is_some() { 1. - within } else { within };
-                let bin = &bins[edges.partition_point(|&e| e < q).min(bins.len() - 1)];
-                let state = Ionisation { fractions: std::array::from_fn(|k| bin[k]), temperature: bin[IONS] };
+                let k = edges.partition_point(|&e| e < q).min(bins.len() - 1);
+                let (_, state, h_alpha_per_square, thin) = held.filter(|h| h.0 == k).unwrap_or_else(|| {
+                    let state = Ionisation { fractions: std::array::from_fn(|f| bins[k][f]), temperature: bins[k][IONS] };
+                    (k, state, h_alpha_emissivity(state.temperature), thin_ratios(&state, abundance))
+                });
+                held = Some((k, state, h_alpha_per_square, thin));
                 let n = density(x);
                 let protons = n * state.fractions[Ion::HII as usize];
                 let electrons = n * (state.fractions[Ion::HII as usize] + HELIUM * state.fractions[Ion::HeII as usize]);
-                let h_alpha = protons * electrons * h_alpha_emissivity(state.temperature);
+                let h_alpha = protons * electrons * h_alpha_per_square;
                 temperature.0 += h_alpha * x * x * state.temperature;
                 temperature.1 += h_alpha * x * x;
-                ratios(&state, electrons, abundance).map(|k| k * h_alpha)
+                quenched(thin, electrons).map(|r| r * h_alpha)
             })
             .collect();
         let sphere = Sphere { lit: self.lit, centre: self.centre, radius: big_r, inner: a, nodes, emissivity };
@@ -437,7 +456,7 @@ fn halo_sphere(m: &Medium, r: &HiiRegion, hardness: f64) -> Option<Sphere> {
     }
     let big_r = r.halo_radius_pc;
     let atoms = r.halo_mass_solar * SOLAR_HYDROGEN;
-    let central = 105. * atoms / (32. * std::f64::consts::PI * (big_r * PC_CM).powi(3));
+    let central = gx_galaxy::medium::ball_central_density(atoms, big_r * PC_CM);
     let mean = atoms / (4. / 3. * std::f64::consts::PI * (big_r * PC_CM).powi(3));
     let (_, filling) = m.warm_ionised_conditions(r.centre_pc, mean);
     let c = r.centre_pc;
@@ -460,7 +479,7 @@ fn remnant_sphere(r: &Remnant) -> Option<Sphere> {
         return None;
     }
     let per_gram = GRIDS.shock(r.shock_velocity_km_s);
-    let swept = 1.4 * HYDROGEN_G * r.ambient_density_cm3 * r.shock_velocity_km_s * 1e5 * 4. * std::f64::consts::PI * (r.radius_pc * PC_CM).powi(2);
+    let swept = GAS_PER_HYDROGEN * HYDROGEN_G * r.ambient_density_cm3 * r.shock_velocity_km_s * 1e5 * 4. * std::f64::consts::PI * (r.radius_pc * PC_CM).powi(2);
     let inner = r.radius_pc * (1. - REMNANT_SHELL);
     let volume = 4. / 3. * std::f64::consts::PI * (r.radius_pc.powi(3) - inner.powi(3)) * PC_CM.powi(3);
     let nodes = gauss_nodes(inner, r.radius_pc, 8);
@@ -813,14 +832,27 @@ mod tests {
         for r in rims.iter().filter(bright).step_by(97) {
             // Case B turns 0.45 of the ionising photons into Hα (Osterbrock & Ferland 2006); a rim fading as
             // (1 + cos θ)/2 recombines its facing flux over 4π/3 r², r in the middle of the rim. Helium's
-            // electrons add 9%, and gas at 5000 K, in the metal-rich inner disc, recombines 1.5 times as
-            // fast as the 10⁴ K the density is set at: 0.74 at most.
+            // electrons add 9%, neutral gas takes some off, and gas colder than the 10⁴ K the rim's density
+            // is set at recombines faster, up to twice as fast in the metal-rich centre.
             let middle = 0.5 * (r.rim.radius_pc + r.rim.outer_radius_pc) * PC_CM;
             let photons = r.rim.ionising_flux * 4. / 3. * std::f64::consts::PI * middle * middle;
-            let share = r.h_alpha_erg_s / H_ALPHA_ERG / photons;
-            assert!((0.4..0.74).contains(&share), "{share} Hα photons per ionising photon on {:?}", r.rim);
+            let temperature = rim_sphere(&r.rim).unwrap().2;
+            let share = r.h_alpha_erg_s / H_ALPHA_ERG / photons * h_alpha_emissivity(1e4) / h_alpha_emissivity(temperature);
+            assert!((0.3..0.52).contains(&share), "{share} Hα photons per ionising photon at 10⁴ K, from {temperature} K, on {:?}", r.rim);
             assert!(r.limb_brightness > r.face_brightness, "limb brightening on {:?}", r.rim);
         }
+    }
+
+    #[test]
+    fn the_diffuse_gas_across_an_h_ii_region_leaves_the_region_out() {
+        let m = Medium::shared(42);
+        let region = m.hii_regions().max_by(|a, b| a.shell_density.total_cmp(&b.shell_density)).unwrap();
+        let end = |side: f64| -> Vec3 { [region.centre_pc[0] + side * region.radius_pc, region.centre_pc[1], region.centre_pc[2]] };
+        let (a, b) = (end(-1.), end(1.));
+        let column = m.column(a, b);
+        let whole = column.phase[Phase::WarmIonised] / (2. * region.radius_pc * PC_CM);
+        let diffuse = diffuse_density(&m, &column, a, b);
+        assert!(whole > 10. && diffuse < 1., "{diffuse} cm⁻³ of the {whole} across {region:?} left to the diffuse layer");
     }
 
     #[test]

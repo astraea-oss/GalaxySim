@@ -8,7 +8,7 @@
 //! medium's other bodies are (ADR 0004).
 
 use super::hii::{HYDROGEN_PER_SOLAR_MASS, PC3_CM3, RIM_THICKNESS_FRACTION, even_antiderivative, integrate_pieces, radial_moment, shell_shape, shifted};
-use super::hii::HiiGas;
+use super::clouds::GasDust;
 use super::hii::ionised_rim_density;
 use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale};
 use libm::{hypot, sqrt};
@@ -366,23 +366,23 @@ impl Rims {
         &self.rims
     }
 
-    pub fn point(&self, p: [f64; 3]) -> HiiGas {
+    pub fn point(&self, p: [f64; 3]) -> GasDust {
         sum(self.bodies.at(p), |b| b.density_at(p))
     }
 
     /// ∫ n ds (cm⁻³ pc) along the line.
-    pub fn column(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> HiiGas {
+    pub fn column(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> GasDust {
         sum(self.bodies.along(from, dir, length), |b| b.chord(from, dir, length))
     }
 
     /// ∫ n dV (cm⁻³ pc³) over the box.
-    pub fn box_integral(&self, lo: [f64; 3], hi: [f64; 3]) -> HiiGas {
+    pub fn box_integral(&self, lo: [f64; 3], hi: [f64; 3]) -> GasDust {
         sum(self.bodies.in_box(lo, hi), |b| b.box_integral(lo, hi))
     }
 }
 
-fn sum<'a>(bodies: impl Iterator<Item = &'a Body>, integral: impl Fn(&Body) -> f64) -> HiiGas {
-    let mut out = HiiGas::default();
+fn sum<'a>(bodies: impl Iterator<Item = &'a Body>, integral: impl Fn(&Body) -> f64) -> GasDust {
+    let mut out = GasDust::default();
     for b in bodies {
         let n = integral(b);
         out.gas += n;

@@ -15,7 +15,7 @@ use crate::score::{Estimate, Row};
 mod hii;
 mod lines;
 use gx_core::quadrature::GAUSS_LEGENDRE_4;
-use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
+use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN_MASS, PC_CM, hydrogen_cm2_to_solar_mass_pc2};
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{InnerZone, Medium, MolecularCloud, PerPhase, Phase};
 use gx_galaxy::model::SUN;
@@ -281,7 +281,7 @@ const RING_CUBE_PC: f64 = 100.0;
 
 /// Gas-to-dust mass ratio (gas including helium, ×1.36) of the mid-plane ring at `radius`: the
 /// ring's mean gas over its mean interstellar dust, every phase mixed by mass as the point query
-/// returns them. At R₀ this is the local ISM as a whole rather than whichever cloud the Sun is in.
+/// returns them. At R₀ this is the local interstellar medium as a whole rather than whichever cloud the Sun is in.
 fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
     let (mut gas, mut dust) = (0.0, 0.0);
     for (_, x, y) in ring_points(radius, RING_AZIMUTHS) {
@@ -292,7 +292,7 @@ fn ring_gas_to_dust(medium: &Medium, radius: f64) -> f64 {
         gas += s.density.total();
         dust += s.dust.total();
     }
-    gas * 1.36 * HYDROGEN_MASS * 1000.0 / dust
+    gas * GAS_PER_HYDROGEN * HYDROGEN_MASS * 1000.0 / dust
 }
 
 /// Least-squares d log₁₀ γ / dR (dex/kpc) of the mid-plane gas-to-dust ratio between two radii, each
@@ -393,11 +393,11 @@ const LANE_SOLAR_GAP_PC: f64 = 1500.0;
 /// azimuth moves by hundreds of parsecs with whichever cold complexes (#46) lie there, while whole
 /// arms, which Vallée's offsets also average, fix it well.
 ///
-/// A proxy: the gas is still axisymmetric, so the ridge is the stellar arms' geometry (which the gas
-/// arms will share, #37), not a ridge sampled from the gas, and the lane is dust per H, not dust. It
-/// checks where the lane sits against that geometry but cannot see a missing or displaced gas ridge.
-/// Once gas has its own arms, compare the ridge of sampled gas density with the ridge of sampled
-/// dust density instead.
+/// A proxy: atomic gas has no arms, so the ridge is the stellar arms' geometry (which **molecular
+/// clouds** and warm ionised gas follow), not a ridge sampled from the gas, and the lane is dust per H,
+/// not dust. It checks where the lane sits against that geometry but cannot see a missing or displaced
+/// gas ridge. Once atomic gas has arms, compare the ridge of sampled gas density with the ridge of
+/// sampled dust density instead.
 fn dust_lane_offset(medium: &Medium) -> f64 {
     let radii = (0..LANE_RINGS).map(|i| 8600.0 + 2800.0 * (i as f64 + 0.5) / LANE_RINGS as f64).collect();
     // Each ring's in-phase and quadrature amplitudes, and the arms' winding d(2 crest)/dR.
@@ -463,19 +463,7 @@ fn gas_warp_m1_slope(medium: &Medium) -> f64 {
             xp *= x;
         }
     }
-    // Solve the 3×3 symmetric normal equations for [k₀, k₁, k₂] via Gaussian elimination.
-    let mut m = [[s[0], s[1], s[2], t[0]], [s[1], s[2], s[3], t[1]], [s[2], s[3], s[4], t[2]]];
-    for col in 0..3 {
-        let pivot = m[col][col];
-        for row in (col + 1)..3 {
-            let factor = m[row][col] / pivot;
-            for k in col..4 {
-                m[row][k] -= factor * m[col][k];
-            }
-        }
-    }
-    let k2 = m[2][3] / m[2][2];
-    (m[1][3] - m[1][2] * k2) / m[1][1]
+    solve_3x3([[s[0], s[1], s[2]], [s[1], s[2], s[3]], [s[2], s[3], s[4]]], t).map_or(f64::NAN, |k| k[1])
 }
 
 /// Minimum mid-plane height (pc) in the southern gas warp across 14–28 kpc (where the Levine+06
@@ -823,23 +811,36 @@ fn size_mass_fit(clouds: &[MolecularCloud]) -> (f64, f64) {
 /// 2016 (§2.4) measured the outer molecular disc in.
 const EXFC_WINDOWS: [([f64; 2], [f64; 2]); 2] = [([55.0, 100.0], [-1.4, 1.9]), ([135.0, 165.0], [-3.6, 5.6])];
 
-/// Mass-weighted vertical centroid (pc) of the molecular clouds at `R ∈ [13, 15] kpc` as Roman-Duval
-/// et al. 2016 measured the gas: height d·tan b above the Sun's plane, inside [`EXFC_WINDOWS`]. Toward
-/// l = 90° the warped layer (Levine et al. 2006: ~560 pc up at 14 kpc) is mostly above the survey's
-/// b = 1.9°, so this is far below the layer's own centroid (~450 pc over the same longitudes). A few
-/// clouds of one galaxy fall in the windows, so 64 seeds are pooled.
-fn molecular_centroid_14kpc() -> Estimate {
+/// Longitudes (degrees) of the whole layer's own centroid: toward l = 90°, where the warp is highest.
+const WARP_LONGITUDES: [f64; 2] = [70.0, 110.0];
+
+/// Mass-weighted vertical centroid (pc) of the molecular clouds at `R ∈ [13, 15] kpc`: height d·tan b
+/// above the Sun's plane. First as Roman-Duval et al. 2016 measured the gas, inside [`EXFC_WINDOWS`];
+/// then the whole layer's, at every latitude in [`WARP_LONGITUDES`]. Toward l = 90° the warped layer
+/// (Levine et al. 2006: ~560 pc up at 14 kpc) is mostly above the survey's b = 1.9°, so the first says
+/// little about the warp. A few clouds of one galaxy fall in the windows, so 64 seeds are pooled.
+fn molecular_centroids_14kpc() -> [Estimate; 2] {
     let moments = |seed: u64| {
         let medium = Medium::new(seed);
-        medium.molecular_clouds().fold((0.0, 0.0), |(mz, m), cloud| {
+        let mut sums = [(0.0, 0.0); 2];
+        for cloud in medium.molecular_clouds() {
             let [x, y, z] = cloud.centre_pc;
             let (l, distance, height) = (atan2(y, SUN[0] - x).to_degrees(), hypot(x - SUN[0], y), z - SUN[2]);
             let b = atan2(height, distance).to_degrees();
             let surveyed = EXFC_WINDOWS.iter().any(|(ls, bs)| (ls[0]..=ls[1]).contains(&l) && (bs[0]..=bs[1]).contains(&b));
-            if surveyed && (13_000.0..15_000.0).contains(&hypot(x, y)) { (mz + cloud.mass_solar * height, m + cloud.mass_solar) } else { (mz, m) }
-        })
+            if !(13_000.0..15_000.0).contains(&hypot(x, y)) {
+                continue;
+            }
+            for (sum, counts) in sums.iter_mut().zip([surveyed, (WARP_LONGITUDES[0]..=WARP_LONGITUDES[1]).contains(&l)]) {
+                if counts {
+                    *sum = (sum.0 + cloud.mass_solar * height, sum.1 + cloud.mass_solar);
+                }
+            }
+        }
+        sums
     };
-    Estimate::Ratio((SEED..SEED + 64).map(moments).collect())
+    let seeds: Vec<[(f64, f64); 2]> = (SEED..SEED + 64).map(moments).collect();
+    [0, 1].map(|k| Estimate::Ratio(seeds.iter().map(|sums| sums[k]).collect()))
 }
 
 /// Hydrogen mass (M☉) of one phase over a cube of side `box_pc` centred on the Galactic centre, from
@@ -1091,9 +1092,12 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
     let ring_25kpc = ring_midplane(&medium, 25_000.0);
     let warp_north_max = ring_25kpc.iter().map(|&(_, z)| z).fold(f64::MIN, f64::max);
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
+    let [centroid, layer_centroid] = molecular_centroids_14kpc();
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
     vec![
-        exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic),
+        exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic)
+            .pending("the inner disc: the medium follows Marasco et al. 2017 there, 0.8×10⁹ M☉ below the Kalberla & Dedes 2008 disc this total holds; atomic_mass_outside_r0 is inside its range"),
+        exact("atomic_mass_outside_r0", "Atomic hydrogen mass, R₀ to 35 kpc (M☉, hydrogen only)", disc.atomic - disc_integral(r0, |radius| ring_columns(&medium, radius)).atomic),
         exact("atomic_surface_density_solar", "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)", ring_columns(&medium, r0).atomic),
         exact("atomic_outer_scale_length", "Atomic surface-density scale length, 14–30 kpc (kpc)", outer_scale_length(&medium, 14_000.0, 30_000.0)),
         exact(
@@ -1141,7 +1145,9 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         exact("molecular_mass_slope_outer", "Outer-disc molecular cloud mass-function slope (R ≥ R₀, 3×10⁴–6×10⁵ M☉)", mass_function_slope(&outer_masses, 3.0e4, 6.0e5, 8)),
         exact("molecular_size_mass_exponent", "Molecular cloud size–mass exponent β in M = A R^β", size_mass_beta),
         exact("molecular_size_mass_norm", "Molecular cloud size–mass normalisation A at R = 1 pc (M☉)", size_mass_norm),
-        Row::new("molecular_centroid_14kpc", "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)", molecular_centroid_14kpc(), 1),
+        Row::new("molecular_centroid_14kpc", "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)", centroid, 1),
+        Row::new("molecular_centroid_14kpc_layer", "Molecular gas vertical centroid toward l = 90 ± 20°, 13–15 kpc, the whole layer (pc)", layer_centroid, 1)
+            .pending("the gas warp the clouds ride, Levine et al. 2006's, stands ~560 pc high here; the published 150 pc is a survey's that stops at b = 1.9°, below it (likely the reason: molecular_centroid_14kpc has the same area)"),
         exact("warm_ionised_mass", "Warm ionised hydrogen mass (M☉, hydrogen only)", phase_mass_in_cube(&medium, Phase::WarmIonised, 80_000.0)),
         exact("warm_ionised_perpendicular_column", "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)", warm_ionised_perpendicular_column(&medium)),
         exact(
@@ -1203,6 +1209,7 @@ mod tests {
         let keys: Vec<&str> = rows.iter().map(|r| r.key.as_str()).collect();
         for key in [
             "atomic_mass",
+            "atomic_mass_outside_r0",
             "atomic_surface_density_solar",
             "atomic_outer_scale_length",
             "atomic_midplane_density_solar",
@@ -1240,6 +1247,7 @@ mod tests {
             "molecular_size_mass_exponent",
             "molecular_size_mass_norm",
             "molecular_centroid_14kpc",
+            "molecular_centroid_14kpc_layer",
             "warm_ionised_mass",
             "warm_ionised_perpendicular_column",
             "warm_ionised_midplane_density_solar",
