@@ -141,8 +141,13 @@ fn diffuse_luminosity(medium: &Medium) -> f64 {
     parts.iter().sum()
 }
 
-/// A texel of the line sky from Sol away from the plane (|b| > 10°), gas emission only: sin|b|, Hα
-/// (R), and the sight line's [N II] λ6583/Hα and [S II] λ6716/Hα.
+/// A texel of the line sky from Sol away from the plane (|b| > 10°), as observed, with the line light
+/// dust scatters: sin|b|, Hα (R), and the sight line's [N II] λ6583/Hα and [S II] λ6716/Hα.
+///
+/// WHAM's intensities hold scattered light and no source of these rows takes it out: Haffner et al.
+/// 2003 credit part of the low-latitude excess of I_Hα sin|b| to it (§5, after Wood & Reynolds 1999),
+/// and neither Hill et al. 2008 (§2), who turn the same intensities into emission measures after
+/// masking classical H II regions, nor Madsen et al. 2006 or Haffner et al. 1999 correct for it.
 struct SkyTexel {
     sin_b: f64,
     h_alpha: f64,
@@ -161,10 +166,7 @@ fn line_sky() -> Vec<SkyTexel> {
     let sky = bake(&Request { seed: super::SEED, observer_pc: SUN, own_system: None, bands, resolution: n, magnitude_limit: 6.0 });
     // W m⁻² sr⁻¹ per rayleigh at Hα (Haffner et al. 2003 §3.3.1).
     let rayleigh = 1e6 / (4.0 * std::f64::consts::PI) * H_ALPHA_PHOTON_ERG * 1e-3;
-    // The gas's own emission: the scattered line light (#57) is left out. Emission measures describe
-    // the gas, and the model's scattered share at high latitude (scattering_h_alpha_share) is about
-    // twice the observed 19%, so it would dilute the line ratios more than the real sky's does.
-    let cube = |b: usize, i: usize| (sky.diffuse_w_m2_sr[b][i] - sky.scattered_w_m2_sr[b][i]) as f64;
+    let cube = |b: usize, i: usize| f64::from(sky.diffuse_w_m2_sr[b][i]);
     (0..6 * n * n)
         .filter_map(|i| {
             let sin_b = direction(i, n)[2].abs();
