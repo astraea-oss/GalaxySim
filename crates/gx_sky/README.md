@@ -155,16 +155,19 @@ column. The starlight falling on the dust is taken from lines 1.4° apart (its o
 
 Against `Medium::column` averaged over the texel at 1024² (`cargo run --release -p gx_sky
 --example dust_check -- error 42 sol 1024`), |error| of A_V, median and ninth decile, with the
-32-cell grid of sight lines used before for comparison:
+32-cell grid of sight lines used before for comparison (that column measured on model 33, the others on 34):
 
-| Seed 42 | Now | 32-cell grid |
-|---|---|---|
-| Sol, whole sky, to 60 kpc | 0.3 %, 1.2 % | 0.9 %, 22 % |
-| Sol, within 3° of the plane, to 60 kpc | 0.6 %, 7.1 % | 26 %, 204 % |
-| Sol, through cloud centres within 3 kpc, to 3 kpc | 4.4 %, 26 % | 46 %, 72 % |
-| Sol, through globules within 1.5 kpc, to 3 kpc | 6.5 %, 21 % | 27 %, 106 % |
-| 30 kpc above the centre, disc within 12 kpc | 5.7 %, 29 % | 22 %, 79 % |
-| 30 kpc away at 37° to the plane, the same | 5.6 %, 28 % | 21 %, 64 % |
+| | Seed 42 | Seed 43 | 32-cell grid, seed 42 |
+|---|---|---|---|
+| Sol, whole sky, to 60 kpc | 0.3 %, 1.2 % | 0.3 %, 1.3 % | 0.9 %, 22 % |
+| Sol, within 3° of the plane, to 60 kpc | 0.6 %, 7.0 % | 0.6 %, 8.5 % | 26 %, 204 % |
+| Sol, through cloud centres within 3 kpc, to 3 kpc | 4.4 %, 26 % | 2.8 %, 22 % | 46 %, 72 % |
+| Sol, through globules within 1.5 kpc, to 3 kpc | 5.6 %, 23 % | 6.4 %, 22 % | 27 %, 106 % |
+| 30 kpc above the centre, disc within 12 kpc | 5.6 %, 29 % | 4.2 %, 20 % | 22 %, 79 % |
+| 30 kpc away at 37° to the plane, the same | 5.6 %, 26 % | | 21 %, 64 % |
+
+Smooth, hard-edged dark discs near the Galactic centre are the medium's own: compact seeded molecular clouds
+2 kpc and more away with A_V of 9 and up, which `Medium::column` shows with the same outlines.
 
 The reference is a mean of 16 lines, itself uncertain where clumps are smaller than a texel.
 
@@ -262,7 +265,7 @@ cargo run --release -p gx_stats -- sky-budget
 **`sky`** compares Sol at seed 42 (64² faces, B and V, resolved stars added back)
 with the Gaia DR3 + Hipparcos targets of the #7 study. It samples on equal solid
 angle and takes median texels, as the study took median HEALPix pixels.
-These pass: plane and poles, plane/pole ratio, every latitude bin, eight of the
+These pass: plane and poles, plane/pole ratio, every latitude bin, nine of the
 twelve longitude bins, north–south asymmetry, the Aquila Rift, the Coalsack, the
 Ophiuchus split and integrated V.
 These fail:
@@ -272,8 +275,9 @@ These fail:
   stars. Those are curved, so a mix of blue and red stars reads too red: the model's
   solar column has B − V 0.51 but reads 0.64. The rest is the stars' ages: see
   "Why the starlight is too blue" below.
-- The plane toward l 330–60° is 0.6–0.8 mag too bright and l 120–150° 0.4 (pending), so the
-  brightest sector is 0° (300° expected) and the faintest 180° (150°). The medium packs the inner
+- The plane toward l 330–60° is 0.6–0.8 mag too bright (pending), so the brightest sector is 0°
+  (300° expected). l 120–150° is 0.35 mag too bright too, 0.05 inside its range; the faintest sector, 150°, is
+  right. The medium packs the inner
   plane's dust into few, compact clouds: half the sight lines to 2 kpc there have A_V of only 1.6–2.1,
   against a mean of 3.6–4.7, and starlight comes through the gaps.
 
