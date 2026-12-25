@@ -1241,7 +1241,7 @@
         0.35
       ],
       "citation": "Leinert et al. 1998 via Masana et al. 2021, MNRAS 501, 5443 (arXiv:2101.01500), §5.2; Toller 1981 cap 0.35; project targets #37.",
-      "note": "Starlight scattered by dust as a share of the integrated starlight. Pending until scattered starlight (#57)."
+      "note": "Starlight scattered by dust (across the sky and in reflection nebulae) over the integrated starlight, whole sky, V band, from Sol (seed 42)."
     },
     {
       "key": "outside_abs_mag_b",
@@ -1388,7 +1388,7 @@
         0.22
       ],
       "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
-      "note": "Each face-on column is a plane-parallel slab: light escapes with ½[E₂(τ_up) + E₂(τ_down)] per wavelength, dust absorbs (1 − albedo) of what it removes (Draine 2003 albedo), stellar spectra are blackbodies and light shortward of 912 Å is not counted as absorbed. Pending until scattered starlight (#57) follows scattered photons, which this treats as escaping."
+      "note": "Each face-on column is a plane-parallel slab, with scattered light followed by the similarity relations: light first interacts with probability 1 − ½[E₂(τ′_up) + E₂(τ′_down)], τ′ = τ(1 − ωg), dust absorbs 1 − ω′ of each interaction (ω′ = ω(1 − g)/(1 − ωg), Draine 2003 albedo and g) and the rest interacts again with the same probability. Stellar spectra are blackbodies and light shortward of 912 Å is not counted as absorbed."
     },
     {
       "key": "outside_faceon_dimming_v",
@@ -1620,6 +1620,50 @@
       ],
       "citation": "Planck Collaboration 2014 XI (A&A 571, A11) §4.3: radiance per N_HI = (3.4 ± 0.6) × 10⁻³¹ W per H",
       "note": "The quoted spread."
+    },
+    {
+      "key": "scattering_100um_b",
+      "label": "Scattered B light per 100 µm emission, I_ν ratio at |b| > 35° (×10⁻³)",
+      "value": 2.1,
+      "accepted": [
+        1.0,
+        4.5
+      ],
+      "citation": "Matsuoka et al. 2011, ApJ 736, 119 (Pioneer 10/11, |b| > 35°): 2.1 ± 0.1 at 0.44 µm, as compiled in Ienaka et al. 2013, ApJ 767, 80, Table 3",
+      "note": "The range spans Table 3's high-latitude measurements near 0.45 µm (Guhathakurta & Tyson 1989 to Paley et al. 1991, 0.4–4.5 with the outlying 0.4 left out; Brandt & Draine 2012's 1.2 is biased low by 2.1 ± 0.4): b varies from cloud to cloud by a factor of 4. Least-squares slope of the scattered light's I_ν in Landolt B against the bake's 100 µm I_ν over texels at |b| > 35° from Sol (seed 42)."
+    },
+    {
+      "key": "scattering_colour_rb",
+      "label": "Scattered light colour b(R)/b(B) at |b| > 35°",
+      "value": 2.0,
+      "accepted": [
+        1.6,
+        2.6
+      ],
+      "citation": "Ienaka et al. 2013, ApJ 767, 80, Table 3: b(R)/b(B) 2.1 (MBM32), 2.0 (Witt et al. 2008), 2.2 (Matsuoka et al. 2011), 1.9 (Brandt & Draine 2012), 1.7–2.3 elsewhere",
+      "note": "Ratio of the two slopes of scattering_100um_b, in Landolt R and B. Guhathakurta & Tyson 1989's single 3.2 is left out of the range."
+    },
+    {
+      "key": "scattering_share_high_latitude",
+      "label": "Scattered V light / starlight at |b| > 30°",
+      "value": 0.15,
+      "accepted": [
+        0.1,
+        0.2
+      ],
+      "citation": "Leinert et al. 1998, A&AS 127, 1, Table 39 (from Toller 1981), as read by Zagury 2007 (arXiv:0709.0826) §4.2 and §6: diffuse galactic light / integrated starlight below 0.2 at |b| ≥ 30°, 0.15–0.20 at high latitude; Masana et al. 2021, MNRAS 501, 5443, Table 4: 10 against 75 nW m⁻² sr⁻¹ at the zenith (0.13)",
+      "note": "Solid-angle sums over |b| > 30° from Sol (seed 42): scattered V light over the integrated starlight with the scattered light taken out."
+    },
+    {
+      "key": "scattering_h_alpha_share",
+      "label": "Scattered share of Hα at |b| > 30°",
+      "value": 0.19,
+      "accepted": [
+        0.11,
+        0.27
+      ],
+      "citation": "Brandt & Draine 2012, ApJ 744, 129 (arXiv:1109.4175), abstract: 19 ± 4% of high-latitude Hα is scattered light, from the Hα correlation of 92,000 SDSS sky spectra with 100 µm emission",
+      "note": "Solid-angle sums over |b| > 30° from Sol (seed 42): scattered Hα over all Hα in the Hα line band (warm ionised gas, H II regions and remnants plus the scattered light). Range ±2σ."
     },
     {
       "key": "ir_dirbe_12um_per_hydrogen",

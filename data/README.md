@@ -201,9 +201,10 @@ Galactic Cartesian (pc); masses are hydrogen only.
   Solano 2020, <https://svo2.cab.inta-csic.es/theory/fps/>). SDSS uses the AB
   zero point, 3631 Jy. These are a few published numbers per filter, written
   into the code.
-* **Dust albedo** (`gx_sky` outside view): 35 values read from Draine's
-  `kext_albedo_WD_MW_3.1_60_D03.all` (Draine 2003, ApJ 598, 1017; Weingartner &
-  Draine 2001 grains, R_V = 3.1), from
+* **Dust albedo and scattering asymmetry** (`gx_sky` outside view and scattered
+  starlight): the albedo and ⟨cos θ⟩ columns at 35 wavelengths from 0.093 to
+  5.6 µm, read from Draine's `kext_albedo_WD_MW_3.1_60_D03.all` (Draine 2003,
+  ApJ 598, 1017; Weingartner & Draine 2001 grains, R_V = 3.1), from
   <https://www.astro.princeton.edu/~draine/dust/extcurvs/>. They are cited
   results, written into the code.
 * **Downloads** for data preparation go to the git-ignored `downloads/` folder

@@ -120,9 +120,7 @@ pub fn rows() -> Vec<Row> {
         row("outside_sb_r0_v", "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)", view.surface_brightness(LandoltV, solar_circle)),
         row("outside_sb_r0_i", "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)", view.surface_brightness(LandoltI, solar_circle)),
         row("outside_arm_interarm_ks", "Face-on Ks arm/interarm ratio, R 5–9 kpc", view.arm_interarm(TwoMassKs)),
-        // Scattered photons are treated as escaping until scattered starlight is modelled.
-        row("outside_absorbed_fraction", "Share of stellar luminosity absorbed by dust", view.face.absorbed_fraction)
-            .pending("#57 scattered starlight"),
+        row("outside_absorbed_fraction", "Share of stellar luminosity absorbed by dust", view.face.absorbed_fraction),
         row(
             "outside_faceon_dimming_v",
             "Face-on V dimming at R 7.5–8.9 kpc (mag)",

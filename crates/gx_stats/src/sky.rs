@@ -13,13 +13,20 @@ fn request(seed: u64, resolution: usize, observer_pc: [f64; 3]) -> Request {
     }
 }
 
+/// Time a 6×1024² V bake from Sol: the starlight grid, built once per galaxy and shared by every
+/// later bake of it, and the bake itself.
 pub fn budget() {
     let start = Instant::now();
+    gx_sky::Starlight::of(42);
+    let grid_seconds = start.elapsed().as_secs_f64();
+    let start = Instant::now();
     let sky = bake(&request(42, 1024, SUN));
-    let seconds = start.elapsed().as_secs_f64();
+    let bake_seconds = start.elapsed().as_secs_f64();
+    let seconds = grid_seconds + bake_seconds;
     let report = serde_json::json!({
         "seed":42, "observer_pc":SUN, "resolution":1024, "faces":6,
-        "threads":gx_sky::WORKERS, "limit_v":6, "seconds":seconds, "budget_seconds":60,
+        "threads":gx_sky::WORKERS, "limit_v":6, "seconds":seconds, "starlight_grid_seconds":grid_seconds,
+        "bake_seconds":bake_seconds, "budget_seconds":60,
         "within_budget":seconds<=60., "resolved":sky.resolved.len(), "validity_pc":sky.validity_pc
     });
     println!("{report}");
@@ -34,12 +41,15 @@ fn galactic(l: f64, b: f64) -> [f64; 3] {
     [-b.cos() * l.cos(), b.cos() * l.sin(), b.sin()]
 }
 
-/// Integrated B and V from Sol (stars resolved by the bake added back), sampled in Galactic
-/// coordinates on equal solid angle (uniform in longitude and sin latitude).
+/// Integrated starlight in B and V from Sol (stars resolved by the bake added back, the dust-
+/// scattered light taken out, as in the Gaia and Hipparcos star map), sampled in Galactic
+/// coordinates on equal solid angle (uniform in longitude and sin latitude), and the scattered
+/// light in V.
 struct SolSky {
     n: usize,
     b: Vec<f32>,
     v: Vec<f32>,
+    scattered_v: Vec<f32>,
 }
 
 /// Leinert et al. 1998 Table 2 via Nawar et al. 2010: S10(V) = 10^(−0.4(μ_V − 27.78)).
@@ -53,9 +63,11 @@ impl SolSky {
         let n = 64;
         let mut r = request(42, n, SUN);
         r.bands = vec![Band::LandoltB.into(), Band::LandoltV.into()];
-        let mut cubes = bake(&r).into_integrated().into_iter();
+        let sky = bake(&r);
+        let scattered = sky.scattered_w_m2_sr.clone();
+        let mut cubes = sky.into_integrated().into_iter().zip(&scattered).map(|(c, s)| c.iter().zip(s).map(|(a, b)| a - b).collect::<Vec<f32>>());
         let (b, v) = (cubes.next().unwrap(), cubes.next().unwrap());
-        Self { n, b, v }
+        Self { n, b, v, scattered_v: scattered[1].clone() }
     }
     /// Texels sampled in longitude [l0, l1) and latitude [b0, b1] (degrees), each with its
     /// V surface brightness (mag/arcsec²) and B − V.
@@ -81,10 +93,12 @@ impl SolSky {
         out.extend(self.region(l0, l1, -b1, -b0));
         out
     }
+    fn flux(&self, cube: &[f32]) -> f64 {
+        cube.iter().enumerate().map(|(i, &r)| r as f64 * solid_angle(i, self.n)).sum()
+    }
     /// Integrated V of the whole sky.
     fn total_v(&self) -> f64 {
-        let flux: f64 = self.v.iter().enumerate().map(|(i, &r)| r as f64 * solid_angle(i, self.n)).sum();
-        -2.5 * (flux / gx_sky::zero_flux_w_m2(Band::LandoltV).unwrap()).log10()
+        -2.5 * (self.flux(&self.v) / gx_sky::zero_flux_w_m2(Band::LandoltV).unwrap()).log10()
     }
 }
 
@@ -188,8 +202,7 @@ pub fn rows() -> Vec<Row> {
     // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.26, 21.63, 21.37.
     .pending("the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 0.79 mag deep against 0.46, 0.7 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.2 to 4 kpc (2.7–2.9 beside it)"));
     rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
-    // No scattered light yet: total galactic light equals the starlight.
-    rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), 0.).pending("#57 scattered starlight"));
+    rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
     rows
 }
 
@@ -273,7 +286,7 @@ fn every_sky_row_is_judged_and_the_brightness_profile_matches_gaia() {
     let inside = |key: &str| results.iter().find(|row| row["key"] == key).unwrap()["inside"] == true;
     let mut profile: Vec<String> = LATITUDE_BINS.iter().map(|(lo, hi)| format!("sky_latitude_{lo:02}_{hi:02}")).collect();
     // sky_cosecant_s10 is pending on a follow-up to #49 (see `rows`), so it is reported, not asserted.
-    profile.extend(["sky_plane_v", "sky_poles_v", "sky_plane_pole_ratio", "sky_integrated_v"].map(String::from));
+    profile.extend(["sky_plane_v", "sky_poles_v", "sky_plane_pole_ratio", "sky_integrated_v", "sky_dgl_share"].map(String::from));
     for key in profile {
         assert!(inside(&key), "{key}");
     }
