@@ -176,7 +176,7 @@
         5.5,
         8.5
       ],
-      "citation": "McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §3 and Table 1 (arXiv:1509.05334); Heiles 1976, ApJ 204, 379, via MPH15 eq. 13; Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3",
+      "citation": "McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.2 and Table 2 (arXiv:1509.05334); Heiles 1976, ApJ 204, 379, via MPH15 eq. 13; Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3",
       "inside": true,
       "key": "atomic_surface_density_solar",
       "label": "Atomic surface density at R₀ (M☉ pc⁻², hydrogen only)",
@@ -1148,7 +1148,7 @@
       "inside": false,
       "key": "hi21_plane_outer",
       "label": "HI4PI N_HI, 150° < l < 210°, |b| < 5° (cm⁻²)",
-      "pending": "the local atomic normalisation (follow-up): 1.26× HI4PI toward the anticentre at every |b| < 5°, as at |b| > 50° (1.23×, inside); the model's 21 cm keeps only ~2% self-absorption out of the disc, against the 1.3 opacity factor folded into its local surface density (McKee et al. 2015 §5.2.1)",
+      "pending": "the local atomic normalisation (follow-up): 1.26× HI4PI toward the anticentre at every |b| < 5°, as at |b| > 50° (1.23×, inside); the model's 21 cm keeps only ~2% self-absorption out of the disc, while its local 6.9 M☉ pc⁻² is 1.15× the optically thin 6.0 (Heiles 1976, via McKee et al. 2015 §5.2)",
       "published": 4.71e+21,
       "rust": 5.941192106320479e+21,
       "rust_seeds": 1,
@@ -2320,7 +2320,7 @@
       "key": "og_dwarfs_median_dv",
       "label": "Rendered V − (McConnachie V₀ + our A_V), median |Δ| of 42 clear dwarfs with V₀ < 14 (mag)",
       "published": 0.0,
-      "rust": 0.030126654809802034,
+      "rust": 0.030127516720494185,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2348,7 +2348,7 @@
       "key": "og_igl_r",
       "label": "Extragalactic light at r, |b| > 60°, dust-corrected (nW m⁻² sr⁻¹)",
       "published": 7.47,
-      "rust": 7.753027469581065,
+      "rust": 7.753030145116694,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2362,7 +2362,7 @@
       "key": "og_lmc_bv",
       "label": "LMC: integrated B − V from Sol, through our dust",
       "published": 0.51,
-      "rust": 0.5121146550014839,
+      "rust": 0.512035229788002,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2390,7 +2390,7 @@
       "key": "og_lmc_v",
       "label": "LMC: integrated V from Sol, through our dust (mag)",
       "published": 0.4,
-      "rust": 0.364548665963093,
+      "rust": 0.3643091321050802,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2404,7 +2404,7 @@
       "key": "og_m31_bv",
       "label": "Andromeda: integrated B − V from Sol, through our dust",
       "published": 0.92,
-      "rust": 0.9486975399636712,
+      "rust": 0.9488627629490041,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2432,7 +2432,7 @@
       "key": "og_m31_v",
       "label": "Andromeda: integrated V from Sol, through our dust (mag)",
       "published": 3.44,
-      "rust": 3.5508124573639286,
+      "rust": 3.5512880880928965,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2446,7 +2446,7 @@
       "key": "og_m33_bv",
       "label": "Triangulum: integrated B − V from Sol, through our dust",
       "published": 0.55,
-      "rust": 0.5794541633335983,
+      "rust": 0.5798290830343245,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2474,7 +2474,7 @@
       "key": "og_m33_v",
       "label": "Triangulum: integrated V from Sol, through our dust (mag)",
       "published": 5.72,
-      "rust": 5.787857651873587,
+      "rust": 5.789031303544796,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2488,7 +2488,7 @@
       "key": "og_smc_bv",
       "label": "SMC: integrated B − V from Sol, through our dust",
       "published": 0.45,
-      "rust": 0.45496643351124355,
+      "rust": 0.4545363201610644,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2516,7 +2516,7 @@
       "key": "og_smc_v",
       "label": "SMC: integrated V from Sol, through our dust (mag)",
       "published": 2.25,
-      "rust": 2.2429312046664407,
+      "rust": 2.241583539492325,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2733,11 +2733,11 @@
         -20.06
       ],
       "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−19.59 ± 0.25 − 5 log h), at h = 0.7",
-      "inside": true,
+      "inside": false,
       "key": "outside_abs_mag_b",
       "label": "Face-on M_B (Vega)",
       "published": -20.36,
-      "rust": -20.57103774825802,
+      "rust": -20.686101481322872,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2751,7 +2751,7 @@
       "key": "outside_abs_mag_ks",
       "label": "Face-on M_Ks (AB)",
       "published": -22.33,
-      "rust": -22.141623817672283,
+      "rust": -22.15475142529499,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2765,7 +2765,7 @@
       "key": "outside_abs_mag_v",
       "label": "Face-on M_V (Vega)",
       "published": -21.25,
-      "rust": -21.21221924428611,
+      "rust": -21.30651808701056,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2775,12 +2775,12 @@
         0.22
       ],
       "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
-      "inside": true,
+      "inside": false,
       "key": "outside_absorbed_fraction",
       "label": "Share of stellar luminosity absorbed by dust",
       "pending": "#57 scattered starlight",
       "published": 0.16,
-      "rust": 0.1349963476283256,
+      "rust": 0.10214265114074618,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2794,7 +2794,7 @@
       "key": "outside_arm_interarm_ks",
       "label": "Face-on Ks arm/interarm ratio, R 5–9 kpc",
       "published": 1.32,
-      "rust": 1.2647771080489667,
+      "rust": 1.2633849498878016,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2808,7 +2808,7 @@
       "key": "outside_bulge_bar_share_ks",
       "label": "Face-on Ks light share within R 2.2 kpc",
       "published": 0.16,
-      "rust": 0.27513878375587486,
+      "rust": 0.2747988826923907,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2822,7 +2822,7 @@
       "key": "outside_color_bv",
       "label": "Integrated B − V (Vega)",
       "published": 0.8,
-      "rust": 0.6411814960280893,
+      "rust": 0.6204166056876872,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2836,7 +2836,7 @@
       "key": "outside_color_gr",
       "label": "Integrated g − r (AB)",
       "published": 0.73,
-      "rust": 0.541030396303178,
+      "rust": 0.517623785980156,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2850,7 +2850,7 @@
       "key": "outside_color_uv",
       "label": "Integrated U − V (Vega)",
       "published": 1.11,
-      "rust": 0.6622458104650306,
+      "rust": 0.6268202796360463,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2864,7 +2864,7 @@
       "key": "outside_faceon_dimming_v",
       "label": "Face-on V dimming at R 7.5–8.9 kpc (mag)",
       "published": 0.06,
-      "rust": 0.169913288781049,
+      "rust": 0.16770592663434472,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2878,7 +2878,7 @@
       "key": "outside_sb_r0_b",
       "label": "Face-on μ_B at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 23.5,
-      "rust": 23.36283696793012,
+      "rust": 23.360123414659824,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2892,7 +2892,7 @@
       "key": "outside_sb_r0_i",
       "label": "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 22.3,
-      "rust": 21.922570409818615,
+      "rust": 21.921151193046487,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2906,7 +2906,7 @@
       "key": "outside_sb_r0_v",
       "label": "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)",
       "published": 23.0,
-      "rust": 22.806685820771037,
+      "rust": 22.804478458624335,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2920,7 +2920,7 @@
       "key": "outside_scale_length_ks",
       "label": "Face-on Ks disc scale length, 5–11 kpc (kpc)",
       "published": 2.51,
-      "rust": 2.237596944273348,
+      "rust": 2.2276676379529334,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2934,7 +2934,7 @@
       "key": "outside_scale_length_ratio_bk",
       "label": "Face-on scale length ratio h_B / h_Ks",
       "published": 1.45,
-      "rust": 1.295996617135728,
+      "rust": 1.226899476492884,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
@@ -2948,7 +2948,7 @@
       "key": "outside_scale_length_v",
       "label": "Face-on V disc scale length, 5–11 kpc (kpc)",
       "published": 2.71,
-      "rust": 2.7446734888611797,
+      "rust": 2.625876109609025,
       "rust_seeds": 1,
       "standard_error": 0.0
     },
