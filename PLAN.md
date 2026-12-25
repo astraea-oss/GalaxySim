@@ -213,6 +213,30 @@ you've signed off.
 - **v34:** star formation derived from the gas (ADR 0006): young groups are born in the dense
   structure of molecular clouds. Rows this moves are judged on their published ranges, and the young
   lineage's golden entries are re-baselined.
+  - As built (#64, ADR 0008): a cloud forms stars at its gas over a depletion time of 0.46 Gyr at 5 kpc,
+    0.73 at the Sun and 2.0 at 15, held at 0.46 inside 5 kpc, and 0.53 in the central molecular zone.
+    Nothing is scaled to a total: the clouds make 2.4 M☉/yr (2.1–2.8 over 20 seeds), 0.53–0.58 Gyr
+    galaxy-wide, above Licquia & Newman 2015's 1.65 ± 0.19 and inside Elia et al. 2022's 2.0 ± 0.7.
+  - The way dense gas forms stars then varies with radius (1.5 times Lada et al. 2010's rate at 5 kpc,
+    1.05 at the Sun, 0.4 at 15 kpc), because clouds' dense shares do not.
+  - Near Sol groups are born in the catalogued clouds (review of Phase 2b), whose molecular cores hold
+    0.33 M☉ pc⁻² of hydrogen within 1 kpc against CO's 0.68 and the solar circle's 1.25: half the shortfall
+    is real. Their rate agrees with the one counted from OB stars there.
+  - Young groups cover ages 1–30 Myr and field stars start at 30 Myr, so stars under 1 Myr are in
+    neither. The field disc's own recent star formation is far higher than the groups'; changing it
+    would move field stars, and waits for its own decision.
+  - Checked by #65 (`reports/v34-checks.md`), with nothing retuned: the total rate, the profile's
+    normalisation, the contrast on the model's own arms, the bar's far end, a W43-like complex and the warp
+    at 15 kpc are inside their published ranges. Pending: too much forms inside the solar circle. Young stars did not
+    crowd onto the Milky Way's *measured* arms, which v35 answers.
+- **v35:** the gas follows the Milky Way's measured spiral arms (ADR 0009). Molecular clouds, the arms'
+  warm ionised gas, dust lanes and cosmic-ray sources share one map: the seven arms of Lin et al. 2026, with
+  *inferred* continuations where nothing is measured. Young groups, H II regions, remnants and pillars
+  follow through the clouds. Old stars keep their two broad arms, and field stars do not move. Arms hold 1.5
+  times the molecular gas between them (Colombo et al. 2022); ring means are unchanged. Atomic gas has no
+  arms: no contrast is published for it on these. The arms' warm ionised gas keeps YMW16's own widths and its
+  thin Local Arm. The checks against arm tangents in gas, which the map did not
+  use, are only partly met.
 - The medium follows measurements where they conflict with #37's numbers. The local atomic plateau
   is 6.9 M☉ pc⁻² hydrogen only (McKee, Parravano & Hollenbach 2015), not ~10, which reads a value
   with helium as hydrogen only. Interstellar dust follows each gas phase through that phase's **depletion**:
@@ -221,11 +245,98 @@ you've signed off.
   0.087 dex/kpc outward). Extinction comes from Gordon 2023 in every band (SF11 is
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
-  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for the central
-  molecular zone (#45), the outer molecular vertical centroid waits for the gas warp (#41), the polar
-  reddening and the low-column N_HI/E(B−V) wait for the Local Bubble (#49), and the reddened-sight-line
-  N_H/E(B−V) waits for turbulent structure (#46), catalogued nearby molecular clouds (#48) and the
-  Local Bubble (#49).
+  against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
+  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, and the reddened-sight-line
+  N_H/E(B−V) stays pending: the phases' fixed dust per hydrogen sets it, not turbulent structure. The outer
+  molecular vertical centroid is measured in the area its CO survey covered, which cuts off the warped layer
+  toward l = 90°. Turbulent structure (#46) adds 13 turbulence rows; the warm
+  ionised structure function and sight-line scatter pass and the rest are
+  pending, each with its reason: the atomic ones on the smooth gas near Sol, the emission measure on the warm ionised layer's filling factor. The Local Bubble (#49) brought
+  the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
+  excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
+  its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not
+  tickets: the mean of the north and south polar-cap rotation measures, which no mirror-symmetric field gives (only the half-difference
+  is scored), and Platania et al.'s 0.408–7.5 GHz synchrotron index of 2.76, which the measured
+  local electron spectrum (index 2.9–3.4 at 3–20 GeV) cannot give; the 2.3–33 GHz index (3.22) is
+  scored instead. Remnants' optical [S II]/Hα is measured on #58's own Cloudy shock grid.
+- The Galactic magnetic field is UF23 (eight-variant ensemble, Base by default) with UF26's random
+  field, its disc on the gas warp; cosmic rays are separable analytic spectra normalised to the
+  local interstellar spectra at the Sun, from the sim's own star formation flattened to Fermi's ring
+  densities; the Fermi and eROSITA bubbles add hot gas, shock heating and (Fermi) electrons and
+  field. Their γ-ray and X-ray brightness is scored with the γ-ray (#60) and X-ray (#59) skies.
+- The X-ray and ultraviolet sky (#59, `gx_sky::xray`, `UltravioletBand`) bakes 0.25, 0.75, 1.5 and
+  2–10 keV from our own Cloudy hot-plasma table behind photoelectric absorption (hot gas, remnants,
+  Sazonov et al. 2006's stars, the extragalactic background), and GALEX FUV and NUV from MIST
+  colours, G23 extinction and dust scattering. `non_visible_bands` scores ROSAT, the hard X-ray ridge
+  and GALEX. The ridge passes; 18 rows are pending, likely on the Local Bubble's hot gas, the inner
+  hot halo's density, bright catalogued remnants, scattered ultraviolet light near the plane and
+  unexplained far-ultraviolet light. The ROSAT rows leave out what outshines 10 times its region's
+  median; three pass only because of that (`data/README.md`).
+- The radio and γ-ray sky (#60, `gx_sky::radio`) bakes 21 cm with cold-gas self-absorption, CO
+  J=1–0 through an outward-rising X_CO with the CMZ's lower one, 408 MHz / 1.42 GHz / 22.8 GHz
+  continuum (synchrotron from #53 as it is, free-free from ionised gas and H II regions, spinning
+  dust, the CMB) and 0.03–1000 GeV γ rays (pion decay, bremsstrahlung, inverse Compton, the Fermi
+  bubbles), anchored to the local emissivity. `non_visible_bands` scores region means against
+  HI4PI, Dame CO, Haslam, WMAP K and Fermi's diffuse model, sampled on sight-line grids fine
+  enough in latitude for the plane. Four plane rows are pending. The inner atomic disc follows Marasco et al.
+  2017 (4.5 M☉ pc⁻² averaged over 3 kpc–R₀, rising to the local 6.9 at R₀), which brings the inner
+  21 cm and inner γ rays inside their ranges, with `atomic_mass` restated as hydrogen only (Kalberla
+  & Dedes' surface densities include helium, per McKee et al. 2015). The anticentre's 21 cm is still
+  1.26× HI4PI, like the local sky. The outer
+  molecular gas is low (CO), #53's
+  synchrotron is bright (408 MHz), and the outer γ-ray index is too steep (2.80 against 2.65). The
+  free-free was counted too high until the code review: the ray took the H II regions' gas a second
+  time and packed the rest denser than the optical sky's pressure balance allows. #52's supernova
+  remnants shine in the continuum as limb-brightened shells at their Σ–D brightness; their shock
+  lines come from #58's own Cloudy shock grid (the published libraries carry no licence).
+- Molecular clouds hold **filaments** and **prestellar cores** (#47): curved Plummer cylinders 0.10 pc
+  wide with p = 2.2 and cores from Könyves et al. 2015's mass function, exact in every query down to
+  0.02 pc. How much of a cloud is in filaments, and how unevenly, follows its star formation, drawn
+  with the spread of Lee et al. 2016 and normalised so all dense gas together forms 1.7 M☉ yr⁻¹ (Lada
+  et al. 2010). A cloud first splits into 48 clumps that fill it evenly, which gives its column PDF a
+  lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows.
+- Molecular clouds follow the measured size at a given mass, R = 31 pc (M / 10⁵ M☉)^0.37 above 2×10⁴ M☉
+  (our fit to Miville-Deschênes et al. 2017's catalogue), not their M = 36.7 R^2.2 inverted, which made
+  10⁷ M☉ clouds 300 pc in radius. They stay round: the catalogue shows no flattening up to 130 pc. A
+  cloud's centre strays from the mid-plane by the layer's published dispersion less its own, so the
+  layer is 123 pc thick at R₀ over seven seeds. Nearby clouds whose young stars have been counted form
+  stars at their published rates.
+- Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
+  15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
+  McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice
+  the local fast magnetosonic speed; Weaver et al. 1977 bubbles grow around groups with two or more
+  supernovae until they stall against the gas and field pressure. Radio brightness is a synchrotron
+  estimate with ε_e = 10⁻³, scored as a population (Green's count above his completeness limit, sizes,
+  Σ–D), not remnant by remnant. Remnants do not yet move gas into shells or carry filaments from the
+  turbulent noise (#46).
+- Warm ionised gas is YMW16's thick and thin discs plus their spiral-arm ionised gas, whose ring mean
+  rides on the medium's single set of gas arms (ADR 0009, from the bar's end), with YMW16's
+  weak Local Arm. Together they hold 1.2×10⁹ M☉ of hydrogen, between
+  Ferrière 2001's ≳ 1.13×10⁹ and KK09's 2×10⁹ (a mass-model value from an older, higher column). The
+  diffuse layer's rows (column, mid-plane density, temperatures) are measured at Sol, where the
+  pulsars and WHAM measure it, away from the arms. Ionising leakage (#50) reshapes the arm gas
+  around leaky H II regions rather than adding to it: each leaky region's halo takes its Strömgren
+  share of the arm gas and the smooth arms keep the rest, so the warm ionised mass is unchanged. Hot disc gas Nakashima et al. 2018's disc (their
+  n counts every particle, so hydrogen is 0.61/1.36 of it); hot halo gas Miller & Bregman 2015's β
+  model normalised to their 3.8×10⁹ M☉ within 50 kpc. Temperatures, ionisation state and filling
+  factors are derived at query time, never stored.
+- H II regions (#50) are those of the young groups, born in molecular clouds since v34. Each blows a bubble
+  into its parent clump (Hosokawa–Inutsuka expansion, stalled by the clump's turbulent pressure,
+  StarBench), with an ionised shell 0.25–0.4 of its radius thick. A region whose clump is too small
+  to absorb its light is density bounded: it leaks the rest (its **leak fraction**, ≥ 40%
+  luminosity weighted, as Pellegrini et al. 2012 find) and has no ionised rim. The galaxy map's
+  nebula records keep their older Spitzer radii (capped at 30 pc) until they read the medium's.
+  Bright leaky regions are fainter in Hα than their output, so above 10³⁷ erg/s only ~37% are optically
+  thin, where Pellegrini et al. find most are: the bright end needs more than mass-limited leakage.
+- Nebular lines (#58, `gx_sky`, visual only): line bands (Hα, [N II], [O III], [S II]) and 19
+  lines inside every broad band's passband, from the diffuse warm ionised gas, H II region shells
+  and halos, and radiative remnants. Ratios to Hα are PyNeb fits × Méndez-Delgado et al. 2022
+  abundances × ion fractions from our own Cloudy grids (`gx_stats reduce-nebular`,
+  `data/nebular_lines.json`). Diffuse clouds are capped at thermal pressure balance, which brings
+  the diffuse share of Hα to ~29% (PHANGS 20–55%); the medium's f(z) alone gave 77%. Two rows are
+  pending on follow-ups: H II [S II]/Hα (leaky regions are wholly density bounded, so they have no
+  S⁺ zone; real ones leak through holes) and the [N II] rise toward faint sight lines (the line
+  sky's Hα range at |b| > 10° is too narrow). The Magellanic Stream's Hα is not drawn.
 - New rows are judged on a committed published-targets table (`data/published_targets.json`: value,
   accepted range, citation); existing rows keep comparing with Python's card.
 - **Gate (at v33 and again at v34):** the standard checklist; a green `medium` scorecard group plus
@@ -372,6 +483,12 @@ Criterion benchmarks with starting budgets, to be revised once measured:
 - One sector at map level of detail: ≤ 5 ms
 - A g/T field query: ≤ 1 µs
 - Galaxy map overview: interactive frame rate on mid-range hardware
+- Sky bake at 6×1024² on 8 threads (v33, `gx_stats sky-budget`): starlight grid ≤ 30 s, once per
+  galaxy, then ≤ 30 s for a V bake or ≤ 60 s for all 29 ultraviolet to infrared and line bands. Radio,
+  γ-ray and X-ray bakes have no budget yet: they march every texel and take hours at this size
+- Medium queries on one thread, on average (v33, `gx_stats medium-budget`): a point ≤ 0.05 ms; cubes up to
+  1 pc ≤ 1 ms, 50 pc ≤ 15 ms, 800 pc ≤ 150 ms, 3.2 kpc ≤ 600 ms, 12.8 kpc ≤ 1.5 s, 25.6 kpc ≤ 5 s,
+  51.2 kpc ≤ 1.5 s, wider ≤ 0.5 s; a 40 kpc sight line in the plane ≤ 6 ms
 
 ### 5.6 Autonomous flight playtests
 

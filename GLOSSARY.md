@@ -20,7 +20,7 @@ _Avoid_: dust-to-gas (except for its inverse), dust abundance
 
 **Depletion**:
 The share of a heavy element missing from the gas because it is locked in **interstellar dust**; stronger in denser, colder gas, so dense gas carries more dust per hydrogen atom.
-_Avoid_: grain growth (for the observed quantity)
+_Avoid_: grain growth (for the observed quantity); **depletion time**, which is about star formation
 
 **Extinction**:
 The dimming of light by **interstellar dust** in a band, in magnitudes, following one extinction law across all wavelengths.
@@ -29,6 +29,10 @@ _Avoid_: absorption (it includes scattering), attenuation
 **Reddening**:
 E(B−V), the difference between the **extinction** in B and in V on the extinction law's own scale, where A_V = R_V · E(B−V). Band extinctions taken at the effective wavelengths of the Landolt B and V filters differ by under 1% from it.
 _Avoid_: colour excess (in prose), E(B−V)_SFD (a map's scale, 1/0.884 of it)
+
+**Gas arms**:
+The spiral arms the gas lies on, one map shared by **molecular clouds**, the arms' **warm ionised gas**, **dust lanes** and the sources of **cosmic rays**: arms measured in the Milky Way, joined by inferred pieces where nothing is measured. The old stars' two broad arms are separate.
+_Avoid_: spiral arms (unqualified, when the stars' arms differ), four-arm pattern
 
 **Dust lane**:
 A dark band of **interstellar dust** along the inner edge of a spiral arm, about 300 pc inside the arm's gas ridge.
@@ -62,6 +66,22 @@ _Avoid_: H2 (in prose), CO gas
 A discrete, cold, dense cloud of **molecular gas** in which young groups and **H II regions** are born.
 _Avoid_: GMC, cloud (unqualified)
 
+**Former cloud**:
+A seeded **molecular cloud** near Sol that is not in the medium, because the catalogues or the local bubbles stand in its place; only the **young groups** born in it remain.
+_Avoid_: dispersed cloud, ghost cloud
+
+**Depletion time**:
+How long a region's **molecular gas** would take to turn into stars at the rate it forms them; it rises outward, and the central molecular zone has its own.
+_Avoid_: depletion (unqualified), gas consumption time, star-formation efficiency (for the time)
+
+**Young group**:
+A cluster or association born over the last 30 Myr at a **prestellar core** of a **molecular cloud**; it stays embedded in the cloud for 3 Myr and then drifts away.
+_Avoid_: young cluster (for the whole class), nursery
+
+**Complex**:
+A seeded sphere of **cold atomic**, **warm atomic** or **warm ionised gas** that holds a share of its phase and splits into ever smaller clumps down to the phase's smallest turbulent scale, carrying that phase's turbulent structure.
+_Avoid_: cloud (for atomic or ionised gas), clump (for the whole)
+
 **Filament**:
 A long, thin thread of dense gas inside a **molecular cloud**, about a tenth of a parsec wide, holding most of the cloud's densest gas.
 _Avoid_: streamer, strand
@@ -94,6 +114,14 @@ _Avoid_: bar length (unqualified, when the orbit length is meant), corotation ra
 One of the two narrow lanes of gas and **interstellar dust** along the bar's leading edges, running from the bar's ends toward the **central molecular zone**.
 _Avoid_: dust lane (unqualified, when the bar's is meant)
 
+**x₁ disc**:
+The tilted, elongated disc of gas around the **central molecular zone**, out to about 1.6 kpc along the bar, with a hole in its middle.
+_Avoid_: bulge disc, nuclear disc
+
+**3-kpc arms**:
+The near and far arcs of gas about 3 kpc from the centre, on either side of the bar, each holding **atomic gas** and **molecular clouds**.
+_Avoid_: expanding arm, 3 kpc ring
+
 **Molecular ring**:
 The ring of **molecular clouds** about 4 to 6 kpc from the centre, near the bar's ends.
 _Avoid_: 5 kpc ring
@@ -110,8 +138,20 @@ _Avoid_: magnetic field (unqualified), B-field (in prose)
 High-energy protons and electrons filling the galaxy, glowing in radio and gamma rays where they meet the **Galactic magnetic field**, gas and starlight.
 _Avoid_: CRs (in prose), radiation (as a synonym)
 
+**Fermi bubbles**:
+The two lobes of gamma-ray-bright **cosmic rays** and hot gas reaching about 8 kpc above and below the galaxy's centre.
+_Avoid_: Fermi lobes, gamma-ray bubbles
+
+**CO-dark gas**:
+**Molecular gas** whose carbon is not yet in CO, so CO emission misses it; about 30% of the molecular gas near the Sun and more in the outer galaxy.
+_Avoid_: dark gas (unqualified)
+
+**eROSITA bubbles**:
+The two larger shells of X-ray-bright hot gas, about 14 kpc tall, swept up from the **hot halo gas** around the **Fermi bubbles**.
+_Avoid_: X-ray bubbles, eRosita (spelling)
+
 **Local Bubble**:
-The low-density cavity around the Sun, about 165 pc across, whose wall carries the nearby **molecular clouds**.
+The low-density cavity around the Sun, its wall typically ~150 pc away and open toward the poles, which carries the nearby **molecular clouds**.
 _Avoid_: Local Cavity, local hot bubble (for the whole cavity)
 
 **Local Interstellar Cloud**:
@@ -137,6 +177,14 @@ _Avoid_: skybox (that is SM2's drawing of it), sky render, panorama
 **Scattered starlight**:
 Light from all stars and **nebulae** scattered by **interstellar dust** across the whole sky.
 _Avoid_: diffuse galactic light (in prose), DGL
+
+**Starlight grid**:
+The **visual-only** 3D field of starlight intensity that heats **interstellar dust**, built once per galaxy from its own stars and young groups, with U = 1 at the Sun.
+_Avoid_: ISRF grid (in prose), radiation field map
+
+**Infrared band**:
+A **sky bake** band from 3.3 to 500 µm where the light is **interstellar dust**'s own emission, heated by the **starlight grid**, rather than starlight.
+_Avoid_: dust band, thermal band
 
 **Resolved star**:
 A star bright enough, as seen from the observer, to be drawn as its own point rather than folded into the **sky bake**.
@@ -180,6 +228,10 @@ _Avoid_: Magellanic gas (as a term)
 A **seeded** galaxy beyond the Local Group that exists only in the sky.
 _Avoid_: distant galaxy, field galaxy
 
+**Extragalactic background light**:
+The summed light of every galaxy beyond the Local Group. In the sky, the share not drawn as **background galaxies** is a uniform floor, so the two together keep the measured total.
+_Avoid_: cosmic background (the microwave background is a different thing)
+
 ### Nebulae
 
 **Nebula**:
@@ -189,6 +241,17 @@ _Avoid_: cloud (as a synonym)
 **H II region**:
 A **nebula** of gas ionised by the hot stars of a young group, glowing in emission lines.
 _Avoid_: nebula (when this specific kind is meant), emission nebula
+
+**Leak fraction**:
+The share of an **H II region**'s ionising light that escapes it to ionise the **warm ionised gas** around it; a region that leaks has ionised its whole parent clump and has no **ionised rim**.
+_Avoid_: escape fraction (outside citations of the observers' term), leakage (for the number)
+
+**Nebular line**:
+An emission line of ionised gas, such as Hα, [N II], [O III] or [S II], from **H II regions**, **warm ionised gas** and radiative **supernova remnants**. In the sky bake it is visual only.
+_Avoid_: forbidden line (for the whole set; Hα is not one)
+
+**Line band**:
+A sky band holding one **nebular line** or doublet alone, as a narrow-band filter sees it. Broad bands also carry the lines inside their passband.
 
 **Pillar**:
 A column of cloud gas shadowed by a dense clump, pointing away from the stars of an **H II region**.

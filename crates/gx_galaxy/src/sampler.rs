@@ -42,6 +42,25 @@ pub struct Birth {
 pub type SystemId = [i64; 5];
 
 impl Birth {
+    /// A single star that no cell drew, for asking how a star of this mass (M☉), age (Gyr) and [Fe/H]
+    /// evolves.
+    pub fn single(initial_mass: f64, age_gyr: f64, feh: f64) -> Birth {
+        Birth {
+            cell: [0; 3],
+            population: 0,
+            index: 0,
+            position_pc: [0.0; 3],
+            initial_mass,
+            age_gyr,
+            feh,
+            group_id: None,
+            component: 0,
+            system_size: 1,
+            orbit: None,
+            evolution: Default::default(),
+        }
+    }
+
     pub fn system_id(&self) -> SystemId {
         match self.group_id {
             Some([a, b, c]) => [a, b, c, self.population as i64, -1 - self.index],

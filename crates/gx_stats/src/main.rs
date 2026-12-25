@@ -1,7 +1,10 @@
 //! Galaxy Sim statistics: the Rust scorecard against the published Python values (I5).
 //!
-//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N]
-//!     gx_stats sky-postcards | sky-budget
+//!     gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N]
+//!     gx_stats sky-postcards | sky-budget [--all-bands] | medium-budget
+//!     gx_stats star-formation         # the young-group rows of the medium, galaxy by galaxy
+//!     gx_stats prepare-colours [DIR]  # data/mist_colours.bin.gz from the MIST BC tables in DIR (default downloads/mist)
+//!     gx_stats prepare-ultraviolet [DIR]  # data/mist_ultraviolet.bin.gz from the MIST GALEX tables in DIR (default downloads/mist/galex)
 //!     gx_stats calibrate-planets      # data/planet_calibration.json (12 small-planet rounds)
 //!     gx_stats packing-sweep          # M-dwarf 80-160 d packing headroom sweep on calibration seeds
 //!     gx_stats small-audit [--seed-start N] [--seeds N]
@@ -14,23 +17,51 @@
 //!     gx_stats dust                   # Phase 5c.3 infrared excesses and belts (reports/dust.json)
 //!     gx_stats binaries               # Phase 5b.0 interaction census (reports/binary-interactions.json)
 //!     gx_stats map navigation --write prototype/galaxy_map/galaxy_navigation.json
+//!     gx_stats prepare-dust-emission  # data/dust_emission.json from Draine's grain tables (downloads/draine)
+//!     gx_stats reduce-clouds [--explore]  # by hand only: dust maps → data/catalogued_clouds.json
+//!     gx_stats reduce-remnants  # by hand only: Green 2024 + distances → data/catalogued_remnants.json
+//!     gx_stats reduce-bubble              # by hand only: Edenhofer 2024 → data/local_bubble.json
+//!     gx_stats reduce-local               # by hand only: Linsky 2022, Launhardt 2010 → data/local_clouds.json
+//!     gx_stats reduce-nebular             # by hand only: Cloudy grids → data/nebular_lines.json
+//!     gx_stats reduce-plasma              # by hand only: Cloudy hot plasma → data/hot_plasma.json
+//!     gx_stats reduce-xuv                 # by hand only: ROSAT and GALEX maps → non_visible_bands targets
+//!     gx_stats reduce-radio               # by hand only: HI4PI, Dame, Haslam, WMAP, Fermi → region means for data/published_targets.json
 //!
 //! Writes reports/rust-scorecard.json and exits non-zero if any row differs from Python's
 //! Model 27 value by more than 3 standard errors (and 2%).
 
 mod binaries;
 mod cascade;
+mod colours;
 mod outcomes;
 mod census;
+mod download;
 mod dust;
+mod dust_emission;
+mod fits;
 mod histories;
 mod hosts;
 mod medium;
+mod medium_dust;
+mod medium_scattering;
+mod non_visible;
+mod non_visible_xuv;
 mod sky;
 mod interest;
+mod other_galaxies;
 mod outer;
+mod outside;
 mod planets;
+mod reduce;
+mod reduce_remnants;
+mod reduce_bubble;
+mod reduce_local;
+mod reduce_nebular;
+mod reduce_plasma;
+mod reduce_xuv;
+mod reduce_radio;
 mod score;
+mod segment;
 mod structure;
 mod worlds;
 
@@ -80,7 +111,20 @@ fn main() {
         .and_then(|v| v.parse().ok())
         .unwrap_or(4);
     match command {
-        "sky-budget" => sky::budget(),
+        "sky-budget" => sky::budget(&args[1..]),
+        "medium-budget" => medium::budget(),
+        "star-formation" => medium::star_formation::print_each(),
+        "reduce-clouds" => reduce::run(root(), &args[1..]),
+        "prepare-dust-emission" => dust_emission::prepare(root()),
+        "reduce-remnants" => reduce_remnants::run(root()),
+        "reduce-bubble" => reduce_bubble::run(root(), &args[1..]),
+        "reduce-local" => reduce_local::run(root(), &args[1..]),
+        "reduce-nebular" => reduce_nebular::run(root()),
+        "reduce-plasma" => reduce_plasma::run(root()),
+        "reduce-xuv" => reduce_xuv::run(root()),
+        "reduce-radio" => reduce_radio::run(root(), &args[1..]),
+        "prepare-colours" => colours::prepare(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist"))),
+        "prepare-ultraviolet" => colours::prepare_ultraviolet(Path::new(args.get(1).map(String::as_str).unwrap_or("downloads/mist/galex"))),
         "sky-postcards" => sky::postcards(),
         "scorecard" => {
             if scale == 0 {
@@ -245,7 +289,7 @@ fn main() {
             }
         }
         other => {
-            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|all] [--seeds N] | sky-postcards | sky-budget | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH]");
+            eprintln!("unknown command {other}; try: gx_stats scorecard [census|structure|planets|outer|worlds|histories|medium|sky|non_visible_bands|outside_view|other_galaxies|all] [--seeds N] | reduce-remnants | sky-postcards | sky-budget [--all-bands] | medium-budget | star-formation | binaries | cascade [--samples N] | outcomes | dust | giants | giant-audit [--seed-start N] [--seeds N] | small-audit [--seed-start N] [--seeds N] | outer-audit [--seed-start N] [--seeds N] | packing-sweep | calibrate-planets | calibrate-interest | interest | region RADIUS_LY OUTPUT [--seed N] | map COMMAND ARGS… [--write PATH] | prepare-colours [DIR] | prepare-ultraviolet [DIR] | prepare-dust-emission | reduce-clouds [--explore] | reduce-bubble | reduce-local | reduce-radio | reduce-nebular | reduce-plasma | reduce-xuv");
             std::process::exit(2);
         }
     }
@@ -292,6 +336,20 @@ fn scorecard(group: &str, scale: u64) {
     }
     if matches!(group, "sky" | "all") {
         rows.extend(sky::rows());
+        eprintln!("sky measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "non_visible_bands" | "all") {
+        rows.extend(non_visible::rows());
+        rows.extend(non_visible_xuv::rows());
+        eprintln!("non-visible bands measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "outside_view" | "all") {
+        rows.extend(outside::rows());
+        eprintln!("outside view measured in {:.1} s", started.elapsed().as_secs_f64());
+    }
+    if matches!(group, "other_galaxies" | "all") {
+        rows.extend(other_galaxies::rows());
+        eprintln!("other galaxies measured in {:.1} s", started.elapsed().as_secs_f64());
     }
     let targets: Value = serde_json::from_str(&std::fs::read_to_string(root().join("data/published_targets.json")).expect("data/published_targets.json"))
         .expect("published targets JSON");

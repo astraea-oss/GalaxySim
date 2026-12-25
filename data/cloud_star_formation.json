@@ -1,0 +1,39 @@
+{
+ "description": "Star formation rates of nearby molecular clouds (10⁻⁶ M☉/yr), each the size of its population of young stellar objects × 0.5 M☉ / 2 Myr, and the box of Galactic longitude, latitude (degrees) and distance (pc) holding the cloud in data/catalogued_clouds.json. See data/README.md.",
+ "sources": {
+  "Lada et al. 2010": "Lada, Lombardi & Alves 2010, ApJ 724, 687, Table 2",
+  "Evans et al. 2014": "Evans, Heiderman & Vutisalchavakul 2014, ApJ 782, 114, Table 1"
+ },
+ "columns": [
+  "name",
+  "longitude_min",
+  "longitude_max",
+  "latitude_min",
+  "latitude_max",
+  "distance_min_pc",
+  "distance_max_pc",
+  "star_formation_rate_1e6",
+  "sources"
+ ],
+ "clouds":[
+  ["Orion A", 205, 217, -22, -16.5, 340, 480, 715, ["Lada et al. 2010"]],
+  ["Orion B", 200, 210, -16.5, -6, 340, 480, 159, ["Lada et al. 2010"]],
+  ["California", 154, 170, -15, -4, 380, 560, 70, ["Lada et al. 2010"]],
+  ["Perseus", 154, 165, -26, -14, 220, 340, 150, ["Lada et al. 2010"]],
+  ["Taurus", 164, 180, -22, -9, 110, 190, 84, ["Lada et al. 2010"]],
+  ["Ophiuchus", 350, 360, 12, 20, 100, 170, 79, ["Lada et al. 2010"]],
+  ["Ophiuchus North", 0, 12, 12, 26, 100, 170, 2.25, ["Evans et al. 2014"]],
+  ["Corona Australis", 355, 365, -28, -15, 110, 180, 25, ["Lada et al. 2010"]],
+  ["Pipe Nebula", 354, 364, 1, 10, 120, 190, 5, ["Lada et al. 2010"]],
+  ["Lupus 1", 336, 342, 13, 19, 120, 190, 3, ["Lada et al. 2010"]],
+  ["Lupus 3, 5 and 6", 337, 347, 5, 12, 120, 190, 38.5, ["Lada et al. 2010", "Evans et al. 2014"]],
+  ["Lupus 4", 333, 337, 6, 10, 120, 200, 3, ["Lada et al. 2010"]],
+  ["Aquila Rift and Serpens", 24, 34, 1, 7, 380, 520, 378.3, ["Evans et al. 2014"]],
+  ["Chamaeleon I", 294, 300, -18, -13, 160, 220, 20.5, ["Evans et al. 2014"]],
+  ["Chamaeleon II", 301, 306, -16.5, -12, 160, 220, 6, ["Evans et al. 2014"]],
+  ["Chamaeleon III", 299, 306, -20, -16.5, 160, 220, 1, ["Evans et al. 2014"]],
+  ["Musca", 299, 303, -11, -7, 150, 200, 3, ["Evans et al. 2014"]],
+  ["IC 5146", 91, 96, -8, -3, 650, 950, 32.75, ["Evans et al. 2014"]],
+  ["Cepheus flare", 100, 118, 11, 20, 280, 420, 19.5, ["Evans et al. 2014"]]
+ ]
+}

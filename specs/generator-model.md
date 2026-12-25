@@ -474,6 +474,11 @@ correction for the protected 225 pc region around Sol. The overview and
 individual stellar catalogues use this same density. The Cepheid and maser
 ridges describe young groups and use their own formation profile.
 
+Model 35 lays the gas on this same pattern of fitted ridges and inferred
+continuations: molecular clouds, the arms' warm ionised gas, dust lanes and
+cosmic-ray sources ([ADR 0009](../docs/adr/0009-gas-follows-the-measured-arms.md)).
+Young groups form in the clouds. The diffuse disc keeps its two arms.
+
 Model 20 reduces recent group formation along the near-side Perseus lull.
 The strongest part of the reduction lies at Galactic longitudes 64°–76°,
 where Zhang et al. (2013) report weak CO. It tapers over the wider

@@ -226,14 +226,18 @@ dependencies = [
 name = "gx_sky"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "gx_core",
  "gx_galaxy",
+ "libm",
+ "serde_json",
 ]
 
 [[package]]
 name = "gx_stats"
 version = "0.1.0"
 dependencies = [
+ "flate2",
  "gx_core",
  "gx_galaxy",
  "gx_sky",

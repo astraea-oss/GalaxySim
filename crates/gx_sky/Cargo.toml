@@ -1,6 +1,6 @@
 [package]
 name = "gx_sky"
-description = "Visual-only V-band sky bake"
+description = "Visual-only optical and near-IR sky bake"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,3 +8,6 @@ license.workspace = true
 [dependencies]
 gx_core.workspace = true
 gx_galaxy.workspace = true
+flate2 = "1.1"
+libm.workspace = true
+serde_json.workspace = true

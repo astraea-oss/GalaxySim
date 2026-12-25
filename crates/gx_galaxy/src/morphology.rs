@@ -1,4 +1,5 @@
-//! Milky Way stellar arms, young-group ridges and the present-day thin-disc warp
+//! Milky Way stellar arms, the gas arms on the observed ridges of young stars, and the present-day
+//! thin-disc warp
 //! (Python `morphology.py`; sources there and in the README).
 
 use libm::{acos, atan2, cos, exp, floor, hypot, log, sin, sqrt, tan};
@@ -32,13 +33,7 @@ const STELLAR_ARM_OUTER_LIMIT_PC: f64 = 18500.0;
 const SOLAR_SPIRAL_GUARD_PC: f64 = 225.0;
 const SOLAR_SPIRAL_TAPER_PC: f64 = 625.0;
 
-pub const ARM_TILE_PC: f64 = 1000.0;
-const RING_SAMPLE_PC: f64 = 40.0;
-pub const GROUP_ARM_WIDTH: f64 = 0.72;
-pub const GROUP_ARM_SHARE: f64 = 0.72;
-pub const MIN_ARM_RING_MEAN: f64 = 0.10;
-const ARM_DIPOLE_REDUCTION: f64 = 0.65;
-const MIN_GROUP_INTERARM_FACTOR: f64 = 0.15;
+const ARM_TILE_PC: f64 = 1000.0;
 
 const WARP_START_PC: f64 = 9260.0;
 const WARP_NODE: f64 = 17.4 * (PI / 180.0);
@@ -214,6 +209,11 @@ fn perseus_ridge_weight(x: f64, y: f64) -> f64 {
     1.0 - 0.30 * lull
 }
 
+/// A fitted arm's ridge, weaker in the Perseus lull.
+fn weighted_ridge(arm: &SpiralArm) -> Vec<(f64, f64, f64)> {
+    arm.path().into_iter().map(|(x, y)| (x, y, if arm.name == "Perseus" { perseus_ridge_weight(x, y) } else { 1.0 })).collect()
+}
+
 /// (x0, y0, dx, dy, 1/length², 1/width², penalty)
 type Segment = [f64; 7];
 pub type Tiles = HashMap<(i64, i64), Vec<Segment>>;
@@ -246,16 +246,20 @@ fn add_ridges(tiles: &mut Tiles, width_pc: f64, points: &[(f64, f64, f64)]) {
     }
 }
 
+/// Squared distance from a segment in its widths, without its penalty.
+fn segment_distance_squared(x: f64, y: f64, &[x0, y0, dx, dy, inverse_length, inverse_width, _]: &Segment) -> f64 {
+    let (u, v) = (x - x0, y - y0);
+    let fraction = ((u * dx + v * dy) * inverse_length).clamp(0.0, 1.0);
+    let a = u - fraction * dx;
+    let b = v - fraction * dy;
+    (a * a + b * b) * inverse_width
+}
+
 fn ridge_distance_squared(x: f64, y: f64, tiles: &Tiles) -> f64 {
     let mut nearest = 16.0f64;
     if let Some(segments) = tiles.get(&(tile_of(x), tile_of(y))) {
-        for &[x0, y0, dx, dy, inverse_length, inverse_width, penalty] in segments {
-            let (u, v) = (x - x0, y - y0);
-            let fraction = ((u * dx + v * dy) * inverse_length).clamp(0.0, 1.0);
-            let a = u - fraction * dx;
-            let b = v - fraction * dy;
-            let distance = (a * a + b * b) * inverse_width;
-            nearest = nearest.min(distance + penalty);
+        for segment in segments {
+            nearest = nearest.min(segment_distance_squared(x, y, segment) + segment[6]);
         }
     }
     nearest
@@ -338,12 +342,7 @@ fn arm_tiles() -> &'static ArmTiles {
         let _ = PAIRED.set(paired_paths(&base));
         let mut all = Tiles::new();
         for arm in &ARMS {
-            let points: Vec<(f64, f64, f64)> = arm
-                .path()
-                .into_iter()
-                .map(|(x, y)| (x, y, if arm.name == "Perseus" { perseus_ridge_weight(x, y) } else { 1.0 }))
-                .collect();
-            add_ridges(&mut all, arm.width_pc, &points);
+            add_ridges(&mut all, arm.width_pc, &weighted_ridge(arm));
         }
         for extra in [&inferred, &paired] {
             for (tile, segments) in extra {
@@ -355,69 +354,12 @@ fn arm_tiles() -> &'static ArmTiles {
     })
 }
 
-/// Whether a 1 kpc arm tile holds any ridge segment (for group density bounds).
-pub fn arm_tile_exists(ix: i64, iy: i64) -> bool {
-    arm_tiles().all.contains_key(&(ix, iy))
-}
-
-/// Squared arm distance in width units, including the taper of free ends.
+/// Squared distance from the observed ridges of young stars and masers in width units, including the
+/// taper of free ends: of the measured arms alone, or with the inferred ones that fill the gaps
+/// between them, on which the gas lies ([`GasArmRing`]).
 pub fn arm_distance_squared(x: f64, y: f64, include_inferred: bool) -> f64 {
     let tiles = arm_tiles();
     ridge_distance_squared(x, y, if include_inferred { &tiles.all } else { &tiles.fitted })
-}
-
-fn arm_signal(x: f64, y: f64, width: f64) -> f64 {
-    let distance = arm_distance_squared(x, y, true);
-    if distance < 16.0 { exp(-0.5 * distance / (width * width)) } else { 0.0 }
-}
-
-const RING_COUNT: usize = 20000 / RING_SAMPLE_PC as usize + 2;
-
-fn ring_moments(ring: usize, width: f64) -> [f64; 4] {
-    let radius = ring as f64 * RING_SAMPLE_PC;
-    let (mut mean, mut dipole_x, mut dipole_y) = (0.0, 0.0, 0.0);
-    for index in 0..240 {
-        let angle = index as f64 * TAU / 240.0;
-        let (x, y) = (cos(angle), sin(angle));
-        let signal = arm_signal(radius * x, radius * y, width);
-        mean += signal;
-        dipole_x += signal * x;
-        dipole_y += signal * y;
-    }
-    mean /= 240.0;
-    dipole_x /= 120.0;
-    dipole_y /= 120.0;
-    let magnitude = hypot(dipole_x, dipole_y);
-    let damping = if magnitude != 0.0 { ARM_DIPOLE_REDUCTION.min(0.8 * mean / magnitude) } else { 0.0 };
-    let normalization = MIN_ARM_RING_MEAN
-        .max(mean)
-        .max(GROUP_ARM_SHARE * (mean + damping * magnitude) / (1.0 - MIN_GROUP_INTERARM_FACTOR));
-    [mean, damping * dipole_x, damping * dipole_y, normalization]
-}
-
-fn ring_table(width: f64) -> &'static [[f64; 4]] {
-    static UNIT: OnceLock<Vec<[f64; 4]>> = OnceLock::new();
-    static GROUP: OnceLock<Vec<[f64; 4]>> = OnceLock::new();
-    let cell = if width == 1.0 {
-        &UNIT
-    } else if width == GROUP_ARM_WIDTH {
-        &GROUP
-    } else {
-        panic!("arm excess is tabulated for widths 1 and {GROUP_ARM_WIDTH} only")
-    };
-    cell.get_or_init(|| (0..RING_COUNT).map(|ring| ring_moments(ring, width)).collect())
-}
-
-/// Normalised young-ridge excess at (x, y) for a ridge width (1 or GROUP_ARM_WIDTH).
-pub fn arm_excess(x: f64, y: f64, width: f64) -> f64 {
-    let radius = hypot(x, y);
-    if !(1400.0..=20000.0).contains(&radius) {
-        return 0.0;
-    }
-    let ring = round_half_even(radius / RING_SAMPLE_PC) as usize;
-    let [mean, dipole_x, dipole_y, normalization] = ring_table(width)[ring];
-    let dipole = (dipole_x * x + dipole_y * y) / radius;
-    (arm_signal(x, y, width) - mean - dipole) / normalization
 }
 
 /// Azimuth of the crest leaving the arm anchor (today the positive end of the bar).
@@ -495,23 +437,236 @@ pub(crate) fn smooth_transition(t: f64) -> f64 {
     rise / (rise + fall)
 }
 
-/// A two-arm modulation whose crests lie `inward_pc` inside the broad arms' crests (at the same
-/// azimuth), with relative amplitude `amplitude`: the same log spiral and radial window as
-/// [`spiral_contrast`], shifted inward, fading to 1 at the Sun over `solar_fade_pc`. Its mean around
-/// every ring is 1, except within `solar_fade_pc` of the solar circle, where the fade moves it by at
-/// most 0.5% of `amplitude` for a 1.5 kpc fade. It is a smooth function of position (its windows
-/// have every derivative continuous), so averages of it over any region nest (ADR 0004) and
-/// adaptive quadrature over it converges quickly.
-pub fn arm_lane_contrast(radius: f64, azimuth: f64, solar_x: f64, amplitude: f64, inward_pc: f64, solar_fade_pc: f64) -> f64 {
-    if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
-        return 1.0;
+/// The table of the **gas arms**: rings every 100 pc, 512 azimuths each.
+const GAS_ARM_RING_PC: f64 = 100.0;
+const GAS_ARM_RINGS: usize = 206;
+const GAS_ARM_AZIMUTHS: usize = 512;
+
+/// The gas arms (ADR 0009): one map of where the spiral arms run, which **molecular clouds**, warm
+/// ionised gas, dust lanes and cosmic-ray sources all follow. Young groups follow the clouds.
+///
+/// Its ridges are the seven arms measured in the Milky Way ([`ARMS`], Lin et al. 2026) and, where
+/// nothing is measured, the *inferred* [`continuations`] and [`paired_arm_paths`]. Across a ridge it is a
+/// Gaussian of the arm's width (the published dispersion of the young stars about the fitted line, or one
+/// chosen for an inferred piece), 1 on
+/// the ridge and less where a free end or a weak stretch tapers. Where arms meet they overlap, 1 − ∏(1 − g),
+/// rather than the nearest taking over, which would crease the map between them. Warm ionised gas lies on
+/// the same ridges with its own published widths ([`warm_ionised_arm_width`]).
+///
+/// The rings and azimuths below hold the coefficients of a fifth-degree B-spline, so the map has four
+/// continuous derivatives (ADR 0004: its averages nest, and quadrature over it settles) and a ring's
+/// mean is exactly the spline of the rings' means. The spline blurs arms by some 70 pc.
+struct GasArms {
+    /// Each with its first five again at the end, so that no six in a row wrap.
+    rings: Vec<[f64; GAS_ARM_AZIMUTHS + 5]>,
+    means: Vec<f64>,
+}
+
+impl GasArms {
+    /// The map of `arms`, each with its height at (x, y).
+    fn new(arms: &[Tiles], height: fn(f64, f64, &Tiles) -> f64) -> GasArms {
+        let rings: Vec<[f64; GAS_ARM_AZIMUTHS + 5]> = (0..GAS_ARM_RINGS)
+            .map(|ring| {
+                let radius = ring as f64 * GAS_ARM_RING_PC;
+                std::array::from_fn(|k| {
+                    let azimuth = (k % GAS_ARM_AZIMUTHS) as f64 * TAU / GAS_ARM_AZIMUTHS as f64;
+                    let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
+                    let clear: f64 = arms.iter().map(|arm| 1.0 - height(x, y, arm)).product();
+                    1.0 - clear
+                })
+            })
+            .collect();
+        let means = rings.iter().map(|ring| ring[..GAS_ARM_AZIMUTHS].iter().sum::<f64>() / GAS_ARM_AZIMUTHS as f64).collect();
+        GasArms { rings, means }
     }
-    let distance = hypot(radius * cos(azimuth) - solar_x, radius * sin(azimuth));
+}
+
+/// Brings a profile smoothly to 0 where the ridge map ends, 4 widths out.
+fn ridge_taper(distance_squared: f64) -> f64 {
+    let far = distance_squared / 16.0;
+    let taper = 1.0 - far * far * far * far;
+    taper * taper
+}
+
+/// A Gaussian across the ridges.
+fn gaussian_ridge(x: f64, y: f64, arm: &Tiles) -> f64 {
+    let distance_squared = ridge_distance_squared(x, y, arm);
+    exp(-0.5 * distance_squared) * ridge_taper(distance_squared)
+}
+
+/// Yao, Manchester & Wang 2017's sech² across the ridges.
+fn sech2_ridge(x: f64, y: f64, arm: &Tiles) -> f64 {
+    let Some(segments) = arm.get(&(tile_of(x), tile_of(y))) else { return 0.0 };
+    let height = |segment: &Segment| {
+        // The segment's distance without its penalty, which stands for a weight.
+        let distance_squared = segment_distance_squared(x, y, segment);
+        if distance_squared >= 16.0 {
+            return 0.0;
+        }
+        let across = 1.0 / libm::cosh(sqrt(distance_squared));
+        exp(-0.5 * segment[6]) * across * across * ridge_taper(distance_squared)
+    };
+    segments.iter().map(height).fold(0.0, f64::max)
+}
+
+/// The ridges of [`arm_distance_squared`]'s whole map, each arm with the continuations that join it, as
+/// wide as `width` makes an arm of a name and a published width; an arm it gives none is left out.
+fn gas_arm_pieces(width: impl Fn(&str, f64) -> Option<f64>) -> Vec<Tiles> {
+    let mut arms: Vec<(&str, Tiles)> = Vec::new();
+    let mut add = |name: &'static str, own_width: f64, points: &[(f64, f64, f64)]| {
+        let Some(width) = width(name, own_width) else { return };
+        let place = arms.iter().position(|arm| arm.0 == name).unwrap_or_else(|| {
+            arms.push((name, Tiles::new()));
+            arms.len() - 1
+        });
+        add_ridges(&mut arms[place].1, width, points);
+    };
+    for arm in &ARMS {
+        add(arm.name, arm.width_pc, &weighted_ridge(arm));
+    }
+    for arm in continuations() {
+        let joins = match arm.name {
+            "Far Sagittarius" => "Sagittarius",
+            "Far Scutum–Centaurus" => "Centaurus",
+            name => name,
+        };
+        add(joins, arm.width_pc, &arm.path());
+    }
+    for (name, width, points) in paired_arm_paths() {
+        add(name, *width, points);
+    }
+    arms.into_iter().map(|arm| arm.1).collect()
+}
+
+fn gas_arms() -> &'static GasArms {
+    static TABLE: OnceLock<GasArms> = OnceLock::new();
+    TABLE.get_or_init(|| GasArms::new(&gas_arm_pieces(|_, width| Some(width)), gaussian_ridge))
+}
+
+/// Width (pc, of sech²(s/w)) of an arm's warm ionised gas: Yao, Manchester & Wang 2017 (YMW16), Table 2,
+/// w_a, whose arms are Norma–Outer, Perseus, Carina–Sagittarius, Crux–Scutum (Centaurus here) and Local.
+fn warm_ionised_arm_width(name: &str) -> f64 {
+    if name.contains("Perseus") || name == "Centaurus" { 500.0 } else { 300.0 }
+}
+
+/// Where YMW16's four major arms' warm ionised gas lies.
+fn major_warm_ionised_arms() -> &'static GasArms {
+    static TABLE: OnceLock<GasArms> = OnceLock::new();
+    TABLE.get_or_init(|| GasArms::new(&gas_arm_pieces(|name, _| (name != "Local").then(|| warm_ionised_arm_width(name))), sech2_ridge))
+}
+
+/// Where the Local Arm's lies.
+fn local_warm_ionised_arm() -> &'static GasArms {
+    static TABLE: OnceLock<GasArms> = OnceLock::new();
+    TABLE.get_or_init(|| GasArms::new(&gas_arm_pieces(|name, _| (name == "Local").then(|| warm_ionised_arm_width(name))), sech2_ridge))
+}
+
+/// The six fifth-degree B-spline weights at `t` ∈ [0, 1) between the third and the fourth.
+fn quintic_weights(t: f64) -> [f64; 6] {
+    let mut weights = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    for degree in 1..6 {
+        let scale = 1.0 / degree as f64;
+        let mut carried = 0.0;
+        for (k, weight) in weights.iter_mut().enumerate().take(degree) {
+            let share = *weight * scale;
+            *weight = carried + ((k + 1) as f64 - t) * share;
+            carried = (t + (degree - k - 1) as f64) * share;
+        }
+        weights[degree] = carried;
+    }
+    weights
+}
+
+/// The [`GasArms`] around one galactocentric ring, 0 where the map ends (20 kpc).
+pub struct GasArmRing {
+    map: &'static GasArms,
+    first: usize,
+    weights: [f64; 6],
+    /// Mean of the map around the ring.
+    mean: f64,
+}
+
+impl GasArmRing {
+    pub fn new(radius: f64) -> GasArmRing {
+        GasArmRing::of(gas_arms(), radius)
+    }
+
+    /// The ring of the major arms' warm ionised gas and of the Local Arm's.
+    pub(crate) fn warm_ionised(radius: f64) -> [GasArmRing; 2] {
+        [major_warm_ionised_arms(), local_warm_ionised_arm()].map(|map| GasArmRing::of(map, radius))
+    }
+
+    fn of(map: &'static GasArms, radius: f64) -> GasArmRing {
+        let place = radius / GAS_ARM_RING_PC;
+        // The innermost rings hold no arm.
+        if !(2.0..(GAS_ARM_RINGS - 3) as f64).contains(&place) {
+            return GasArmRing { map, first: 0, weights: [0.0; 6], mean: 0.0 };
+        }
+        let first = place as usize - 2;
+        let weights = quintic_weights(place - floor(place));
+        let mean = weights.iter().zip(&map.means[first..]).map(|(w, m)| w * m).sum();
+        GasArmRing { map, first, weights, mean }
+    }
+
+    /// The map at `azimuth`: 1 on a ridge, 0 far from every arm.
+    pub fn ridge(&self, azimuth: f64) -> f64 {
+        if self.mean == 0.0 {
+            return 0.0;
+        }
+        let place = azimuth * (GAS_ARM_AZIMUTHS as f64 / TAU);
+        let whole = floor(place);
+        let first = (whole as i64 - 2).rem_euclid(GAS_ARM_AZIMUTHS as i64) as usize;
+        let across = quintic_weights(place - whole);
+        let mut sum = 0.0;
+        for (along, ring) in self.weights.iter().zip(&self.map.rings[self.first..]) {
+            sum += along * across.iter().zip(&ring[first..first + 6]).map(|(w, c)| w * c).sum::<f64>();
+        }
+        sum
+    }
+
+    /// Gas (or what follows it) that is `1 + excess` times as dense on a ridge as far from every arm,
+    /// relative to its mean around the ring, which is exactly 1.
+    pub fn contrast(&self, azimuth: f64, excess: f64) -> f64 {
+        1.0 + excess * (self.ridge(azimuth) - self.mean) / (1.0 + excess * self.mean)
+    }
+
+    /// Gas that lies on the arms alone, relative to its mean around the ring; 0 where no arm runs.
+    pub(crate) fn alone(&self, azimuth: f64) -> f64 {
+        if self.mean > 0.0 { self.ridge(azimuth) / self.mean } else { 0.0 }
+    }
+}
+
+/// The **dust lanes** around one ring: a modulation whose crests lie `inward_pc` inside the gas arms'
+/// ridges at the same azimuth, `1 + excess` times as high as far from the arms, with mean 1 around the
+/// ring and the radial window of [`gas_arm_window`]; none where the arms do not run.
+pub(crate) struct ArmLaneRing(Option<(f64, f64, GasArmRing)>);
+
+impl ArmLaneRing {
+    pub(crate) fn new(radius: f64, excess: f64, inward_pc: f64) -> ArmLaneRing {
+        let window = gas_arm_window(radius);
+        ArmLaneRing((window > 0.0).then(|| (window, excess, GasArmRing::new(radius + inward_pc))))
+    }
+
+    /// The contrast at `azimuth`, with `fade` of it ([`solar_fade`]) left near the Sun.
+    pub(crate) fn contrast(&self, azimuth: f64, fade: f64) -> f64 {
+        self.0.as_ref().map_or(1.0, |(window, excess, arms)| 1.0 + window * fade * (arms.contrast(azimuth, *excess) - 1.0))
+    }
+}
+
+/// 0 at the Sun (at `solar_x` on the +x axis), 1 from `fade_pc` out.
+pub(crate) fn solar_fade(radius: f64, azimuth: f64, solar_x: f64, fade_pc: f64) -> f64 {
+    smooth_transition(hypot(radius * cos(azimuth) - solar_x, radius * sin(azimuth)) / fade_pc)
+}
+
+/// The smooth radial window of the arms' warm ionised gas and **dust lanes**: 0 inside the bar's end
+/// (5 kpc) and beyond 18.5 kpc, 1 from 8 to 12 kpc.
+pub fn gas_arm_window(radius: f64) -> f64 {
+    if radius <= STELLAR_ARM_ANCHOR_PC || radius >= STELLAR_ARM_OUTER_LIMIT_PC {
+        return 0.0;
+    }
     let (low, high) = STELLAR_ARM_FULL_STRENGTH_PC;
-    let mut strength = amplitude * smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC));
-    strength *= smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high));
-    let phase = stellar_arm_phase(radius + inward_pc);
-    1.0 + strength * smooth_transition(distance / solar_fade_pc) * cos(2.0 * (azimuth - phase))
+    smooth_transition((radius - STELLAR_ARM_ANCHOR_PC) / (low - STELLAR_ARM_ANCHOR_PC))
+        * smooth_transition((STELLAR_ARM_OUTER_LIMIT_PC - radius) / (STELLAR_ARM_OUTER_LIMIT_PC - high))
 }
 
 /// (spiral contrast, warp height in pc) for one vertical column of sampling cells.
@@ -521,4 +676,49 @@ pub fn disc_structure(cell_x: i64, cell_y: i64, cell_pc: f64, solar_x: f64) -> (
     let azimuth = atan2(y, x);
     let warp = warp_amplitude(radius) * sin(azimuth - WARP_NODE);
     (spiral_contrast(radius, azimuth, solar_x), warp)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_gas_arms_lie_on_the_ridges_and_average_to_one_around_every_ring() {
+        for radius in [3000.0, 5040.0, 8178.0, 9999.0, 13_370.0, 17_000.0] {
+            let ring = GasArmRing::new(radius);
+            let samples: Vec<f64> = (0..4096).map(|k| k as f64 * TAU / 4096.0).collect();
+            for excess in [0.5, 1.3, 19.0] {
+                let mean = samples.iter().map(|&a| ring.contrast(a, excess)).sum::<f64>() / 4096.0;
+                assert!((mean - 1.0).abs() < 1e-12, "{radius} pc: {mean}");
+                assert!(samples.iter().all(|&a| (0.0..=1.0 + excess).contains(&ring.contrast(a, excess))));
+            }
+            for &a in &samples {
+                // At least the nearest arm's height, but for the spline's blur.
+                let nearest = exp(-0.5 * arm_distance_squared(radius * cos(a), radius * sin(a), true));
+                assert!(ring.ridge(a) > nearest - 0.2, "{radius} pc, {a}: {} for {nearest}", ring.ridge(a));
+            }
+        }
+        // Every measured arm is a ridge of the map.
+        for arm in &ARMS {
+            for (x, y) in arm.path() {
+                let ridge = GasArmRing::new(hypot(x, y)).ridge(atan2(y, x));
+                assert!(ridge > 0.6, "{} at ({x}, {y}): {ridge}", arm.name);
+            }
+        }
+    }
+
+    #[test]
+    fn the_gas_arms_are_smooth_across_the_table_s_knots() {
+        // One-sided slopes and curvatures agree at a ring and at an azimuth of the table.
+        let step = 1.0;
+        let along = |r: f64| GasArmRing::new(r).ridge(0.7);
+        let around = |s: f64| GasArmRing::new(9000.0).ridge(100.0 * TAU / GAS_ARM_AZIMUTHS as f64 + s / 9000.0);
+        let curvature = |f: &dyn Fn(f64) -> f64, at: f64| (f(at + step) - 2.0 * f(at) + f(at - step)) / (step * step);
+        for (f, knot) in [(&along as &dyn Fn(f64) -> f64, 9000.0), (&around, 0.0)] {
+            let (below, above) = (curvature(f, knot - 2.0), curvature(f, knot + 2.0));
+            assert!((below - above).abs() < 1e-6, "{below} {above}");
+        }
+        assert!((quintic_weights(0.3).iter().sum::<f64>() - 1.0).abs() < 1e-15);
+        assert!((quintic_weights(0.0)[2] - 66.0 / 120.0).abs() < 1e-15, "{:?}", quintic_weights(0.0));
+    }
 }

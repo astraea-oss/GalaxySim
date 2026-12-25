@@ -81,13 +81,24 @@
     {
       "key": "atomic_mass",
       "label": "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)",
-      "value": 8000000000.0,
+      "value": 7400000000.0,
       "accepted": [
-        6800000000.0,
-        9200000000.0
+        6300000000.0,
+        8500000000.0
       ],
-      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877)",
-      "note": "KK09 §3.1 give ~8×10⁹ M☉; NS16 find 7.2×10⁹ M☉ inside 30 kpc (R₀ = 8 kpc) and call it consistent. Range ±15% spans the two (research/gas-phases.md on branch research/gas-phases). Hydrogen only; multiply by 1.36 for helium. Measured by integrating line-query columns through the disc over rings to 35 kpc."
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Kalberla & Dedes 2008, A&A 487, 951 (arXiv:0804.4831); McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.1–5.2 and Table 2 (arXiv:1509.05334); Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); Marasco et al. 2017, A&A 607, A106, Table 1 (arXiv:1707.00743)",
+      "note": "Hydrogen only and corrected for 21 cm opacity, like the medium's own columns (multiply by 1.36 for helium). KK09 §3.1's ~8×10⁹ M☉ integrates Kalberla & Dedes 2008's optically thin surface densities, which include helium (MPH15 §5.2: Kalberla \"has stated that this includes He\"). Removing helium with MPH15's ×1.4 (§5.1) gives 5.7×10⁹ M☉ of optically thin hydrogen. Restoring the opacity with MPH15's factor of 1.30 (§5.2.1; §8: \"the total amount of HI is 1.3 times the optically thin value\", from Heiles & Troland 2003, Strasser & Taylor 2004 and Braun 2012) gives 7.4×10⁹ M☉. The range is ±15%, MPH15's fractional error on the local opacity-corrected H I (10.9 ± 1.6 M☉ pc⁻²). It rests on the opacity factor holding beyond R₀ (without it there, 5.3). It keeps Kalberla & Dedes' inner disc, 1.67×10⁹ M☉ of hydrogen inside the solar circle on this footing (1.8×10⁹ as NS16 §4.2 quote it, ÷1.4, ×1.3), where the medium follows Marasco et al. 2017's 9.0×10⁸ (Table 1); putting the medium's own choice into the target would give 6.6×10⁹. atomic_mass_outside_r0 leaves the inner disc out. NS16 find 7.2×10⁹ M☉ of optically thin H I inside 30 kpc (R₀ = 8 kpc) and state no helium factor: read as hydrogen, their opacity-corrected mass would be 9.4×10⁹ M☉; read as including helium, 6.7×10⁹ M☉. The second reading is the one that fits the local column: their Fig. 4 has ~9 M☉ pc⁻² at 8.5 kpc, against Heiles 1976's optically thin 6.0 of hydrogen, 8.3 with helium (MPH15 §5.2). Measured by integrating line-query columns through the disc over rings to 35 kpc."
+    },
+    {
+      "key": "atomic_mass_outside_r0",
+      "label": "Atomic hydrogen mass, R₀ to 35 kpc (M☉, hydrogen only)",
+      "value": 5700000000.0,
+      "accepted": [
+        4900000000.0,
+        6600000000.0
+      ],
+      "citation": "Kalberla & Dedes 2008, A&A 487, 951 (arXiv:0804.4831); Kalberla & Kerp 2009, ARA&A 47, 27, §3.1; Nakanishi & Sofue 2016, PASJ 68, 5 (arXiv:1511.08877); McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.1–5.2 (arXiv:1509.05334)",
+      "note": "atomic_mass's 7.4×10⁹ M☉ less the 1.67×10⁹ inside the solar circle, both Kalberla & Dedes 2008's on one footing (hydrogen only, opacity corrected), ±15% as there. The surveys agree on the outer disc and not on the inner one, whose choice atomic_mass depends on."
     },
     {
       "key": "atomic_surface_density_solar",
@@ -97,8 +108,8 @@
         5.5,
         8.5
       ],
-      "citation": "McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §3 and Table 1 (arXiv:1509.05334); Heiles 1976, ApJ 204, 379, via MPH15 eq. 13; Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3",
-      "note": "MPH15's local census gives atomic gas 9.7 ± 1.5 M☉ pc⁻² including helium and heavier elements (×1.4), i.e. 6.9 ± 1.1 hydrogen only, with the cold gas's 21 cm opacity corrected. Heiles 1976's fit (MPH15 eq. 13) gives a full-disc column of 7.45×10²⁰ cm⁻² outside the Local Bubble, 6.0 M☉ pc⁻². KK09 §3.1.3's saturation at ~10 M☉ pc⁻² is, per MPH15 (citing Kalberla, private communication), a value that includes helium; read so, it is ~7.4 hydrogen only. The #37 spec's flat ~10 read that number as hydrogen only, which made the polar 21 cm column and the polar reddening 2–3× the measured ones (research notes for #40, §6), so the model follows the measurements. Range [5.5, 8.5] spans Heiles' 6.0, MPH15's 6.9 ± 1.1 and KK09's value read with helium removed. Measured from vertical line-query columns around the solar circle."
+      "citation": "McKee, Parravano & Hollenbach 2015, ApJ 814, 13, §5.2 and Table 2 (arXiv:1509.05334); Heiles 1976, ApJ 204, 379, via MPH15 eq. 13; Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.3",
+      "note": "MPH15 Table 2 gives the local atomic gas, with the cold gas's 21 cm opacity corrected, as a hydrogen column of (9.7 ± 1.5)×10²⁰ cm⁻² and a surface density of 10.9 ± 1.6 M☉ pc⁻² including helium and heavier elements (×1.4), i.e. 7.8 ± 1.1 hydrogen only (Marasco et al. 2017, A&A 607, A106, quote 7.8 ± 1.2 from it). The value here, 6.9, came from reading the 9.7 column as M☉ pc⁻² with helium (9.7/1.4); it is kept as the model's adopted value, between Heiles' optically thin 6.0 and MPH15's 7.8. Heiles 1976's fit (MPH15 eq. 13) gives a full-disc column of 7.45×10²⁰ cm⁻² outside the Local Bubble, 6.0 M☉ pc⁻². KK09 §3.1.3's saturation at ~10 M☉ pc⁻² is, per MPH15 (citing Kalberla, private communication), a value that includes helium; read so, it is ~7.4 hydrogen only. The #37 spec's flat ~10 read that number as hydrogen only, which made the polar 21 cm column and the polar reddening 2–3× the measured ones (research notes for #40, §6), so the model follows the measurements. Range [5.5, 8.5] holds Heiles' 6.0, MPH15's 7.8 (though not all of its error, which reaches 8.9) and KK09's value read with helium removed. Measured from vertical line-query columns around the solar circle."
     },
     {
       "key": "atomic_outer_scale_length",
@@ -131,7 +142,7 @@
         180.0
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3.1.4",
-      "note": "KK09 §3.1.4: HWHM h(R) = 0.15 kpc · e^{(R−R₀)/9.8 kpc} for 5 ≲ R ≲ 35 kpc. Range ±20% at each radius (research/gas-phases.md on branch research/gas-phases). Measured from the sampled vertical profile (point queries); the model builds the layer from KK09 §3.2.2's component scale heights, not from this HWHM, so the row is an independent check. Formulas quoted with KK09's R₀ = 8.5 kpc are evaluated at the model's R₀ = 8.178 kpc (sources' R₀ differ; see the research note)."
+      "note": "KK09 §3.1.4: HWHM h(R) = 0.15 kpc · e^{(R−R₀)/9.8 kpc} for 5 ≲ R ≲ 35 kpc. Range ±20% at each radius (research/gas-phases.md on branch research/gas-phases). Measured from the sampled vertical profile, averaged over 2048 azimuths (point queries; 64 caught too few of #46's complexes and read 185 pc); the model builds the layer from KK09 §3.2.2's component scale heights, not from this HWHM, so the row is an independent check. Formulas quoted with KK09's R₀ = 8.5 kpc are evaluated at the model's R₀ = 8.178 kpc (sources' R₀ differ; see the research note)."
     },
     {
       "key": "atomic_hwhm_15kpc",
@@ -245,14 +256,14 @@
     },
     {
       "key": "dust_gas_to_dust_solar",
-      "label": "Gas-to-dust mass ratio at the Sun, all phases mixed by mass",
+      "label": "Gas-to-dust mass ratio at R₀, all phases mixed by mass",
       "value": 136.0,
       "accepted": [
         100.0,
         150.0
       ],
       "citation": "Giannetti et al. 2017, A&A 606, L12, §1 and eq. 2 (arXiv:1710.05721); Jenkins 2009, ApJ 700, 1299, Table 4",
-      "note": "Giannetti+17 §1: the local hydrogen-to-dust mass ratio is ~100, i.e. a gas-to-dust ratio (gas including helium) of 136, with 100–150 commonly assumed; the range is that span. It is a ratio for the local ISM as a whole, gas over dust summed over every phase, not for one phase (Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc). The model's phases differ in dust per H through depletion (Jenkins 2009 Table 4: warm atomic gas, F* = 0, carries 0.42 of the dust per H of fully depleted cold atomic gas, F* = 1); Jenkins' table sets that contrast, and this value sets the absolute scale (cold atomic gas then has γ ≈ 86, warm atomic gas ≈ 205). Measured by the point query at the Sun: all phases' gas, ×1.36, over all phases' dust."
+      "note": "Giannetti+17 §1: the local hydrogen-to-dust mass ratio is ~100, i.e. a gas-to-dust ratio (gas including helium) of 136, with 100–150 commonly assumed; the range is that span. It is a ratio for the local ISM as a whole, gas over dust summed over every phase, not for one phase (Giannetti's eq. 2 gives 147 at their R₀ = 8.34 kpc). The model's phases differ in dust per H through depletion (Jenkins 2009 Table 4: warm atomic gas, F* = 0, carries 0.42 of the dust per H of fully depleted cold atomic gas, F* = 1); Jenkins' table sets that contrast, and this value sets the absolute scale (cold atomic gas then has γ ≈ 86, warm atomic gas ≈ 205). Measured by point queries on the mid-plane around the solar circle (64 azimuths): all phases' gas, ×1.36, over all phases' dust. Not the single point at the Sun, which lies inside the Local Interstellar Cloud (#49), warm and partly depleted, and so is one cloud's ratio rather than the local ISM's."
     },
     {
       "key": "dust_gas_to_dust_gradient",
@@ -267,14 +278,14 @@
     },
     {
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: gas arm map vs interstellar dust per H in atomic gas)",
       "value": 300.0,
       "accepted": [
         200.0,
         400.0
       ],
       "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
-      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the broad two-armed log spiral the gas shares with the stars (#37). Measured at eight azimuths as the radial distance from each crest of the arms' contrast at 8.6–11.4 kpc to the peak of dust per hydrogen (point queries), each taken relative to its mean over four azimuths 90° apart. This is a proxy while the gas is axisymmetric: the ridge is the stellar arms' geometry, which the gas arms will share, and the lane is dust per hydrogen, so the row checks the lane against that geometry but cannot detect an absent or displaced gas ridge. Once gas has its own arms it becomes a comparison of the ridges of sampled gas and sampled dust density."
+      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the gas arm map of ADR 0009. Measured as the radial shift of that map that best matches dust per hydrogen (100 pc cubes), by their covariance around 16 rings at 8.6–11.4 kpc outside 1.5 kpc of the Sun. This is a proxy while atomic gas is axisymmetric: the row checks the lane against the map that places it, but cannot detect an absent or displaced gas ridge. Once atomic gas has arms it becomes a comparison of the ridges of sampled gas and sampled dust density. Until Model 34 the ridge was the stars' two-armed spiral and the row the lag of its m = 2 pattern."
     },
     {
       "key": "dust_midplane_extinction_solar",
@@ -307,7 +318,7 @@
         0.018
       ],
       "citation": "Schlegel, Finkbeiner & Davis 1998, ApJ 500, 525, scaled by 0.86 (Schlafly & Finkbeiner 2011, ApJ 737, 103), via the IRSA DUST service. SFD map licence: CC0 1.0 (Harvard Dataverse, doi:10.7910/DVN/EWCNL5)",
-      "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. Pending until the Local Bubble (#49) removes the local column (Heiles 1976's bubble term, −3.72×10²⁰ cm⁻² across it, via McKee, Parravano & Hollenbach 2015 eq. 13). Measured by the line query from the Sun to 100 kpc toward each pole."
+      "note": "Mean of the 5° region means toward the north (0.0103 mag) and south (0.0137 mag) Galactic poles, SFD × 0.86, queried 2026-12-21 (research notes for #40, §4). Range ±6 mmag: a few mmag of scatter plus a ~±3 mmag zero point. The Local Bubble's cavity (#49) halves the model's value, 0.049 to 0.025 mag (0.026 with warm ionised gas's dust, #42): it removes 0.026 mag (2.1×10²⁰ cm⁻² of hydrogen) per pole, a little more than Heiles 1976's bubble term (−3.72×10²⁰ cm⁻² across both hemispheres, via McKee, Parravano & Hollenbach 2015 eq. 13), and the model's polar columns now match Heiles' fit outside and across the bubble to ~8%. The rest of the excess is the smooth layers between the shell (~150–200 pc toward the poles) and ~1 kpc, 0.022 mag, where the real poles lie in low-column holes that a smooth layer cannot carry. Still pending: a follow-up to #49 that lets Edenhofer et al. 2024's 3-D map replace the smooth layers within its range would bring it in. Measured by the line query from the Sun to 100 kpc toward each pole."
     },
     {
       "key": "dust_hydrogen_per_reddening_low_column",
@@ -318,7 +329,7 @@
         9.68e+21
       ],
       "citation": "Lenz, Hensley & Doré 2017, ApJ 846, 38 (arXiv:1706.00011)",
-      "note": "HI4PI N_HI (|v_LSR| < 90 km/s) against SFD × 0.884 reddening over the 39% of the sky with N_HI < 4×10²⁰ cm⁻²; slope (1.113 ± 0.002)×10⁻²² cm² mag, ~10% systematic. The medium's extinction scale is set from this value for the solar circle's atomic layer as a whole, so the row checks the sight-line mix. Pending until the Local Bubble (#49): without it only sight lines within ~15° of the poles fall below the threshold. Measured as Lenz+17 do, a least-squares fit of E(B−V) against N_HI over sight lines from the Sun (3072 directions) below the threshold, reported as 1/slope."
+      "note": "HI4PI N_HI (|v_LSR| < 90 km/s) against SFD × 0.884 reddening over the 39% of the sky with N_HI < 4×10²⁰ cm⁻²; slope (1.113 ± 0.002)×10⁻²² cm² mag, ~10% systematic. The medium's extinction scale is set from this value for the solar circle's atomic layer as a whole, so the row checks the sight-line mix. Without the Local Bubble only sight lines within ~15° of the poles fell below the threshold; with its cavity (#49) the fit gave 8.1×10²¹, and 7.92×10²¹ once warm ionised gas (#42) added its dust, at the range's lower edge. Measured as Lenz+17 do, a least-squares fit of E(B−V) against N_HI over sight lines from the Sun (3072 directions) below the threshold, reported as 1/slope."
     },
     {
       "key": "dust_hydrogen_per_reddening_reddened",
@@ -329,15 +340,37 @@
         6.15e+21
       ],
       "citation": "Bohlin, Savage & Drake 1978, ApJ 224, 132, via Lenz, Hensley & Doré 2017 §5; Shull, Danforth & Anderson 2021, arXiv:2102.11301",
-      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49), catalogued nearby molecular clouds (#48), or turbulent structure in cold atomic gas (#46). Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+      "note": "N(H I) + 2N(H₂) against E(B−V) from ultraviolet absorption toward reddened OB stars: 5.8×10²¹ ± 6% (Bohlin+78); (6.07 ± 1.01)×10²¹ from 139 stars at |b| < 10° (Shull+21). With seeded molecular clouds (#44) in place, sight lines with molecular fraction ≥ 10% reach 6.17×10²¹ (molecular-bearing sight lines in 1–5×10²¹ give 7.57×10²¹), while all reddened disc sight lines average 8.83×10²¹ because ~80% miss discrete molecular clouds and remain smooth warm-dominated atomic gas without the Local Bubble cavity (#49) or turbulent structure in cold atomic gas (#46). Catalogued nearby clouds (#48) bring it only to 8.56×10²¹: within 1.25 kpc they hold the dust in excess of the smooth layer, a quarter of it molecular, but most of each sight line's column is still the smooth layer. The Local Bubble (#49) gives 8.44×10²¹: its cavity is a small part of a 0.5–3 kpc disc sight line. Measured as the mean ratio over line queries from the Sun to |b| < 10°, 0.5–3 kpc, with E(B−V) > 0.1 and N_H of 1–5×10²¹ cm⁻²."
+    },
+    {
+      "key": "local_bubble_shell_mass",
+      "label": "Local Bubble shell gas mass (M☉, hydrogen ×1.37)",
+      "value": 600000.0,
+      "accepted": [
+        530000.0,
+        670000.0
+      ],
+      "citation": "O'Neill, T. J. et al. 2024, ApJ 973, 136, \"The Local Bubble is a Local Chimney\" (arXiv:2403.04961); CC0 tables at doi:10.7910/DVN/INB1RB",
+      "note": "O'Neill+24 find (6.0 ± 0.7)×10⁵ M☉ of gas (hydrogen ×1.37 for helium) in the shell between the inner and outer edges of the first significant peak of Edenhofer et al. 2024's differential extinction; the range is their ±0.7. `gx_stats reduce-bubble` re-derives those edges with their method (median inner, peak and outer edges 150.5, 169 and 191 pc against their 150, 170 and 191; their mass convention gives 6.01×10⁵ M☉), and the medium lays the shell's column between them. Measured by point queries on 1 pc radial steps between the edges of each N_side 32 direction in data/local_bubble.json: every phase's hydrogen, ×1.37."
+    },
+    {
+      "key": "local_neutral_column_offset",
+      "label": "Median log₁₀ of model over measured neutral hydrogen column to stars within 10 pc (dex)",
+      "value": 0.0,
+      "accepted": [
+        -0.2,
+        0.2
+      ],
+      "citation": "Linsky, J. L., Redfield, S., Ryder, D. & Chasan-Taber, A. 2022, AJ, \"Inhomogeneity within Local Interstellar Clouds\", Table 6 (doi:10.3847/1538-3881/ac816b; arXiv:2204.02428; CC BY 4.0)",
+      "note": "Linsky+22 Table 6 lists the neutral hydrogen column toward 37 stars within 10 pc, split over the warm clouds in front of each (log N(H I) 17.6–18.5). `gx_stats reduce-local` fits the Local Interstellar Cloud and its neighbours to those paths at their mean n(H I) = 0.10 cm⁻³ (data/local_clouds.json), so the row checks that the medium carries the fitted clouds' gas, once, along real sight lines. Linsky+22's point is that density varies within each cloud by factors of a few, so single sight lines scatter by a few tenths of a dex about a uniform-density model; the range ±0.2 dex bounds the median's offset, not the scatter. Measured by line queries from the Sun to each star's direction and distance: cold plus warm atomic hydrogen over the table's total."
     },
     {
       "key": "molecular_mass",
       "label": "Molecular hydrogen mass (M☉, hydrogen only)",
-      "value": 1.0e+9,
+      "value": 1000000000.0,
       "accepted": [
-        0.7e+9,
-        1.3e+9
+        700000000.0,
+        1300000000.0
       ],
       "citation": "Heyer & Dame 2015, ARA&A 53, 583; Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
       "note": "Total Galactic molecular hydrogen mass is (1.0 ± 0.3)×10⁹ M☉, hydrogen only (Heyer & Dame 2015; Miville-Deschênes, Murray & Lee 2017 find ~0.9×10⁹ M☉ hydrogen only across 8,107 molecular clouds, research/molecular-clouds.md on branch research/molecular-clouds). Measured through the cube-average medium query enclosing the full molecular disc."
@@ -395,7 +428,7 @@
         2.0
       ],
       "citation": "Colombo et al. 2022, A&A 658, A54 (SEDIGISM; arXiv:2110.06071)",
-      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral from vertical line queries integrated over the arm half divided by the inter-arm half."
+      "note": "Colombo et al. 2022 (§5.3) put the mass in clouds in the arms at about 1.5 times that between them, over nominally 3–15 kpc within SEDIGISM's longitudes (−60° < l < 18°), and give no error; their Table 2 makes it 1.7 per area. The range, ± 0.5, and the radii here, 5–12 kpc, are this project's own choice. Measured on the gas arms of ADR 0009: the clouds in the half of each ring nearest the arms' ridges over those in the other half. The seeding is set to 1.5 on average, so the row checks that the clouds drawn keep it (until Model 34 the halves were those of the stars' two-armed spiral). The range reaches 1, so this row cannot tell a galaxy with arms from one without: molecular_arm_mask_contrast can."
     },
     {
       "key": "molecular_cloud_count",
@@ -422,10 +455,10 @@
     {
       "key": "molecular_mass_max_inner",
       "label": "Inner-disc molecular cloud upper truncation mass (M☉)",
-      "value": 1.0e+7,
+      "value": 10000000.0,
       "accepted": [
-        0.7e+7,
-        1.3e+7
+        7000000.0,
+        13000000.0
       ],
       "citation": "Rice et al. 2016, ApJ 822, 52 (arXiv:1602.02791)",
       "note": "Inner-Galaxy (R < R₀) molecular cloud mass function is truncated at (1.0 ± 0.2)×10⁷ M☉ (Rice et al. 2016; research/molecular-clouds.md on branch research/molecular-clouds). Measured as the maximum inner-disc seeded molecular cloud mass."
@@ -465,14 +498,377 @@
     },
     {
       "key": "molecular_centroid_14kpc",
-      "label": "Molecular gas vertical centroid at 14 kpc toward l = 90° (pc)",
+      "label": "Molecular gas vertical centroid, 13–15 kpc, in the Exeter–FCRAO survey's area (pc)",
       "value": 150.0,
       "accepted": [
         100.0,
         200.0
       ],
       "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937); Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (arXiv:1610.05918)",
-      "note": "Outer molecular gas vertical centroid rises from near the mid-plane at R₀ to ~150 pc above the plane at R = 14 kpc toward l = 90° (Roman-Duval et al. 2016; Miville-Deschênes, Murray & Lee 2017; research/gas-phases.md on branch research/gas-phases). Pending until the gas warp (#41) bends the shared gas mid-plane. Measured through point queries as the molecular-density-weighted mean vertical coordinate in 13–15 kpc within 20° of the l = 90° azimuth."
+      "note": "Roman-Duval et al. 2016 §4.6: the outer molecular disc's centroid rises from a few pc at R₀ to 150 pc at R = 14 kpc (their Fig. 16 reads ~127 pc at 13–14 kpc and ~25 pc at 14–15 kpc). That is a mean over the Exeter–FCRAO survey's area, l 55–100° at −1.4° ≤ b ≤ 1.9° and l 135–165° at −3.6° ≤ b ≤ 5.6°, whose first strip ends below the warped layer toward l = 90°, so it is not the layer's height there. Measured over the same area: the mass-weighted mean d·tan b of molecular clouds at 13–15 kpc, pooled over 64 seeds. Miville-Deschênes, Murray & Lee 2017 confirm only the sign: above the plane toward l = 90°, below toward l = 270°."
+    },
+    {
+      "key": "molecular_centroid_14kpc_layer",
+      "label": "Molecular gas vertical centroid toward l = 90 ± 20°, 13–15 kpc, the whole layer (pc)",
+      "value": 150.0,
+      "accepted": [
+        100.0,
+        200.0
+      ],
+      "citation": "Roman-Duval et al. 2016, ApJ 818, 144 (arXiv:1601.00937), as #37 states it: ≈ 150 pc at 14 kpc toward l = 90°",
+      "note": "#37's check as written: every latitude toward l = 90°, not only the survey's (molecular_centroid_14kpc). The measurement stops at b = 1.9° there, so a miss here says as much about the survey's edge as about the warp. Pooled over 64 seeds."
+    },
+    {
+      "key": "warm_ionised_mass",
+      "label": "Warm ionised hydrogen mass (M☉, hydrogen only)",
+      "value": 2000000000.0,
+      "accepted": [
+        1130000000.0,
+        2600000000.0
+      ],
+      "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3 (the Kalberla et al. 2007 mass model); Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359)",
+      "note": "KK09 §3 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); it is an output of the Kalberla et al. 2007 dynamical mass model, which integrates to R ≤ 60 kpc and fixes its diffuse ionised gas from pre-2008 constraints (Kalberla 2003), not a measurement. Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium with her Σ = 1.42 m_p N (≳ 1.13×10⁹ M☉ hydrogen only). Range†: the spread of the two sources (research/gas-phases.md: † spans the sources' spread), from Ferrière's hydrogen-only lower bound to KK09 + 30%. (An earlier ±30% about KK09 alone left Ferrière's value outside.) Every pulsar-fitted electron component the medium takes (YMW16's thick disc, thin ring and spiral-arm gas, the last on the medium's gas arms) integrates to ~1.2×10⁹ M☉ of hydrogen; KK09's 2×10⁹ would need a perpendicular column near NE2001's ~32 pc cm⁻³, above the 19–26 #37 scores. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
+    },
+    {
+      "key": "warm_ionised_perpendicular_column",
+      "label": "Warm ionised perpendicular column n₀H at Sol, one side (pc cm⁻³)",
+      "value": 18.9,
+      "accepted": [
+        18.0,
+        26.0
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "The perpendicular dispersion measure of the diffuse warm ionised gas: YMW16's thick disc n₁₀H₁ = 18.9 ± 0.9 pc cm⁻³ (sech²), Gaensler et al. 2008's n₀H = 25.6 pc cm⁻³ (exponential, from high-latitude pulsars avoiding H II regions and arms); #37 scores 19–26. Range: YMW16's lower 1σ to Gaensler's value. Measured by the line query from the gas mid-plane to 100 kpc up and down, both sides averaged, above and below Sol (the pulsars are local, and Gaensler et al. drop arm sight lines; a solar-circle mean would add the spiral-arm ionised gas); warm ionised gas only (the hot phases add free electrons a dispersion measure would also count)."
+    },
+    {
+      "key": "warm_ionised_midplane_density_solar",
+      "label": "Warm ionised mid-plane density at Sol, the diffuse layer (cm⁻³)",
+      "value": 0.0113,
+      "accepted": [
+        0.0109,
+        0.015
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448); Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "YMW16's thick disc n₁₀ = 0.01132 ± 0.00043 cm⁻³; Gaensler et al. 2008's ⟨n_e⟩₀ = 0.014 ± 0.001 cm⁻³ (the robust quantity is the product with the height, warm_ionised_perpendicular_column). Range: YMW16's lower 1σ to Gaensler's upper 1σ. Measured by the point query at the gas mid-plane beside Sol, the mean of the points 500 pc either way along the solar circle, between the gas arms, as the local pulsars measure it, and beyond the Local Bubble (#49), whose cavity keeps YMW16's J_LB = 0.48 of the layer; YMW16's thin disc adds its tail there (~0.0015 cm⁻³). H II regions' gas is left out (#50): their bubbles, and the halos of spiral-arm gas their leaked light ionises, one of which reaches a probe point."
+    },
+    {
+      "key": "warm_ionised_ring_peak_density",
+      "label": "Warm ionised mid-plane density at its 3–5 kpc peak, the thin ring (cm⁻³)",
+      "value": 0.404,
+      "accepted": [
+        0.353,
+        0.455
+      ],
+      "citation": "Yao, Manchester & Wang 2017, ApJ 835, 29, Table 2 (arXiv:1610.09448)",
+      "note": "YMW16's thin disc: n₂₀ = 0.404 ± 0.051 cm⁻³ in a ring at 4 kpc (sech² radially over 1.2 kpc). Range ±1σ. Measured by point queries at the gas mid-plane, the maximum over 3–5 kpc of the ring means (it includes the thick disc's 0.011 cm⁻³ there)."
+    },
+    {
+      "key": "warm_ionised_filling_factor_midplane",
+      "label": "Warm ionised volume filling factor at the mid-plane, R₀",
+      "value": 0.04,
+      "accepted": [
+        0.03,
+        0.05
+      ],
+      "citation": "Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "Gaensler et al. 2008: the warm ionised gas's volume filling factor is 0.04 ± 0.01 at the mid-plane, rising as e^{|z|/0.70 kpc} to ~0.3 at |z| ≈ 1–1.5 kpc (from ⟨n_e⟩ by dispersion measure and n_c by emission measure). Range ±1σ. Measured by the point query's filling factor at the gas mid-plane around the solar circle."
+    },
+    {
+      "key": "warm_ionised_filling_factor_1_25kpc",
+      "label": "Warm ionised volume filling factor 1.25 kpc above the mid-plane, R₀",
+      "value": 0.3,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Gaensler, Madsen, Chatterjee & Mao 2008, PASA 25, 184 (arXiv:0808.2550)",
+      "note": "Gaensler et al. 2008: the filling factor reaches ~30% at |z| ≈ 1–1.5 kpc. Range ±0.1†, for the 'about'. Measured by the point query 1.25 kpc above the gas mid-plane around the solar circle."
+    },
+    {
+      "key": "warm_ionised_temperature_midplane",
+      "label": "Warm ionised temperature at the mid-plane, Sol (K)",
+      "value": 7000.0,
+      "accepted": [
+        6000.0,
+        8000.0
+      ],
+      "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Madsen, Reynolds & Haffner 2006, ApJ 652, 401",
+      "note": "Temperatures from [N II]/Hα and [S II]/Hα with WHAM: ~7000 K near the plane (#37's example), the ratios and so the temperature rising with height. Range ±1000 K†. Measured by the point query's derived temperature at the gas mid-plane beside Sol, 500 pc either way along the solar circle beyond the Local Bubble (WHAM's high-latitude sight lines; the derived temperature depends on the local density, which a solar-circle mean would raise with the arms' ionised gas)."
+    },
+    {
+      "key": "warm_ionised_temperature_1kpc",
+      "label": "Warm ionised temperature 1 kpc above the mid-plane, Sol (K)",
+      "value": null,
+      "accepted": [
+        9000.0,
+        12000.0
+      ],
+      "citation": "Haffner, Reynolds & Tufte 1999, ApJ 523, 223; Reynolds, Haffner & Tufte 1999, ApJ 525, L21",
+      "note": "[N II]/Hα rises with |z| so that the warm ionised gas exceeds 9000 K by |z| ≈ 1 kpc (#37: '> 9000 K by 1 kpc'); Reynolds, Haffner & Tufte 1999 explain the rise by a supplemental heating ∝ n_e, which keeps the gas near 10⁴ K where it is thinnest, so the range stops at 12 000 K. Measured by the point query's derived temperature 1 kpc above the gas mid-plane beside Sol (500 pc either way along the solar circle)."
+    },
+    {
+      "key": "cold_atomic_temperature",
+      "label": "Cold atomic temperature at the mid-plane, R₀ (K)",
+      "value": 100.0,
+      "accepted": [
+        50.0,
+        100.0
+      ],
+      "citation": "Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359); Heiles & Troland 2003, ApJ 586, 1067",
+      "note": "Ferrière 2001 Table I: cold atomic gas at 50–100 K (#37: '~100 K'); Heiles & Troland 2003 find a mass-weighted cold-gas temperature of ~70 K. Range: Ferrière's span. Measured by the point query's derived temperature at the gas mid-plane around the solar circle."
+    },
+    {
+      "key": "hot_disc_mass",
+      "label": "Hot disc hydrogen mass, both sides (M☉, hydrogen only)",
+      "value": 73500000.0,
+      "accepted": [
+        50000000.0,
+        116000000.0
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, eq. 11 and Table 3 (arXiv:1806.04832)",
+      "note": "Nakashima et al. 2018 quote ~5×10⁷ M☉ for the hot disc, integrating μ m_p n (μ = 0.61, so n counts every particle) over 0 ≤ z ≤ 30 kpc and R ≤ 30 kpc: one side of the disc. Both sides hold 1.0×10⁸ M☉ of gas, 7.35×10⁷ M☉ of hydrogen at ×1.36. Range: their n₀ = 3.8 (+2.2/−1.2)×10⁻³ cm⁻³ scales it by 0.68–1.58. Measured through the cube-average query over a 60 kpc cube about the Galactic centre."
+    },
+    {
+      "key": "hot_disc_scale_height",
+      "label": "Hot disc exponential scale height, 3–8 kpc above the mid-plane at R₀ (kpc)",
+      "value": 2.7,
+      "accepted": [
+        2.0,
+        3.5
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, Table 3 (arXiv:1806.04832)",
+      "note": "Nakashima et al. 2018 fit n₀ e^{−R/R₀} e^{−|z|/z₀} to Suzaku emission measures: z₀ = 2.7 (+0.8/−0.7) kpc. Range ±1σ. Measured from point queries at R₀ 3 and 8 kpc above the gas mid-plane."
+    },
+    {
+      "key": "hot_disc_scale_length",
+      "label": "Hot disc exponential scale length, 4–14 kpc, 3 kpc above the mid-plane (kpc)",
+      "value": 7.0,
+      "accepted": [
+        5.3,
+        9.1
+      ],
+      "citation": "Nakashima et al. 2018, ApJ 862, 34, Table 3 (arXiv:1806.04832)",
+      "note": "Nakashima et al. 2018: R₀ = 7.0 (+2.1/−1.7) kpc. Range ±1σ. Measured from point queries at R = 4 and 14 kpc, 3 kpc above the gas mid-plane."
+    },
+    {
+      "key": "hot_halo_mass_50kpc",
+      "label": "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)",
+      "value": 2790000000.0,
+      "accepted": [
+        2570000000.0,
+        3010000000.0
+      ],
+      "citation": "Miller & Bregman 2015, ApJ 800, 14 (arXiv:1412.3116)",
+      "note": "Miller & Bregman 2015: 3.8 ± 0.3 ×10⁹ M☉ of hot gas within 50 kpc (β = 0.50, T ≈ 2×10⁶ K, 0.3 Z☉), 2.79 ± 0.22 ×10⁹ M☉ of hydrogen at ×1.36. Range ±1σ. Measured from point queries: 4π ∫ r² n dr to 50 kpc along 64 directions, averaged."
+    },
+    {
+      "key": "hot_filling_factor_local",
+      "label": "Hot gas volume filling factor at the Sun",
+      "value": 0.2,
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "note": "Supernova remnants and superbubbles give hot gas ~20% of the local volume (Ferrière 1998; McKee & Ostriker's ~70% is now thought too high). Range: a factor of 2† (research/gas-phases.md on branch research/gas-phases). Measured by the point query's filling factor of hot disc gas at the Sun: its density over the interior density of hot cavities, the Local Bubble's (Snowden et al. 2014, ApJ 791, L14)."
+    },
+    {
+      "key": "field_local_total",
+      "label": "Total magnetic field strength, rms over 1 kpc around the Sun (µG)",
+      "value": 6.0,
+      "accepted": [
+        4.0,
+        8.0
+      ],
+      "citation": "Beck 2001, Space Sci. Rev. 99, 243",
+      "note": "Equipartition total field near the Sun, 6 ± 2 µG (research/magnetic-field-cosmic-rays.md §4). Range ±1σ. Measured as the rms, over a 1 kpc-radius disc around the Sun sampled every 100 pc, of the field query's total rms: UF23's coherent field striated by 1 + ξ, UF26's random field and, inside the Fermi bubbles, their 8.4 µG (Unger & Farrar 2024, ApJ 970, 95 (UF23; arXiv:2311.12120); Unger & Farrar 2026 (UF26, arXiv:2608.21293))."
+    },
+    {
+      "key": "field_local_regular",
+      "label": "Regular (coherent) magnetic field, rms over 1 kpc around the Sun (µG)",
+      "value": 2.0,
+      "accepted": [
+        1.2,
+        5.0
+      ],
+      "citation": "Beck 2001, Space Sci. Rev. 99, 243; Han et al. 2006, ApJ 642, 868",
+      "note": "Han et al. 2006 find ≈ 2 µG locally from pulsar rotation measures; Beck 2001 brackets the regular field between 1.4 ± 0.2 µG (pulsar RMs, a lower limit) and 4 ± 1 µG (polarisation, an upper limit, which includes the striated field). Range: from the lower limit's −1σ to the upper limit's +1σ. The Sun sits near a sign change of UF23's azimuthal field (|B| = 0.29 µG at the Sun itself), so the field is scored as a kpc-scale rms (research note §1.4: UF23 base gives 1.26 µG). Measured like field_local_total, coherent field only."
+    },
+    {
+      "key": "field_rm_polar_antisymmetric",
+      "label": "Polar-cap rotation measures, half of south minus north, |b| > 77° (rad m⁻²)",
+      "value": 3.15,
+      "accepted": [
+        2.72,
+        3.58
+      ],
+      "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
+      "note": "Mao et al. 2010: mean RM of extragalactic sources 0.0 ± 0.5 rad m⁻² over the north polar cap and +6.3 ± 0.7 over the south (|b| > 77°). A field mirror-symmetric in its disc and antisymmetric in its halo, as UF23's is, can produce only the antisymmetric half-difference, (6.3 − 0.0)/2 = 3.15 ± 0.43. Range ±1σ. Measured by 0.812 ∫ n_e B∥ dl from the Sun to 25 kpc on 256 sight lines spread evenly over each cap, averaged over eight galaxy seeds (one seed's few warm ionised complexes in the caps, #46, move it by ±0.24; seed 42 alone gives 3.6), with the warm ionised gas's electrons: those UF23 fitted its field with (YMW16). Counting the hot phases' electrons as well gives 9.0, nearly three times as much: the medium's hot halo (Miller & Bregman 2015) and UF23's halo field are not a jointly fitted pair."
+    },
+    {
+      "key": "field_rm_polar_symmetric",
+      "label": "Polar-cap rotation measures, mean of north and south, |b| > 77° (rad m⁻²)",
+      "value": 3.15,
+      "accepted": [
+        2.72,
+        3.58
+      ],
+      "citation": "Mao et al. 2010, ApJ 714, 1170 (arXiv:1003.4519)",
+      "note": "The other half of Mao et al. 2010's caps: (0.0 + 6.3)/2 = 3.15 ± 0.43. Range ±1σ. No mirror-symmetric global field gives it (UF23 does not); Mao et al. read the caps as no coherent vertical field in the north and one in the south. Pending a north–south asymmetric local field (follow-up). Measured like field_rm_polar_antisymmetric."
+    },
+    {
+      "key": "field_synchrotron_index_high",
+      "label": "High-latitude synchrotron temperature spectral index, 2.3–33 GHz",
+      "value": 3.22,
+      "accepted": [
+        3.14,
+        3.3
+      ],
+      "citation": "Krachmalnicoff et al. 2018, A&A 618, A166 (arXiv:1802.01145)",
+      "note": "The polarised synchrotron SED of the southern intermediate- and high-latitude sky from S-PASS (2.3 GHz), WMAP and Planck (to 33 GHz) is a power law with β = 3.22 ± 0.08 (brightness temperature); Fuskeland et al. 2021 (A&A 646, A69) find 3.2–3.3 at high latitude; Planck 2016 XLII's effective 408 MHz–30 GHz index is 3.1. Polarised and total synchrotron share one index for one electron population. Range ±1σ. Measured from total-intensity emissivities ∫ n(E) B⊥ F(ν/ν_c) dE of the field query's B⊥ and the cosmic-ray query's electrons and positrons, integrated from the Sun to 25 kpc at |b| = 45°, 70° and 90°, weighted by the sky they stand for."
+    },
+    {
+      "key": "field_synchrotron_index",
+      "label": "High-latitude synchrotron temperature spectral index, 0.408–7.5 GHz",
+      "value": 2.76,
+      "accepted": [
+        2.65,
+        2.87
+      ],
+      "citation": "Platania et al. 1998, ApJ 505, 473 (arXiv:astro-ph/9707252)",
+      "note": "2.76 ± 0.11 over 0.408–7.5 GHz (Haslam and Reich & Reich maps with Platania et al.'s 1–10 GHz data); 408–1420 MHz values range over ~2.3–3.0 (Reich & Reich 1988). Range ±1σ. Pending (follow-up): synchrotron at these frequencies comes from 3–20 GeV electrons, where Bisschoff et al. 2019's local spectrum, fitted to Voyager 1 and PAMELA, has index 2.9–3.4 (AMS-02 measures 3.3 at 20–40 GeV); in the medium's fields that gives 3.1–3.2, as Planck XLII's and UF23's ~3.1–3.15 also assume. Reaching 2.76 would need a local electron spectrum near E^−2.5 there, which the direct measurements exclude; the tension is in the published data, not resolved here. Measured like field_synchrotron_index_high."
+    },
+    {
+      "key": "cr_local_protons_10gev",
+      "label": "Local proton intensity at 10 GeV (m⁻² s⁻¹ sr⁻¹ GeV⁻¹)",
+      "value": 26.12,
+      "accepted": [
+        23.5,
+        28.7
+      ],
+      "citation": "Bisschoff, Potgieter & Aslam 2019, ApJ 878, 59, eq. 14 (arXiv:1902.10438)",
+      "note": "Bisschoff et al.'s local interstellar spectrum at 10 GeV kinetic energy. Range ±10%, the spread between their fit and AMS-02's modulated data near 10 GeV. Measured by the cosmic-ray query at the Sun, which reproduces the local spectrum there by construction; the row guards the normalisation."
+    },
+    {
+      "key": "cr_local_electrons_10gev",
+      "label": "Local electron intensity at 10 GeV (m⁻² s⁻¹ sr⁻¹ GeV⁻¹)",
+      "value": 0.2736,
+      "accepted": [
+        0.246,
+        0.301
+      ],
+      "citation": "Bisschoff, Potgieter & Aslam 2019, ApJ 878, 59, eq. 12 (arXiv:1902.10438)",
+      "note": "Bisschoff et al.'s electron local interstellar spectrum at 10 GeV. Range ±10%, as for protons. Measured by the cosmic-ray query at the Sun."
+    },
+    {
+      "key": "cr_local_electron_index_high",
+      "label": "Local electron spectral index, 100–500 GeV",
+      "value": 3.18,
+      "accepted": [
+        3.1,
+        3.26
+      ],
+      "citation": "Aguilar et al. (AMS-02) 2019, PRL 122, 101101",
+      "note": "AMS-02's electron spectrum hardens from index 3.295 to 3.180 ± 0.008 above 42.1 GeV. Range ±0.08†, which takes in DAMPE's and Fermi-LAT's ~3.1 for electrons plus positrons. Measured from the cosmic-ray query's electron intensity at the Sun at 100 and 500 GeV."
+    },
+    {
+      "key": "cr_local_proton_index_tev",
+      "label": "Local proton spectral index, 1–5 TeV",
+      "value": 2.716,
+      "accepted": [
+        2.58,
+        2.78
+      ],
+      "citation": "Aguilar et al. (AMS-02) 2015, PRL 114, 171103; An et al. (DAMPE) 2019, Sci. Adv. 5, eaax3793",
+      "note": "AMS-02: index 2.849 hardening by 0.133 above 336 GV, 2.716 at TeV energies; DAMPE measures 2.60 between its ~0.5 TeV hardening and 14 TeV softening. Range: DAMPE −0.02 to AMS-02 +0.06. Measured from the cosmic-ray query's proton intensity at the Sun at 1 and 5 TeV."
+    },
+    {
+      "key": "cr_proton_ring_6_8kpc",
+      "label": "Cosmic-ray proton density in the 6–8 kpc ring over the 8–12 kpc ring (10 GeV, gas-weighted)",
+      "value": 1.26,
+      "accepted": [
+        1.12,
+        1.41
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "γ-ray emissivity per H atom above 1 GeV (Fig. 7): 2.90 × 10⁻²⁷ in the 6–8 kpc ring and 2.30 × 10⁻²⁷ in the 8–12 kpc ring, ratio 1.26; the error bars, 0.030 and 0.040 dex, combine to ±0.05 dex. Range ±1σ. Measured as the atomic-column-weighted mean proton intensity at 10 GeV on the gas mid-plane over each ring (0.5 kpc radii, 8 azimuths), as Fermi weights a ring by its gas."
+    },
+    {
+      "key": "cr_proton_ring_12_25kpc",
+      "label": "Cosmic-ray proton density in the 12–25 kpc ring over the 8–12 kpc ring (10 GeV, gas-weighted)",
+      "value": 0.55,
+      "accepted": [
+        0.49,
+        0.62
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "Fig. 7: 1.27 × 10⁻²⁷ over 2.30 × 10⁻²⁷, ratio 0.55 ± 0.05 dex (error bars 0.030 and 0.040 dex combined). Range ±1σ. Measured like cr_proton_ring_6_8kpc."
+    },
+    {
+      "key": "cr_proton_index_outer",
+      "label": "Proton index, 10–100 GeV, 12–25 kpc ring minus 8–12 kpc ring",
+      "value": 0.205,
+      "accepted": [
+        0.135,
+        0.275
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "Photon index above 2 GeV (Fig. 6), which tracks the proton index: 2.806 in the 12–25 kpc ring and 2.601 in the 8–12 kpc ring, each ±0.05. Range: the two combined, ±0.07. Measured from the gas-weighted ring proton intensities at 10 and 100 GeV."
+    },
+    {
+      "key": "cr_proton_index_inner",
+      "label": "Proton index, 10–100 GeV, 6–8 kpc ring minus 8–12 kpc ring",
+      "value": -0.094,
+      "accepted": [
+        -0.164,
+        -0.024
+      ],
+      "citation": "Yang, Aharonian & Evoli 2016, PRD 93, 123007 (arXiv:1602.04710 v1), digitised from the figure source in the arXiv e-print (data/README.md)",
+      "note": "Fig. 6: 2.507 in the 6–8 kpc ring minus 2.601, each ±0.05. Range ±0.07. Measured like cr_proton_index_outer."
+    },
+    {
+      "key": "fermi_bubble_latitude",
+      "label": "Fermi bubbles' latitude extent toward ℓ = 0 (deg)",
+      "value": 52.0,
+      "accepted": [
+        48.0,
+        58.0
+      ],
+      "citation": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044; Ackermann et al. 2014, ApJ 793, 64",
+      "note": "The bubbles reach |b| ≈ 50° (Su et al. 2010) to 55° (Ackermann et al. 2014's template). Range: both, ±3°†. Measured as the latitude toward ℓ = 0 above which a sight line from the Sun no longer crosses the cosmic-ray query's bubble template at weight ≥ ½ (bisection)."
+    },
+    {
+      "key": "fermi_bubble_longitude",
+      "label": "Fermi bubbles' longitude half-width (deg)",
+      "value": 20.0,
+      "accepted": [
+        17.0,
+        23.0
+      ],
+      "citation": "Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
+      "note": "Each bubble is ~40° wide in longitude. Range ±3°†. Measured as the widest longitude, over b = 15–40° every 5°, at which sight lines still cross the template at weight ≥ ½. The bubbles' observed 5° tilt toward negative longitude is not modelled."
+    },
+    {
+      "key": "erosita_bubble_height",
+      "label": "eROSITA bubbles' height above the Galactic centre (kpc)",
+      "value": 14.0,
+      "accepted": [
+        12.0,
+        16.0
+      ],
+      "citation": "Predehl et al. 2020, Nature 588, 227",
+      "note": "The eROSITA bubbles extend ~14 kpc above and below the Galactic centre. Range ±2 kpc†, for the '~'. Measured on the axis as the height where the point query's hot halo gas temperature is midway between the undisturbed halo's (at 40 kpc) and its warmest."
+    },
+    {
+      "key": "erosita_shell_temperature",
+      "label": "eROSITA bubble shell temperature (keV)",
+      "value": 0.3,
+      "accepted": [
+        0.25,
+        0.35
+      ],
+      "citation": "Predehl et al. 2020, Nature 588, 227",
+      "note": "Shell kT ≈ 0.3 keV, a Mach 1.5 shock into 0.2 keV halo gas (Methods). Range ±0.05 keV†. Measured by the point query's hot halo temperature at the shell's density peak, 3.5 kpc from the northern bubble's centre."
     },
     {
       "key": "sky_plane_v",
@@ -503,6 +899,2695 @@
         300
       ],
       "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #43. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_plane_pole_ratio",
+      "label": "Plane/pole median V flux ratio",
+      "value": 7.2,
+      "accepted": [
+        5.0,
+        10.0
+      ],
+      "citation": "GalaxySim #7 S3 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_cosecant_s10",
+      "label": "Cosecant law I·sin|b| at |b| > 15° (S10(V))",
+      "value": 40,
+      "accepted": [
+        30,
+        50
+      ],
+      "citation": "GalaxySim #7 S4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Method: Melchior, Combes & Gould 2007, A&A 462, 965.",
+      "note": "Mean flux per |b| bin from 15–20° to 80–90°, times sin of the bin centre, averaged over the bins. S10(V) = 10^(−0.4(μ_V − 27.78)) (Leinert et al. 1998 Table 2 via Nawar et al. 2010, arXiv:1011.2941)."
+    },
+    {
+      "key": "sky_latitude_00_02",
+      "label": "Median integrated V, |b| 0–2° (mag/arcsec²)",
+      "value": 22.0,
+      "accepted": [
+        21.7,
+        22.3
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_02_05",
+      "label": "Median integrated V, |b| 2–5° (mag/arcsec²)",
+      "value": 21.96,
+      "accepted": [
+        21.66,
+        22.26
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_05_10",
+      "label": "Median integrated V, |b| 5–10° (mag/arcsec²)",
+      "value": 22.09,
+      "accepted": [
+        21.79,
+        22.39
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_10_15",
+      "label": "Median integrated V, |b| 10–15° (mag/arcsec²)",
+      "value": 22.42,
+      "accepted": [
+        22.12,
+        22.72
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_15_20",
+      "label": "Median integrated V, |b| 15–20° (mag/arcsec²)",
+      "value": 22.69,
+      "accepted": [
+        22.39,
+        22.99
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_20_30",
+      "label": "Median integrated V, |b| 20–30° (mag/arcsec²)",
+      "value": 23.04,
+      "accepted": [
+        22.74,
+        23.34
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_30_40",
+      "label": "Median integrated V, |b| 30–40° (mag/arcsec²)",
+      "value": 23.39,
+      "accepted": [
+        23.09,
+        23.69
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_40_50",
+      "label": "Median integrated V, |b| 40–50° (mag/arcsec²)",
+      "value": 23.64,
+      "accepted": [
+        23.34,
+        23.94
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_50_60",
+      "label": "Median integrated V, |b| 50–60° (mag/arcsec²)",
+      "value": 23.8,
+      "accepted": [
+        23.5,
+        24.1
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_60_70",
+      "label": "Median integrated V, |b| 60–70° (mag/arcsec²)",
+      "value": 23.92,
+      "accepted": [
+        23.62,
+        24.22
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_70_80",
+      "label": "Median integrated V, |b| 70–80° (mag/arcsec²)",
+      "value": 24.0,
+      "accepted": [
+        23.7,
+        24.3
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_latitude_80_90",
+      "label": "Median integrated V, |b| 80–90° (mag/arcsec²)",
+      "value": 24.12,
+      "accepted": [
+        23.82,
+        24.42
+      ],
+      "citation": "GalaxySim #7 S5 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_000",
+      "label": "Median integrated V, l 0–30°, |b| < 5° (mag/arcsec²)",
+      "value": 21.94,
+      "accepted": [
+        21.54,
+        22.34
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_030",
+      "label": "Median integrated V, l 30–60°, |b| < 5° (mag/arcsec²)",
+      "value": 22.25,
+      "accepted": [
+        21.85,
+        22.65
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_060",
+      "label": "Median integrated V, l 60–90°, |b| < 5° (mag/arcsec²)",
+      "value": 21.82,
+      "accepted": [
+        21.42,
+        22.22
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_090",
+      "label": "Median integrated V, l 90–120°, |b| < 5° (mag/arcsec²)",
+      "value": 22.08,
+      "accepted": [
+        21.68,
+        22.48
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_120",
+      "label": "Median integrated V, l 120–150°, |b| < 5° (mag/arcsec²)",
+      "value": 22.51,
+      "accepted": [
+        22.11,
+        22.91
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_150",
+      "label": "Median integrated V, l 150–180°, |b| < 5° (mag/arcsec²)",
+      "value": 22.41,
+      "accepted": [
+        22.01,
+        22.81
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_180",
+      "label": "Median integrated V, l 180–210°, |b| < 5° (mag/arcsec²)",
+      "value": 22.15,
+      "accepted": [
+        21.75,
+        22.55
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_210",
+      "label": "Median integrated V, l 210–240°, |b| < 5° (mag/arcsec²)",
+      "value": 21.95,
+      "accepted": [
+        21.55,
+        22.35
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_240",
+      "label": "Median integrated V, l 240–270°, |b| < 5° (mag/arcsec²)",
+      "value": 21.88,
+      "accepted": [
+        21.48,
+        22.28
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_270",
+      "label": "Median integrated V, l 270–300°, |b| < 5° (mag/arcsec²)",
+      "value": 21.53,
+      "accepted": [
+        21.13,
+        21.93
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_300",
+      "label": "Median integrated V, l 300–330°, |b| < 5° (mag/arcsec²)",
+      "value": 21.56,
+      "accepted": [
+        21.16,
+        21.96
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_longitude_330",
+      "label": "Median integrated V, l 330–360°, |b| < 5° (mag/arcsec²)",
+      "value": 21.74,
+      "accepted": [
+        21.34,
+        22.14
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_faintest_l",
+      "label": "Centre of faintest 60° plane sector (deg)",
+      "value": 150,
+      "accepted": [
+        150,
+        150
+      ],
+      "citation": "GalaxySim #7 S6 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "note": "60° windows every 30° as for sky_brightest_l; the faintest stretch of the plane is Perseus–Auriga, l ≈ 120–180°."
+    },
+    {
+      "key": "sky_polar_bv",
+      "label": "Median integrated B − V, |b| > 60°",
+      "value": 0.78,
+      "accepted": [
+        0.7,
+        0.86
+      ],
+      "citation": "GalaxySim #7 S7 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which here read 0.09 mag redder than the light's own B − V."
+    },
+    {
+      "key": "sky_plane_bv",
+      "label": "Median integrated B − V, |b| < 5°",
+      "value": 0.99,
+      "accepted": [
+        0.89,
+        1.09
+      ],
+      "citation": "GalaxySim #7 §3.1 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which here read 0.23 mag redder than the light's own B − V: mixing blue and red disc stars makes about 0.12 of it, and light from different depths of dust adds the rest. The 0–2° and 2–5° bins both read 0.99. ±0.10 widens S7's ±0.08 for the plane's larger colour-conversion scatter in crowded, reddened fields."
+    },
+    {
+      "key": "sky_inner_anticentre_bv",
+      "label": "Plane B − V, l 330–30° minus 150–210°",
+      "value": 0.5,
+      "accepted": [
+        0.3,
+        0.7
+      ],
+      "citation": "GalaxySim #7 S8 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
+      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which read redder than the light's own B − V by 0.36 mag towards the dustier inner Galaxy and 0.18 at the anticentre, so they widen this difference by 0.18."
+    },
+    {
+      "key": "sky_south_minus_north",
+      "label": "South minus north median V, |b| 2–10° (mag)",
+      "value": -0.25,
+      "accepted": [
+        -0.4,
+        -0.1
+      ],
+      "citation": "GalaxySim #7 S9 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_aquila_rift",
+      "label": "Aquila Rift: l 20–40°, b 0 to +5° minus b −6 to −1° (mag)",
+      "value": 0.95,
+      "accepted": [
+        0.5,
+        1.5
+      ],
+      "citation": "GalaxySim #7 S10 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distances: Zucker et al. 2019, ApJ 879, 125; 2020, A&A 633, A51."
+    },
+    {
+      "key": "sky_ophiuchus_split",
+      "label": "Ophiuchus: l 0–10°, b +2 to +8° minus l 350–10°, b −8 to −2° (mag)",
+      "value": 1.2,
+      "accepted": [
+        0.6,
+        1.8
+      ],
+      "citation": "GalaxySim #7 S11 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distance: Zucker et al. 2019, ApJ 879, 125."
+    },
+    {
+      "key": "sky_coalsack",
+      "label": "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)",
+      "value": 0.46,
+      "accepted": [
+        0.2,
+        0.7
+      ],
+      "citation": "GalaxySim #7 §4 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms. Cloud distance: Zucker et al. 2020, A&A 633, A51.",
+      "note": "The Gaia map gives 21.60 inside against 21.38 on the Crux/Centaurus side and 20.90 on the Carina side (0.22 and 0.70 mag); the value is their mean and the range spans both. Flanks: l 290–297° and 308–315° at |b| < 3°. The Coalsack is ~5° across, so it is diluted at 1.8° pixels."
+    },
+    {
+      "key": "sky_integrated_v",
+      "label": "Integrated V of all starlight (mag)",
+      "value": -6.64,
+      "accepted": [
+        -6.84,
+        -6.44
+      ],
+      "citation": "GalaxySim #7 S13 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms."
+    },
+    {
+      "key": "sky_scattered_share",
+      "label": "Scattered starlight / starlight",
+      "value": 0.25,
+      "accepted": [
+        0.2,
+        0.35
+      ],
+      "citation": "Leinert et al. 1998 via Masana et al. 2021, MNRAS 501, 5443 (arXiv:2101.01500), §5.2; Toller 1981 cap 0.35; project targets #37.",
+      "note": "Starlight scattered by dust (across the sky and in reflection nebulae) over the integrated starlight, whole sky, V band, from Sol (seed 42)."
+    },
+    {
+      "key": "outside_abs_mag_b",
+      "label": "Face-on M_B (Vega)",
+      "value": -20.36,
+      "accepted": [
+        -20.66,
+        -20.06
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−19.59 ± 0.25 − 5 log h), at h = 0.7",
+      "note": "Face-on (b/a 0.8–1.0), dust included. Measured by summing the face-on view's flux at 10 pc."
+    },
+    {
+      "key": "outside_abs_mag_v",
+      "label": "Face-on M_V (Vega)",
+      "value": -21.25,
+      "accepted": [
+        -21.55,
+        -20.95
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−20.48 ± 0.24 − 5 log h), at h = 0.7"
+    },
+    {
+      "key": "outside_abs_mag_ks",
+      "label": "Face-on M_Ks (AB)",
+      "value": -22.33,
+      "accepted": [
+        -22.58,
+        -22.08
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459 (arXiv:2106.14900), Table A3 (−21.56 ± 0.20 − 5 log h), at h = 0.7",
+      "note": "The model's Vega Ks plus 1.85 (Blanton & Roweis 2007, AJ 133, 734, Table 1)."
+    },
+    {
+      "key": "outside_color_bv",
+      "label": "Integrated B − V (Vega)",
+      "value": 0.8,
+      "accepted": [
+        0.7,
+        0.9
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (0.80 ± 0.05); Bland-Hawthorn & Gerhard 2016 Table 2 gives 0.73",
+      "note": "Tolerance doubled for model systematics (research/outside-view-reference.md on branch research/outside-view-reference)."
+    },
+    {
+      "key": "outside_color_gr",
+      "label": "Integrated g − r (AB)",
+      "value": 0.73,
+      "accepted": [
+        0.65,
+        0.81
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A1 (0.73 ± 0.04); Licquia, Newman & Brinchmann 2015, ApJ 809, 96: 0.682 +0.066/−0.056"
+    },
+    {
+      "key": "outside_color_uv",
+      "label": "Integrated U − V (Vega)",
+      "value": 1.11,
+      "accepted": [
+        0.91,
+        1.31
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A2 (1.11 ± 0.12)"
+    },
+    {
+      "key": "outside_color_nuv_r",
+      "label": "Integrated NUV − r (AB)",
+      "value": 3.6,
+      "accepted": [
+        3.0,
+        4.2
+      ],
+      "citation": "Fielder et al. 2021, MNRAS 508, 4459, Table A1 (3.60 ± 0.38)",
+      "note": "±0.60 as project target #37 has it. GALEX NUV and SDSS r, face-on, AB magnitudes, starlight through the medium's dust."
+    },
+    {
+      "key": "outside_scale_length_v",
+      "label": "Face-on V disc scale length, 5–11 kpc (kpc)",
+      "value": 2.71,
+      "accepted": [
+        2.4,
+        3.1
+      ],
+      "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): visible 2.71 +0.22/−0.20 kpc",
+      "note": "Exponential fit to the ring-averaged face-on profile (0.5 kpc rings) from 5 kpc, outside the bar, to 11 kpc."
+    },
+    {
+      "key": "outside_scale_length_ks",
+      "label": "Face-on Ks disc scale length, 5–11 kpc (kpc)",
+      "value": 2.51,
+      "accepted": [
+        2.25,
+        2.8
+      ],
+      "citation": "Licquia & Newman 2016, ApJ 831, 71 (arXiv:1607.05281): IR 2.51 +0.15/−0.13 kpc"
+    },
+    {
+      "key": "outside_scale_length_ratio_bk",
+      "label": "Face-on scale length ratio h_B / h_Ks",
+      "value": 1.45,
+      "accepted": [
+        1.0,
+        1.9
+      ],
+      "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180): 3.2 ± 0.9 / 2.2 ± 0.6 kpc"
+    },
+    {
+      "key": "outside_sb_r0_b",
+      "label": "Face-on μ_B at R 7.5–8.9 kpc (mag/arcsec²)",
+      "value": 23.5,
+      "accepted": [
+        23.1,
+        23.9
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; van der Kruit 1986: 23.8 ± 0.1",
+      "note": "Mean face-on radiance over the annulus, all azimuths, dust included."
+    },
+    {
+      "key": "outside_sb_r0_v",
+      "label": "Face-on μ_V at R 7.5–8.9 kpc (mag/arcsec²)",
+      "value": 23.0,
+      "accepted": [
+        22.7,
+        23.4
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; Flynn et al. 2006 via Melchior: 22.93"
+    },
+    {
+      "key": "outside_sb_r0_i",
+      "label": "Face-on μ_I at R 7.5–8.9 kpc (mag/arcsec²)",
+      "value": 22.3,
+      "accepted": [
+        21.9,
+        22.7
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 6; Flynn et al. 2006 via Melchior: 22.03"
+    },
+    {
+      "key": "outside_arm_interarm_ks",
+      "label": "Face-on Ks arm/interarm ratio, R 5–9 kpc",
+      "value": 1.32,
+      "accepted": [
+        1.2,
+        2.0
+      ],
+      "citation": "Drimmel & Spergel 2001, ApJ 556, 181, §4.3 (1.32 in K); upper end from S4G 3.6 µm (Elmegreen et al. 2011, ApJ 737, 32)",
+      "note": "Azimuthal max/min of the mean face-on Ks radiance in 15° bins, averaged over 0.5 kpc rings from 5 to 9 kpc (Drimmel & Spergel's ratio, not Elmegreen's crest contrast)."
+    },
+    {
+      "key": "outside_absorbed_fraction",
+      "label": "Share of stellar luminosity absorbed by dust",
+      "value": 0.16,
+      "accepted": [
+        0.12,
+        0.22
+      ],
+      "citation": "Natale et al. 2022, MNRAS 509, 2339 (arXiv:2111.02180), §6.1.1 (16 ± 1%)",
+      "note": "Each face-on column is a plane-parallel slab, with scattered light followed by the similarity relations: light first interacts with probability 1 − ½[E₂(τ′_up) + E₂(τ′_down)], τ′ = τ(1 − ωg), dust absorbs 1 − ω′ of each interaction (ω′ = ω(1 − g)/(1 − ωg), Draine 2003 albedo and g) and the rest interacts again with the same probability. Stellar spectra are blackbodies and light shortward of 912 Å is not counted as absorbed."
+    },
+    {
+      "key": "outside_faceon_dimming_v",
+      "label": "Face-on V dimming at R 7.5–8.9 kpc (mag)",
+      "value": 0.06,
+      "accepted": [
+        0.02,
+        0.15
+      ],
+      "citation": "Melchior, Combes & Gould 2007, A&A 462, 965, Table 1 (23.37 with dust vs 23.31 without) and §2.1.1 fn. 3",
+      "note": "μ_V with dust minus without, mean over the annulus."
+    },
+    {
+      "key": "outside_bulge_bar_share_ks",
+      "label": "Face-on Ks light share within R 2.2 kpc",
+      "value": 0.16,
+      "accepted": [
+        0.1,
+        0.3
+      ],
+      "citation": "Licquia & Newman 2016 / Fielder et al. 2021 input B/T = 0.16 ± 0.03; Bland-Hawthorn & Gerhard 2016 §4.2.4 bulge mass share 0.3 ± 0.06",
+      "note": "Aperture light share in Ks; the range brackets the photometric and mass definitions."
+    },
+    {
+      "key": "hii_leak_fraction",
+      "label": "Ionising photons leaking from H II regions, luminosity weighted",
+      "value": 0.42,
+      "accepted": [
+        0.4,
+        0.55
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40 (arXiv:1202.3334); Belfiore et al. 2022, A&A 659, A26 (arXiv:2111.14876)",
+      "note": "Pellegrini et al. 2012 measure luminosity-weighted escape fractions of ≥ 0.42 (LMC) and ≥ 0.40 (SMC), lower limits from the optically thin regions (#37: ≥ 40% on average). Leaked light powers the diffuse ionised gas, which carries 20–55% of a disc galaxy's Hα in PHANGS-MUSE (Belfiore et al. 2022, research/line-emission.md S1), so the escape fraction cannot much exceed that share: the range runs from the SMC lower limit to the top of the PHANGS share. Measured over every H II region of the medium as Σ f_esc Q / Σ Q."
+    },
+    {
+      "key": "hii_optically_thin_fraction",
+      "label": "Share of H II regions that are optically thin (density bounded)",
+      "value": 0.4,
+      "accepted": [
+        0.23,
+        0.5
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40 (arXiv:1202.3334)",
+      "note": "40% of LMC and 33% of SMC H II regions are optically thin by their ionisation-parameter mapping; range ±10 percentage points about the pair (research/line-emission.md H6). Measured as the share of the medium's H II regions without an ionised rim (density bounded)."
+    },
+    {
+      "key": "hii_shell_thickness",
+      "label": "Median H II bubble shell thickness over outer radius",
+      "value": null,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Churchwell et al. 2006, ApJ 649, 759, abstract",
+      "note": "Almost 90% of the GLIMPSE mid-infrared bubbles have shells 0.2–0.4 of their outer radius thick (Churchwell et al. 2006); #37 asks for 0.25–0.4. Measured through point queries along a ray from each of every 40th region's centre: the full width at half maximum of the warm ionised density above its value just outside, over the radius where it falls back to that value."
+    },
+    {
+      "key": "cmz_molecular_mass",
+      "label": "Central molecular zone: molecular hydrogen inside 300 pc (M☉, hydrogen only)",
+      "value": null,
+      "accepted": [
+        20000000.0,
+        60000000.0
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §2.1.3, after Dahmen et al. 1998 and Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532)",
+      "note": "2–6×10⁷ M☉ of molecular gas within R ≃ 300 pc. Measured from four 300 pc cubes of the cube-average medium query around the centre (named clouds included; the last ~150 pc of each bar lane fall inside)."
+    },
+    {
+      "key": "cmz_positive_longitude_share",
+      "label": "Central molecular zone: share of its molecular gas at positive longitude",
+      "value": 0.75,
+      "accepted": [
+        0.65,
+        0.85
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §2.1.3",
+      "note": "'Roughly three-quarters of the emission located at positive Galactic longitudes and velocities'; ±10 percentage points is a model tolerance for 'roughly'. Measured as the y > 0 share of the cube masses of cmz_molecular_mass (y > 0 is l > 0 from the Sun)."
+    },
+    {
+      "key": "cmz_ring_radius",
+      "label": "Central molecular zone: mass-weighted mean radius of its clouds (pc)",
+      "value": 150,
+      "accepted": [
+        100,
+        200
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §2.2.3",
+      "note": "The ring-like structure of the central molecular zone has R ≃ 100–200 pc. Measured as the mass-weighted mean galactocentric radius of the zone's clouds (named and seeded)."
+    },
+    {
+      "key": "cmz_cloud_density",
+      "label": "Central molecular zone: mass-weighted median mean density of clouds ≥ 2.5×10⁴ M☉ (H₂ cm⁻³)",
+      "value": 13000.0,
+      "accepted": [
+        9000.0,
+        18000.0
+      ],
+      "citation": "Kauffmann et al. 2017, A&A 603, A89 (arXiv:1610.03499), Table 1 and §2.4; Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) §5.1.1.1",
+      "note": "Kauffmann et al.'s central molecular zone clouds have mean densities of 0.9–1.8×10⁴ H₂ cm⁻³ as uniform spheres, against ~10² in disc clouds (Henshaw: > 10⁴ for all prominent clouds). Measured on the zone's clouds at least as massive as Kauffmann's smallest (2.5×10⁴ M☉ of gas), as uniform spheres; the seeded clouds' size–mass normalisation is set on the five named clouds, so this checks the exponent and mass function."
+    },
+    {
+      "key": "cmz_linewidth_10pc",
+      "label": "Central molecular zone: cloud velocity dispersion at 10 pc (km/s)",
+      "value": 12,
+      "accepted": [
+        8,
+        16
+      ],
+      "citation": "Henshaw et al. 2023, Protostars and Planets VII (arXiv:2203.11223) Table 2, after Shetty et al. 2012",
+      "note": "σ(10 pc) = 12 km/s in the central molecular zone against 3 km/s in the solar neighbourhood (Heyer & Dame 2015). ±⅓ is a model tolerance: the table gives order-of-magnitude values; the disc's 3 km/s lies far outside. Measured by a log-log fit of the zone's cloud velocity dispersions against radius."
+    },
+    {
+      "key": "inner_x1_molecular_mass",
+      "label": "Tilted, holed x₁ disc: molecular hydrogen (M☉, hydrogen only)",
+      "value": 34000000.0,
+      "accepted": [
+        17000000.0,
+        68000000.0
+      ],
+      "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §4.2",
+      "note": "3.4×10⁷ M☉ of H₂ in the holed Galactic-bulge disc (Sanders et al. 1984's 5.3×10⁷ less the central molecular zone's 1.9×10⁷, at R₀ = 8.5 kpc; the model holds 3.15×10⁷ at its R₀). F07 note Sanders' value could be too high by up to 2, and other surveys suggest it is too low by about as much: a factor-2 range. Measured as the mass of the x₁ disc's seeded clouds."
+    },
+    {
+      "key": "inner_depression_surface_density",
+      "label": "Molecular surface density of the 1.3–3 kpc depression (M☉ pc⁻², hydrogen only)",
+      "value": 3.5,
+      "accepted": [
+        1.7,
+        5.3
+      ],
+      "citation": "Nakanishi & Sofue 2006, PASJ 58, 847 (arXiv:astro-ph/0610769), Table 1",
+      "note": "Σ_H₂ = 3.5 ± 1.8 M☉ pc⁻² at 2–3 kpc (X_CO = 1.8×10²⁰); the range is that error. F07 Table 4 gives only 1.3×10⁷ M☉ for 1.3–3 kpc (Sanders et al. 1984 rescaled to a lower X_CO), Σ ≈ 0.6; #37 adopts Nakanishi & Sofue. Measured as the mass of every cloud centred in the annulus (disc, bar lanes, 3-kpc arms, x₁ disc edge) over its area."
+    },
+    {
+      "key": "inner_3kpc_arm_line_mass",
+      "label": "Near and far 3-kpc arms: molecular hydrogen per kpc (M☉ kpc⁻¹)",
+      "value": 4300000.0,
+      "accepted": [
+        3000000.0,
+        5600000.0
+      ],
+      "citation": "Dame & Thaddeus 2008, ApJ 683, L143 (arXiv:0807.1752), Table 1 and abstract",
+      "note": "H₂ mass per unit length ~4.3×10⁶ M☉ kpc⁻¹ (near 4.8, far 3.8, agreeing to 26%) at X_CO = 1.8×10²⁰ and R₀ = 8.5 kpc; ±30% is X_CO's uncertainty (Bolatto et al. 2013). Measured as the mass of both arms' clouds over their arcs' length."
+    },
+    {
+      "key": "bar_lane_mass",
+      "label": "Both bar lanes: molecular hydrogen (M☉, hydrogen only)",
+      "value": 30000000.0,
+      "accepted": [
+        11000000.0,
+        47000000.0
+      ],
+      "citation": "Sormani & Barnes 2019, MNRAS 484, 1213 (arXiv:1901.00867), §3, §4.1 and Fig. 1",
+      "note": "Derived: the lanes carry 2.7 (+1.5/−1.7) M☉ yr⁻¹ of gas (2.8 m_H per H₂, so ×2/2.8 for hydrogen) and their far ends are 15.7 Myr from the central molecular zone (Fig. 1), so they hold ~3.0 (1.1–4.7)×10⁷ M☉ of hydrogen. Sormani & Barnes call their rate an upper limit (overshooting, §4.1.4). Measured as the mass of both lanes' seeded clouds."
+    },
+    {
+      "key": "bar_lane_inflow",
+      "label": "Both bar lanes: inflow, their mass over their 15.7 Myr transit (M☉ yr⁻¹, hydrogen only)",
+      "value": 1.93,
+      "accepted": [
+        0.71,
+        3.0
+      ],
+      "citation": "Sormani & Barnes 2019, MNRAS 484, 1213 (arXiv:1901.00867), abstract and §4.1",
+      "note": "2.7 (+1.5/−1.7) M☉ yr⁻¹ of gas, an upper limit since part of it overshoots (§4.1.4; 50–70% in Hatchfield et al. 2021, via Henshaw et al. 2023 §2.1.3); ×2/2.8 for hydrogen. #37 asks for ~1 M☉ yr⁻¹. Measured as bar_lane_mass over the 15.7 Myr transit of Sormani & Barnes' Fig. 1."
+    },
+    {
+      "key": "inner_warm_ionised_mass_3kpc",
+      "label": "Warm ionised hydrogen inside R = 3 kpc, |z| < 5 kpc (M☉)",
+      "value": 59000000.0,
+      "accepted": [
+        29500000.0,
+        118000000.0
+      ],
+      "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §4.3",
+      "note": "5.9×10⁷ M☉ of warm ionised H⁺ inside 3 kpc, from NE2001 (Cordes & Lazio 2002) with 17% of the ionised gas hot. A factor-2 range: NE2001's thick disc (n₀H = 47.5 cm⁻³ pc) carries most of it, and YMW16 (Yao, Manchester & Wang 2017), which the medium follows, has n₀H = 18.9 cm⁻³ pc. Measured from vertical columns over the cylinder."
+    },
+    {
+      "key": "inner_hot_mass_3kpc",
+      "label": "Hot hydrogen (hot disc and hot halo gas) inside R = 3 kpc, |z| < 5 kpc (M☉)",
+      "value": 12000000.0,
+      "accepted": [
+        6000000.0,
+        24000000.0
+      ],
+      "citation": "Ferrière, Gillard & Jean 2007, A&A 467, 611 (arXiv:astro-ph/0702532) §2.4 and §4.3, after Almy et al. 2000",
+      "note": "1.2×10⁷ M☉ of hot H⁺ inside 3 kpc (|z| ≤ 5 kpc) from Almy et al.'s X-ray bulge (8×10⁶ in Snowden et al. 1997's cruder model); a factor-2 range. Measured from vertical columns over the cylinder; pending a hot halo profile that falls faster inside 3 kpc."
+    },
+    {
+      "key": "ir_dust_temperature_inner",
+      "label": "Dust colour temperature in H I, 1.5–4.2 kpc ring (K)",
+      "value": 24.0,
+      "accepted": [
+        22.0,
+        26.0
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; 24.0 K in the innermost ring",
+      "note": "Ring edges scaled from R₀ = 8.5 kpc. Inner-ring fits carry the most confusion with molecular and ionised gas, hence ±2 K."
+    },
+    {
+      "key": "ir_dust_temperature_solar",
+      "label": "Dust colour temperature in H I, 7.1–9.8 kpc ring (K)",
+      "value": 17.6,
+      "accepted": [
+        16.6,
+        18.6
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; 17.6 ± 0.1 K at the solar circle",
+      "note": "±1 K covers the spread between Planck's band choices and the 100–500 µm bands the model has."
+    },
+    {
+      "key": "ir_dust_temperature_outer",
+      "label": "Dust colour temperature in H I, 9.8–25 kpc ring (K)",
+      "value": 13.9,
+      "accepted": [
+        12.4,
+        15.4
+      ],
+      "citation": "Planck Collaboration 2011 XXI (A&A 536, A21) §4.3, Table 2: dust temperature in H I with β = 1.8; falls to 13.9 K in the outermost ring",
+      "note": "±1.5 K: the outer ring's fit is noisier."
+    },
+    {
+      "key": "ir_dust_power_per_hydrogen",
+      "label": "Dust power per H I atom at high latitude (10⁻³¹ W)",
+      "value": 3.4,
+      "accepted": [
+        2.8,
+        4.0
+      ],
+      "citation": "Planck Collaboration 2014 XI (A&A 571, A11) §4.3: radiance per N_HI = (3.4 ± 0.6) × 10⁻³¹ W per H",
+      "note": "The quoted spread."
+    },
+    {
+      "key": "scattering_100um_b",
+      "label": "Scattered B light per 100 µm emission, I_ν ratio at |b| > 35° (×10⁻³)",
+      "value": 2.1,
+      "accepted": [
+        1.0,
+        4.5
+      ],
+      "citation": "Matsuoka et al. 2011, ApJ 736, 119 (Pioneer 10/11, |b| > 35°): 2.1 ± 0.1 at 0.44 µm, as compiled in Ienaka et al. 2013, ApJ 767, 80, Table 3",
+      "note": "The range spans Table 3's high-latitude measurements near 0.45 µm (Guhathakurta & Tyson 1989 to Paley et al. 1991, 0.4–4.5 with the outlying 0.4 left out; Brandt & Draine 2012's 1.2 is biased low by 2.1 ± 0.4): b varies from cloud to cloud by a factor of 4. Least-squares slope of the scattered light's I_ν in Landolt B against the bake's 100 µm I_ν over texels at |b| > 35° from Sol (seed 42)."
+    },
+    {
+      "key": "scattering_colour_rb",
+      "label": "Scattered light colour b(R)/b(B) at |b| > 35°",
+      "value": 2.0,
+      "accepted": [
+        1.6,
+        2.6
+      ],
+      "citation": "Ienaka et al. 2013, ApJ 767, 80, Table 3: b(R)/b(B) 2.1 (MBM32), 2.0 (Witt et al. 2008), 2.2 (Matsuoka et al. 2011), 1.9 (Brandt & Draine 2012), 1.7–2.3 elsewhere",
+      "note": "Ratio of the two slopes of scattering_100um_b, in Landolt R and B. Guhathakurta & Tyson 1989's single 3.2 is left out of the range."
+    },
+    {
+      "key": "scattering_share_high_latitude",
+      "label": "Scattered V light / starlight at |b| > 30°",
+      "value": 0.15,
+      "accepted": [
+        0.1,
+        0.2
+      ],
+      "citation": "Leinert et al. 1998, A&AS 127, 1, Table 39 (from Toller 1981), as read by Zagury 2007 (arXiv:0709.0826) §4.2 and §6: diffuse galactic light / integrated starlight below 0.2 at |b| ≥ 30°, 0.15–0.20 at high latitude; Masana et al. 2021, MNRAS 501, 5443, Table 4: 10 against 75 nW m⁻² sr⁻¹ at the zenith (0.13)",
+      "note": "Solid-angle sums over |b| > 30° from Sol (seed 42): scattered V light over the integrated starlight with the scattered light taken out."
+    },
+    {
+      "key": "scattering_h_alpha_share",
+      "label": "Scattered share of Hα at b > 60°",
+      "value": 0.19,
+      "accepted": [
+        0.11,
+        0.27
+      ],
+      "citation": "Brandt & Draine 2012, ApJ 744, 129 (arXiv:1109.4175), abstract: 19 ± 4% of high-latitude Hα is scattered light, from the Hα correlation of 92,000 SDSS sky spectra with 100 µm emission",
+      "note": "Solid-angle sums over b > 60° from Sol (seed 42), the region the paper averages the total Hα over (§5.3, eq. 22): scattered Hα over all Hα in the Hα line band (warm ionised gas, H II regions and remnants plus the scattered light). Range ±2σ."
+    },
+    {
+      "key": "ir_dirbe_12um_per_hydrogen",
+      "label": "12 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.029,
+      "accepted": [
+        0.0203,
+        0.0377
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±30%: PAH band, the most model-sensitive of the DIRBE correlations."
+    },
+    {
+      "key": "ir_dirbe_100um_per_hydrogen",
+      "label": "100 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.61,
+      "accepted": [
+        0.49,
+        0.73
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±20%."
+    },
+    {
+      "key": "ir_dirbe_240um_per_hydrogen",
+      "label": "DIRBE 240 µm emission per H I column at high latitude (MJy sr⁻¹ per 10²⁰ cm⁻²)",
+      "value": 0.84,
+      "accepted": [
+        0.67,
+        1.01
+      ],
+      "citation": "Arendt et al. 1998 (ApJ 508, 74) via Li & Draine 2001 Table 4",
+      "note": "±20%; the model's 210–290 µm band stands in for DIRBE's 240 µm band."
+    },
+    {
+      "key": "hi21_plane_inner",
+      "label": "HI4PI N_HI, |l| < 30°, |b| < 5° (cm⁻²)",
+      "value": 6.9e+21,
+      "accepted": [
+        5.18e+21,
+        8.63e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "hi21_plane_outer",
+      "label": "HI4PI N_HI, 150° < l < 210°, |b| < 5° (cm⁻²)",
+      "value": 4.71e+21,
+      "accepted": [
+        3.53e+21,
+        5.89e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "hi21_mid_outer",
+      "label": "HI4PI N_HI, 90° < l < 270°, 10° < |b| < 30° (cm⁻²)",
+      "value": 9.53e+20,
+      "accepted": [
+        6.67e+20,
+        1.24e+21
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "hi21_high",
+      "label": "HI4PI N_HI, |b| > 50° (cm⁻²)",
+      "value": 2.11e+20,
+      "accepted": [
+        1.48e+20,
+        2.74e+20
+      ],
+      "citation": "HI4PI Collaboration (Ben Bekhti et al.) 2016, A&A 594, A116 (arXiv:1610.06175); NHI_HPX.fits from NASA LAMBDA",
+      "note": "Mean optically thin N_HI over the region's HEALPix pixels, reduced by gx_stats reduce-radio (data/README.md). The model's 21 cm is converted the same way, N_HI = 1.823×10¹⁸ ∫T_B dv, after cold-gas self-absorption. Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "co_plane_inner",
+      "label": "Dame CO W_CO, |l| < 30°, |b| < 5° (K km/s)",
+      "value": 29.2,
+      "accepted": [
+        19.0,
+        39.4
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "note": "Mean W_CO over the region's HEALPix pixels (all observed), reduced by gx_stats reduce-radio (data/README.md). Range ±35%: X_CO's ±30% (Bolatto et al. 2013) plus model."
+    },
+    {
+      "key": "co_plane_outer",
+      "label": "Dame CO W_CO, 150° < l < 210°, |b| < 5° (K km/s)",
+      "value": 2.59,
+      "accepted": [
+        1.68,
+        3.5
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "note": "Mean W_CO over the region's HEALPix pixels (all observed), reduced by gx_stats reduce-radio (data/README.md). Range ±35%: X_CO's ±30% (Bolatto et al. 2013) plus model."
+    },
+    {
+      "key": "co_centre",
+      "label": "Dame CO W_CO, |l| < 5°, |b| < 2° (K km/s)",
+      "value": 120.0,
+      "accepted": [
+        78.0,
+        162.0
+      ],
+      "citation": "Dame, Hartmann & Thaddeus 2001, ApJ 547, 792 (arXiv:astro-ph/0009217); lambda_wco_dht2001.fits from NASA LAMBDA",
+      "note": "Mean W_CO over the region's HEALPix pixels (all observed), reduced by gx_stats reduce-radio (data/README.md). Range ±35%: X_CO's ±30% (Bolatto et al. 2013) plus model."
+    },
+    {
+      "key": "haslam_plane_inner",
+      "label": "Haslam 408 MHz, |l| < 30°, |b| < 5°, above |b| > 80° (K)",
+      "value": 215.0,
+      "accepted": [
+        161.0,
+        269.0
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "note": "Mean brightness temperature over the region minus the mean over |b| > 80°, cancelling the survey's zero level (±3 K) and the extragalactic background; reduced by gx_stats reduce-radio (data/README.md). The temperature scale is quoted as accurate to better than 10% (Remazeilles et al. §2.1). Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "haslam_plane_outer",
+      "label": "Haslam 408 MHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (K)",
+      "value": 22.7,
+      "accepted": [
+        17.0,
+        28.4
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "note": "Mean brightness temperature over the region minus the mean over |b| > 80°, cancelling the survey's zero level (±3 K) and the extragalactic background; reduced by gx_stats reduce-radio (data/README.md). The temperature scale is quoted as accurate to better than 10% (Remazeilles et al. §2.1). Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "haslam_mid_outer",
+      "label": "Haslam 408 MHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (K)",
+      "value": 5.94,
+      "accepted": [
+        4.16,
+        7.72
+      ],
+      "citation": "Haslam et al. 1982, A&AS 47, 1; destriped and desourced by Remazeilles et al. 2015, MNRAS 451, 4311 (arXiv:1411.3628); NASA LAMBDA",
+      "note": "Mean brightness temperature over the region minus the mean over |b| > 80°, cancelling the survey's zero level (±3 K) and the extragalactic background; reduced by gx_stats reduce-radio (data/README.md). The temperature scale is quoted as accurate to better than 10% (Remazeilles et al. §2.1). Range ±25% in the plane, ±30% off it (model choice)."
+    },
+    {
+      "key": "wmap23_plane_inner",
+      "label": "WMAP 22.8 GHz, |l| < 30°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "value": 11500.0,
+      "accepted": [
+        8050.0,
+        15000.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "note": "Mean K-band temperature over the region minus the mean over |b| > 80° (the maps have the microwave background's monopole and dipole removed), converted from thermodynamic to Rayleigh–Jeans µK at 22.8 GHz; reduced by gx_stats reduce-radio (data/README.md). Range ±30% (model choice)."
+    },
+    {
+      "key": "wmap23_plane_outer",
+      "label": "WMAP 22.8 GHz, 150° < l < 210°, |b| < 5°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "value": 1190.0,
+      "accepted": [
+        833.0,
+        1550.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "note": "Mean K-band temperature over the region minus the mean over |b| > 80° (the maps have the microwave background's monopole and dipole removed), converted from thermodynamic to Rayleigh–Jeans µK at 22.8 GHz; reduced by gx_stats reduce-radio (data/README.md). Range ±30% (model choice)."
+    },
+    {
+      "key": "wmap23_mid_outer",
+      "label": "WMAP 22.8 GHz, 90° < l < 270°, 10° < |b| < 30°, above |b| > 80° (µK, Rayleigh–Jeans)",
+      "value": 256.0,
+      "accepted": [
+        179.0,
+        333.0
+      ],
+      "citation": "Bennett et al. 2013, ApJS 208, 20 (WMAP nine-year maps; arXiv:1212.5225); K band, wmap_band_iqumap_r9_9yr_K_v5.fits from NASA LAMBDA",
+      "note": "Mean K-band temperature over the region minus the mean over |b| > 80° (the maps have the microwave background's monopole and dipole removed), converted from thermodynamic to Rayleigh–Jeans µK at 22.8 GHz; reduced by gx_stats reduce-radio (data/README.md). Range ±30% (model choice)."
+    },
+    {
+      "key": "gamma_plane_inner",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, |l| < 30°, |b| < 5° (W m⁻² sr⁻¹)",
+      "value": 3.87e-10,
+      "accepted": [
+        2.71e-10,
+        5.03e-10
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_plane_outer",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, 150° < l < 210°, |b| < 5° (W m⁻² sr⁻¹)",
+      "value": 8.5e-11,
+      "accepted": [
+        5.95e-11,
+        1.11e-10
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_mid_outer",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, 90° < l < 270°, 10° < |b| < 30° (W m⁻² sr⁻¹)",
+      "value": 2.04e-11,
+      "accepted": [
+        1.43e-11,
+        2.65e-11
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_high",
+      "label": "Fermi diffuse γ rays 0.1–100 GeV, |b| > 50° (W m⁻² sr⁻¹)",
+      "value": 6.3e-12,
+      "accepted": [
+        4.41e-12,
+        8.19e-12
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_index_plane_inner",
+      "label": "Fermi diffuse photon index 1–100 GeV, |l| < 30°, |b| < 5°",
+      "value": 2.5,
+      "accepted": [
+        2.4,
+        2.6
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "gamma_index_plane_outer",
+      "label": "Fermi diffuse photon index 1–100 GeV, 150° < l < 210°, |b| < 5°",
+      "value": 2.65,
+      "accepted": [
+        2.55,
+        2.75
+      ],
+      "citation": "Fermi-LAT Collaboration, interstellar emission model for 4FGL (gll_iem_v07; Abdollahi et al. 2020, ApJS 247, 33, §2.4), from the Fermi Science Support Center",
+      "note": "The LAT team's fit of the diffuse Galactic emission to the data (point sources and the isotropic background excluded), averaged over the region with cos b weights and integrated over energy with E² I linear in ln E; reduced by gx_stats reduce-radio (data/README.md). Range ±30% in intensity, ±0.1 in photon index (model choice)."
+    },
+    {
+      "key": "fermi_bubble_gamma_luminosity",
+      "label": "Fermi bubbles' γ-ray luminosity, 0.1–500 GeV, |b| > 10° (erg/s)",
+      "value": 4.4e+37,
+      "accepted": [
+        3.5e+37,
+        6.8e+37
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract and §5",
+      "note": "(4.4 ± 0.1 stat +2.4/−0.9 syst) × 10³⁷ erg s⁻¹ for |b| > 10°, 100 MeV–500 GeV. The model integrates 4π ∫∫ E j dE dV of the bubbles' own inverse Compton emission over the cells the Sun sees at |b| > 10° (400 pc grid). Deferred here from #53."
+    },
+    {
+      "key": "fermi_bubble_gamma_intensity",
+      "label": "Fermi bubbles' mean E² dN/dE at 1–10 GeV, |b| > 10° (GeV cm⁻² s⁻¹ sr⁻¹)",
+      "value": 5.11e-07,
+      "accepted": [
+        4.66e-07,
+        7.75e-07
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2",
+      "note": "Mean of Table 2's E²F over its six bins from 1.13 to 9.05 GeV (4.53–6.05 × 10⁻⁷); the range is the mean of the table's systematic band (E²F_min, E²F_max). The model averages E² I of the bubbles' own component over sight lines on a 2° grid that cross the bubble template (weight ≥ ½) at |b| > 10°."
+    },
+    {
+      "key": "fermi_bubble_gamma_index",
+      "label": "Fermi bubbles' photon index, 1–100 GeV",
+      "value": 2.02,
+      "accepted": [
+        1.8,
+        2.2
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), Table 2 and abstract",
+      "note": "2 − log₁₀ of the ratio of the energy fluxes in 10–100 and 1–10 GeV from Table 2 (means 4.91 and 5.11 × 10⁻⁷ over seven and six bins of equal log width). The abstract's power law with an exponential cutoff has index 1.9 ± 0.2 and cutoff 110 ± 50 GeV; range ±0.2 (model choice)."
+    },
+    {
+      "key": "fermi_bubble_gamma_latitude",
+      "label": "Fermi bubbles' γ-ray edge toward ℓ = 0, half the 20–40° intensity (deg)",
+      "value": 55.0,
+      "accepted": [
+        50.0,
+        58.0
+      ],
+      "citation": "Ackermann et al. 2014, ApJ 793, 64 (arXiv:1407.7905), abstract; Su, Slatyer & Finkbeiner 2010, ApJ 724, 1044",
+      "note": "The bubbles extend to 55° above and below the Galactic centre with an edge 3.4 (+3.7/−2.6)° wide (Ackermann et al.); Su et al. 2010 find ≈ 50°. Measured as the latitude toward ℓ = 0 (north) where the bubbles' 1–10 GeV intensity first falls below half its mean over 20–40°."
+    },
+    {
+      "key": "rosat_r12_plane_inner",
+      "label": "ROSAT ¼ keV (R1+R2), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 187.0,
+      "accepted": [
+        107.0,
+        267.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 187 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 1 of the model's 2400 beams: the model gives 465 with it and 467 without."
+    },
+    {
+      "key": "rosat_r12_plane_outer",
+      "label": "ROSAT ¼ keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 290.0,
+      "accepted": [
+        186.0,
+        394.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 290 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 14 of the model's 2400 beams: the model gives 548 with it and 597 without."
+    },
+    {
+      "key": "rosat_r12_mid_inner",
+      "label": "ROSAT ¼ keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 276.0,
+      "accepted": [
+        175.0,
+        377.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 276 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 2 of the model's 1200 beams: the model gives 552 with it and 563 without."
+    },
+    {
+      "key": "rosat_r12_mid_outer",
+      "label": "ROSAT ¼ keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 331.0,
+      "accepted": [
+        217.0,
+        445.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 331 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 0 of the model's 3600 beams: the model gives 644 with it and 644 without."
+    },
+    {
+      "key": "rosat_r12_high",
+      "label": "ROSAT ¼ keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 717.0,
+      "accepted": [
+        494.0,
+        940.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (100%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 168 for charge exchange in the heliosphere; 719 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 3 of the model's 2400 beams: the model gives 813 with it and 926 without."
+    },
+    {
+      "key": "rosat_r45_plane_inner",
+      "label": "ROSAT ¾ keV (R4+R5), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 230.0,
+      "accepted": [
+        160.0,
+        300.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 234 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 10 of the model's 2400 beams: the model gives 383 with it and 601 without."
+    },
+    {
+      "key": "rosat_r45_plane_outer",
+      "label": "ROSAT ¾ keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 75.7,
+      "accepted": [
+        51.2,
+        100.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 80.9 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 36 of the model's 2400 beams: the model gives 130 with it and 1386 without."
+    },
+    {
+      "key": "rosat_r45_mid_inner",
+      "label": "ROSAT ¾ keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 357.0,
+      "accepted": [
+        250.0,
+        464.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 360 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 0 of the model's 1200 beams: the model gives 860 with it and 860 without."
+    },
+    {
+      "key": "rosat_r45_mid_outer",
+      "label": "ROSAT ¾ keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 96.4,
+      "accepted": [
+        66.1,
+        127.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 96.7 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 5 of the model's 3600 beams: the model gives 112 with it and 155 without. The row passes only because of the cut: the model's brightest remnants are far too bright."
+    },
+    {
+      "key": "rosat_r45_high",
+      "label": "ROSAT ¾ keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 127.0,
+      "accepted": [
+        87.8,
+        166.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (97%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 9 for charge exchange in the heliosphere; 128 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 3 of the model's 2400 beams: the model gives 215 with it and 222 without."
+    },
+    {
+      "key": "rosat_r67_plane_inner",
+      "label": "ROSAT 1.5 keV (R6+R7), |l| < 30°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 358.0,
+      "accepted": [
+        251.0,
+        465.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (99%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 382 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 22 of the model's 2400 beams: the model gives 494 with it and 857 without."
+    },
+    {
+      "key": "rosat_r67_plane_outer",
+      "label": "ROSAT 1.5 keV, 150° < l < 210°, |b| < 5° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 109.0,
+      "accepted": [
+        76.3,
+        142.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 117 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 36 of the model's 2400 beams: the model gives 113 with it and 1900 without. The row passes only because of the cut: the model's brightest remnants are far too bright."
+    },
+    {
+      "key": "rosat_r67_mid_inner",
+      "label": "ROSAT 1.5 keV, |l| < 30°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 263.0,
+      "accepted": [
+        184.0,
+        342.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (93%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 271 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 1 of the model's 1200 beams: the model gives 505 with it and 515 without."
+    },
+    {
+      "key": "rosat_r67_mid_outer",
+      "label": "ROSAT 1.5 keV, 90° < l < 270°, 10° < |b| < 30° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 120.0,
+      "accepted": [
+        84.0,
+        156.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (98%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 121 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 5 of the model's 3600 beams: the model gives 131 with it and 166 without. The row passes only because of the cut: the model's brightest remnants are far too bright."
+    },
+    {
+      "key": "rosat_r67_high",
+      "label": "ROSAT 1.5 keV, |b| > 50° (10⁻⁶ s⁻¹ arcmin⁻²)",
+      "value": 131.0,
+      "accepted": [
+        91.7,
+        170.0
+      ],
+      "citation": "Snowden et al. 1997, ApJ 485, 125 (ROSAT All-Sky Survey diffuse background); HEALPix version of Planck Collaboration XXV 2016, A&A 594, A25, from the Jodrell Bank CMB group; charge exchange from Uprety et al. 2016, ApJ 829, 83, Table 4",
+      "note": "Mean over the region's observed pixels (94%), leaving out those over 10 times the median (single bright X-ray sources), as in the model, less 0 for charge exchange in the heliosphere; 132 without that cut; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the charge exchange's error in quadrature. The cut removes 0 of the model's 2400 beams: the model gives 176 with it and 176 without."
+    },
+    {
+      "key": "galex_fuv_mid_inner",
+      "label": "GALEX diffuse FUV, |l| < 30°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 2560.0,
+      "accepted": [
+        1790.0,
+        3330.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (48%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_fuv_mid_outer",
+      "label": "GALEX diffuse FUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 1590.0,
+      "accepted": [
+        1110.0,
+        2070.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (56%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_fuv_upper",
+      "label": "GALEX diffuse FUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 868.0,
+      "accepted": [
+        603.0,
+        1130.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (81%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_fuv_high",
+      "label": "GALEX diffuse FUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 454.0,
+      "accepted": [
+        309.0,
+        599.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (85%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_plane_outer",
+      "label": "GALEX diffuse NUV, 150° < l < 210°, |b| < 5° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 3310.0,
+      "accepted": [
+        2320.0,
+        4300.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (48%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_mid_inner",
+      "label": "GALEX diffuse NUV, |l| < 30°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 2510.0,
+      "accepted": [
+        1760.0,
+        3260.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (60%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_mid_outer",
+      "label": "GALEX diffuse NUV, 90° < l < 270°, 10° < |b| < 30° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 1880.0,
+      "accepted": [
+        1310.0,
+        2450.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (69%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_upper",
+      "label": "GALEX diffuse NUV, 30° < |b| < 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 1010.0,
+      "accepted": [
+        703.0,
+        1320.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (84%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "galex_nuv_high",
+      "label": "GALEX diffuse NUV, |b| > 50° (ph cm⁻² s⁻¹ sr⁻¹ Å⁻¹)",
+      "value": 708.0,
+      "accepted": [
+        490.0,
+        926.0
+      ],
+      "citation": "Murthy 2014, ApJS 213, 32 (GALEX diffuse background; MAST HLSP uv-bkgd)",
+      "note": "Mean over the region's observed pixels (89%), stars masked and airglow and zodiacal light subtracted by the author; reduced by gx_stats reduce-xuv (data/README.md). Range ±30% (model choice) and the foreground's 50 in quadrature."
+    },
+    {
+      "key": "hard_ridge_field",
+      "label": "Hard X-ray ridge 2–10 keV, l = 0.08°, b = −1.42° (10⁻¹¹ erg s⁻¹ cm⁻² deg⁻²)",
+      "value": 7.1,
+      "accepted": [
+        4.97,
+        9.23
+      ],
+      "citation": "Revnivtsev et al. 2009, Nature 458, 1142 (arXiv:0904.4649): (7.1 ± 0.5)×10⁻¹¹",
+      "note": "Chandra's deep field, extragalactic background subtracted by the authors and left out of the model. As observed, without correcting for absorption. Range ±30% (model choice: the 0.17° field samples the disc's gas and stars at one point)."
+    },
+    {
+      "key": "hard_ridge_sides",
+      "label": "Hard X-ray ridge 2–10 keV before absorption, |l| < 15°, 1.5° < |b| < 4° (10⁻⁸ erg s⁻¹ cm⁻² sr⁻¹)",
+      "value": 8.1,
+      "accepted": [
+        5.67,
+        10.5
+      ],
+      "citation": "Valinia & Marshall 1998, ApJ 505, 134 (arXiv:astro-ph/9804012), regions R2 and R3",
+      "note": "Corrected by the authors for absorption, so the model leaves it out; extragalactic background excluded from both. Range ±30% (model choice)."
+    },
+    {
+      "key": "hard_ridge_latitude",
+      "label": "Hard X-ray ridge, |b| = 5–6° / 2–3° at |l| < 4°",
+      "value": 0.319,
+      "accepted": [
+        0.223,
+        0.415
+      ],
+      "citation": "Revnivtsev et al. 2006, A&A 452, 169 (arXiv:astro-ph/0510050), Table 1",
+      "note": "Their best-fit bulge/bar and disc integrated along the same sight lines. A ratio, because the fit is for 3–20 keV. Range ±30% (model choice)."
+    },
+    {
+      "key": "hard_ridge_far",
+      "label": "Hard X-ray ridge 2–10 keV, 80° < l < 280°, |b| < 1° (10⁻¹¹ erg s⁻¹ cm⁻² deg⁻²)",
+      "value": null,
+      "accepted": [
+        0.0,
+        0.18
+      ],
+      "citation": "Revnivtsev et al. 2006, A&A 452, 169 (arXiv:astro-ph/0510050), §3.2.1",
+      "note": "RXTE's upper limit of 3×10⁻¹² in 3–20 keV on any line of sight at |l| > 80°, taken to 2–10 keV with the stars' ratio of 3.1/5.3 (Sazonov et al. 2006, Table 4)."
+    },
+    {
+      "key": "snr_rate_per_century",
+      "label": "Galactic supernova rate (per century)",
+      "value": 2.17,
+      "accepted": [
+        1.69,
+        2.65
+      ],
+      "citation": "Rozwadowska, Vissani & Cappellaro 2021, New Astron. 83, 101498 (arXiv:2009.03438); Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613)",
+      "note": "Rozwadowska et al.'s 1.63 ± 0.46 core collapses per century plus Li et al.'s 0.54 Type Ia (±0.12), errors added in quadrature. #52 asked for ~1.6–2 of both kinds together. The range used to run from Rozwadowska's lower 1σ, which leaves out Type Ia, to the upper 1σ of Li et al.'s own total (2.84 ± 0.60). Measured as the supernovae of the last 10⁵ yr: the sim's young groups' massive stars that collapsed in that time (time since death from age and lifetime), field collapses seeded by the star formation rate, and Type Ia seeded by rate across the old disc."
+    },
+    {
+      "key": "snr_collapse_to_thermonuclear",
+      "label": "Core-collapse to Type Ia supernova ratio",
+      "value": 3.0,
+      "accepted": [
+        2.5,
+        5.0
+      ],
+      "citation": "Li et al. 2011, MNRAS 412, 1473 (arXiv:1006.4613); project target #37",
+      "note": "#37 and #52 take about a quarter of Galactic supernovae to be Type Ia (3:1); Li et al.'s Milky Way rates give 2.30 core-collapse to 0.54 Ia per century (4.3). Range spans both with margin. Measured from the same supernovae as snr_rate_per_century."
+    },
+    {
+      "key": "snr_count_total",
+      "label": "Supernova remnants in the Galaxy",
+      "value": 3500,
+      "accepted": [
+        2400,
+        5600
+      ],
+      "citation": "Ranasinghe & Leahy 2022, ApJ 940, 63 (arXiv:2209.04570)",
+      "note": "From the remnants within ~1 kpc, where the catalogue is taken to be complete, scaled to the Galaxy: ~3500 (their method 1) and 2400–5600 (method 2). Range: method 2. Measured as every supernova remnant the medium holds, derived or catalogued: a remnant lives until its shock slows to twice the fast magnetosonic speed of its surroundings (Cioffi et al. 1988) or reaches its superbubble's wall."
+    },
+    {
+      "key": "snr_count_catalogue",
+      "label": "Remnants with Σ₁GHz ≥ 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and ≥ 4′ from Sol",
+      "value": 56,
+      "accepted": [
+        28,
+        112
+      ],
+      "citation": "Green 2025, J. Astrophys. Astron. 46, 14 (catalogue of October 2024, https://www.mrao.cam.ac.uk/surveys/snrs/); Green 2015, MNRAS 454, 1517 (arXiv:1508.02931)",
+      "note": "Green 2015 finds the catalogue complete above a 1 GHz surface brightness of ~10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹, with remnants smaller than ~4′ under-represented. Of Green 2024's 310 remnants, 66 are above the limit and 56 of those are at least 4′ across (gx_stats reduce-remnants). Range: a factor of 2, for a radio emissivity uncertain by an order of magnitude per remnant. Measured over the model's own remnants, before the catalogue replaces those a survey would find: Σ from each remnant's synchrotron emission and the angular diameter seen from Sol."
+    },
+    {
+      "key": "snr_diameter_geomean",
+      "label": "Geometric mean diameter of remnants above Green's limits (pc)",
+      "value": 15.1,
+      "accepted": [
+        10.8,
+        21.1
+      ],
+      "citation": "Green 2024 (as snr_count_catalogue); Ranasinghe & Leahy 2022, ApJ 940, 63; Ranasinghe & Leahy 2023, ApJS 265, 53 (arXiv:2302.06593)",
+      "note": "The 57 remnants in data/catalogued_remnants.json (Green 2024 with Ranasinghe & Leahy 2022 distances) above 10⁻²⁰ W m⁻² Hz⁻¹ sr⁻¹ and 4′ have a geometric mean diameter D = d·√(ab) of 15.1 pc; all 175 with fluxes 22.5 pc, near Ranasinghe & Leahy 2023's 21.9 pc (geometric σ ×2.4) for their distance sample. Range ×/÷1.4: about twice the standard error of the mean of two such samples. Measured over the same selection as snr_count_catalogue (the model's own remnants)."
+    },
+    {
+      "key": "snr_sigma_d_slope",
+      "label": "Σ–D slope β (Σ ∝ D^−β) of remnants above Green's limits",
+      "value": 3.5,
+      "accepted": [
+        2.4,
+        5.4
+      ],
+      "citation": "Case & Bhattacharya 1998, ApJ 504, 761 (arXiv:astro-ph/9807162); Pavlović et al. 2013, ApJS 204, 4 (arXiv:1301.2511)",
+      "note": "Published Galactic Σ–D slopes depend on the estimator as much as the sample: Case & Bhattacharya find β = 2.64 ± 0.26, Pavlović et al. ~5 by orthogonal regression. On the 175 remnants with fluxes in data/catalogued_remnants.json, least squares of log Σ on log D gives 1.4, the reduced major axis 2.8 and orthogonal regression 5.3 (r = −0.48: distance errors scatter D). Range: CB98's lower 1σ to above Pavlović et al. Measured as the reduced major axis slope over the model's own remnants (before the catalogue replaces them) above Green's limits; their Σ follows D tightly, so every estimator agrees."
+    },
+    {
+      "key": "snr_sii_halpha",
+      "label": "Optical [S II]/Hα of remnant shocks",
+      "value": 0.4,
+      "accepted": [
+        0.4,
+        2.0
+      ],
+      "citation": "Mathewson & Clarke 1973, ApJ 180, 725; project target #37",
+      "note": "Shock-excited remnant gas shows [S II] λλ6716,6731/Hα > 0.4, against < 0.4 in photoionised nebulae, the criterion optical remnant surveys use (#37). Range: the criterion to a generous upper bound. Measured on the radiative remnants' shocks from our own Cloudy time-dependent isobaric cooling grid (#58, data/nebular_lines.json)."
+    },
+    {
+      "key": "snr_hot_volume_share",
+      "label": "Mid-plane volume inside remnants and superbubbles, R 7–10 kpc",
+      "value": 0.2,
+      "accepted": [
+        0.1,
+        0.4
+      ],
+      "citation": "Ferrière 1998, ApJ 503, 700, via Ferrière 2001, Rev. Mod. Phys. 73, 1031 (arXiv:astro-ph/0106359)",
+      "note": "Supernova remnants and superbubbles give hot gas ~20% of the local volume (Ferrière 1998), as hot_filling_factor_local. Range: a factor of 2† (research/gas-phases.md on branch research/gas-phases). Measured as the share of 20 000 mid-plane points, uniform in area at 7–10 kpc, inside a supernova remnant or superbubble."
+    },
+    {
+      "key": "og_lmc_v",
+      "label": "LMC: integrated V from Sol, through our dust (mag)",
+      "value": 0.4,
+      "accepted": [
+        0.1,
+        0.7
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 0.91 − 0.51, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_lmc_bv",
+      "label": "LMC: integrated B − V from Sol, through our dust",
+      "value": 0.51,
+      "accepted": [
+        0.41,
+        0.61
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_lmc_r25",
+      "label": "LMC: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 322.8,
+      "accepted": [
+        242.1,
+        403.5
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_smc_v",
+      "label": "SMC: integrated V from Sol, through our dust (mag)",
+      "value": 2.25,
+      "accepted": [
+        1.95,
+        2.55
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 2.7 − 0.45, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_smc_bv",
+      "label": "SMC: integrated B − V from Sol, through our dust",
+      "value": 0.45,
+      "accepted": [
+        0.35,
+        0.55
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_smc_r25",
+      "label": "SMC: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 158.1,
+      "accepted": [
+        118.6,
+        197.6
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_m31_v",
+      "label": "Andromeda: integrated V from Sol, through our dust (mag)",
+      "value": 3.44,
+      "accepted": [
+        3.14,
+        3.74
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 4.36 − 0.92, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_m31_bv",
+      "label": "Andromeda: integrated B − V from Sol, through our dust",
+      "value": 0.92,
+      "accepted": [
+        0.82,
+        1.02
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_m31_r25",
+      "label": "Andromeda: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 95.3,
+      "accepted": [
+        71.5,
+        119.1
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_m33_v",
+      "label": "Triangulum: integrated V from Sol, through our dust (mag)",
+      "value": 5.72,
+      "accepted": [
+        5.42,
+        6.02
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): B_T and (B−V)_T",
+      "note": "Observed V_T = B_T − (B−V)_T = 6.27 − 0.55, which includes the Galaxy's foreground extinction, against the bake's other-galaxy layer (seed 42, 1024² faces) summed within 3 R25 of the model centre, through the medium's own dust. ±0.3 mag: RC3 totals of the nearest, largest galaxies carry 0.1–0.2 mag, and the model's distances and dust add to that."
+    },
+    {
+      "key": "og_m33_bv",
+      "label": "Triangulum: integrated B − V from Sol, through our dust",
+      "value": 0.55,
+      "accepted": [
+        0.45,
+        0.65
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): (B−V)_T",
+      "note": "Observed total colour, reddened by the Galaxy, measured the same way. ±0.1 mag."
+    },
+    {
+      "key": "og_m33_r25",
+      "label": "Triangulum: radius of the 25 B mag arcsec⁻² isophote (arcmin)",
+      "value": 35.4,
+      "accepted": [
+        26.5,
+        44.2
+      ],
+      "citation": "de Vaucouleurs et al. 1991, Third Reference Catalogue of Bright Galaxies (RC3): log D25",
+      "note": "RC3's observed isophotal radius D25/2. Measured as the farthest texel of the layer brighter than 25 B mag arcsec⁻² (about 5′ texels). ±25%, the tolerance the Local Group model was built to (#54)."
+    },
+    {
+      "key": "og_dwarfs_rendered_share",
+      "label": "Share of McConnachie 2012 dwarfs with M_V that are rendered",
+      "value": 1.0,
+      "accepted": [
+        1.0,
+        1.0
+      ],
+      "citation": "McConnachie 2012, AJ 144, 4, tables 2–4",
+      "note": "Every catalogued galaxy with an absolute magnitude, other than the four modelled in 3D, must appear in the bake: an exponential of its half-light radius, a size from its central surface brightness, or a point."
+    },
+    {
+      "key": "og_dwarfs_median_dv",
+      "label": "Rendered V − (McConnachie V₀ + our A_V), median |Δ| over clear bright dwarfs (mag)",
+      "value": 0.0,
+      "accepted": [
+        0.0,
+        0.1
+      ],
+      "citation": "McConnachie 2012, AJ 144, 4, table 3 (V₀, foreground-corrected)",
+      "note": "Dwarfs with V₀ < 14 and no other catalogued galaxy within 8 half-light radii, summed within 4 half-light radii in the dwarf layer. Their V₀ is corrected for foreground extinction, so the medium's own A_V to each is added back. A rendering check: brightness from M_V at the observer's distance must survive drawing and dust."
+    },
+    {
+      "key": "og_stream_hi_mass",
+      "label": "Magellanic Stream complex H I mass at 55 kpc (M☉)",
+      "value": 487000000.0,
+      "accepted": [
+        438000000.0,
+        536000000.0
+      ],
+      "citation": "Brüns et al. 2005, A&A 432, 45, Table 3",
+      "note": "Stream, Interface Region, Bridge and Leading Arm, with every column placed at 55 kpc as observers do. Measured from the Local Group query's Stream columns on a 2° equal-area all-sky grid. ±10%."
+    },
+    {
+      "key": "og_stream_total_mass",
+      "label": "Magellanic Stream complex hydrogen mass with ionised gas, at 55 kpc (M☉)",
+      "value": 2000000000.0,
+      "accepted": [
+        1700000000.0,
+        2300000000.0
+      ],
+      "citation": "Fox et al. 2014, ApJ 787, 147, §5",
+      "note": "Atomic plus ionised hydrogen at 55 kpc, measured as above. ±15%."
+    },
+    {
+      "key": "og_stream_path_rms",
+      "label": "Stream H I columns on Fox et al. 2014's sightlines: RMS Δlog N",
+      "value": null,
+      "accepted": [
+        0.0,
+        0.6
+      ],
+      "citation": "Fox et al. 2014, ApJ 787, 147, Table 1",
+      "note": "21 cm columns on six on-Stream sightlines from the Magellanic Clouds to the tip, at (295.07, −57.83), (299.48, −65.84), (88.22, −55.56), (88.79, −59.39), (80.68, −71.32) and (92.32, −70.89). A smooth Stream cannot match clumpy pencil beams, but must follow the fall along its path: RMS within 0.6 dex."
+    },
+    {
+      "key": "og_counts_r14",
+      "label": "Background galaxies at r = 14 (per 0.5 mag per deg²)",
+      "value": 0.4193,
+      "accepted": [
+        0.3499,
+        0.4887
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 14, from SDSS/GAMA, Wright et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (5%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r16",
+      "label": "Background galaxies at r = 16 (per 0.5 mag per deg²)",
+      "value": 6.3284,
+      "accepted": [
+        5.8239,
+        6.8329
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 16, from SDSS/GAMA, Wright et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (5%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r18",
+      "label": "Background galaxies at r = 18 (per 0.5 mag per deg²)",
+      "value": 81.6874,
+      "accepted": [
+        76.9273,
+        86.4476
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 18, from SDSS/GAMA, Wright et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (5%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r20",
+      "label": "Background galaxies at r = 20 (per 0.5 mag per deg²)",
+      "value": 700.5871,
+      "accepted": [
+        597.3403,
+        803.8338
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 20, from Subaru, Andrews et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (11%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r22",
+      "label": "Background galaxies at r = 22 (per 0.5 mag per deg²)",
+      "value": 3650.6851,
+      "accepted": [
+        3189.3427,
+        4112.0275
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 22, from Subaru, Andrews et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (11%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r24",
+      "label": "Background galaxies at r = 24 (per 0.5 mag per deg²)",
+      "value": 20815.0703,
+      "accepted": [
+        18382.6996,
+        23247.441
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 24, from Subaru, Andrews et al. 2016 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (11%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_counts_r26",
+      "label": "Background galaxies at r = 26 (per 0.5 mag per deg²)",
+      "value": 74210.5391,
+      "accepted": [
+        53785.364,
+        94635.7142
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 3 (machine-readable compilation)",
+      "note": "Differential r (AB) counts in the 0.5 mag bin at 26, from HST F606W, Rafelski et al. 2015 as compiled by Driver et al. Range: the bin's error plus its dataset's cosmic variance (21%, Driver Table 1). Measured from the seeded galaxies of seed 42 over equal-area sky cells holding ~10⁴ galaxies."
+    },
+    {
+      "key": "og_igl_r",
+      "label": "Extragalactic light at r, |b| > 60°, dust-corrected (nW m⁻² sr⁻¹)",
+      "value": 7.47,
+      "accepted": [
+        6.35,
+        8.59
+      ],
+      "citation": "Driver et al. 2016, ApJ 827, 108, Table 2",
+      "note": "Integrated galaxy light λI_λ at 0.618 µm, best fit; range is the linear sum of its zero-point, fitting, Poisson and cosmic-variance errors (0.34 + 0.05 + 0.04 + 0.69), as Driver et al. combine them. Measured from the background layer (seeded galaxies plus floor) on high-latitude texels with the medium's own r extinction removed. New Horizons finds 8.17 ± 1.18 of galaxy light at 0.608 µm (Postman et al. 2024, arXiv:2407.06273), inside this range."
+    },
+    {
+      "key": "turb_molecular_pdf_width",
+      "label": "Molecular cloud column-density PDF lognormal width σ_η at 0.1 pc",
+      "value": 0.4,
+      "accepted": [
+        0.28,
+        0.51
+      ],
+      "citation": "Kainulainen et al. 2009, A&A 508, L35, Table 1 (0.1 pc clouds, star-forming and quiescent: 0.28–0.51)",
+      "note": "Twenty star-forming and twenty quiescent seeded 5×10³ M☉ clouds mapped at 0.1 pc, weighted 13 : 5 as in Kainulainen et al.'s sample; fitted over η ∈ [−0.5, 1]."
+    },
+    {
+      "key": "turb_molecular_pdf_width_giant",
+      "label": "Giant molecular cloud column-density PDF lognormal width σ_η at 0.6 pc",
+      "value": 0.53,
+      "accepted": [
+        0.47,
+        0.59
+      ],
+      "citation": "Kainulainen et al. 2009, A&A 508, L35, Table 1 (GMCs at 0.6 pc: 0.47–0.59)",
+      "note": "Eight star-forming seeded 10⁵ M☉ clouds mapped at 0.6 pc."
+    },
+    {
+      "key": "turb_molecular_pdf_tail_slope",
+      "label": "Star-forming cloud column-density PDF power-law tail slope above A_V 2",
+      "value": -2.0,
+      "accepted": [
+        -2.5,
+        -1.7
+      ],
+      "citation": "Lombardi, Alves & Lada 2015, A&A 576, L1, Table 1 (Ophiuchus, Orion A and B, Perseus, California, Taurus: −1.7 to −2.5)",
+      "note": "Twenty seeded 5×10³ M☉ clouds of the most active star formation."
+    },
+    {
+      "key": "turb_molecular_pdf_tail_slope_quiescent",
+      "label": "Quiescent cloud column-density PDF power-law tail slope above A_V 2",
+      "value": -3.5,
+      "accepted": [
+        -3.9,
+        -3.0
+      ],
+      "citation": "Lombardi, Alves & Lada 2015, A&A 576, L1, Table 1 (Pipe −3.0, Polaris −3.9)",
+      "note": "Twenty seeded 5×10³ M☉ clouds with next to no star formation."
+    },
+    {
+      "key": "turb_molecular_dense_share",
+      "label": "Share of star-forming molecular cloud mass above A_V 7",
+      "value": 0.17,
+      "accepted": [
+        0.085,
+        0.39
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila, 17 %); Schneider et al. 2015, MNRAS 453, L41 (15–39 % above the first tail break)",
+      "note": "Factor-two range about Aquila, widened to Schneider's massive GMCs."
+    },
+    {
+      "key": "turb_molecular_power_index",
+      "label": "Quiescent cloud 2D column power-spectrum index, 0.2–6 pc",
+      "value": -2.7,
+      "accepted": [
+        -2.8,
+        -2.6
+      ],
+      "citation": "Miville-Deschênes et al. 2010, A&A 518, L104 (Polaris Flare, γ = −2.7 ± 0.1, 0.01–8 pc)",
+      "note": "Twenty quiescent seeded 5×10³ M☉ clouds: the Polaris Flare forms no stars."
+    },
+    {
+      "key": "filament_mass_share",
+      "label": "Share of star-forming molecular cloud mass in filaments",
+      "value": 0.15,
+      "accepted": [
+        0.15,
+        1.0
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: more than 15% of cloud mass)",
+      "note": "Published as a lower limit."
+    },
+    {
+      "key": "filament_dense_share",
+      "label": "Share of star-forming cloud gas above A_V 7.5 (N_H₂ 7×10²¹ cm⁻²) in filaments",
+      "value": 0.8,
+      "accepted": [
+        0.8,
+        1.0
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: more than 80% of gas above N_H₂ 7×10²¹ cm⁻²)",
+      "note": "Published as a lower limit. Counts only the filaments' own columns, not the cloud in front and behind."
+    },
+    {
+      "key": "turb_molecular_dense_share_any",
+      "label": "Share of cloud mass above A_V 7, clouds of any activity",
+      "value": 0.11,
+      "accepted": [
+        0.03,
+        0.2
+      ],
+      "citation": "Lada, Lombardi & Alves 2010, ApJ 724, 687 (arXiv:1009.2985), Table 2",
+      "note": "Mass above A_K 0.8 (A_V ≈ 7) over the whole cloud's: Orion A 0.20, Taurus 0.12, Orion B 0.10, Perseus 0.10, Ophiuchus 0.09, California 0.03, mean 0.11; the range is theirs from cloud to cloud. They are the clouds near Sol, not chosen by activity. Measured as the mean over twenty seeded clouds nearest their median mass, whatever their activity; turb_molecular_dense_share takes only the most active."
+    },
+    {
+      "key": "filament_mass_share_any",
+      "label": "Share of cloud mass in filaments, clouds of any activity",
+      "value": 0.15,
+      "accepted": [
+        0.15,
+        1.0
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: more than 15% of cloud mass)",
+      "note": "filament_mass_share's published lower limit on turb_molecular_dense_share_any's clouds."
+    },
+    {
+      "key": "filament_dense_share_any",
+      "label": "Share of gas above A_V 7.5 in filaments, clouds of any activity",
+      "value": 0.8,
+      "accepted": [
+        0.8,
+        1.0
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: more than 80% of gas above N_H₂ 7×10²¹ cm⁻²)",
+      "note": "filament_dense_share's published lower limit, whose 8 clouds include quiet ones, on turb_molecular_dense_share_any's clouds that have any such gas."
+    },
+    {
+      "key": "filament_width",
+      "label": "Median filament width, full width at half maximum in column (pc)",
+      "value": 0.1,
+      "accepted": [
+        0.07,
+        0.14
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: median 0.10 pc, interquartile range 0.07 pc)",
+      "note": "Crest-averaged and background-subtracted. The range is the interquartile range about the median; Panopoulou et al. 2022 (arXiv:2111.08125) dispute that the width is universal."
+    },
+    {
+      "key": "filament_plummer_index",
+      "label": "Median filament Plummer index p",
+      "value": 2.2,
+      "accepted": [
+        1.9,
+        2.5
+      ],
+      "citation": "Arzoumanian et al. 2019, A&A 621, A42 (599 filaments in 8 Gould Belt clouds: p = 2.2 ± 0.3)"
+    },
+    {
+      "key": "core_mass_peak",
+      "label": "Prestellar core mass function lognormal peak (M☉)",
+      "value": 0.6,
+      "accepted": [
+        0.34,
+        0.75
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila: 0.62 M☉ for robust prestellar cores, 0.34 M☉ with candidates)",
+      "note": "Cores of sixty star-forming clouds of about 2.4×10⁴ M☉, fitted over 0.1–1 M☉, below the power-law tail."
+    },
+    {
+      "key": "core_mass_sigma",
+      "label": "Prestellar core mass function lognormal σ (dex)",
+      "value": 0.47,
+      "accepted": [
+        0.42,
+        0.57
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila: σ ≈ 0.47–0.57 dex)"
+    },
+    {
+      "key": "core_mass_slope",
+      "label": "Prestellar core mass function slope dN/dlog M, 1–5 M☉",
+      "value": -1.33,
+      "accepted": [
+        -1.45,
+        -1.21
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila: −1.33 ± 0.06)",
+      "note": "Two standard errors."
+    },
+    {
+      "key": "core_supercritical_share",
+      "label": "Share of prestellar cores on filaments above 16 M☉/pc",
+      "value": 0.75,
+      "accepted": [
+        0.65,
+        0.85
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila: about 75% lie in filaments above 16 M☉/pc)",
+      "note": "±10 percentage points."
+    },
+    {
+      "key": "core_star_mass_ratio",
+      "label": "Peak of the stellar mass function over the peak of the core mass function",
+      "value": 0.4,
+      "accepted": [
+        0.3,
+        0.5
+      ],
+      "citation": "Könyves et al. 2015, A&A 584, A91 (Aquila: the core and stellar mass functions are offset by an efficiency of about 40%)"
+    },
+    {
+      "key": "dense_gas_star_formation_rate",
+      "label": "Star formation rate today of every molecular cloud (M☉/yr)",
+      "value": 1.65,
+      "accepted": [
+        1.46,
+        2.7
+      ],
+      "citation": "Licquia & Newman 2015, ApJ 806, 96 (1.65 ± 0.19); Elia et al. 2022, ApJ 941, 162 (2.0 ± 0.7)",
+      "note": "Every cloud's gas over its depletion time, scaled by its dense share; the range spans both measurements (ADR 0006)."
+    },
+    {
+      "key": "molecular_depletion_time",
+      "label": "Molecular gas, helium included, over the star formation rate today (Gyr)",
+      "value": 0.8,
+      "accepted": [
+        0.6,
+        1.0
+      ],
+      "citation": "Miville-Deschênes, Murray & Lee 2017, ApJ 834, 57 (gas); Licquia & Newman 2015, ApJ 806, 96 and Elia et al. 2022, ApJ 941, 162 (rate)",
+      "note": "The Milky Way's own, as #37 gives it; nearby galaxies' ~2 Gyr (Leroy et al. 2013) is not the target."
+    },
+    {
+      "key": "star_formation_rate",
+      "label": "Star formation rate of the whole galaxy, from its young groups (M☉/yr)",
+      "value": 1.65,
+      "accepted": [
+        1.46,
+        2.7
+      ],
+      "citation": "Licquia & Newman 2015, ApJ 806, 96 (1.65 ± 0.19); Elia et al. 2022, ApJ 941, 162 (2.0 ± 0.7)",
+      "note": "The range spans both measurements (ADR 0006), less Elia et al.'s low side. Mass of every young group over the 29 Myr they formed in."
+    },
+    {
+      "key": "star_formation_profile_slope",
+      "label": "Slope of log₁₀ star formation rate per area, 5–16 kpc (dex/kpc)",
+      "value": -0.28,
+      "accepted": [
+        -0.29,
+        -0.27
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, eq. 2 and Fig. 6 (−0.28 ± 0.01)",
+      "note": "As they measure it: rates of the embedded (protostellar) population in rings 0.5 kpc wide, the logarithm fitted from 5 kpc to the edge of their profile. The depletion time is Miville-Deschênes et al. 2017's gas over this very fit, so the row checks that clouds and groups hand the profile down, not that the gas foretells it."
+    },
+    {
+      "key": "star_formation_profile_intercept",
+      "label": "The same fit at R = 0 (log₁₀ M☉ yr⁻¹ kpc⁻²)",
+      "value": -0.3,
+      "accepted": [
+        -0.46,
+        -0.14
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, eq. 2 and Fig. 6 (−0.30 ± 0.16)",
+      "note": "See star_formation_profile_slope."
+    },
+    {
+      "key": "star_formation_inside_solar_circle",
+      "label": "Share of star formation inside the solar circle",
+      "value": 0.84,
+      "accepted": [
+        0.79,
+        0.89
+      ],
+      "citation": "Elia et al. 2022, ApJ 941, 162, §2.2 (84%, 1.5 of 1.7 M☉/yr)",
+      "note": "They give no error on the share: ±0.05 is the tolerance of research/molecular-clouds.md (branch research/molecular-clouds)."
+    },
+    {
+      "key": "molecular_arm_mask_contrast",
+      "label": "Molecular arm contrast: gas per area in the arms over between them, 5–12 kpc",
+      "value": 2.22,
+      "accepted": [
+        1.26,
+        4.41
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1: molecular gas, nominal contrasts, median and 16th–84th percentiles",
+      "note": "Their method, as young_star_arm_contrast: rings 500 pc wide, mean molecular gas per area inside the arms' mask (1.5 kpc wide along the gas arms of ADR 0009, the inferred ones included) over that of the ring outside the masks, median over rings, 20 seeds pooled. A galaxy without arms gives 1, outside the range. Other galaxies' spread, for want of the same measurement in the Milky Way: Colombo et al. 2022 class it as flocculent and give about 1.5 for its arm-to-inter-arm mass ratio (molecular_arm_contrast)."
+    },
+    {
+      "key": "young_star_arm_contrast",
+      "label": "Young-star arm contrast: rate per area in the arms over between them, 5–12 kpc",
+      "value": 2.0,
+      "accepted": [
+        1.06,
+        4.08
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1 and Fig. 4: spirals that are not grand design, median and quartiles",
+      "note": "Their nominal method (§2.7): rings 500 pc wide, mean rate per area inside each arm's mask (1–2 kpc wide; here 1.5 kpc along the gas arms of ADR 0009, all in one mask) over that of the ring outside it, median over rings. Their rates are from Hα, so groups younger than 10 Myr. No such number is published for the Milky Way: Elia et al. 2022 (§3.5, Fig. 10) see the arms in star formation but give no ratio, and find the same star formation per gas in and between arms, while Colombo et al. 2022 put 1.5 times the gas in the arms and class the Milky Way as flocculent, not grand design, hence the class. Their 16th–84th percentiles (0.86–5.15) would pass a galaxy without arms; the quartiles do not. Grand-design spirals: 3.12 (1.53–6.30)."
+    },
+    {
+      "key": "young_star_ridge_contrast",
+      "label": "The same contrast on the spiral arms measured in the Milky Way",
+      "value": 2.0,
+      "accepted": [
+        1.06,
+        4.08
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Fig. 4, on the arms of Lin et al. 2026 (arXiv:2609.34208), Table 3",
+      "note": "young_star_arm_contrast's method and range, with the masks (1.5 kpc wide) along the seven arms measured in the Milky Way instead of all the model's gas arms, over the half of the disc on the Sun's side, where they are measured. Querejeta et al. mask each galaxy's own arms, seen in its near-infrared, CO and Hα images; for the Milky Way these are they. Since Model 35 clouds are seeded on these arms, so it checks that the clouds and groups drawn keep them, not where the arms are: the arm_tangent rows do that."
+    },
+    {
+      "key": "bar_end_formation_near",
+      "label": "Star formation per area at the bar's near end over that of its field, l 19–33°",
+      "value": 1.33,
+      "accepted": [
+        0.88,
+        1.78
+      ],
+      "citation": "Veneziani et al. 2017, A&A 599, A7, Table 3 (1.2 ± 0.3 over 0.9 ± 0.2 ×10⁻³ M☉ yr⁻¹ kpc⁻²)",
+      "note": "Protostellar clumps, so embedded groups, |b| < 1°, in the rectangle of their Fig. 1 over the whole field to 18 kpc from the Sun, both scaled to R₀. Their rates per area are some ten times lower than Elia et al. 2022's, so only the ratio is compared, its errors added in quadrature. W43 is in this rectangle."
+    },
+    {
+      "key": "bar_end_formation_far",
+      "label": "Star formation per area at the bar's far end over that of its field, l 340–350°",
+      "value": 1.88,
+      "accepted": [
+        1.28,
+        2.48
+      ],
+      "citation": "Veneziani et al. 2017, A&A 599, A7, Table 3 (1.5 ± 0.3 over 0.8 ± 0.2 ×10⁻³ M☉ yr⁻¹ kpc⁻²)",
+      "note": "See bar_end_formation_near."
+    },
+    {
+      "key": "bar_end_complex_formation_rate",
+      "label": "Star formation rate the H II regions of the brightest W43-sized complex at the bar's near end show (M☉/yr)",
+      "value": null,
+      "accepted": [
+        0.01,
+        0.1
+      ],
+      "citation": "Nguyen Luong et al. 2011, A&A 529, A41 (W43: 0.01 M☉/yr from its glow, 0.1 from its molecular gas)",
+      "note": "The ionising light of the H II regions within 140 pc (W43's diameter), times Kennicutt 1998's 1.08×10⁻⁵³ M☉/yr per photon/s; W43's own 10⁵¹ photons/s (Smith et al. 1978) give 0.011."
+    },
+    {
+      "key": "cepheid_warp_15kpc",
+      "label": "Warp amplitude of young stars at 15 kpc (kpc)",
+      "value": 0.85,
+      "accepted": [
+        0.7225,
+        0.9775
+      ],
+      "citation": "Chen et al. 2019, Nature Astronomy 3, 320 (arXiv:1902.00998), Table 1: 0.148 (R − 9.26) kpc; tolerance 15% (#37)",
+      "note": "Their model, z = A sin(φ − φ_w), fitted to the young groups of the 1 kpc ring at 15 kpc; their power law gives 0.84. Cepheids are 20–250 Myr old and the groups 1–30: the sim's older Cepheids are field stars, which follow the stellar warp, itself Chen et al.'s fit, so only the groups' warp, inherited from the gas, is a test. Chen et al. find Cepheids and H I agree to 50 pc out to 15 kpc."
+    },
+    {
+      "key": "arm_tangent_scutum",
+      "label": "Longitude of the Scutum arm's tangent in molecular gas (°)",
+      "value": 30.7,
+      "accepted": [
+        30.5,
+        30.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "arm_tangent_sagittarius",
+      "label": "Longitude of the Sagittarius arm's tangent in molecular gas (°)",
+      "value": 49.4,
+      "accepted": [
+        49.2,
+        50.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "arm_tangent_carina",
+      "label": "Longitude of the Carina arm's tangent in molecular gas (°)",
+      "value": 283.8,
+      "accepted": [
+        282.0,
+        284.5
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "arm_tangent_centaurus_306",
+      "label": "Longitude of the Centaurus arm's tangent near 306° in molecular gas (°)",
+      "value": 305.5,
+      "accepted": [
+        304.3,
+        305.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Hou & Han list two peaks for this arm in every gas tracer; this is the first. In the arm map it is the Norma line that is seen end on here, at 305.0°, not Centaurus."
+    },
+    {
+      "key": "arm_tangent_centaurus_311",
+      "label": "Longitude of the Centaurus arm's tangent near 311° in molecular gas (°)",
+      "value": 311.2,
+      "accepted": [
+        309.1,
+        312.2
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Hou & Han list two peaks for this arm in every gas tracer; this is the second. The least independent of the six: Xu et al. 2023 placed this arm by its tangent, and Lin et al. assigned Cepheids to it from there."
+    },
+    {
+      "key": "arm_tangent_norma",
+      "label": "Longitude of the Norma arm's tangent in molecular gas (°)",
+      "value": 328.1,
+      "accepted": [
+        327.2,
+        329.3
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "pillar_count",
+      "label": "Pillars ≥ 0.1 pc wide and 0.6 pc long per H II region that has any",
+      "value": 7,
+      "accepted": [
+        3,
+        18
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967); Hartigan et al. 2015, AJ 149, 101 (arXiv:1502.03798); Pattle et al. 2018, ApJ 860, L6",
+      "note": "Seven around Cygnus OB2. The range runs from the three of M 16 to the 18 fields of the Carina Nebula in which Hartigan et al. §3.1 name pillars. Mean over the regions with any."
+    },
+    {
+      "key": "pillar_length",
+      "label": "Mean length of pillars ≥ 0.1 pc wide and 0.6 pc long (pc)",
+      "value": 1.35,
+      "accepted": [
+        0.6,
+        3.0
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "Average and span of the pillars of Cygnus X, whose narrowest and shortest set the selection."
+    },
+    {
+      "key": "pillar_width",
+      "label": "Mean width of those pillars, full width at half maximum in column (pc)",
+      "value": 0.3,
+      "accepted": [
+        0.13,
+        0.46
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "Average (their mean length times mean aspect ratio) and span of Table 1's widths."
+    },
+    {
+      "key": "pillar_aspect",
+      "label": "Mean width over length of those pillars",
+      "value": 0.22,
+      "accepted": [
+        0.16,
+        0.28
+      ],
+      "citation": "Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "Average and span of the pillars of Cygnus X. Hartigan et al. 2015 (arXiv:1502.03798) see 1:5 and thinner in the Carina Nebula."
+    },
+    {
+      "key": "pillar_rim_density",
+      "label": "Median peak density of the brighter ionised rims on those pillars (cm⁻³)",
+      "value": 277,
+      "accepted": [
+        164,
+        872
+      ],
+      "citation": "Morgan et al. 2004, A&A 426, 535 (arXiv:astro-ph/0407167), Table 2",
+      "note": "Median and span of the electron densities of the 25 bright-rimmed clouds detected at 20 cm. Rims lit by at least the faintest flux among them (1.2×10⁸ cm⁻² s⁻¹) are compared."
+    },
+    {
+      "key": "pillar_rim_brightness",
+      "label": "Median recombinations their Hα shows (10⁸ cm⁻² s⁻¹)",
+      "value": 2.8,
+      "accepted": [
+        1.2,
+        22.1
+      ],
+      "citation": "Morgan et al. 2004, A&A 426, 535 (arXiv:astro-ph/0407167), Table 2",
+      "note": "Median and span of the ionising flux the same rims' free-free emission shows. The medium's is read back from the Hα brightness of the lit face as the sky draws it, at 0.45 Hα photons per recombination (case B)."
+    },
+    {
+      "key": "cometary_count",
+      "label": "Cometary globules with heads ≥ 0.1 pc wide per H II region that has any",
+      "value": 30,
+      "accepted": [
+        4,
+        36
+      ],
+      "citation": "Zealey et al. 1983, Astrophys. Lett. 23, 119; Schneider et al. 2016, A&A 591, A40 (arXiv:1604.03967)",
+      "note": "About 30 in the Gum Nebula (29–36 by author); four globules around Cygnus OB2. Mean over the regions with any."
+    },
+    {
+      "key": "cometary_tail",
+      "label": "Median tail length of those cometary globules (pc)",
+      "value": 3.0,
+      "accepted": [
+        2.0,
+        8.0
+      ],
+      "citation": "Zealey et al. 1983, Astrophys. Lett. 23, 119; Mäkelä & Haikala 2013, A&A 550, A83 (arXiv:1211.1263)",
+      "note": "Tails of the Gum Nebula's globules; CG 1's is 25′ long, 2–3 pc at 300–450 pc."
+    },
+    {
+      "key": "bok_count_500pc",
+      "label": "Bok globules within 500 pc of Sol",
+      "value": 370,
+      "accepted": [
+        178,
+        720
+      ],
+      "citation": "Launhardt & Henning 1997, A&A 326, 329; Clemens, Yun & Heyer 1991, ApJS 75, 877",
+      "note": "Launhardt & Henning's space density; the range is Clemens et al.'s 1.6–6.5×10⁵ globules within 15 kpc, spread as their disc is."
+    },
+    {
+      "key": "bok_diameter",
+      "label": "Mean diameter of Bok globules (pc)",
+      "value": 0.7,
+      "accepted": [
+        0.2,
+        1.0
+      ],
+      "citation": "Clemens, Yun & Heyer 1991, ApJS 75, 877, as quoted by Launhardt & Henning 1997; Launhardt et al. 2010, ApJS 188, 139",
+      "note": "Mean 4′ at 600 pc; the range is the sizes in Launhardt et al.'s Table 1."
+    },
+    {
+      "key": "bok_mass",
+      "label": "Mean mass of Bok globules (M☉)",
+      "value": 11,
+      "accepted": [
+        5,
+        50
+      ],
+      "citation": "Clemens, Yun & Heyer 1991, ApJS 75, 877; Launhardt & Henning 1997, A&A 326, 329",
+      "note": "Clemens et al.'s mean; the range is Launhardt & Henning's typical masses. The medium draws from Clemens et al.'s, so this row guards the draw."
+    },
+    {
+      "key": "globulette_radius_peak",
+      "label": "Most common radius of globulettes (kAU)",
+      "value": 2.5,
+      "accepted": [
+        0.3,
+        2.75
+      ],
+      "citation": "Gahm et al. 2007, AJ 133, 1795; Grenman, Elfgren & Weber 2018, Ap&SS 363, 28 (arXiv:1801.01355), Fig. 1",
+      "note": "About 2.5 kAU over the regions of Gahm et al.; peaks of single regions run from 0.3 (M 8) to 2.5 kAU (Rosette). Objects under 1 kAU are below the medium's range."
+    },
+    {
+      "key": "globulette_planetary_share",
+      "label": "Share of globulettes below 13 Jupiter masses",
+      "value": null,
+      "accepted": [
+        0.5,
+        1.0
+      ],
+      "citation": "Gahm et al. 2007, AJ 133, 1795, as quoted by Grenman & Gahm 2014, A&A 565, A107 (arXiv:1404.2255)",
+      "note": "“Most objects have masses < 13 M_J”; practically all in the Carina Nebula. Observed samples include objects under 1 kAU, below the medium's range."
+    },
+    {
+      "key": "pillar_forming_star_share",
+      "label": "Share of the prestellar cores in and around pillared H II regions at pillar tips",
+      "value": 0.23,
+      "accepted": [
+        0.15,
+        0.34
+      ],
+      "citation": "Vaidya, Chu & Gruendl 2009, ApJ 707, 1417 (arXiv:0910.5901)",
+      "note": "19 of 82 young stellar objects near OB associations of the Large Magellanic Cloud lie in bright-rimmed pillars, nearly all at their tips; the range is the 95% binomial interval. The medium's prestellar cores stand for the young stars."
+    },
+    {
+      "key": "turb_atomic_power_index",
+      "label": "Atomic column 2D power-spectrum index, face-on, 10–130 pc",
+      "value": -4.0,
+      "accepted": [
+        -4.3,
+        -3.7
+      ],
+      "citation": "Dickey et al. 2001, ApJ 561, 264 (velocity-integrated H I, 6–130 pc, ≈ −4)",
+      "note": "Warm atomic gas is built to this spectrum and cold to the diffuse 21 cm one, −3.6 ± 0.2 (Miville-Deschênes et al. 2003, as quoted by Miville-Deschênes et al. 2007). Face-on map of vertical columns stands in for the velocity-integrated in-plane survey."
+    },
+    {
+      "key": "turb_cirrus_contrast",
+      "label": "Dust column contrast σ/⟨E(B−V)⟩ on 12.5° high-latitude fields",
+      "value": 0.35,
+      "accepted": [
+        0.25,
+        0.45
+      ],
+      "citation": "Miville-Deschênes et al. 2007, A&A 469, 595 (σ/⟨I₁₀₀⟩ ≈ 0.35 below 10 MJy sr⁻¹)",
+      "note": "Dust column for I₁₀₀; the contrast is dimensionless."
+    },
+    {
+      "key": "turb_atomic_sightline_scatter_low",
+      "label": "σ of log₁₀ sight-line mean atomic density to stars at |b| < 5°",
+      "value": 0.24,
+      "accepted": [
+        0.21,
+        0.27
+      ],
+      "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19 (375 stars; 0.24 ± 0.02 at |b| < 5°)",
+      "note": "16,384 sight lines, 0.3–3 kpc."
+    },
+    {
+      "key": "turb_atomic_sightline_scatter_high",
+      "label": "σ of log₁₀ sight-line mean atomic density to stars at |b| ≥ 5°",
+      "value": 0.5,
+      "accepted": [
+        0.47,
+        0.53
+      ],
+      "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19 (0.50 ± 0.02 at |b| ≥ 5°)",
+      "note": "16,384 sight lines, 0.1–1.5 kpc."
+    },
+    {
+      "key": "turb_warm_ionised_sightline_scatter",
+      "label": "σ of log₁₀ sight-line mean warm ionised density to pulsars",
+      "value": 0.17,
+      "accepted": [
+        0.12,
+        0.22
+      ],
+      "citation": "Berkhuijsen & Fletcher 2008, MNRAS 390, L19, Table 1 (⟨n_e⟩ log₁₀ σ = 0.12–0.22)",
+      "note": "16,384 sight lines, 0.3–4 kpc, |b| < 40°."
+    },
+    {
+      "key": "turb_warm_ionised_em_mean",
+      "label": "Mean log₁₀ EM sin|b| at |b| > 10° (pc cm⁻⁶)",
+      "value": 0.146,
+      "accepted": [
+        0.126,
+        0.166
+      ],
+      "citation": "Hill et al. 2008, ApJ 686, 363 (WHAM, H II regions removed: 0.146 ± 0.001)",
+      "note": "H II regions (#50) are left out, as Hill et al. do, and each value averages a 1° beam like WHAM's. ±0.02 dex tolerance from the research note."
+    },
+    {
+      "key": "turb_warm_ionised_em_width",
+      "label": "σ of log₁₀ EM sin|b| at |b| > 10° (dex)",
+      "value": 0.19,
+      "accepted": [
+        0.17,
+        0.21
+      ],
+      "citation": "Hill et al. 2008, ApJ 686, 363 (σ = 0.190 ± 0.001)",
+      "note": "H II regions (#50) are left out, as Hill et al. do, and each value averages a 1° beam like WHAM's. ±0.02 dex tolerance from the research note."
+    },
+    {
+      "key": "turb_warm_ionised_structure_slope",
+      "label": "Warm ionised density structure-function slope, 8–64 pc",
+      "value": 0.667,
+      "accepted": [
+        0.567,
+        0.767
+      ],
+      "citation": "Armstrong, Rickett & Spangler 1995, ApJ 443, 209, as quoted by Chepurnov & Lazarian 2010 (Kolmogorov, 3D index −11/3)",
+      "note": "Structure-function index 2/3 ± 0.1. The diffuse gas alone, without H II regions (#50; with them their edges set the slope, −0.70), at lags between the structure's 3.2 pc floor and its 512 pc outer scale. The clumps' exact spectrum gives 0.72 over these lags."
+    },
+    {
+      "key": "lines_em_per_rayleigh",
+      "label": "Emission measure per rayleigh of Hα at 8000 K (pc cm⁻⁶)",
+      "value": 2.25,
+      "accepted": [
+        2.18,
+        2.32
+      ],
+      "citation": "Haffner et al. 1999, ApJ 523, 223, eq. 2; Haffner et al. 2009, RMP 81, 969, §II.A",
+      "note": "EM = 2.75 T₄^0.9 I_Hα(R): 2.25 at 8000 K. Range ±3% (research/line-emission.md (branch research/line-emission), L1). Unit check of the case B Hα emissivity."
+    },
+    {
+      "key": "lines_h_alpha_h_beta",
+      "label": "Case B Hα/Hβ at 10⁴ K",
+      "value": 2.86,
+      "accepted": [
+        2.83,
+        2.89
+      ],
+      "citation": "Storey & Hummer 1995, MNRAS 272, 41, via PyNeb 1.1.32",
+      "note": "Intrinsic Balmer decrement, energy units. Range ±1% (research/line-emission.md (branch research/line-emission), L4)."
+    },
+    {
+      "key": "lines_o_iii_doublet",
+      "label": "[O III] λ5007/λ4959",
+      "value": 2.98,
+      "accepted": [
+        2.95,
+        3.01
+      ],
+      "citation": "Storey & Zeippen 2000 transition probabilities, via PyNeb 1.1.32",
+      "note": "Fixed by atomic physics. Range ±1% (research/line-emission.md (branch research/line-emission), L5)."
+    },
+    {
+      "key": "lines_s_ii_doublet_low_density",
+      "label": "[S II] λ6716/λ6731 at low density",
+      "value": 1.45,
+      "accepted": [
+        1.42,
+        1.48
+      ],
+      "citation": "Tayal & Zatsarinny 2010; Rynkun et al. 2019; via PyNeb 1.1.32",
+      "note": "Low-density limit. Range ±2% (research/line-emission.md (branch research/line-emission), L6)."
+    },
+    {
+      "key": "lines_s_ii_doublet_1000",
+      "label": "[S II] λ6716/λ6731 at n_e = 10³ cm⁻³",
+      "value": 0.9,
+      "accepted": [
+        0.86,
+        0.94
+      ],
+      "citation": "Tayal & Zatsarinny 2010; Rynkun et al. 2019; via PyNeb 1.1.32",
+      "note": "Range ±2% about PyNeb at 8000–10⁴ K, widened to the temperature spread (research/line-emission.md (branch research/line-emission), L6)."
+    },
+    {
+      "key": "lines_s_ii_doublet_10000",
+      "label": "[S II] λ6716/λ6731 at n_e = 10⁴ cm⁻³",
+      "value": 0.52,
+      "accepted": [
+        0.49,
+        0.55
+      ],
+      "citation": "Tayal & Zatsarinny 2010; Rynkun et al. 2019; via PyNeb 1.1.32",
+      "note": "Range ±2% about PyNeb, widened to the temperature spread (research/line-emission.md (branch research/line-emission), L6)."
+    },
+    {
+      "key": "lines_hii_n_ii_h_alpha",
+      "label": "[N II] λ6583/Hα, median H II region within 3 kpc",
+      "value": 0.27,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Madsen, Reynolds & Haffner 2006, ApJ 652, 401, §4",
+      "note": "Average over the WHAM sample of O-star H II regions; range is its spread (research/line-emission.md (branch research/line-emission), H1). The model's median region near Sol, from the Cloudy ionisation table and the Méndez-Delgado et al. 2022 gradients."
+    },
+    {
+      "key": "lines_hii_s_ii_h_alpha",
+      "label": "[S II] λ6716/Hα, median H II region within 3 kpc",
+      "value": 0.11,
+      "accepted": [
+        0.06,
+        0.14
+      ],
+      "citation": "Madsen et al. 2006 §4; Haffner et al. 1999 §3.3",
+      "note": "Average over O-star H II regions; NGC 7000 has 0.06 and NGC 1499 0.14 (research/line-emission.md (branch research/line-emission), H2)."
+    },
+    {
+      "key": "lines_hii_o_iii_h_alpha",
+      "label": "[O III] λ5007/Hα, median H II region within 3 kpc",
+      "value": 0.18,
+      "accepted": [
+        0.09,
+        0.36
+      ],
+      "citation": "Madsen et al. 2006 §4",
+      "note": "WHAM H II region average, large scatter rising with the star's T_eff; range a factor 2 (research/line-emission.md (branch research/line-emission), H3; the paper's Fig. 9 caption gives 0.094, inside the range)."
+    },
+    {
+      "key": "lines_hii_temperature",
+      "label": "Electron temperature, median H II region within 3 kpc (K)",
+      "value": 6500,
+      "accepted": [
+        5000,
+        8000
+      ],
+      "citation": "Madsen et al. 2004, as quoted by Haffner et al. 2009 §II.C",
+      "note": "Classical H II regions near Sol have T_e = 6000–7000 K; range ±1000 K about that band, the W8 tolerance (research/line-emission.md (branch research/line-emission), H4). Cloudy's own T_e of the matching model."
+    },
+    {
+      "key": "lines_hii_rim_contrast",
+      "label": "[S II]/Hα at 0.95 R over the centre, median radiation-bounded region",
+      "value": null,
+      "accepted": [
+        1.5,
+        1000000.0
+      ],
+      "citation": "Pellegrini et al. 2012, ApJ 755, 40, §2.1",
+      "note": "A radiation-bounded region's low-ionisation envelope makes [S II] peak at its rim (research/line-emission.md (branch research/line-emission), H5); a consistency check that the rim is there."
+    },
+    {
+      "key": "lines_hii_rim_bounded_over_thin",
+      "label": "Rim contrast of radiation-bounded over density-bounded regions (medians)",
+      "value": null,
+      "accepted": [
+        1.5,
+        1000000.0
+      ],
+      "citation": "Pellegrini et al. 2012 §2.1",
+      "note": "Density-bounded (optically thin) regions lack the low-ionisation envelope (research/line-emission.md (branch research/line-emission), H5); consistency check."
+    },
+    {
+      "key": "lines_warm_ionised_n_ii_h_alpha",
+      "label": "[N II] λ6583/Hα from Sol, median sight line at |b| > 10°",
+      "value": 0.5,
+      "accepted": [
+        0.3,
+        1.0
+      ],
+      "citation": "Madsen et al. 2006 §4; Haffner et al. 1999",
+      "note": "Diffuse warm ionised gas ≈ 0.5 typical, sometimes above 1 (research/line-emission.md (branch research/line-emission), W4). Measured on the bake's Hα and [N II] cubes from Sol (seed 42, 48² per face), extinction included as WHAM's are."
+    },
+    {
+      "key": "lines_warm_ionised_s_ii_h_alpha_1kpc",
+      "label": "[S II] λ6716/Hα from Sol, median sight line at |b| > 30°",
+      "value": 0.3,
+      "accepted": [
+        0.2,
+        0.4
+      ],
+      "citation": "Madsen et al. 2006 §5",
+      "note": "High-latitude warm ionised filaments ≈ 0.2–0.4, against ≈ 0.1 in H II regions (research/line-emission.md (branch research/line-emission), W5). λ6716 is the [S II] cube's low-density share, 1.45/2.45."
+    },
+    {
+      "key": "lines_warm_ionised_n_ii_rise_1kpc",
+      "label": "[N II]/Hα from Sol where I_Hα < 1 R over where I_Hα > 3 R (medians, |b| > 10°)",
+      "value": null,
+      "accepted": [
+        1.3,
+        5.0
+      ],
+      "citation": "Haffner et al. 1999 Fig. 8; Haffner et al. 2009 §II.C",
+      "note": "[N II]/Hα rises as I_Hα falls, most steeply below 1 R: ≈ 0.2–0.3 on bright sight lines to ≈ 0.5–1 on faint ones (research/line-emission.md (branch research/line-emission), W6)."
+    },
+    {
+      "key": "lines_warm_ionised_s_ii_n_ii",
+      "label": "[S II] λ6716/[N II] λ6583 from Sol, median sight line at |b| > 10°",
+      "value": 0.66,
+      "accepted": [
+        0.4,
+        1.0
+      ],
+      "citation": "Haffner et al. 1999; Madsen et al. 2006 §5",
+      "note": "Roughly constant, 0.48–0.84 in one filament and varying no more than ×2 (research/line-emission.md (branch research/line-emission), W7)."
+    },
+    {
+      "key": "lines_warm_ionised_s_plus_fraction",
+      "label": "S⁺/S of diffuse warm ionised gas, Hα-weighted over vertical columns within 500 pc of Sol",
+      "value": 0.6,
+      "accepted": [
+        0.45,
+        0.8
+      ],
+      "citation": "Haffner et al. 1999 §4; Haffner et al. 2009 §II.C",
+      "note": "Local diffuse average 0.6–0.65, 0.25–0.8 overall; range ±0.15 (research/line-emission.md (branch research/line-emission), W9). Hα-weighted along vertical columns within 500 pc of Sol, as the line ratios of sight lines weight it."
+    },
+    {
+      "key": "lines_warm_ionised_o_iii_h_alpha",
+      "label": "[O III] λ5007/Hα of diffuse gas at the mid-plane, R₀",
+      "value": 0.06,
+      "accepted": [
+        0.03,
+        0.09
+      ],
+      "citation": "Reynolds 1985, as confirmed by Madsen et al. 2006 §2",
+      "note": "Near the plane ≈ 0.06 ± 0.03 (research/line-emission.md (branch research/line-emission), W10). The diffuse gas's ionisation parameter (log U = −3.25, inside Reynolds 1995's 10⁻⁴–10⁻³) is set by it, so this row is a calibration."
+    },
+    {
+      "key": "lines_warm_ionised_o_iii_h_alpha_400pc",
+      "label": "[O III] λ5007/Hα of diffuse gas 400 pc up, R₀",
+      "value": 0.025,
+      "accepted": [
+        0.015,
+        0.035
+      ],
+      "citation": "Madsen et al. 2006 §5",
+      "note": "Along a vertical filament: 0.06 at 200 pc, 0.025 at 400 pc, ≤ 0.01 above 700 pc (research/line-emission.md (branch research/line-emission), W11). The softening of the diffuse gas's light with height is fitted to these, so this row and the next are calibrations, not tests."
+    },
+    {
+      "key": "lines_warm_ionised_o_iii_h_alpha_1kpc",
+      "label": "[O III] λ5007/Hα of diffuse gas 1 kpc up, R₀",
+      "value": 0.01,
+      "accepted": [
+        0.0,
+        0.02
+      ],
+      "citation": "Madsen et al. 2006 §5",
+      "note": "≤ 0.01 above 700 pc (research/line-emission.md (branch research/line-emission), W11); calibration (see the row above)."
+    },
+    {
+      "key": "lines_warm_ionised_over_hii_o_iii",
+      "label": "[O III]/Hα of diffuse mid-plane gas over the nearby H II regions'",
+      "value": 0.1,
+      "accepted": [
+        0.05,
+        0.2
+      ],
+      "citation": "Haffner et al. 2009 §II.B",
+      "note": "Diffuse [O III]/Hα ≈ 10% of the H II region value, a factor 2 (research/line-emission.md (branch research/line-emission), W12)."
+    },
+    {
+      "key": "lines_warm_ionised_recombinations",
+      "label": "Recombinations in diffuse warm ionised gas per cm² of disc within 500 pc of Sol (s⁻¹)",
+      "value": 4000000.0,
+      "accepted": [
+        2700000.0,
+        6000000.0
+      ],
+      "citation": "Reynolds 1984 and Madsen et al. 2006, as quoted by Haffner et al. 2009 §II.A",
+      "note": "The warm ionised gas near the Sun needs ≈ 4×10⁶ ionisations s⁻¹ per cm² of disc, ≈ 1/8 of the stellar ionising photons; range a factor 1.5 (research/line-emission.md (branch research/line-emission), W13). From the diffuse gas's own emission, both sides of the plane, through Hα at 0.45 photons per recombination, averaged over vertical columns within 500 pc of Sol: the neighbourhood the high-latitude Hα sky behind the estimate samples, rather than the column through the Local Bubble alone (2.5×10⁶) or the solar circle, whose spiral-arm crossings reach 1.6×10⁷."
+    },
+    {
+      "key": "lines_diffuse_h_alpha_share",
+      "label": "Share of the Galaxy's Hα from diffuse gas (layer and halos)",
+      "value": 0.37,
+      "accepted": [
+        0.2,
+        0.55
+      ],
+      "citation": "Belfiore et al. 2022, A&A 659, A26, §3.1",
+      "note": "PHANGS: median 37%, range 20–55% over 19 spirals, extinction corrected (research/line-emission.md (branch research/line-emission), S1; project target #58). Intrinsic Hα of the diffuse layer (excluding H II gas) and the halos leaked light ionises, against the H II regions' shells."
+    },
+    {
+      "key": "lines_sky_h_alpha_sinb",
+      "label": "Median I_Hα sin|b| from Sol, |b| > 10° (R, observed)",
+      "value": 0.68,
+      "accepted": [
+        0.34,
+        1.36
+      ],
+      "citation": "Haffner et al. 2003, ApJS 149, 405, §4.4",
+      "note": "WHAM northern sky median 0.68 R; the plane-parallel fit is approximate (I sin|b| falls ×2 between sin|b| = 0.2 and 1), so the range is a factor 2 (research/line-emission.md (branch research/line-emission), W1). Observed: the bake's own extinction included."
+    },
+    {
+      "key": "lines_sky_em_sinb_log_mean",
+      "label": "Mean log₁₀ EM sin|b| from Sol, |b| > 10° (8000 K)",
+      "value": 0.146,
+      "accepted": [
+        0.126,
+        0.166
+      ],
+      "citation": "Hill et al. 2008, ApJ 686, 363",
+      "note": "Lognormal EM sin|b| at |b| > 10° with H II regions removed: ⟨log⟩ = 0.146, σ = 0.190, ±0.02 dex (research/line-emission.md (branch research/line-emission), W2). Unlike Hill et al.'s, the baked sky keeps its H II regions and is not corrected for extinction; turb_warm_ionised_em_mean leaves the regions out."
+    },
+    {
+      "key": "lines_sky_em_sinb_log_sigma",
+      "label": "Dispersion of log₁₀ EM sin|b| from Sol, |b| > 10°",
+      "value": 0.19,
+      "accepted": [
+        0.17,
+        0.21
+      ],
+      "citation": "Hill et al. 2008",
+      "note": "σ = 0.190 dex (research/line-emission.md (branch research/line-emission), W2), with the range of turb_warm_ionised_em_width."
     }
   ]
 }

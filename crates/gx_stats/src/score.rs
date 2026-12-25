@@ -34,6 +34,13 @@ pub fn jackknife<S>(seeds: &[S], metric: impl Fn(&[&S]) -> Option<f64>) -> Estim
     Estimate::Jackknife(full, variance.sqrt(), n)
 }
 
+/// The median, the mean of the middle two of an even number; NaN of none.
+pub(crate) fn median(mut values: Vec<f64>) -> f64 {
+    values.sort_by(f64::total_cmp);
+    let n = values.len();
+    if n == 0 { f64::NAN } else { 0.5 * (values[(n - 1) / 2] + values[n / 2]) }
+}
+
 fn mean(values: &[f64]) -> f64 {
     values.iter().sum::<f64>() / values.len() as f64
 }
@@ -48,13 +55,7 @@ impl Estimate {
     pub fn summary(&self) -> (f64, f64, usize) {
         match self {
             Estimate::Mean(v) => (mean(v), sd(v), v.len()),
-            Estimate::Median(v) => {
-                let mut s = v.clone();
-                s.sort_by(f64::total_cmp);
-                let n = s.len();
-                let median = if n % 2 == 1 { s[n / 2] } else { 0.5 * (s[n / 2 - 1] + s[n / 2]) };
-                (median, 1.2533 * sd(v), n)
-            }
+            Estimate::Median(v) => (median(v.clone()), 1.2533 * sd(v), v.len()),
             Estimate::Ratio(pairs) => {
                 let num: f64 = pairs.iter().map(|p| p.0).sum();
                 let den: f64 = pairs.iter().map(|p| p.1).sum();

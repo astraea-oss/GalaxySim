@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 pub const SUN: [f64; 3] = [SOLAR_RADIUS_PC, 0.0, 20.0];
 pub const CELL_PC: f64 = 16.0;
 pub const HYDROGEN_LIMIT: f64 = 0.075;
-pub const MODEL_VERSION: u32 = 32;
+pub const MODEL_VERSION: u32 = 35;
 pub const YOUNG_GROUP_AGE_GYR: f64 = 0.030;
 
 // ---------------------------------------------------------------------------------------------
@@ -22,8 +22,25 @@ fn power_integral(lower: f64, upper: f64, slope: f64) -> f64 {
     if exponent == 0.0 { log(upper / lower) } else { (pow(upper, exponent) - pow(lower, exponent)) / exponent }
 }
 
-/// (lower, upper, slope, scale) per segment.
+/// (lower, upper, slope, scale) per segment, computed once.
 fn imf_segments() -> [(f64, f64, f64, f64); 7] {
+    static SEGMENTS: OnceLock<[(f64, f64, f64, f64); 7]> = OnceLock::new();
+    *SEGMENTS.get_or_init(compute_imf_segments)
+}
+
+/// Each segment's area, computed once (the IMF is sampled for every young-group member).
+fn imf_spans() -> [f64; 7] {
+    static SPANS: OnceLock<[f64; 7]> = OnceLock::new();
+    *SPANS.get_or_init(|| imf_segments().map(|(lower, upper, slope, scale)| scale * power_integral(lower, upper, slope)))
+}
+
+/// lower^(1 − slope) per segment, computed once.
+fn imf_bases() -> [f64; 7] {
+    static BASES: OnceLock<[f64; 7]> = OnceLock::new();
+    *BASES.get_or_init(|| imf_segments().map(|(lower, _, slope, _)| pow(lower, 1.0 - slope)))
+}
+
+fn compute_imf_segments() -> [(f64, f64, f64, f64); 7] {
     let mut out = [(0.0, 0.0, 0.0, 0.0); 7];
     let mut scale = 1.0;
     for (index, &slope) in IMF_SLOPES.iter().enumerate() {
@@ -59,11 +76,10 @@ pub fn initial_mass(probability: f64) -> f64 {
         return IMF_EDGES[7];
     }
     let mut area = probability * imf_area();
-    for (lower, upper, slope, scale) in imf_segments() {
-        let span = scale * power_integral(lower, upper, slope);
+    for (((lower, upper, slope, scale), span), base) in imf_segments().into_iter().zip(imf_spans()).zip(imf_bases()) {
         if area < span {
             let exponent = 1.0 - slope;
-            let mass = pow(pow(lower, exponent) + exponent * area / scale, 1.0 / exponent);
+            let mass = pow(base + exponent * area / scale, 1.0 / exponent);
             return mass.max(lower).min(upper);
         }
         area -= span;
@@ -124,7 +140,8 @@ const THICK_TO_THIN_MEAN_MASS: f64 = 0.303 / 0.327;
 const OUTER_BREAK_PC: f64 = 11000.0;
 
 pub fn bar_cos_sin() -> (f64, f64) {
-    (cos(BAR_ANGLE), sin(BAR_ANGLE))
+    static AXES: OnceLock<(f64, f64)> = OnceLock::new();
+    *AXES.get_or_init(|| (cos(BAR_ANGLE), sin(BAR_ANGLE)))
 }
 
 fn smooth_radial_distance(distance: f64, width: f64) -> f64 {
@@ -199,35 +216,63 @@ fn disk_weight_factors(radial: f64, disk_radius: f64, radial_upper: Option<f64>)
     let odds = thick / thin;
     let outer = radial_upper.map_or(disk_radius, disk_equivalent_radius);
     let min_odds = odds * exp(upper_shift);
-    let max_odds = odds * exp(shift + (outer - disk_radius) * (1.0 / rd1 - 1.0 / rd2));
+    // At a point (no upper radius) the two are the same.
+    let max_odds = if radial_upper.is_none() { min_odds } else { odds * exp(shift + (outer - disk_radius) * (1.0 / rd1 - 1.0 / rd2)) };
     ((1.0 + odds) / (1.0 + min_odds), (1.0 + 1.0 / odds) / (1.0 + 1.0 / max_odds))
 }
 
 pub fn halo_profile(radius: f64, height: f64) -> f64 {
+    static SOLAR: OnceLock<f64> = OnceLock::new();
+    let solar = *SOLAR.get_or_init(|| hypot(SUN[0], HALO_CORE_PC));
     let r = (radius * radius + (height / 0.64) * (height / 0.64) + HALO_CORE_PC * HALO_CORE_PC).sqrt();
-    pow(hypot(SUN[0], HALO_CORE_PC) / r, 2.8)
+    pow(solar / r, 2.8)
+}
+
+/// The part of [`bulge_profile`]'s exponent that depends on the place in the plane.
+fn bulge_plane(major: f64, minor: f64) -> f64 {
+    let (length, width, _) = BULGE_SCALES_PC;
+    pow(major.abs() / length, BULGE_PLANE_EXPONENT) + pow(minor.abs() / width, BULGE_PLANE_EXPONENT)
+}
+
+fn bulge_at(plane: f64, height: f64) -> f64 {
+    let (_, _, depth) = BULGE_SCALES_PC;
+    BULGE_DENSITY * exp(-0.5 * (plane + (height / depth) * (height / depth)))
 }
 
 pub fn bulge_profile(major: f64, minor: f64, height: f64) -> f64 {
-    let (length, width, depth) = BULGE_SCALES_PC;
-    let plane = pow(major.abs() / length, BULGE_PLANE_EXPONENT) + pow(minor.abs() / width, BULGE_PLANE_EXPONENT);
-    BULGE_DENSITY * exp(-0.5 * (plane + (height / depth) * (height / depth)))
+    bulge_at(bulge_plane(major, minor), height)
 }
 
 /// Flattened bar tapered at the ends and suppressed inside the bulge.
 pub fn long_bar_profile(major: f64, minor: f64, height: f64, outer_major: Option<f64>) -> f64 {
-    let distance = major.abs();
-    let along = distance / BAR_TAPER_END_PC;
-    if along >= 1.0 {
-        return 0.0;
+    LongBar::new(major, minor, outer_major).at(height)
+}
+
+/// The factors of [`long_bar_profile`] at one place in the plane: its amplitude there and the part of
+/// its exponent that does not depend on height. None beyond the bar's end.
+#[derive(Clone, Copy, Debug)]
+struct LongBar(Option<(f64, f64)>);
+
+impl LongBar {
+    fn new(major: f64, minor: f64, outer_major: Option<f64>) -> LongBar {
+        let distance = major.abs();
+        let along = distance / BAR_TAPER_END_PC;
+        if along >= 1.0 {
+            return LongBar(None);
+        }
+        let inner = outer_major.unwrap_or(distance);
+        let inner_taper = -expm1(-0.5 * (inner / BAR_INNER_SCALE_PC) * (inner / BAR_INNER_SCALE_PC));
+        let taper = 1.0 - pow(along, 8.0);
+        let outer_taper = taper * taper;
+        LongBar(Some((
+            LONG_BAR_DENSITY * inner_taper * outer_taper,
+            -distance / BAR_RADIAL_SCALE_PC - 0.5 * (minor / BAR_WIDTH_PC) * (minor / BAR_WIDTH_PC),
+        )))
     }
-    let inner = outer_major.unwrap_or(distance);
-    let inner_taper = -expm1(-0.5 * (inner / BAR_INNER_SCALE_PC) * (inner / BAR_INNER_SCALE_PC));
-    let outer_taper = (1.0 - pow(along, 8.0)) * (1.0 - pow(along, 8.0));
-    LONG_BAR_DENSITY
-        * inner_taper
-        * outer_taper
-        * exp(-distance / BAR_RADIAL_SCALE_PC - 0.5 * (minor / BAR_WIDTH_PC) * (minor / BAR_WIDTH_PC) - height / BAR_HEIGHT_PC)
+
+    fn at(&self, height: f64) -> f64 {
+        self.0.map_or(0.0, |(amplitude, exponent)| amplitude * exp(exponent - height / BAR_HEIGHT_PC))
+    }
 }
 
 fn thin_density() -> f64 {
@@ -251,47 +296,90 @@ pub struct Bounds {
 }
 
 pub fn densities_from_bounds(radial: f64, height: f64, major: f64, minor: f64, bounds: Bounds, arms: f64) -> Densities {
-    let thin_density = thin_density();
-    let disk_radius = disk_equivalent_radius(radial);
-    let lower_flare = disk_flare_factors(radial);
-    let upper_flare = bounds.radial_upper.map_or(lower_flare, disk_flare_factors);
-    let mix = disk_weight_factors(radial, disk_radius, bounds.radial_upper);
     let thin_height = bounds.thin_height.unwrap_or(height);
-    let lows = [lower_flare.0, lower_flare.1];
-    let highs = [upper_flare.0, upper_flare.1];
-    let adjustments = [mix.0, mix.1];
-    let heights = [thin_height, height];
-    let mut discs = [0.0; 2];
-    for i in 0..2 {
-        let (rd, zd, weight) = DISCS[i];
-        let z = heights[i];
-        let flare = (z / zd).max(lows[i]).min(highs[i]);
-        discs[i] = thin_density * weight * disk_profile(disk_radius, z / flare, rd, zd) / flare * adjustments[i];
+    PlaneFactors::new(radial, major, minor, bounds, arms).at(height, thin_height)
+}
+
+/// Every factor of the densities that depends on the place in the plane alone.
+#[derive(Clone, Copy, Debug)]
+struct PlaneFactors {
+    radial: f64,
+    disk_radius: f64,
+    lows: [f64; 2],
+    highs: [f64; 2],
+    adjustments: [f64; 2],
+    bulge: f64,
+    bar: LongBar,
+    arms: f64,
+}
+
+impl PlaneFactors {
+    fn new(radial: f64, major: f64, minor: f64, bounds: Bounds, arms: f64) -> PlaneFactors {
+        let disk_radius = disk_equivalent_radius(radial);
+        let lower_flare = disk_flare_factors(radial);
+        let upper_flare = bounds.radial_upper.map_or(lower_flare, disk_flare_factors);
+        let mix = disk_weight_factors(radial, disk_radius, bounds.radial_upper);
+        PlaneFactors {
+            radial,
+            disk_radius,
+            lows: [lower_flare.0, lower_flare.1],
+            highs: [upper_flare.0, upper_flare.1],
+            adjustments: [mix.0, mix.1],
+            bulge: bulge_plane(major, minor),
+            bar: LongBar::new(major, minor, bounds.outer_major),
+            arms,
+        }
     }
-    let mut bulge = bulge_profile(major, minor, height);
-    bulge += long_bar_profile(major, minor, height, bounds.outer_major);
-    [discs[0] * arms, discs[1], thin_density * 0.005 * halo_profile(radial, height), bulge]
+
+    fn at(&self, height: f64, thin_height: f64) -> Densities {
+        let thin_density = thin_density();
+        let heights = [thin_height, height];
+        let mut discs = [0.0; 2];
+        for i in 0..2 {
+            let (rd, zd, weight) = DISCS[i];
+            let z = heights[i];
+            let flare = (z / zd).max(self.lows[i]).min(self.highs[i]);
+            discs[i] = thin_density * weight * disk_profile(self.disk_radius, z / flare, rd, zd) / flare * self.adjustments[i];
+        }
+        let mut bulge = bulge_at(self.bulge, height);
+        bulge += self.bar.at(height);
+        [discs[0] * self.arms, discs[1], thin_density * 0.005 * halo_profile(self.radial, height), bulge]
+    }
+}
+
+/// The densities along one vertical line: [`densities`] at every height over a place in the plane,
+/// with what does not depend on height worked out once.
+#[derive(Clone, Copy, Debug)]
+pub struct VerticalLine {
+    plane: PlaneFactors,
+    warp: f64,
+}
+
+impl VerticalLine {
+    /// The line through (x, y), with the spiral structure and warp of its sampling cells
+    /// ([`cell_structure`]).
+    pub fn new(x: f64, y: f64, (arms, warp): (f64, f64)) -> VerticalLine {
+        let (bc, bs) = bar_cos_sin();
+        let major = bc * x + bs * y;
+        let minor = -bs * x + bc * y;
+        VerticalLine { plane: PlaneFactors::new(hypot(x, y), major, minor, Bounds::default(), arms), warp }
+    }
+
+    pub fn densities(&self, z: f64) -> Densities {
+        self.plane.at(z.abs(), (z - self.warp).abs())
+    }
+}
+
+/// (spiral contrast, warp height in pc) of the vertical column of [`CELL_PC`] sampling cells holding
+/// (x, y).
+pub fn cell_structure(x: f64, y: f64) -> (f64, f64) {
+    disc_structure(floor(x / CELL_PC) as i64, floor(y / CELL_PC) as i64, CELL_PC, SUN[0])
 }
 
 /// Densities at a point (Galactocentric pc), with spiral structure and the warp.
 pub fn densities(position: [f64; 3], structured: bool) -> Densities {
     let [x, y, z] = position;
-    let (bc, bs) = bar_cos_sin();
-    let major = bc * x + bs * y;
-    let minor = -bs * x + bc * y;
-    let (arms, warp) = if structured {
-        disc_structure(floor(x / CELL_PC) as i64, floor(y / CELL_PC) as i64, CELL_PC, SUN[0])
-    } else {
-        (1.0, 0.0)
-    };
-    densities_from_bounds(
-        hypot(x, y),
-        z.abs(),
-        major,
-        minor,
-        Bounds { thin_height: Some((z - warp).abs()), ..Bounds::default() },
-        arms,
-    )
+    VerticalLine::new(x, y, if structured { cell_structure(x, y) } else { (1.0, 0.0) }).densities(z)
 }
 
 pub fn min_abs(low: f64, high: f64) -> f64 {
@@ -365,6 +453,14 @@ pub fn thin_disc_iron_offset(radius_pc: f64) -> f64 {
 pub fn thin_disc_age_tilt(radius_pc: f64) -> f64 {
     let offset = radius_from_calibration(radius_pc, 5000.0, 12000.0, SOLAR_CALIBRATION_RADIUS_PC);
     -0.012 * offset - 0.023 * offset.max(0.0)
+}
+
+/// Unnormalised density of thin-disc ages (Gyr) at a height (pc) and age tilt, the distribution
+/// [`sample_age`] draws from: the star-formation history times each cohort's exponential profile
+/// at that height (1/h e^(−z/h)), tilted towards older or younger stars with radius.
+pub fn thin_disc_age_weight(age_gyr: f64, height: f64, age_tilt: f64) -> f64 {
+    let scale = thin_disc_scale_height(age_gyr);
+    exp(-height / scale + age_tilt * age_gyr) / scale * thin_disc_birthrate(age_gyr)
 }
 
 /// Age of a star of a population at a height (thin disc: conditioned on height and the

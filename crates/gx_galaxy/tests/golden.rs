@@ -61,14 +61,6 @@ fn structure_matches_python() {
         close("arm distance", morphology::arm_distance_squared(x, y, true), f(&row[2]), 1e-9);
         close("fitted arm distance", morphology::arm_distance_squared(x, y, false), f(&row[3]), 1e-9);
     }
-    for row in g["arm_excess"].as_array().unwrap() {
-        let (x, y) = (f(&row[0]), f(&row[1]));
-        assert!((morphology::arm_excess(x, y, 1.0) - f(&row[2])).abs() < 1e-9, "arm excess at {x},{y}");
-        assert!(
-            (morphology::arm_excess(x, y, morphology::GROUP_ARM_WIDTH) - f(&row[3])).abs() < 1e-9,
-            "group arm excess at {x},{y}"
-        );
-    }
     for row in g["group_surface_density"].as_array().unwrap() {
         close("group density", clusters::group_surface_density(f(&row[0]), f(&row[1])), f(&row[2]), 1e-9);
     }
@@ -112,6 +104,8 @@ fn radial_profiles_match_python() {
     }
 }
 
+/// Python's stellar evolution, except 41 rows near or past the turnoff that now interpolate between
+/// isochrones at equivalent evolutionary points (re-baselined from Rust when that landed).
 #[test]
 fn stellar_evolution_matches_python() {
     use gx_galaxy::Birth;
