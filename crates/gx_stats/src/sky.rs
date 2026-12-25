@@ -199,8 +199,8 @@ pub fn rows() -> Vec<Row> {
         "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)".into(),
         mu(&sky.region(300., 305., -3., 3.)) - mu(&flanks),
     )
-    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.44, 21.60, 21.30.
-    .pending("the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 1.02 mag deep against 0.46, 0.8 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.3 to 4 kpc (2.7–2.9 beside it)"));
+    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.26, 21.63, 21.37.
+    .pending("the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 0.79 mag deep against 0.46, 0.7 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.2 to 4 kpc (2.7–2.9 beside it)"));
     rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
     rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
     rows

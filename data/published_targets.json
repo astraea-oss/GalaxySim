@@ -2323,7 +2323,7 @@
         0.51
       ],
       "citation": "Kainulainen et al. 2009, A&A 508, L35, Table 1 (0.1 pc clouds, star-forming and quiescent: 0.28–0.51)",
-      "note": "Five star-forming and five quiescent seeded 5×10³ M☉ clouds mapped at 0.1 pc, weighted 13 : 5 as in Kainulainen et al.'s sample; fitted over η ∈ [−0.5, 1]."
+      "note": "Twenty star-forming and twenty quiescent seeded 5×10³ M☉ clouds mapped at 0.1 pc, weighted 13 : 5 as in Kainulainen et al.'s sample; fitted over η ∈ [−0.5, 1]."
     },
     {
       "key": "turb_molecular_pdf_width_giant",
@@ -2334,7 +2334,7 @@
         0.59
       ],
       "citation": "Kainulainen et al. 2009, A&A 508, L35, Table 1 (GMCs at 0.6 pc: 0.47–0.59)",
-      "note": "Three star-forming seeded 10⁵ M☉ clouds mapped at 0.6 pc."
+      "note": "Eight star-forming seeded 10⁵ M☉ clouds mapped at 0.6 pc."
     },
     {
       "key": "turb_molecular_pdf_tail_slope",
@@ -2345,7 +2345,7 @@
         -1.7
       ],
       "citation": "Lombardi, Alves & Lada 2015, A&A 576, L1, Table 1 (Ophiuchus, Orion A and B, Perseus, California, Taurus: −1.7 to −2.5)",
-      "note": "Five seeded 5×10³ M☉ clouds of the most active star formation."
+      "note": "Twenty seeded 5×10³ M☉ clouds of the most active star formation."
     },
     {
       "key": "turb_molecular_pdf_tail_slope_quiescent",
@@ -2356,7 +2356,7 @@
         -3.0
       ],
       "citation": "Lombardi, Alves & Lada 2015, A&A 576, L1, Table 1 (Pipe −3.0, Polaris −3.9)",
-      "note": "Five seeded 5×10³ M☉ clouds with next to no star formation."
+      "note": "Twenty seeded 5×10³ M☉ clouds with next to no star formation."
     },
     {
       "key": "turb_molecular_dense_share",
@@ -2378,7 +2378,7 @@
         -2.6
       ],
       "citation": "Miville-Deschênes et al. 2010, A&A 518, L104 (Polaris Flare, γ = −2.7 ± 0.1, 0.01–8 pc)",
-      "note": "Five quiescent seeded 5×10³ M☉ clouds: the Polaris Flare forms no stars."
+      "note": "Twenty quiescent seeded 5×10³ M☉ clouds: the Polaris Flare forms no stars."
     },
     {
       "key": "filament_mass_share",
