@@ -66,7 +66,10 @@ use gx_galaxy::{
     model::{self, SUN},
 };
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, OnceLock};
+use std::fs::{self, File};
+use std::io::{BufReader, BufWriter, Read, Write};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 
 type Vec3 = [f64; 3];
 pub(crate) const BANDS: usize = 5;
@@ -783,23 +786,171 @@ fn add_layer(diffuse: &Diffuse, layout: &Layout, emissivity: &mut [[f64; CHANNEL
     }
 }
 
+const STARLIGHT_CACHE_MAGIC: [u8; 8] = *b"GXSL0001";
+
+static CACHE_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
+
 impl Starlight {
-    /// The starlight grid of a galaxy seed, built on first use (seconds). The last few seeds used
-    /// stay in memory.
+    /// Set an optional directory where [`Starlight::of`] reads and writes per-seed binary caches
+    /// (`starlight_seed<seed>.gxsl`). Passing `None` disables disk caching.
+    pub fn set_cache_dir(dir: Option<PathBuf>) {
+        *CACHE_DIR.lock().expect("starlight cache dir lock") = dir;
+    }
+
+    /// The starlight grid of a galaxy seed, loaded from disk cache if configured and present,
+    /// otherwise built on first use (seconds). The last few seeds used stay in memory.
     pub fn of(seed: u64) -> Arc<Starlight> {
         static CACHE: PerSeed<OnceLock<Arc<Starlight>>> = PerSeed::new(SEEDS_KEPT);
         // One build per seed, even when several threads ask at once.
-        CACHE.get(seed, OnceLock::new).get_or_init(|| Arc::new(Starlight::build(seed))).clone()
+        CACHE
+            .get(seed, OnceLock::new)
+            .get_or_init(|| {
+                let cache_path = CACHE_DIR
+                    .lock()
+                    .expect("starlight cache dir lock")
+                    .as_ref()
+                    .map(|dir| dir.join(format!("starlight_seed{seed}.gxsl")));
+                if let Some(ref path) = cache_path {
+                    if let Ok(loaded) = Starlight::load_cache(path, seed) {
+                        return Arc::new(loaded);
+                    }
+                }
+                let built = Starlight::build(seed);
+                if let Some(ref path) = cache_path {
+                    let _ = built.save_cache(path, seed);
+                }
+                Arc::new(built)
+            })
+            .clone()
+    }
+
+    fn save_cache(&self, path: &Path, seed: u64) -> Result<(), String> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let tmp = path.with_extension("gxsl.tmp");
+        {
+            let file = File::create(&tmp).map_err(|e| e.to_string())?;
+            let mut w = BufWriter::new(file);
+            w.write_all(&STARLIGHT_CACHE_MAGIC).map_err(|e| e.to_string())?;
+            w.write_all(&seed.to_le_bytes()).map_err(|e| e.to_string())?;
+            write_field(&mut w, &self.fine)?;
+            write_field(&mut w, &self.coarse_outside)?;
+            write_field(&mut w, &self.coarse_all)?;
+            w.write_all(&self.raw_solar.to_le_bytes()).map_err(|e| e.to_string())?;
+            for &v in &self.line_luminosity {
+                w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+            }
+            w.write_all(&(self.sources.len() as u64).to_le_bytes()).map_err(|e| e.to_string())?;
+            for s in &self.sources {
+                for &v in &s.centre_pc {
+                    w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+                }
+                for &v in &s.luminosity_lsun {
+                    w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+                }
+                w.write_all(&s.h_alpha_lsun.to_le_bytes()).map_err(|e| e.to_string())?;
+                w.write_all(&s.heating_radius_pc.to_le_bytes()).map_err(|e| e.to_string())?;
+                for &v in &s.warm_w_sr {
+                    w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+                }
+                w.write_all(&s.warm_radius_pc.to_le_bytes()).map_err(|e| e.to_string())?;
+                w.write_all(&s.av_per_pc.to_le_bytes()).map_err(|e| e.to_string())?;
+            }
+            w.write_all(&(self.shielding.len() as u64).to_le_bytes()).map_err(|e| e.to_string())?;
+            for (&k, &v) in &self.shielding {
+                w.write_all(&(k as u64).to_le_bytes()).map_err(|e| e.to_string())?;
+                w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+            }
+            w.write_all(&(self.cloud_shielding.len() as u64).to_le_bytes()).map_err(|e| e.to_string())?;
+            for &v in &self.cloud_shielding {
+                w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+            }
+            w.flush().map_err(|e| e.to_string())?;
+        }
+        fs::rename(&tmp, path).map_err(|e| e.to_string())?;
+        Ok(())
+    }
+
+    fn load_cache(path: &Path, expected_seed: u64) -> Result<Starlight, String> {
+        let file = File::open(path).map_err(|e| e.to_string())?;
+        let mut r = BufReader::new(file);
+        let mut magic = [0u8; 8];
+        r.read_exact(&mut magic).map_err(|e| e.to_string())?;
+        if magic != STARLIGHT_CACHE_MAGIC {
+            return Err("bad starlight cache magic".into());
+        }
+        let seed = read_u64(&mut r)?;
+        if seed != expected_seed {
+            return Err("starlight cache seed mismatch".into());
+        }
+        let fine = read_field(&mut r)?;
+        let coarse_outside = read_field(&mut r)?;
+        let coarse_all = read_field(&mut r)?;
+        let raw_solar = read_f64(&mut r)?;
+        let mut line_luminosity = [0.0; LINES];
+        for v in &mut line_luminosity {
+            *v = read_f64(&mut r)?;
+        }
+        let source_count = read_u64(&mut r)? as usize;
+        let mut sources = Vec::with_capacity(source_count);
+        for _ in 0..source_count {
+            let centre_pc = [read_f64(&mut r)?, read_f64(&mut r)?, read_f64(&mut r)?];
+            let mut luminosity_lsun = [0.0; BANDS];
+            for v in &mut luminosity_lsun {
+                *v = read_f64(&mut r)?;
+            }
+            let h_alpha_lsun = read_f64(&mut r)?;
+            let heating_radius_pc = read_f64(&mut r)?;
+            let mut warm_w_sr = [0.0; 10];
+            for v in &mut warm_w_sr {
+                *v = read_f64(&mut r)?;
+            }
+            let warm_radius_pc = read_f64(&mut r)?;
+            let av_per_pc = read_f64(&mut r)?;
+            sources.push(YoungSource {
+                centre_pc,
+                luminosity_lsun,
+                h_alpha_lsun,
+                heating_radius_pc,
+                warm_w_sr,
+                warm_radius_pc,
+                av_per_pc,
+            });
+        }
+        let mut hash: HashMap<[i64; 3], Vec<usize>> = HashMap::new();
+        for (i, s) in sources.iter().enumerate() {
+            hash.entry(s.centre_pc.map(|v| (v / HASH_PC).floor() as i64)).or_default().push(i);
+        }
+        let shield_count = read_u64(&mut r)? as usize;
+        let mut shielding = HashMap::with_capacity(shield_count);
+        for _ in 0..shield_count {
+            let k = read_u64(&mut r)? as usize;
+            let v = read_f32(&mut r)?;
+            shielding.insert(k, v);
+        }
+        let cloud_count = read_u64(&mut r)? as usize;
+        let mut cloud_shielding = Vec::with_capacity(cloud_count);
+        for _ in 0..cloud_count {
+            cloud_shielding.push(read_f64(&mut r)?);
+        }
+        Ok(Starlight {
+            fine,
+            coarse_outside,
+            coarse_all,
+            raw_solar,
+            line_luminosity,
+            sources,
+            hash,
+            shielding,
+            cloud_shielding,
+        })
     }
 
     fn build(seed: u64) -> Starlight {
         let medium = Medium::shared(seed);
-        // The medium builds its remnants and pillars when first asked for them. Neither needs the other, so
-        // ask for both at once: the columns below want them all.
-        std::thread::scope(|scope| {
-            scope.spawn(|| medium.remnants().count());
-            medium.pillars().count();
-        });
+        // The medium builds its remnants when first asked for them.
+        medium.remnants().count();
         let light = function_light();
         let fine = fine_layout();
         let coarse = coarse_layout();
@@ -1141,4 +1292,130 @@ mod tests {
             assert!((ratio / monte_carlo - 1.).abs() < 0.05, "half-depth {half_depth}: {ratio} against {monte_carlo}");
         }
     }
+
+    #[test]
+    fn starlight_cache_round_trip() {
+        let make_field = |cell_pc: f64| Field {
+            layout: Layout { cell_pc, n: [2, 2, 1], origin: [-cell_pc, -cell_pc, 0.] },
+            u: vec![[1., 2., 3., 4., 5., 6.]; 4],
+            heat: vec![[1.5, 2.5, 3.5, 4.5, 5.5, 6.5]; 4],
+            moments: vec![[[1, -2, 3, -4, 5, -6]; CHANNELS]; 4],
+        };
+        let mut shielding = HashMap::new();
+        shielding.insert(2usize, 0.75f32);
+        let original = Starlight {
+            fine: make_field(125.),
+            coarse_outside: make_field(500.),
+            coarse_all: make_field(500.),
+            raw_solar: 1.42,
+            line_luminosity: [42.; LINES],
+            sources: vec![YoungSource {
+                centre_pc: [10., 20., 30.],
+                luminosity_lsun: [1., 2., 3., 4., 5.],
+                h_alpha_lsun: 6.,
+                heating_radius_pc: 12.5,
+                warm_w_sr: [7.; 10],
+                warm_radius_pc: 3.5,
+                av_per_pc: 0.002,
+            }],
+            hash: HashMap::new(),
+            shielding,
+            cloud_shielding: vec![0.5, 0.8],
+        };
+        let path = std::env::temp_dir().join("gx_starlight_cache_roundtrip_test.gxsl");
+        original.save_cache(&path, 42).expect("save starlight cache");
+        let loaded = Starlight::load_cache(&path, 42).expect("load starlight cache");
+        let _ = fs::remove_file(&path);
+
+        assert_eq!(loaded.raw_solar, original.raw_solar);
+        assert_eq!(loaded.line_luminosity, original.line_luminosity);
+        assert_eq!(loaded.fine.u, original.fine.u);
+        assert_eq!(loaded.fine.heat, original.fine.heat);
+        assert_eq!(loaded.fine.moments, original.fine.moments);
+        assert_eq!(loaded.sources.len(), 1);
+        assert_eq!(loaded.sources[0].centre_pc, original.sources[0].centre_pc);
+        assert_eq!(loaded.hash.len(), 1);
+        assert_eq!(loaded.shielding.get(&2), Some(&0.75f32));
+        assert_eq!(loaded.cloud_shielding, original.cloud_shielding);
+    }
+}
+
+fn read_u64(r: &mut impl Read) -> Result<u64, String> {
+    let mut b = [0u8; 8];
+    r.read_exact(&mut b).map_err(|e| e.to_string())?;
+    Ok(u64::from_le_bytes(b))
+}
+
+fn read_f64(r: &mut impl Read) -> Result<f64, String> {
+    let mut b = [0u8; 8];
+    r.read_exact(&mut b).map_err(|e| e.to_string())?;
+    Ok(f64::from_le_bytes(b))
+}
+
+fn read_f32(r: &mut impl Read) -> Result<f32, String> {
+    let mut b = [0u8; 4];
+    r.read_exact(&mut b).map_err(|e| e.to_string())?;
+    Ok(f32::from_le_bytes(b))
+}
+
+fn write_field(w: &mut impl Write, f: &Field) -> Result<(), String> {
+    w.write_all(&f.layout.cell_pc.to_le_bytes()).map_err(|e| e.to_string())?;
+    for &n in &f.layout.n {
+        w.write_all(&(n as u64).to_le_bytes()).map_err(|e| e.to_string())?;
+    }
+    for &o in &f.layout.origin {
+        w.write_all(&o.to_le_bytes()).map_err(|e| e.to_string())?;
+    }
+    w.write_all(&(f.u.len() as u64).to_le_bytes()).map_err(|e| e.to_string())?;
+    for cell in &f.u {
+        for &v in cell {
+            w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+        }
+    }
+    for cell in &f.heat {
+        for &v in cell {
+            w.write_all(&v.to_le_bytes()).map_err(|e| e.to_string())?;
+        }
+    }
+    for cell in &f.moments {
+        for band in cell {
+            let bytes: [u8; MOMENTS] = band.map(|v| v as u8);
+            w.write_all(&bytes).map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+fn read_field(r: &mut impl Read) -> Result<Field, String> {
+    let cell_pc = read_f64(r)?;
+    let n = [read_u64(r)? as usize, read_u64(r)? as usize, read_u64(r)? as usize];
+    let origin = [read_f64(r)?, read_f64(r)?, read_f64(r)?];
+    let len = read_u64(r)? as usize;
+    let mut read_channels = |count: usize| -> Result<Vec<[f32; CHANNELS]>, String> {
+        let mut raw = vec![0u8; count * CHANNELS * 4];
+        r.read_exact(&mut raw).map_err(|e| e.to_string())?;
+        Ok(raw
+            .chunks_exact(CHANNELS * 4)
+            .map(|chunk| {
+                std::array::from_fn(|k| {
+                    let o = k * 4;
+                    f32::from_le_bytes([chunk[o], chunk[o + 1], chunk[o + 2], chunk[o + 3]])
+                })
+            })
+            .collect())
+    };
+    let u = read_channels(len)?;
+    let heat = read_channels(len)?;
+    let mut raw_m = vec![0u8; len * CHANNELS * MOMENTS];
+    r.read_exact(&mut raw_m).map_err(|e| e.to_string())?;
+    let moments: Vec<[[i8; MOMENTS]; CHANNELS]> = raw_m
+        .chunks_exact(CHANNELS * MOMENTS)
+        .map(|chunk| {
+            std::array::from_fn(|b| {
+                let bo = b * MOMENTS;
+                std::array::from_fn(|k| chunk[bo + k] as i8)
+            })
+        })
+        .collect();
+    Ok(Field { layout: Layout { cell_pc, n, origin }, u, heat, moments })
 }

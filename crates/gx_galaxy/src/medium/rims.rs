@@ -269,11 +269,6 @@ impl<T: Bounded> Boxed<T> {
         self.items.iter()
     }
 
-    #[cfg(test)]
-    pub fn items(&self) -> &[T] {
-        &self.items
-    }
-
     /// The items of the nodes whose boxes `meets` picks, in the tree's order.
     fn visit(&self, meets: impl Fn(&[f64; 3], &[f64; 3]) -> bool) -> impl Iterator<Item = &T> {
         let mut at = 0;
@@ -364,6 +359,10 @@ impl Rims {
 
     pub fn rims(&self) -> &[IonisedRim] {
         &self.rims
+    }
+
+    pub fn into_rims(self) -> Vec<IonisedRim> {
+        self.rims
     }
 
     pub fn point(&self, p: [f64; 3]) -> GasDust {

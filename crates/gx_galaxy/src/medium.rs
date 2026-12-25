@@ -1700,7 +1700,11 @@ impl Medium {
     }
 
     fn shadows(&self) -> &ShadowIndex {
-        self.shadows.get_or_init(|| ShadowIndex::build(self.cloud_index(), self.hii_index().regions()))
+        self.shadows.get_or_init(|| ShadowIndex::new(self.hii_index().regions()))
+    }
+
+    fn region_shadows(&self, region_index: usize) -> Arc<clouds::RegionShadows> {
+        self.shadows().get(region_index, self.cloud_index(), self.hii_index().regions())
     }
 
     fn bok_index(&self) -> &BokIndex {
@@ -1712,18 +1716,20 @@ impl Medium {
 
     /// Every **pillar** in the galaxy's **H II regions**, in canonical order.
     pub fn pillars(&self) -> impl Iterator<Item = Pillar> + '_ {
-        self.shadows().pillars.iter().copied()
+        ShadowIndex::stream_regions(self.cloud_index(), self.hii_index().regions()).flat_map(|rs| rs.pillars)
     }
 
     /// Every **globule** in the galaxy, in canonical order: the **cometary globules** and
     /// **globulettes** of its **H II regions**, then its **Bok globules** (some 300 000).
     pub fn globules(&self) -> impl Iterator<Item = Globule> + '_ {
-        self.shadows().globules.iter().copied().chain(self.bok_index().globules())
+        ShadowIndex::stream_regions(self.cloud_index(), self.hii_index().regions())
+            .flat_map(|rs| rs.globules)
+            .chain(self.bok_index().globules())
     }
 
     /// Look up one **pillar** by its [`PillarId`].
     pub fn pillar(&self, id: PillarId) -> Option<Pillar> {
-        self.pillars().find(|p| p.id == id)
+        self.shadows().pillar(id, self.cloud_index(), self.hii_index().regions())
     }
 
     /// Look up one **globule** by its [`GlobuleId`].
@@ -1734,7 +1740,9 @@ impl Medium {
     /// Every **ionised rim** on a **pillar**, a **cometary globule** or a **molecular cloud** lit by light
     /// leaking from an **H II region**. The rim of a region's own wall is its shell ([`HiiRegion`]).
     pub fn ionised_rims(&self) -> impl Iterator<Item = IonisedRim> + '_ {
-        self.shadows().rims.rims().iter().chain(self.hii_index().cloud_rims().rims()).copied()
+        ShadowIndex::stream_regions(self.cloud_index(), self.hii_index().regions())
+            .flat_map(|rs| rs.rims.into_rims())
+            .chain(self.hii_index().cloud_rims().rims().iter().copied())
     }
 
     /// Look up one **H II region** by its [`HiiRegionId`].
@@ -1752,7 +1760,7 @@ impl Medium {
     /// ionises. [`Medium::sample`] includes it in the warm ionised phase; the rest of that phase is the
     /// diffuse layer.
     pub fn hii_density(&self, p: [f64; 3]) -> f64 {
-        self.hii_index().point(p).0.gas + self.shadows().rims.point(p).gas
+        self.hii_index().point(p).0.gas + self.shadows().rim_point(p, self.cloud_index(), self.hii_index().regions()).gas
     }
 
     /// Hydrogen column (cm⁻²) along the straight line between two points of the warm ionised gas
@@ -1764,7 +1772,7 @@ impl Medium {
         if length == 0.0 {
             return 0.0;
         }
-        let rims = self.shadows().rims.column(from_pc, d.map(|v| v / length), length).gas;
+        let rims = self.shadows().rim_column(from_pc, d.map(|v| v / length), length, self.cloud_index(), self.hii_index().regions()).gas;
         (self.hii_index().column(from_pc, to_pc, length).gas + rims) * PC_CM
     }
 
@@ -1847,7 +1855,9 @@ impl Medium {
         if length == 0.0 {
             return 0.0;
         }
-        (self.cloud_index().columns(from_pc, to_pc, length).1 + self.shadows().column(from_pc, d.map(|v| v / length), length).gas) * PC_CM
+        (self.cloud_index().columns(from_pc, to_pc, length).1
+            + self.shadows().column(from_pc, d.map(|v| v / length), length, self.cloud_index(), self.hii_index().regions()).gas)
+            * PC_CM
     }
 
     /// The **Local Group galaxies** and the **Magellanic Stream**: the catalogued galaxies, and the
@@ -1899,7 +1909,7 @@ impl Medium {
     pub fn sample(&self, centre_pc: [f64; 3], scale_pc: f64) -> Sample {
         let half = 0.5 * scale_pc.max(0.0);
         let mut clouds = self.cloud_index().point(centre_pc);
-        let shadow = self.shadows().point(centre_pc);
+        let shadow = self.shadows().point(centre_pc, self.cloud_index(), self.hii_index().regions());
         // A filament whose gas here has all gone into a shadow is no longer here.
         if shadow.taken.is_some_and(|(id, n)| clouds.filament == Some(id) && clouds.filament_density - n <= 1e-9 * n) {
             clouds.filament = None;
@@ -1921,7 +1931,7 @@ impl Medium {
         let bubble_gas = bubbles::point(centre_pc);
         let (hii_point, hii_region) = self.hii_index().point(centre_pc);
         point.add_hii(hii_point);
-        point.add_hii(self.shadows().rims.point(centre_pc));
+        point.add_hii(self.shadows().rim_point(centre_pc, self.cloud_index(), self.hii_index().regions()));
         let mut state = State::at(hypot(centre_pc[0], centre_pc[1]), centre_pc[2] - midplane, point.gas, in_molecular_gas, central, bubble_gas);
         let remnant = self.remnant_index().point(centre_pc);
         if let Some(r) = remnant {
@@ -1944,9 +1954,9 @@ impl Medium {
         contents.add_hii(self.hii_index().cube_mean(centre_pc, scale_pc));
         let (corner, end) = (centre_pc.map(|c| c - half), centre_pc.map(|c| c + half));
         let share = 1.0 / (scale_pc * scale_pc * scale_pc);
-        contents.add_molecular(self.shadows().box_integral(corner, end).scaled(share));
+        contents.add_molecular(self.shadows().box_integral(corner, end, self.cloud_index(), self.hii_index().regions()).scaled(share));
         contents.add_molecular(self.bok_index().box_integral(corner, end).scaled(share));
-        contents.add_hii(self.shadows().rims.box_integral(corner, end).scaled(share));
+        contents.add_hii(self.shadows().rim_box_integral(corner, end, self.cloud_index(), self.hii_index().regions()).scaled(share));
         contents.add_scaled(self.local().cube_mean(centre_pc, scale_pc), 1.0);
         contents.sample(&clouds, small, hii_region, state, centre_pc, remnant)
     }
@@ -2041,9 +2051,9 @@ impl Medium {
             let hii = self.hii_index().column(from_pc, to_pc, length);
             column.add_hii(hii.scaled(PC_CM));
             let dir = d.map(|v| v / length);
-            column.add_molecular(self.shadows().column(from_pc, dir, length).scaled(PC_CM));
+            column.add_molecular(self.shadows().column(from_pc, dir, length, self.cloud_index(), self.hii_index().regions()).scaled(PC_CM));
             column.add_molecular(self.bok_index().column(from_pc, dir, length).scaled(PC_CM));
-            column.add_hii(self.shadows().rims.column(from_pc, dir, length).scaled(PC_CM));
+            column.add_hii(self.shadows().rim_column(from_pc, dir, length, self.cloud_index(), self.hii_index().regions()).scaled(PC_CM));
             column.add_scaled(self.local().column(from_pc, to_pc), PC_CM);
         }
         let Contents { gas, dust } = column;

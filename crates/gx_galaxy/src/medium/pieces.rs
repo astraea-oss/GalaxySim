@@ -47,7 +47,7 @@ pub struct DustShell<'a>(Shell<'a>);
 #[derive(Clone, Copy)]
 enum Shell<'a> {
     Region(&'a hii::Body),
-    Rim(&'a rims::Body),
+    Rim(rims::Body),
 }
 
 impl DustShell<'_> {
@@ -55,7 +55,7 @@ impl DustShell<'_> {
     pub fn bound(&self) -> ([f64; 3], f64) {
         match self.0 {
             Shell::Region(b) => b.bound(),
-            Shell::Rim(b) => rims::Bounded::bound(b),
+            Shell::Rim(ref b) => rims::Bounded::bound(b),
         }
     }
 
@@ -64,7 +64,7 @@ impl DustShell<'_> {
         REDDENING
             * match self.0 {
                 Shell::Region(b) => b.dust_chord(from, dir, length),
-                Shell::Rim(b) => b.dust_chord(from, dir, length),
+                Shell::Rim(ref b) => b.dust_chord(from, dir, length),
             }
     }
 
@@ -73,7 +73,7 @@ impl DustShell<'_> {
         let (centre, radius) = self.bound();
         let dust = match self.0 {
             Shell::Region(b) => b.dust_total(),
-            Shell::Rim(b) => b.dust_total(),
+            Shell::Rim(ref b) => b.dust_total(),
         };
         sphere(centre, radius, dust, false)
     }
@@ -91,7 +91,7 @@ pub struct DustBody<'a>(Body<'a>);
 #[derive(Clone, Copy)]
 enum Body<'a> {
     Cloud(clouds::CloudBody<'a>),
-    Shadow(clouds::ShadowBody<'a>),
+    RegionShadows { medium: &'a Medium, region: usize, bound: ([f64; 3], f64) },
     Globule(globules::BokBody<'a>),
     Shell(Shell<'a>),
 }
@@ -101,7 +101,7 @@ impl<'a> DustBody<'a> {
     pub fn bound(&self) -> ([f64; 3], f64) {
         match self.0 {
             Body::Cloud(b) => b.bound(),
-            Body::Shadow(b) => b.bound(),
+            Body::RegionShadows { bound, .. } => bound,
             Body::Globule(b) => b.bound(),
             Body::Shell(b) => DustShell(b).bound(),
         }
@@ -117,7 +117,21 @@ impl<'a> DustBody<'a> {
         };
         match self.0 {
             Body::Cloud(b) => b.draw(view, &mut ball),
-            Body::Shadow(b) => b.draw(view, &mut ball),
+            Body::RegionShadows { medium, region, bound } => {
+                if view(bound.0, bound.1).is_none() {
+                    return;
+                }
+                let rs = medium.region_shadows(region);
+                for body in rs.bodies() {
+                    body.draw(view, &mut ball);
+                }
+                for rim in rs.rims.bodies() {
+                    let (centre, radius) = rims::Bounded::bound(rim);
+                    if view(centre, radius).is_some() {
+                        visit(DustPiece::Shell(DustShell(Shell::Rim(*rim))));
+                    }
+                }
+            }
             Body::Globule(b) => {
                 let (centre, radius) = b.bound();
                 if view(centre, radius).is_some() {
@@ -139,12 +153,12 @@ impl Medium {
     pub fn dust_bodies(&self) -> Vec<DustBody<'_>> {
         let clouds = std::iter::once(self.cloud_index()).chain(self.complexes()).flat_map(|index| index.bodies());
         let mut out: Vec<DustBody> = clouds.map(|c| DustBody(Body::Cloud(c))).collect();
-        out.extend(self.shadows().bodies().map(|s| DustBody(Body::Shadow(s))));
+        out.extend(self.hii_index().regions().iter().enumerate().map(|(region, r)| {
+            DustBody(Body::RegionShadows { medium: self, region, bound: clouds::region_bound(r) })
+        }));
         out.extend(self.bok_index().bodies().map(|g| DustBody(Body::Globule(g))));
         out.extend(self.hii_index().bodies().map(|b| DustBody(Body::Shell(Shell::Region(b)))));
-        for rims in [self.hii_index().cloud_rims(), &self.shadows().rims] {
-            out.extend(rims.bodies().map(|b| DustBody(Body::Shell(Shell::Rim(b)))));
-        }
+        out.extend(self.hii_index().cloud_rims().bodies().map(|b| DustBody(Body::Shell(Shell::Rim(*b)))));
         out
     }
 
