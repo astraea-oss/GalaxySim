@@ -2864,6 +2864,17 @@
       "note": "Their nominal method (§2.7): rings 500 pc wide, mean rate per area inside each arm's log-spiral mask (1–2 kpc wide along the stellar arms; 1.5 kpc here) over that of the ring outside the masks, median over rings and arms. Their rates are from Hα, so groups younger than 10 Myr. No such number is published for the Milky Way: Elia et al. 2022 (§3.5, Fig. 10) see the arms in star formation but give no ratio, and find the same star formation per gas in and between arms, while Colombo et al. 2022 put 1.5 times the gas in the arms and class the Milky Way as flocculent, not grand design, hence the class. Their 16th–84th percentiles (0.86–5.15) would pass a galaxy without arms; the quartiles do not. Grand-design spirals: 3.12 (1.53–6.30)."
     },
     {
+      "key": "young_star_ridge_contrast",
+      "label": "The same contrast on the spiral arms measured in the Milky Way",
+      "value": 2.0,
+      "accepted": [
+        1.06,
+        4.08
+      ],
+      "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Fig. 4, on the arms of Lin et al. 2026 (arXiv:2609.34208), Table 3",
+      "note": "young_star_arm_contrast's method and range, with the masks (1.5 kpc wide) along the seven arms measured in the Milky Way instead of the model's own stellar arms, over the half of the disc on the Sun's side, where they are measured. Querejeta et al. mask each galaxy's own arms, seen in its near-infrared, CO and Hα images; for the Milky Way these are they. It checks where the young stars' arms lie, which young_star_arm_contrast cannot see."
+    },
+    {
       "key": "bar_end_formation_near",
       "label": "Star formation per area at the bar's near end over that of its field, l 19–33°",
       "value": 1.33,
