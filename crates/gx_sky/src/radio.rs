@@ -151,6 +151,9 @@ pub struct RadioBake {
     /// line-integrated W m⁻² sr⁻¹, continuum in W m⁻² Hz⁻¹ sr⁻¹ (microwave background included),
     /// γ rays in W m⁻² sr⁻¹ integrated over the band's energies.
     pub cubes: Vec<Vec<f32>>,
+    /// **Validity distance** (pc), as [`crate::Bake`]'s: from the nearest H II region or supernova
+    /// remnant if a continuum band was asked for, and the diffuse gas.
+    pub validity_pc: f64,
 }
 
 /// Share of molecular gas without CO that the conversion [`x_co`] implies at radius `r_pc`
@@ -428,7 +431,12 @@ pub fn bake(r: &RadioRequest) -> RadioBake {
     let beams: Vec<(Vec3, f64)> = (0..6 * n * n).map(|i| (crate::direction(i, n), crate::solid_angle(i, n))).collect();
     let values = sight_lines(r, &beams);
     let cubes = (0..r.bands.len()).map(|b| values.iter().map(|v| v[b] as f32).collect()).collect();
-    RadioBake { resolution: n, cubes }
+    let medium = Medium::shared(r.seed);
+    let continuum = r.bands.iter().any(|b| b.frequency_hz().is_some());
+    let regions = medium.hii_regions().map(|x| (x.centre_pc, x.radius_pc));
+    let bodies = regions.chain(remnant_shells(&medium).into_iter().map(|x| (x.centre, x.radius)));
+    let validity_pc = crate::validity_among(r.observer_pc, bodies.filter(|_| continuum), n);
+    RadioBake { resolution: n, cubes, validity_pc }
 }
 
 /// The requested bands toward each of `beams`, each a unit direction and the solid angle (sr) it

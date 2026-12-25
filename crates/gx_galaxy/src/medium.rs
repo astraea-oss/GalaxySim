@@ -45,7 +45,7 @@
 //! layers keep the rest), splits into five sub-clumps of half its radius, recursively down to its
 //! phase's floor (0.1 pc for molecular gas, 0.5 to 6 pc for the diffuse phases), each level
 //! handing on the share of mass that gives the phase's measured power spectrum and fractal dimension
-//! (`clouds::hierarchy`). Hot gas is subsonic and stays smooth. Within the catalogue's 1.25 kpc
+//! (`clouds::hierarchy`, whose floors depart from ADR 0004: see its note). Hot gas is subsonic and stays smooth. Within the catalogue's 1.25 kpc
 //! reach of Sol the catalogued clouds are the atomic gas's structure: they hold the dust map's excess
 //! over the whole smooth layers, so there the layers keep their whole mass and no atomic complexes
 //! are seeded, and the two together reproduce the map with no gas counted twice.
@@ -161,8 +161,11 @@
 //!   point value at the Sun to ~139.
 //! - **Dust lanes** sit 300 pc inside the gas arm ridge (Vallée 2016, ApJ 821, 53: hot dust 340 ± 56
 //!   pc inside the CO mid-arm; Vallée 2018, arXiv:1808.01379: ~315 pc; inside for every arm, Vallée
-//!   2017, arXiv:1711.05228). Gas uses the broad two-armed log spiral of the stars (#37), and the gas
-//!   is still axisymmetric, so the lane is carried by the dust alone: dust per hydrogen is modulated
+//!   2017, arXiv:1711.05228). Molecular clouds and warm ionised gas follow the broad two-armed log
+//!   spiral of the stars (#37), but the smooth atomic gas, which holds most of the dust, is axisymmetric.
+//!   Its arms wait for a contrast measured on arms the model has: beyond R₀ Levine, Blitz & Heiles 2006
+//!   (Science 312, 1773) find about 3, on four arms of their own 20–25° pitch that the broad pair does
+//!   not follow, and nothing is published for the inner Galaxy. So dust carries the lane: dust per hydrogen is modulated
 //!   by [`morphology::arm_lane_contrast`], the broad arms' modulation taken 300 pc radially inward
 //!   at each azimuth, with an arm-to-inter-arm ratio of 1.5 (the gas arm contrast of #37; amplitude
 //!   0.2) and unit ring mean, so ring-averaged dust-to-gas ratios are untouched. It fades out within
@@ -170,8 +173,8 @@
 //!   there (ADR 0002: Edenhofer 2024 within 1.25 kpc), so the Sun keeps the mean dust of its ring,
 //!   on which the extinction scale below is set; the broad two-armed pattern has no Local Arm and
 //!   would otherwise put Sol in an inter-arm trough at 0.8. The fade moves the ring mean near the
-//!   solar circle by under 0.1%. When gas gets its own arm contrast, the lane stays defined against
-//!   the same ridge.
+//!   solar circle by under 0.1%. When atomic gas gets its own arm contrast, the lane stays defined
+//!   against the same ridge.
 //!
 //! Extinction (crate::extinction): reddening E(B−V) is proportional to the dust column, A_V = R_V ·
 //! E(B−V) with R_V = 3.1, and every band follows Gordon et al. 2023. The scale is set by the atomic

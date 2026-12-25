@@ -45,6 +45,7 @@ fn soft_x_rays_are_shadowed_in_the_plane_and_hard_ones_trace_it() {
     let sky = xray::bake(&XrayRequest { seed: 42, observer_pc: SUN, bands: XrayBand::ALL.to_vec(), resolution: N });
     assert_eq!(sky.cubes.len(), 4);
     assert!(sky.cubes.iter().flatten().all(|v| v.is_finite() && *v > 0.));
+    assert!(sky.validity_pc > 0. && sky.validity_pc <= 64. / N as f64, "{} pc", sky.validity_pc);
     let hard = &sky.cubes[3];
     // The extragalactic background, 2.2×10⁻¹¹ erg s⁻¹ cm⁻² deg⁻², is about as bright as the ridge is
     // on average over a 60° × 10° box (Revnivtsev et al. 2006).

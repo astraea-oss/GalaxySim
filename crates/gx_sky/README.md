@@ -43,6 +43,8 @@ It uses the nearer of the closest explicit star (including faint halo
 stars) and the start of diffuse emission. Outside the model cylinder
 (35 kpc radius, 15 kpc half-height), the distance to that volume can
 exceed the local field radius.
+The radio, γ-ray and X-ray bakes carry their own `validity_pc`, from the nearest H II region,
+remnant or cavity instead of the nearest star.
 
 **Reflection nebulae** surround each young group and each field star brighter than apparent V = 6,
 out to where its own light falls to the starlight grid's level, and are drawn in every band that

@@ -393,11 +393,11 @@ const LANE_SOLAR_GAP_PC: f64 = 1500.0;
 /// azimuth moves by hundreds of parsecs with whichever cold complexes (#46) lie there, while whole
 /// arms, which Vallée's offsets also average, fix it well.
 ///
-/// A proxy: the gas is still axisymmetric, so the ridge is the stellar arms' geometry (which the gas
-/// arms will share, #37), not a ridge sampled from the gas, and the lane is dust per H, not dust. It
-/// checks where the lane sits against that geometry but cannot see a missing or displaced gas ridge.
-/// Once gas has its own arms, compare the ridge of sampled gas density with the ridge of sampled
-/// dust density instead.
+/// A proxy: atomic gas has no arms, so the ridge is the stellar arms' geometry (which **molecular
+/// clouds** and warm ionised gas follow), not a ridge sampled from the gas, and the lane is dust per H,
+/// not dust. It checks where the lane sits against that geometry but cannot see a missing or displaced
+/// gas ridge. Once atomic gas has arms, compare the ridge of sampled gas density with the ridge of
+/// sampled dust density instead.
 fn dust_lane_offset(medium: &Medium) -> f64 {
     let radii = (0..LANE_RINGS).map(|i| 8600.0 + 2800.0 * (i as f64 + 0.5) / LANE_RINGS as f64).collect();
     // Each ring's in-phase and quadrature amplitudes, and the arms' winding d(2 crest)/dR.

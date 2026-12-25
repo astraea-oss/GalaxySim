@@ -145,7 +145,8 @@ pub struct Bake {
     /// across the sky and in reflection nebulae. Zero in bands beyond 5 µm.
     pub scattered_w_m2_sr: Vec<Vec<f32>>,
     pub resolved: Vec<ResolvedStar>,
-    /// Validity distance in pc, estimated from parallax.
+    /// **Validity distance** (pc): how far the observer may move before the bake is out of date,
+    /// estimated from parallax.
     pub validity_pc: f64,
 }
 
@@ -751,6 +752,30 @@ fn add_star_nebulae(o: Vec3, n: usize, bands: &Bands, m: &Medium, starlight: &St
     }
 }
 
+/// How far (pc) the diffuse light that sets the **validity distance** is from the observer. Inside the
+/// Galaxy the light nearer than the field radius is smooth on that scale; outside, there is none before
+/// the bounding cylinder.
+fn nearest_diffuse_pc(o: Vec3) -> f64 {
+    let radial_gap = (o[0].hypot(o[1]) - DISC_RADIUS_PC).max(0.);
+    let vertical_gap = (o[2].abs() - HALF_HEIGHT_PC).max(0.);
+    radial_gap.hypot(vertical_gap).max(FIELD_RADIUS_PC)
+}
+
+/// The **validity distance** of a bake whose closest light is `nearest` pc away: about half a
+/// face-centre texel of parallax there.
+fn validity_pc(nearest: f64, resolution: usize) -> f64 {
+    nearest / resolution as f64
+}
+
+/// The same for the radio, γ-ray and X-ray skies, whose separate light is that of `bodies`: centres
+/// and radii (pc).
+fn validity_among(o: Vec3, bodies: impl Iterator<Item = (Vec3, f64)>, resolution: usize) -> f64 {
+    let to = |centre: Vec3| length(std::array::from_fn(|k| centre[k] - o[k]));
+    // From inside a body, its wall or gas is all around.
+    let nearest = bodies.map(|(centre, radius)| (to(centre) - radius).max(1e-3)).fold(nearest_diffuse_pc(o), f64::min);
+    validity_pc(nearest, resolution)
+}
+
 /// Least texels per face edge the sky is drawn with. Dust dims by the exponent of its column, so a
 /// texel's light is the mean over the detail inside it, not what its mean column lets through: a
 /// coarser request is drawn this fine and averaged.
@@ -831,11 +856,7 @@ pub fn bake(r: &Request) -> Bake {
     let scattered = painted.scattered.into_iter().map(|c| averaged(c, drawn, n));
     let scattered: Vec<Vec<f32>> = scattered.map(|c| c.into_iter().map(|v| v as f32).collect()).collect();
     let mut resolved = Vec::new();
-    // The diffuse march starts at the field radius inside the Galaxy.
-    // Outside, no shell can contribute before reaching the bounding cylinder.
-    let radial_gap = (o[0].hypot(o[1]) - DISC_RADIUS_PC).max(0.);
-    let vertical_gap = (o[2].abs() - HALF_HEIGHT_PC).max(0.);
-    let mut nearest = radial_gap.hypot(vertical_gap).max(FIELD_RADIUS_PC);
+    let mut nearest = nearest_diffuse_pc(o);
     for Source { distance_pc, star, .. } in stars {
         nearest = nearest.min(distance_pc);
         if star.apparent_v < r.magnitude_limit {
@@ -845,7 +866,6 @@ pub fn bake(r: &Request) -> Bake {
         }
     }
     nearest = nearest.min(galaxies::nearest(&view).max(FIELD_RADIUS_PC)).min(nebulae);
-    // About half a face-centre texel of parallax at the closest source.
     Bake {
         resolution: n,
         diffuse_w_m2_sr: diffuse
@@ -854,7 +874,7 @@ pub fn bake(r: &Request) -> Bake {
             .collect(),
         scattered_w_m2_sr: scattered,
         resolved,
-        validity_pc: nearest / n as f64,
+        validity_pc: validity_pc(nearest, n),
     }
 }
 
