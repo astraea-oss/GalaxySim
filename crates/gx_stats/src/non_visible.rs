@@ -314,13 +314,10 @@ fn bubbles(seed: u64) -> Bubbles {
 const SYNCHROTRON: &str = "#53's field and electrons, used as they are: the same emissivity tension as field_synchrotron_index (synchrotron is 90% of the plane's 408 MHz)";
 
 /// Rows that trace to other work, and what they wait for.
-const PENDING: [(&str, &str); 7] = [
+const PENDING: [(&str, &str); 4] = [
     ("hi21_plane_outer", "the local atomic normalisation (follow-up): 1.26× HI4PI toward the anticentre at every |b| < 5°, as at |b| > 50° (1.23×, inside); the model's 21 cm keeps only ~2% self-absorption out of the disc, while its local 6.9 M☉ pc⁻² is 1.15× the optically thin 6.0 (Heiles 1976, via McKee et al. 2015 §5.2)"),
     ("co_plane_outer", "the medium's molecular gas beyond the solar circle (follow-up): 3.7×10²⁰ H cm⁻² in clouds, 0.93 K km/s at the disc X_CO before its outward rise, against 2.6; 85% of it lies beyond 1.5 kpc, so the 1.9 kpc scale length beyond R₀ and whether the rise double-counts a constant-X_CO fit both need checking"),
-    ("haslam_plane_inner", SYNCHROTRON),
     ("haslam_plane_outer", SYNCHROTRON),
-    ("wmap23_plane_inner", "spinning dust and free-free in the inner plane (follow-up): with the inner atomic disc after Marasco et al. 2017 the row is still 2.6× WMAP; spinning dust and the smooth H II regions' share of free-free beyond 1 kpc are the candidates"),
-    ("wmap23_plane_outer", "free-free and spinning dust toward the anticentre (follow-up): 2080 µK against 1190 ± 30%, of which the diffuse ionised gas's free-free is 1040 (YMW16's arm gas over its full tracks), spinning dust 670, smooth H II regions 240, synchrotron 120 and remnants 30"),
     ("gamma_index_plane_outer", "the outer Galaxy's γ-ray emissivity (follow-up): the local one alone (Casandjian 2015) is 2.75–2.8 and #53's protons soften outward, while inverse Compton on #56's starlight grid leaves the index where a smooth stand-in had it (2.793 to 2.798)"),
 ];
 

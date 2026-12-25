@@ -24,7 +24,7 @@
 //!   its own conversion, X_CO = X_bright/(1 − f_dark), so [`co_dark_fraction`] is the share of
 //!   molecular gas this conversion treats as dark, taking Pineda's Galaxy-wide 30% inside R₀.
 //! - **Continuum**: synchrotron of the cosmic-ray leptons in the field (see `cosmic`), free-free
-//!   emission and absorption of the diffuse warm ionised gas (clumped by its filling factor), hot gas
+//!   emission and absorption of the diffuse warm ionised gas (in the optical's clouds, no denser than pressure balance), hot gas
 //!   and, on their own, H II regions, whose gas is taken out of the diffuse layer's (Rybicki & Lightman 1979 eq. 5.14b with Draine 2011 eq. 10.9's Gaunt factor;
 //!   absorption by Kirchhoff's law), spinning dust at 22.8 GHz, and the uniform microwave
 //!   background (2.7255 K, Fixsen 2009) behind everything. Spinning dust is 20 µK per MJy sr⁻¹ of
@@ -661,9 +661,13 @@ fn march(e: &Emission, r: &RadioRequest, needs: &Needs, nebulae: &[(Vec3, f64, f
                             .iter()
                             .map(|&p| {
                                 if p == Phase::WarmIonised {
-                                    let (temperature, filling) = m.warm_ionised_conditions(mid, diffuse);
-                                    let electrons = s.ionised_fraction[p] * diffuse;
-                                    return (electrons * electrons / filling.max(1e-3), temperature);
+                                    if diffuse <= 0.0 {
+                                        return (0.0, s.temperature[p]);
+                                    }
+                                    // The optical's clouds: no denser than pressure balance allows.
+                                    let clouds = crate::nebulae::cloud_density(diffuse, m.warm_ionised_conditions(mid, diffuse).1, r_mid);
+                                    let ionised = s.ionised_fraction[p];
+                                    return (ionised * ionised * diffuse * clouds, Medium::warm_ionised_cloud_temperature(clouds));
                                 }
                                 // Hot gas: helium fully ionised too (n_e = 1.2 n_H, Σ Z² n_i = 1.38 n_H).
                                 let n = column.phase[p] / length_cm;

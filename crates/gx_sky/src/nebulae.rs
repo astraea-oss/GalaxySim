@@ -91,7 +91,7 @@ const PARTICLES_PER_H: f64 = 2.0 + 2.0 * HELIUM;
 /// all space. The medium's mid-plane filling factor (0.04, Gaensler et al. 2008) is fitted to the
 /// thick disc; applied to the spiral arms' denser layer it would pack 0.1 cm⁻³ into clouds of
 /// 2–5 cm⁻³, ten times over-pressured, and their Hα would outshine what the H II regions leak.
-fn cloud_density(density: f64, filling: f64, radius: f64) -> f64 {
+pub(crate) fn cloud_density(density: f64, filling: f64, radius: f64) -> f64 {
     let clumped = density / filling.max(1e-6);
     let pressure = PRESSURE_K_CM3 * (-radius / PRESSURE_SCALE_PC).exp() / PARTICLES_PER_H;
     // n T(n) rises monotonically; bisect in log n for the balance density.
