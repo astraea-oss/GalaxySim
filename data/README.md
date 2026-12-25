@@ -116,8 +116,10 @@ footprint and the conversions.
   and Planck are offline cross-checks only (no stated commercial licence, or CC BY-NC); neither is
   bundled.
 * **Bayestar19** (Green et al. 2019, CC0, doi:10.7910/DVN/2EJ9TX) is to add 1.25–3 kpc at
-  dec > −30°. That footprint is a per-pixel distance reach, and the medium already reads it. It is
-  not reduced yet.
+  dec > −30° (ADR 0002), and **is not reduced yet**: beyond 1.25 kpc every cloud is seeded. Harvard
+  Dataverse, its only home, was unavailable on 24 and 25 December 2026 (each request redirects to a
+  status page that answers 403). The footprint is a per-pixel distance reach, which the medium
+  already reads, so the reduction needs only the map.
 
 ## Local Bubble (ADR 0002, ADR 0003)
 
