@@ -158,11 +158,19 @@ pub fn rows() -> Vec<Row> {
         ));
     }
     for l in (0..360).step_by(30) {
-        rows.push(row(
+        let sector = row(
             format!("sky_longitude_{l:03}"),
             format!("Median integrated V, l {l}–{}°, |b| < 5° (mag/arcsec²)", l + 30),
             mu(&sky.band(l as f64, l as f64 + 30., 0., 5.)),
-        ));
+        );
+        // Ten draws of the clouds with the same stars give 21.58 ± 0.07 (21.48–21.69). Giants' radii
+        // before #47's follow-ups, which covered 33% of this sector rather than 21%, dimmed it by only
+        // 0.05 ± 0.01 mag, so the miss is older; heights and the clumps' share do not matter.
+        rows.push(if l == 30 {
+            sector.pending("the plane's dust toward l 30–60° (follow-up): 0.6 mag brighter than Gaia's on average over ten draws of the clouds, whichever cloud size law is used")
+        } else {
+            sector
+        });
     }
     // 60° windows every 30°, labelled by their centre.
     let window = |c: i32| mu(&sky.band((c - 30) as f64, (c + 30) as f64, 0., 5.));
@@ -200,7 +208,9 @@ pub fn rows() -> Vec<Row> {
         mu(&sky.region(300., 305., -3., 3.)) - mu(&flanks),
     )
     // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.26, 21.63, 21.37.
-    .pending("the plane's dust behind the catalogued Coalsack (follow-up to #48): the hole is 0.79 mag deep against 0.46, 0.7 mag darker inside than Gaia's. Median A_V there is only 0.4 to 500 pc but 3.2 to 4 kpc (2.7–2.9 beside it)"));
+    // The clouds behind it fall by chance: ten draws give 0.31 ± 0.25 (−0.09 to 0.79), and neither the
+    // clouds' radii, heights nor clump share (#47 follow-ups) shifts that mean by more than 0.03 ± 0.04.
+    .pending("where this galaxy's seeded clouds fall behind the catalogued Coalsack: 0.79 mag deep against 0.46, but 0.31 ± 0.25 over ten draws. Median A_V there is only 0.4 to 500 pc but 3.2 to 4 kpc (2.7–2.9 beside it)"));
     rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
     rows.push(row("sky_dgl_share".into(), "Diffuse galactic light / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
     rows

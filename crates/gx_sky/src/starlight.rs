@@ -14,6 +14,9 @@
 //!   bands), and the rest of the mean ionising photon energy as Balmer and forbidden optical lines
 //!   (two thirds in the third band — Hβ, [O II], [O III] — and one third in the fourth — Hα,
 //!   [N II], [S II]).
+//! - **Hα channel.** The scattered light of the line bands needs Hα alone, as the bake's direct sky
+//!   shines it: each H II region's shell and halo at its young group, and the diffuse warm ionised
+//!   layer, which the regions' leaked light ionises up to kiloparsecs from the plane, cell by cell.
 //! - **Propagation.** The energy density u = (1/c) Σ L e^{−τ}/(4πr²) is a convolution of the
 //!   emissivity with an attenuated kernel, done by FFT with zero padding (so it is an exact
 //!   linear convolution) on a 125 pc grid over ±16 kpc and ±2 kpc (Porter, Jóhannesson &
@@ -25,13 +28,18 @@
 //!   at the full extinction, lights the scattered-light bake, which adds every order of dust
 //!   scattering back as its multiple-scattering boost (Mathis, Mezger & Panagia 1983's field
 //!   matches direct starlight to ≲4% in the optical: Bianchi 2024, A&A 691, A330, against Gaia DR3
-//!   and Hipparcos). The heating field, direct plus scattered, counts only half of the scattered
-//!   light as removed (forward-peaked scattering, g ≈ 0.5; Draine 2003, ApJ 598, 1017, albedos); it
-//!   heats the dust and is what U measures.
-//! - **Directional terms.** Three more kernels, r̂ e^{−τ}/(4πr²), give the net flux, and a fourth,
-//!   P₂(ẑ·r̂) e^{−τ}/(4πr²), how much the light crowds toward the plane; each cell stores the
-//!   anisotropy F/(cu), the dipole of the local radiation, and ⟨P₂(Ω_z)⟩, its vertical
-//!   quadrupole (−½ for light all in the plane), per band.
+//!   and Hipparcos). The heating field, direct plus scattered, heats the dust and is what U measures.
+//!   Its scattering is worked out order by order, with the transport correction for forward-peaked
+//!   scattering: the share g of the scattered light counts as going straight on, so light is removed
+//!   at κ(1 − ωg) and ωκ(1 − g) u of it shines again, isotropically, from the dust slab (|z| < H),
+//!   propagated by the same kernel (ω and g from Draine 2003, ApJ 598, 1017). Two orders are
+//!   convolved and the rest summed as a geometric series. Against a Monte Carlo solution of a dust
+//!   slab with Henyey–Greenstein scattering this gives the mid-plane field 0–6% high in every band
+//!   for half-thicknesses τ_V = 0.1–0.5, where direct light alone falls short by up to half.
+//! - **Directional terms.** Three more kernels, r̂ e^{−τ}/(4πr²), give the net flux, and three,
+//!   P_l(ẑ·r̂) e^{−τ}/(4πr²) for l = 2, 3 and 4, how the light crowds toward the plane; each cell
+//!   stores the anisotropy F/(cu), the dipole of the local radiation, and the vertical Legendre
+//!   moments ⟨P_l(Ω_z)⟩ (−½ at l = 2 for light all in the plane), per band.
 //! - **Normalisation.** U is the dust heating rate Σ c u_b κ_b (κ_b the dust's MMP83-weighted
 //!   absorption per H in each band, from the emission table) relative to that of Mathis, Mezger &
 //!   Panagia 1983's field. One global factor sets U = 1 at the Sun; [`Starlight::raw_solar_intensity`]
@@ -42,9 +50,12 @@
 //!   the extra power warm; [`YoungSource::warm_w_sr`] is that excess per infrared band.
 //! - **Self-shielding.** Inside a molecular cloud starlight falls as e^{−τ} from the surface; each
 //!   cloud's volume-mean heating factor, from its mean column (uniform sphere of its mass and
-//!   radius, the medium's N_H/E(B−V) of depleted gas), applies to its molecular gas.
+//!   radius, the medium's N_H/E(B−V) of depleted gas), applies to its molecular gas. Scattering
+//!   inside the cloud follows from the escape probability ([`shielded_heating`]).
 use crate::dust::{DustState, InfraredBand, TABLE, emission_per_hydrogen};
 use crate::fft::{Complex, fft3};
+use crate::lines::{LINES, Line};
+use crate::nebulae::{Diffuse, region_luminosities};
 use crate::{Component, LUMINOSITY_FUNCTIONS, LuminosityFunction, WORKERS, luminosity_functions_at, outside::planck_above, parallel, photometry};
 use gx_core::PerSeed;
 use gx_galaxy::{
@@ -62,10 +73,6 @@ pub(crate) const BANDS: usize = 5;
 /// fourth band), which the scattered light of the line bands needs.
 pub(crate) const CHANNELS: usize = BANDS + 1;
 pub(crate) const H_ALPHA: usize = BANDS;
-const EV_ERG: f64 = 1.602_176_634e-12;
-/// Hα energy per recombination: 0.45 Hα photons of 1.889 eV (Case B at 10⁴ K; Osterbrock &
-/// Ferland 2006 Table 4.4).
-const H_ALPHA_ERG_PER_RECOMBINATION: f64 = 0.45 * 1.889 * EV_ERG;
 /// Central wavelengths (µm) of the channels, for extinction and albedo.
 pub(crate) const CENTRES_UM: [f64; CHANNELS] = [0.15, 0.27, 0.47, 0.84, 1.65, 0.6563];
 const L_SUN: f64 = 3.828e33; // erg s⁻¹
@@ -122,25 +129,26 @@ impl Layout {
 }
 
 /// Directional moments of the radiation per band, each times the energy density: the flux over c
-/// (x, y, z) and the vertical quadrupole u⟨P₂(Ω_z)⟩.
-pub(crate) type Moments = [[f64; 4]; CHANNELS];
+/// (x, y, z) and the vertical Legendre moments u⟨P_l(Ω_z)⟩ for l = 2, 3 and 4.
+pub(crate) const MOMENTS: usize = 6;
+pub(crate) type Moments = [[f64; MOMENTS]; CHANNELS];
 
 /// Energy density per band (erg cm⁻³, normalised) and the directional moments over it per band
-/// (the anisotropy F/(cu) and ⟨P₂(Ω_z)⟩), on one grid.
+/// (the anisotropy F/(cu) and ⟨P_l(Ω_z)⟩), on one grid.
 struct Field {
     layout: Layout,
     /// Direct starlight.
     u: Vec<[f32; CHANNELS]>,
     /// Direct plus scattered starlight, which heats the dust.
-    heat: Vec<[f32; BANDS]>,
-    moments: Vec<[[i8; 4]; CHANNELS]>,
+    heat: Vec<[f32; CHANNELS]>,
+    moments: Vec<[[i8; MOMENTS]; CHANNELS]>,
 }
 impl Field {
     /// Energy density of the heating field per band.
-    fn heat_at(&self, p: Vec3) -> [f64; BANDS] {
-        let mut u = [0.; BANDS];
+    fn heat_at(&self, p: Vec3) -> [f64; CHANNELS] {
+        let mut u = [0.; CHANNELS];
         for (i, w) in self.layout.corners(p) {
-            for b in 0..BANDS {
+            for b in 0..CHANNELS {
                 u[b] += w * f64::from(self.heat[i][b]);
             }
         }
@@ -150,12 +158,12 @@ impl Field {
     /// Energy density of the direct starlight and its directional moments per band.
     fn at(&self, p: Vec3) -> ([f64; CHANNELS], Moments) {
         let mut u = [0.; CHANNELS];
-        let mut m = [[0.; 4]; CHANNELS];
+        let mut m = [[0.; MOMENTS]; CHANNELS];
         for (i, w) in self.layout.corners(p) {
             for b in 0..CHANNELS {
                 let v = w * f64::from(self.u[i][b]);
                 u[b] += v;
-                for k in 0..4 {
+                for k in 0..MOMENTS {
                     m[b][k] += v * f64::from(self.moments[i][b][k]) / 127.;
                 }
             }
@@ -170,7 +178,7 @@ pub struct YoungSource {
     pub centre_pc: Vec3,
     /// Luminosity per starlight band (L☉), H II line light included.
     pub luminosity_lsun: [f64; BANDS],
-    /// Hα luminosity (L☉), Case B recombination of all its ionising light.
+    /// Hα luminosity (L☉) of its H II region: the shell and the halo its leaked light ionises.
     pub h_alpha_lsun: f64,
     /// Radius (pc) at which the group's own light alone gives U = 1.
     pub heating_radius_pc: f64,
@@ -188,8 +196,8 @@ pub struct Starlight {
     coarse_outside: Field,
     coarse_all: Field,
     raw_solar: f64,
-    /// V-band extinction optical depth through the disc at the solar circle (diffuse dust).
-    vertical_tau_v: f64,
+    /// The galaxy's luminosity in each nebular line (erg s⁻¹): H II regions, halos and diffuse layer.
+    line_luminosity: [f64; LINES],
     sources: Vec<YoungSource>,
     /// Young sources by 64 pc hash cell, for point heating.
     hash: HashMap<[i64; 3], Vec<usize>>,
@@ -221,8 +229,13 @@ fn self_term() -> f64 {
 }
 
 const FINE_PC: f64 = 125.;
-/// Kernels per band: the energy density, the three flux components and the vertical quadrupole.
-const KERNELS: usize = 6;
+/// Kernels per band: the direct light's energy density and its [`MOMENTS`], then the heating field's
+/// energy density.
+const KERNELS: usize = MOMENTS + 2;
+const HEATING: usize = KERNELS - 1;
+/// Orders of scattering convolved one by one for the heating field; the rest are summed as a
+/// geometric series.
+const SCATTERING_ORDERS: usize = 2;
 const COARSE_PC: f64 = 500.;
 fn fine_layout() -> Layout {
     Layout { cell_pc: FINE_PC, n: [256, 256, 32], origin: [-16000., -16000., -2000.] }
@@ -231,7 +244,7 @@ fn coarse_layout() -> Layout {
     Layout { cell_pc: COARSE_PC, n: [128, 128, 32], origin: [-32000., -32000., -8000.] }
 }
 
-/// How many galaxy seeds' grids (about 110 MB each) stay in memory between uses.
+/// How many galaxy seeds' grids (about 260 MB each) stay in memory between uses.
 const SEEDS_KEPT: usize = 2;
 
 /// Radius (pc) at which a source of bolometric luminosity L (L☉) with the local (MMP83) spectrum
@@ -260,8 +273,8 @@ fn mean_ionising_energy(x0: f64) -> f64 {
     energy / photons.max(1e-300)
 }
 
-/// A star's light (L☉) in the five starlight bands, its ionising light returned as H II lines, and
-/// the Hα among them ([`H_ALPHA_ERG_PER_RECOMBINATION`]).
+/// A star's light (L☉) in the five starlight bands, its ionising light returned as H II lines. The Hα
+/// channel stays empty: it is the medium's.
 pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; CHANNELS] {
     const HC_K: f64 = 14387.77; // µm K
     let above = |lambda: f64| planck_above(HC_K / (lambda * temperature));
@@ -278,7 +291,6 @@ pub(crate) fn band_light(luminosity: f64, temperature: f64) -> [f64; CHANNELS] {
         out[1] += per_ev * 0.45 * two;
         out[2] += per_ev * (0.10 * two + rest * 2. / 3.);
         out[3] += per_ev * rest / 3.;
-        out[H_ALPHA] = per_ev * H_ALPHA_ERG_PER_RECOMBINATION / EV_ERG;
     }
     out
 }
@@ -354,17 +366,26 @@ fn diffuse_av(c: &gx_galaxy::medium::Column) -> f64 {
     c.extinction(gx_galaxy::extinction::Band::LandoltV) * (total - c.dust[gx_galaxy::medium::Phase::Molecular]) / total
 }
 
-/// Optical depth per pc in each channel at the mid-plane: the full extinction for direct
-/// starlight, and with half the scattered light still counted as present for the heating field.
+/// Dust optics in one channel with the transport correction: the share of the extinction that removes
+/// light when the forward share g of what is scattered goes straight on, 1 − ωg, and the share of
+/// that which shines again isotropically, ω(1 − g)/(1 − ωg).
+fn transport(channel: usize) -> (f64, f64) {
+    let (albedo, g) = (crate::outside::albedo(CENTRES_UM[channel]), crate::outside::asymmetry(CENTRES_UM[channel]));
+    let removed = 1. - albedo * g;
+    (removed, albedo * (1. - g) / removed)
+}
+
+/// Optical depth per pc in each channel at the mid-plane: the full extinction for direct starlight
+/// and the [`transport`] one for the heating field, with what the dust scatters again per pc.
 struct Attenuation {
     direct: [f64; CHANNELS],
     heating: [f64; CHANNELS],
+    scattered: [f64; CHANNELS],
 }
 
 /// Attenuation per pc (optical depth) in each band at the mid-plane, the dust half-thickness
-/// H (pc), and the V-band extinction optical depth through the whole disc, all from the medium's
-/// diffuse dust at the solar circle.
-fn attenuation(m: &Medium) -> (Attenuation, f64, f64) {
+/// H (pc), both from the medium's diffuse dust at the solar circle.
+fn attenuation(m: &Medium) -> (Attenuation, f64) {
     let (mut along, mut length, mut vertical) = (0., 0., 0.);
     let count = 12;
     for k in 0..count {
@@ -381,20 +402,28 @@ fn attenuation(m: &Medium) -> (Attenuation, f64, f64) {
     let thickness = vertical / count as f64 / (2. * av_per_pc);
     let tau_v = av_per_pc / 1.085_736;
     let direct = std::array::from_fn(|b| tau_v * relative_extinction(CENTRES_UM[b], R_V));
-    let heating = std::array::from_fn(|b| direct[b] * (1. - 0.5 * crate::outside::albedo(CENTRES_UM[b])));
-    (Attenuation { direct, heating }, thickness, vertical / count as f64 / 1.085_736)
+    let heating: [f64; CHANNELS] = std::array::from_fn(|b| direct[b] * transport(b).0);
+    let scattered = std::array::from_fn(|b| heating[b] * transport(b).1);
+    (Attenuation { direct, heating, scattered }, thickness)
+}
+
+/// Legendre polynomials P₂, P₃ and P₄.
+pub(crate) fn vertical_legendre(mu: f64) -> [f64; 3] {
+    let m2 = mu * mu;
+    [0.5 * (3. * m2 - 1.), 0.5 * mu * (5. * m2 - 3.), 0.125 * ((35. * m2 - 30.) * m2 + 3.)]
 }
 
 /// Kernel values for a displacement (pc) from source to target, cell-averaged over the source
-/// cell near the origin: [isotropic, flux x, y, z, vertical quadrupole P₂] × cell volume.
-fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; 5] {
-    let point = |s: Vec3| -> [f64; 5] {
+/// cell near the origin: [isotropic, flux x, y, z, vertical P₂, P₃, P₄] × cell volume.
+fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; MOMENTS + 1] {
+    let point = |s: Vec3| -> [f64; MOMENTS + 1] {
         let r2 = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
         let r = r2.sqrt();
         let path = if s[2].abs() * r > 0. { r.min(thickness * r / s[2].abs()) } else { r };
         let v = (-kappa * path).exp() / (4. * std::f64::consts::PI * r2);
         let mu = s[2] / r;
-        [v, v * s[0] / r, v * s[1] / r, v * mu, v * 0.5 * (3. * mu * mu - 1.)]
+        let [p2, p3, p4] = vertical_legendre(mu);
+        [v, v * s[0] / r, v * s[1] / r, v * mu, v * p2, v * p3, v * p4]
     };
     let reach = d.iter().map(|v| (v / h).abs().round() as i64).max().unwrap();
     let n = match reach {
@@ -403,13 +432,13 @@ fn kernel(d: Vec3, h: f64, kappa: f64, thickness: f64) -> [f64; 5] {
         2 => 4,
         _ => 1,
     };
-    let mut out = [0.; 5];
+    let mut out = [0.; MOMENTS + 1];
     for i in 0..n {
         for j in 0..n {
             for k in 0..n {
                 let o = [i, j, k].map(|v| ((v as f64 + 0.5) / n as f64 - 0.5) * h);
                 let v = point([d[0] - o[0], d[1] - o[1], d[2] - o[2]]);
-                for q in 0..5 {
+                for q in 0..=MOMENTS {
                     out[q] += v[q];
                 }
             }
@@ -434,30 +463,120 @@ fn c64(v: Complex) -> (f64, f64) {
     (f64::from(v[0]), f64::from(v[1]))
 }
 
+/// The transform of A ∗ K_a + i B ∗ K_b from those of the packed A + iB and K_a + iK_b, all real,
+/// on a grid of `p` points: both unpack by symmetry.
+fn multiply_packed(xs: &[Complex], ys: &[Complex], p: [usize; 3]) -> Vec<Complex> {
+    let total = xs.len();
+    let negative = |i: usize| {
+        let (x, y, z) = (i % p[0], i / p[0] % p[1], i / p[0] / p[1]);
+        (((p[2] - z) % p[2]) * p[1] + (p[1] - y) % p[1]) * p[0] + (p[0] - x) % p[0]
+    };
+    let mut z = vec![[0f32; 2]; total];
+    let zs = Shared(z.as_mut_ptr());
+    let chunk = total.div_ceil(WORKERS);
+    std::thread::scope(|scope| {
+        for w in 0..WORKERS {
+            scope.spawn(move || {
+                let zs = zs;
+                for k in w * chunk..((w + 1) * chunk).min(total) {
+                    let nk = negative(k);
+                    if nk < k {
+                        continue;
+                    }
+                    let (xk, xn) = (c64(xs[k]), c64(xs[nk]));
+                    let (kk, kn) = (c64(ys[k]), c64(ys[nk]));
+                    let half = |a: (f64, f64)| (0.5 * a.0, 0.5 * a.1);
+                    let a_hat = half((xk.0 + conj(xn).0, xk.1 + conj(xn).1));
+                    let b_hat = { let d = (xk.0 - conj(xn).0, xk.1 - conj(xn).1); (0.5 * d.1, -0.5 * d.0) };
+                    let ka_hat = half((kk.0 + conj(kn).0, kk.1 + conj(kn).1));
+                    let kb_hat = { let d = (kk.0 - conj(kn).0, kk.1 - conj(kn).1); (0.5 * d.1, -0.5 * d.0) };
+                    let combine = |a: (f64, f64), ka: (f64, f64), b: (f64, f64), kb: (f64, f64)| {
+                        let first = cmul(a, ka);
+                        let second = cmul(b, kb);
+                        [(first.0 - second.1) as f32, (first.1 + second.0) as f32]
+                    };
+                    // SAFETY: each pair (k, −k) is written only by the thread owning min(k, −k).
+                    unsafe {
+                        *zs.0.add(k) = combine(a_hat, ka_hat, b_hat, kb_hat);
+                        if nk != k {
+                            *zs.0.add(nk) = combine(conj(a_hat), conj(ka_hat), conj(b_hat), conj(kb_hat));
+                        }
+                    }
+                }
+            });
+        }
+    });
+    z
+}
+
+/// Add every order of scattering to the heating field of a pair of channels. `kernel` is the
+/// transform of its packed kernels, `light` the packed field without scattering, and `again` what the
+/// dust of a cell scatters again per pc of a channel's light. Each order shines from where the last
+/// one was scattered; beyond [`SCATTERING_ORDERS`] they fall by the last two orders' ratio.
+fn add_scattering_orders(
+    out: &mut [[[f32; KERNELS]; CHANNELS]],
+    kernel: &[Complex],
+    mut light: Vec<Complex>,
+    pair: (usize, Option<usize>),
+    p: [usize; 3],
+    padded: &impl Fn(usize) -> usize,
+    again: impl Fn(usize, usize) -> f64,
+) {
+    let channels = [Some(pair.0), pair.1];
+    let mut last = vec![[0f32; 2]; out.len()];
+    for order in 1..=SCATTERING_ORDERS {
+        let mut source = vec![[0f32; 2]; light.len()];
+        for i in 0..out.len() {
+            let k = padded(i);
+            for (c, channel) in channels.iter().enumerate() {
+                if let Some(b) = channel {
+                    source[k][c] = (f64::from(light[k][c].max(0.)) * again(i, *b)) as f32;
+                }
+            }
+        }
+        fft3(&mut source, p, false);
+        light = multiply_packed(&source, kernel, p);
+        drop(source);
+        fft3(&mut light, p, true);
+        for (i, (o, before)) in out.iter_mut().zip(&mut last).enumerate() {
+            let now = light[padded(i)].map(|v| v.max(0.));
+            for (c, channel) in channels.iter().enumerate() {
+                let Some(b) = channel else { continue };
+                let ratio = if order == SCATTERING_ORDERS && before[c] > 0. { (now[c] / before[c]).min(0.9) } else { 0. };
+                o[*b][HEATING] += now[c] / (1. - ratio);
+            }
+            *before = now;
+        }
+    }
+}
+
 /// Convolve each band's emissivity with its kernels, for each of several emissivities on the same
 /// layout (sharing the kernels' transforms): returns per emissivity, cell and band the direct
-/// light's [S, F_x, F_y, F_z, P₂] and the heating field's S (L☉ pc⁻²).
+/// light's [S, F_x, F_y, F_z, P₂, P₃, P₄] and the heating field's S, every order of scattering
+/// included (L☉ pc⁻²).
 fn propagate(layout: &Layout, sets: &[&[[f64; CHANNELS]]], attenuation: &Attenuation, thickness: f64) -> Vec<Vec<[[f32; KERNELS]; CHANNELS]>> {
     let [nx, ny, nz] = layout.n;
     let p = [2 * nx, 2 * ny, 2 * nz];
     let total = p[0] * p[1] * p[2];
     let h = layout.cell_pc;
     let mut outs = vec![vec![[[0f32; KERNELS]; CHANNELS]; layout.len()]; sets.len()];
-    let pad_index = |x: usize, y: usize, z: usize| (z * p[1] + y) * p[0] + x;
-    let negative = |i: usize| {
-        let (x, y, z) = (i % p[0], i / p[0] % p[1], i / p[0] / p[1]);
-        pad_index((p[0] - x) % p[0], (p[1] - y) % p[1], (p[2] - z) % p[2])
-    };
+    let padded = |i: usize| (i / nx / ny * p[1] + i / nx % ny) * p[0] + i % nx;
+    // Share of each layer of cells inside the dust slab.
+    let slab: Vec<f32> = (0..nz)
+        .map(|k| {
+            let low = layout.origin[2] + k as f64 * h;
+            (((low + h).min(thickness) - low.max(-thickness)).max(0.) / h) as f32
+        })
+        .collect();
     for pair in [(0, Some(1)), (2, Some(3)), (4, Some(5))] {
         let xs: Vec<Vec<Complex>> = sets
             .iter()
             .map(|emissivity| {
                 let mut x = vec![[0f32; 2]; total];
                 for i in 0..layout.len() {
-                    let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
                     let a = emissivity[i][pair.0];
                     let b = pair.1.map_or(0., |k| emissivity[i][k]);
-                    x[pad_index(cx, cy, cz)] = [a as f32, b as f32];
+                    x[padded(i)] = [a as f32, b as f32];
                 }
                 fft3(&mut x, p, false);
                 x
@@ -465,8 +584,7 @@ fn propagate(layout: &Layout, sets: &[&[[f64; CHANNELS]]], attenuation: &Attenua
             .collect();
         for t in 0..KERNELS {
             let mut y = vec![[0f32; 2]; total];
-            // The last kernel is the heating field's isotropic one.
-            let (kappa, q) = if t == 5 { (&attenuation.heating, 0) } else { (&attenuation.direct, t) };
+            let (kappa, q) = if t == HEATING { (&attenuation.heating, 0) } else { (&attenuation.direct, t) };
             let ka = kappa[pair.0];
             let kb = pair.1.map_or(ka, |k| kappa[k]);
             parallel(&mut y, |i, v| {
@@ -483,51 +601,17 @@ fn propagate(layout: &Layout, sets: &[&[[f64; CHANNELS]]], attenuation: &Attenua
             });
             fft3(&mut y, p, false);
             for (x, out) in xs.iter().zip(outs.iter_mut()) {
-                // Combine: Z(k) = Â K̂a + i B̂ K̂b, unpacking both packed transforms by symmetry.
-                let mut z = vec![[0f32; 2]; total];
-                let zs = Shared(z.as_mut_ptr());
-                let (xs, ys) = (x, &y);
-                let chunk = total.div_ceil(WORKERS);
-                std::thread::scope(|scope| {
-                    for w in 0..WORKERS {
-                        scope.spawn(move || {
-                            let zs = zs;
-                            for k in w * chunk..((w + 1) * chunk).min(total) {
-                                let nk = negative(k);
-                                if nk < k {
-                                    continue;
-                                }
-                                let (xk, xn) = (c64(xs[k]), c64(xs[nk]));
-                                let (kk, kn) = (c64(ys[k]), c64(ys[nk]));
-                                let half = |a: (f64, f64)| (0.5 * a.0, 0.5 * a.1);
-                                let a_hat = half((xk.0 + conj(xn).0, xk.1 + conj(xn).1));
-                                let b_hat = { let d = (xk.0 - conj(xn).0, xk.1 - conj(xn).1); (0.5 * d.1, -0.5 * d.0) };
-                                let ka_hat = half((kk.0 + conj(kn).0, kk.1 + conj(kn).1));
-                                let kb_hat = { let d = (kk.0 - conj(kn).0, kk.1 - conj(kn).1); (0.5 * d.1, -0.5 * d.0) };
-                                let combine = |a: (f64, f64), ka: (f64, f64), b: (f64, f64), kb: (f64, f64)| {
-                                    let first = cmul(a, ka);
-                                    let second = cmul(b, kb);
-                                    [(first.0 - second.1) as f32, (first.1 + second.0) as f32]
-                                };
-                                // SAFETY: each pair (k, −k) is written only by the thread owning min(k, −k).
-                                unsafe {
-                                    *zs.0.add(k) = combine(a_hat, ka_hat, b_hat, kb_hat);
-                                    if nk != k {
-                                        *zs.0.add(nk) = combine(conj(a_hat), conj(ka_hat), conj(b_hat), conj(kb_hat));
-                                    }
-                                }
-                            }
-                        });
-                    }
-                });
+                let mut z = multiply_packed(x, &y, p);
                 fft3(&mut z, p, true);
                 for (i, o) in out.iter_mut().enumerate() {
-                    let (cx, cy, cz) = (i % nx, i / nx % ny, i / nx / ny);
-                    let v = z[pad_index(cx, cy, cz)];
+                    let v = z[padded(i)];
                     o[pair.0][t] = v[0];
                     if let Some(k) = pair.1 {
                         o[k][t] = v[1];
                     }
+                }
+                if t == HEATING {
+                    add_scattering_orders(out, &y, z, pair, p, &padded, |i, b| f64::from(slab[i / nx / ny]) * attenuation.scattered[b]);
                 }
             }
         }
@@ -537,7 +621,7 @@ fn propagate(layout: &Layout, sets: &[&[[f64; CHANNELS]]], attenuation: &Attenua
 
 fn field(layout: Layout, convolved: &[[[f32; KERNELS]; CHANNELS]], scale: f64) -> Field {
     let u = convolved.iter().map(|c| std::array::from_fn(|b| (f64::from(c[b][0]).max(0.) * ENERGY_DENSITY * scale) as f32)).collect();
-    let heat = convolved.iter().map(|c| std::array::from_fn(|b| (f64::from(c[b][5]).max(0.) * ENERGY_DENSITY * scale) as f32)).collect();
+    let heat = convolved.iter().map(|c| std::array::from_fn(|b| (f64::from(c[b][HEATING]).max(0.) * ENERGY_DENSITY * scale) as f32)).collect();
     let moments = convolved
         .iter()
         .map(|c| {
@@ -627,6 +711,34 @@ fn young_groups(seed: u64) -> Vec<(YoungGroup, [f64; CHANNELS])> {
     per_row.into_iter().flatten().collect()
 }
 
+fn add_to(sum: &mut [f64; LINES], more: &[f64; LINES]) {
+    for (a, b) in sum.iter_mut().zip(more) {
+        *a += b;
+    }
+}
+
+/// Add the diffuse warm ionised layer to the Hα emissivity (L☉ pc⁻³) of the cells `within` picks by
+/// centre, and its luminosity in every line (erg s⁻¹) to `total`. Each cell takes the mean along the
+/// vertical through its centre.
+fn add_layer(diffuse: &Diffuse, layout: &Layout, emissivity: &mut [[f64; CHANNELS]], within: impl Fn(Vec3) -> bool + Sync, total: &mut [f64; LINES]) {
+    let half = 0.5 * layout.cell_pc;
+    let mut cells = vec![[0f32; LINES]; layout.len()];
+    parallel(&mut cells, |i, out| {
+        let c = layout.centre(i);
+        if within(c) {
+            let (a, b) = ([c[0], c[1], c[2] - half], [c[0], c[1], c[2] + half]);
+            // W m⁻² sr⁻¹ along the cell to erg s⁻¹ pc⁻³.
+            let scale = 4. * std::f64::consts::PI * 1e3 * PC_CM * PC_CM / layout.cell_pc;
+            *out = diffuse.segment(&diffuse.medium.column(a, b), a, b).map(|v| (v * scale) as f32);
+        }
+    });
+    for (e, l) in emissivity.iter_mut().zip(&cells) {
+        let l = l.map(f64::from);
+        e[H_ALPHA] += l[Line::HAlpha.index()] / L_SUN;
+        add_to(total, &l.map(|v| v * layout.cell_pc.powi(3)));
+    }
+}
+
 impl Starlight {
     /// The starlight grid of a galaxy seed, built on first use (seconds). The last few seeds used
     /// stay in memory.
@@ -650,16 +762,19 @@ impl Starlight {
             }
         });
         let mut groups = young_groups(seed);
-        // The Hα channel carries the line light the medium's H II regions make: Case B of their
-        // ionising photons, shared among the groups by their own ionising output.
-        let medium_h_alpha = medium.hii_regions().map(|r| r.ionising_photons_per_s).sum::<f64>() * H_ALPHA_ERG_PER_RECOMBINATION / L_SUN;
-        let grid_h_alpha: f64 = groups.iter().map(|(_, l)| l[H_ALPHA]).sum();
-        if grid_h_alpha > 0. {
-            for (_, l) in &mut groups {
-                l[H_ALPHA] *= medium_h_alpha / grid_h_alpha;
-            }
-        }
         let (fine_volume, coarse_volume) = (FINE_PC.powi(3), COARSE_PC.powi(3));
+        // The Hα channel: the diffuse layer's in every cell, then each H II region's at its group.
+        let mut line_luminosity = [0.; LINES];
+        let diffuse = Diffuse::new(&medium);
+        add_layer(&diffuse, &fine, &mut fine_emissivity, |_| true, &mut line_luminosity);
+        add_layer(&diffuse, &coarse, &mut coarse_outside, |c| !fine.contains(c), &mut line_luminosity);
+        let regions: HashMap<_, _> = region_luminosities(&medium).into_iter().collect();
+        for l in regions.values() {
+            add_to(&mut line_luminosity, l);
+        }
+        for (g, l) in &mut groups {
+            l[H_ALPHA] = regions.get(&g.id).map_or(0., |r| r[Line::HAlpha.index()] / L_SUN);
+        }
         for (g, l) in &groups {
             if let Some(i) = fine.cell(g.center_pc) {
                 for b in 0..CHANNELS {
@@ -680,7 +795,7 @@ impl Starlight {
                 }
             }
         }
-        let (kappa, thickness, vertical_tau_v) = attenuation(&medium);
+        let (kappa, thickness) = attenuation(&medium);
         let fine_field = propagate(&fine, &[&fine_emissivity], &kappa, thickness).pop().unwrap();
         drop(fine_emissivity);
         let mut coarse_fields = propagate(&coarse, &[&coarse_outside, &coarse_all], &kappa, thickness);
@@ -690,7 +805,7 @@ impl Starlight {
             coarse_outside: field(coarse_layout(), &outside_field, 1.),
             coarse_all: field(coarse_layout(), &all_field, 1.),
             raw_solar: 1.,
-            vertical_tau_v,
+            line_luminosity,
             sources: Vec::new(),
             hash: HashMap::new(),
             shielding: HashMap::new(),
@@ -771,7 +886,7 @@ impl Starlight {
         // Optical depth per magnitude of A_V in each band.
         let tau_per_av: [f64; BANDS] = std::array::from_fn(|b| {
             let l = CENTRES_UM[b];
-            relative_extinction(l, R_V) * (1. - 0.5 * crate::outside::albedo(l)) / 1.085_736
+            relative_extinction(l, R_V) / 1.085_736
         });
         let mut by_cell: HashMap<usize, (f64, f64)> = HashMap::new();
         for cloud in medium.molecular_clouds() {
@@ -784,7 +899,7 @@ impl Starlight {
             for b in 0..BANDS {
                 let w = u[b] * TABLE.diffuse.absorption[b];
                 heat += w;
-                shielded += w * mean_escape(av * tau_per_av[b]);
+                shielded += w * shielded_heating(av * tau_per_av[b], b);
             }
             let factor = if heat > 0. { shielded / heat } else { 1. };
             self.cloud_shielding.push(factor);
@@ -800,6 +915,12 @@ impl Starlight {
     /// Energy density per starlight band (erg cm⁻³) of the diffuse field, direct plus scattered
     /// light, without point heating.
     pub fn diffuse_energy_density(&self, p: Vec3) -> [f64; BANDS] {
+        let u = self.total(p);
+        std::array::from_fn(|k| u[k])
+    }
+
+    /// Direct plus scattered light in every channel.
+    fn total(&self, p: Vec3) -> [f64; CHANNELS] {
         if self.fine.layout.contains(p) {
             let (a, b) = (self.fine.heat_at(p), self.coarse_outside.heat_at(p));
             std::array::from_fn(|k| a[k] + b[k])
@@ -837,9 +958,15 @@ impl Starlight {
         (u.map(|v| v * self.raw_solar), f.map(|v| v.map(|x| x * self.raw_solar)))
     }
 
-    /// V-band extinction optical depth through the disc at the solar circle (diffuse dust).
-    pub(crate) fn vertical_tau_v(&self) -> f64 {
-        self.vertical_tau_v
+    /// The galaxy's luminosity in each nebular line (erg s⁻¹).
+    pub(crate) fn line_luminosity(&self) -> &[f64; LINES] {
+        &self.line_luminosity
+    }
+
+    /// Direct plus scattered light over the direct light alone in each channel at a point.
+    pub(crate) fn scattering_boost(&self, p: Vec3) -> [f64; CHANNELS] {
+        let (total, (direct, _)) = (self.total(p), self.diffuse(p));
+        std::array::from_fn(|k| if direct[k] > 0. { (total[k] / direct[k]).max(1.) } else { 1. })
     }
 
     /// The model's own starlight heating at the Sun relative to MMP83's, before normalisation.
@@ -904,6 +1031,18 @@ impl Starlight {
     }
 }
 
+/// Mean heating of the dust in a uniform sphere lit isotropically from outside, relative to
+/// unshielded dust, for a centre-to-surface extinction depth `tau` in a channel. Light reaches the
+/// dust as [`mean_escape`] of the [`transport`] depth, e; what it scatters is absorbed or scattered
+/// again unless it escapes, with that same probability, so all orders together give
+/// e/(1 − ω′(1 − e)) (Lucy et al. 1991's escape-probability sum, as Városi & Dwek 1999, ApJ 523, 265,
+/// use it). A Monte Carlo sphere agrees to 6% at A_V ≤ 5.
+fn shielded_heating(tau: f64, channel: usize) -> f64 {
+    let (removed, again) = transport(channel);
+    let e = mean_escape(tau * removed);
+    e / (1. - again * (1. - e))
+}
+
 /// Volume-mean e^{−τ ℓ/R} inside a uniform sphere lit isotropically from outside, τ the
 /// centre-to-surface optical depth.
 fn mean_escape(tau: f64) -> f64 {
@@ -921,4 +1060,44 @@ fn mean_escape(tau: f64) -> f64 {
         }
     }
     sum
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clouds_heat_as_a_monte_carlo_sphere_does() {
+        // 3×10⁵ photon packets from an isotropic field into a uniform sphere with Henyey–Greenstein
+        // scattering: (channel, V extinction depth centre to surface, heating relative to unshielded dust).
+        for (b, depth_v, monte_carlo) in [(0, 0.5, 0.583), (2, 0.5, 0.863), (2, 2., 0.564), (3, 2., 0.743), (4, 5., 0.709)] {
+            // The packets' own optics: κ/κ_V, ω and g to three figures.
+            let tau = depth_v * [2.7, 2., 1.2, 0.56, 0.19][b];
+            let heating = shielded_heating(tau, b);
+            assert!((heating / monte_carlo - 1.).abs() < 0.03, "channel {b} at τ_V {depth_v}: {heating} against {monte_carlo}");
+        }
+        assert_eq!(shielded_heating(0., 2), 1.);
+    }
+
+    #[test]
+    fn scattering_orders_match_a_monte_carlo_slab() {
+        // Light made evenly within a dust slab, in B; 1.5×10⁶ photon packets with Henyey–Greenstein
+        // scattering give the slab's mean field, all orders over the direct light alone.
+        let layout = Layout { cell_pc: 125., n: [64, 64, 4], origin: [-4000., -4000., -250.] };
+        let mut light = vec![[0.; CHANNELS]; layout.len()];
+        for (i, e) in light.iter_mut().enumerate() {
+            if layout.centre(i)[2].abs() < 125. {
+                *e = [1.; CHANNELS];
+            }
+        }
+        let (removed, again) = transport(2);
+        for (half_depth, monte_carlo) in [(0.25, 1.429), (0.5, 1.675)] {
+            let k = half_depth / 125.;
+            let a = Attenuation { direct: [k; CHANNELS], heating: [k * removed; CHANNELS], scattered: [k * removed * again; CHANNELS] };
+            let out = propagate(&layout, &[&light], &a, 125.).pop().unwrap();
+            let c = out[layout.cell([62.5, 62.5, 62.5]).unwrap()][2];
+            let ratio = f64::from(c[HEATING] / c[0]);
+            assert!((ratio / monte_carlo - 1.).abs() < 0.05, "half-depth {half_depth}: {ratio} against {monte_carlo}");
+        }
+    }
 }

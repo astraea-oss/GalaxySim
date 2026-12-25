@@ -8,7 +8,7 @@
 //! - The colour is b(R)/b(B), the same slopes' ratio.
 //! - The high-latitude share is the scattered light over the integrated starlight at |b| > 30°.
 //! - The scattered share of Hα is the scattered Hα over all Hα (the ionised gas's own lines plus
-//!   the scattered light) at |b| > 30°, as Brandt & Draine 2012 measured it in SDSS sky spectra.
+//!   the scattered light) at b > 60°, the sky Brandt & Draine 2012 take the total Hα over (§5.3, eq. 22).
 use crate::score::{Estimate, Row};
 use gx_galaxy::{extinction::Band, model::SUN};
 use gx_sky::{InfraredBand, LineBand, Request, bake, direction, frequency_width_hz, solid_angle};
@@ -38,7 +38,8 @@ pub fn rows(seed: u64) -> Vec<Row> {
     let (mut blue, mut red) = (Vec::new(), Vec::new());
     let (mut scattered_v, mut stars, mut scattered_ha, mut all_ha) = (0., 0., 0., 0.);
     for i in 0..6 * N * N {
-        let sin_b = direction(i, N)[2].abs();
+        let north = direction(i, N)[2];
+        let sin_b = north.abs();
         if sin_b > 35f64.to_radians().sin() {
             blue.push((i_100(i), i_nu(0, i)));
             red.push((i_100(i), i_nu(2, i)));
@@ -47,6 +48,9 @@ pub fn rows(seed: u64) -> Vec<Row> {
             let w = solid_angle(i, N);
             scattered_v += f64::from(scattered[1][i]) * w;
             stars += f64::from(integrated[1][i] - scattered[1][i]) * w;
+        }
+        if north > 60f64.to_radians().sin() {
+            let w = solid_angle(i, N);
             scattered_ha += f64::from(scattered[4][i]) * w;
             all_ha += f64::from(integrated[4][i]) * w;
         }
@@ -54,20 +58,26 @@ pub fn rows(seed: u64) -> Vec<Row> {
     let (b_blue, b_red) = (slope(&blue), slope(&red));
     let row = |key: &str, label: &str, v: f64| Row::new(key, label, Estimate::Value(v, 0.), 1);
     vec![
-        // The ratio's denominator is the model's 100 µm emission per H, 18% below DIRBE's (pending
-        // on the same follow-up): at DIRBE's value b(B) would be ~3.8.
+        // A ratio per unit dust, so the model's excess high-latitude dust cancels. Its denominator is
+        // 17% low (ir_dirbe_100um_per_hydrogen): at DIRBE's value b(B) would be ~3.8. The published
+        // values disagree among themselves: at |b| > 35° Matsuoka et al. 2011's 2.1 over the model's
+        // 100 µm sky is only ~6% of the starlight in V, against Leinert et al. 1998's 15%.
         row("scattering_100um_b", "Scattered B light per 100 µm emission, I_ν ratio at |b| > 35° (×10⁻³)", 1e3 * b_blue)
-            .pending("follow-up to #56: far-IR grain emissivity (THEMIS)"),
+            .pending("follow-up to #56: far-IR grain emissivity (THEMIS); the model's 100 µm per H is 17% below DIRBE's, at which b would be ~3.8"),
         // Pure scattering of the model's starlight by Draine 2003 grains gives 1.56; part of the
         // observed red excess is credited to extended red emission (Witt et al. 2008, ApJ 679,
         // 497), which Brandt & Draine 2012 bound at ≲1% of the scattered power.
         row("scattering_colour_rb", "Scattered light colour b(R)/b(B) at |b| > 35°", b_red / b_blue)
             .pending("follow-up to #57: red excess of scattered starlight (extended red emission or grains)"),
+        // Inside by two errors that offset: E(B−V) at the poles is twice SFD's (dust_polar_reddening),
+        // and this light scales with it, so SFD's dust would leave ~0.06.
         row("scattering_share_high_latitude", "Scattered V light / starlight at |b| > 30°", scattered_v / stars),
-        // The model's high-latitude Hα, direct plus scattered (0.73 R as I sin|b|), matches WHAM's
-        // observed 0.68 R, but splits 60:40 instead of 81:19; b(B) runs ~2× Matsuoka's as well.
-        row("scattering_h_alpha_share", "Scattered share of Hα at |b| > 30°", scattered_ha / all_ha)
-            .pending("follow-up to #57: high-latitude scattered light ~2× the observed (Hα share, b(B))"),
+        // Four galaxies (seeds 42–45) give 0.30–0.39. High-latitude dust is optically thin, so the
+        // scattered Hα scales with the polar dust, twice SFD's: the pole row's 0.006–0.018 mag would
+        // leave 0.09–0.23. The direct Hα at b > 60° (0.6 R) is not faint. The scattered Hα's equivalent width is also ~18 Å against
+        // the paper's 12.5 Å: H II regions' own dust, which absorbs ionising light and Hα, is not modelled.
+        row("scattering_h_alpha_share", "Scattered share of Hα at b > 60°", scattered_ha / all_ha)
+            .pending("high-latitude dust twice SFD's (dust_polar_reddening, follow-up to #49), to which the scattered Hα is proportional; also no dust inside H II regions"),
     ]
 }
 

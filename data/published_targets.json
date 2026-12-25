@@ -1656,14 +1656,14 @@
     },
     {
       "key": "scattering_h_alpha_share",
-      "label": "Scattered share of Hα at |b| > 30°",
+      "label": "Scattered share of Hα at b > 60°",
       "value": 0.19,
       "accepted": [
         0.11,
         0.27
       ],
       "citation": "Brandt & Draine 2012, ApJ 744, 129 (arXiv:1109.4175), abstract: 19 ± 4% of high-latitude Hα is scattered light, from the Hα correlation of 92,000 SDSS sky spectra with 100 µm emission",
-      "note": "Solid-angle sums over |b| > 30° from Sol (seed 42): scattered Hα over all Hα in the Hα line band (warm ionised gas, H II regions and remnants plus the scattered light). Range ±2σ."
+      "note": "Solid-angle sums over b > 60° from Sol (seed 42), the region the paper averages the total Hα over (§5.3, eq. 22): scattered Hα over all Hα in the Hα line band (warm ionised gas, H II regions and remnants plus the scattered light). Range ±2σ."
     },
     {
       "key": "ir_dirbe_12um_per_hydrogen",
