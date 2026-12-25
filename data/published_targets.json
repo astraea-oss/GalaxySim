@@ -1159,7 +1159,7 @@
         0.86
       ],
       "citation": "GalaxySim #7 S7 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
-      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which read about 0.13 mag redder than the light's own B − V."
+      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which here read 0.09 mag redder than the light's own B − V."
     },
     {
       "key": "sky_plane_bv",
@@ -1170,7 +1170,7 @@
         1.09
       ],
       "citation": "GalaxySim #7 §3.1 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
-      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which read about 0.13 mag redder than the light's own B − V. The 0–2° and 2–5° bins both read 0.99. ±0.10 widens S7's ±0.08 for the plane's larger colour-conversion scatter in crowded, reddened fields."
+      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which here read 0.23 mag redder than the light's own B − V: mixing blue and red disc stars makes about 0.12 of it, and light from different depths of dust adds the rest. The 0–2° and 2–5° bins both read 0.99. ±0.10 widens S7's ±0.08 for the plane's larger colour-conversion scatter in crowded, reddened fields."
     },
     {
       "key": "sky_inner_anticentre_bv",
@@ -1181,7 +1181,7 @@
         0.7
       ],
       "citation": "GalaxySim #7 S8 (Gaia DR3 + Hipparcos), project targets #37 and #55. See data/README.md for credits and licence terms.",
-      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which read about 0.13 mag redder than the light's own B − V."
+      "note": "Measured as the study measured it: BP − RP of the summed light through Gaia DR3 Table 5.9's single-star relations, which read redder than the light's own B − V by 0.36 mag towards the dustier inner Galaxy and 0.18 at the anticentre, so they widen this difference by 0.18."
     },
     {
       "key": "sky_south_minus_north",
