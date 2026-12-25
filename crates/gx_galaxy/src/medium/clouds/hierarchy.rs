@@ -31,7 +31,7 @@
 //! Children are drawn from the parent's key alone (galaxy seed, cloud identity, phase and path), so
 //! any clump is the same whichever query opens it and in whatever order (ADR 0004/0005).
 
-use super::filaments::{self, DenseHit, Filament, FilamentId, HOST_RADIUS_PC, Thread};
+use super::filaments::{self, DenseHit, FilamentId, HOST_RADIUS_PC, Thread};
 use super::{Bounds3, CloudRecord};
 use crate::medium::Phase;
 use libm::{cos, exp, pow, sin, sqrt};
@@ -570,19 +570,19 @@ fn box_reaches(bounds: Bounds3, centre: [f64; 3], half_length: f64, axis: [f64; 
 
 /// Calls `visit` with every filament of a molecular cloud in canonical order, opening only clumps
 /// that `reached`, given their centre, radius and path, accepts.
-pub(super) fn filaments(seed: u64, record: &CloudRecord, reached: &impl Fn([f64; 3], f64, u32) -> bool, visit: &mut impl FnMut(Filament)) {
+pub(super) fn filaments(seed: u64, record: &CloudRecord, reached: &impl Fn([f64; 3], f64, u32) -> bool, visit: &mut impl FnMut(Thread)) {
     let root = Clump::root(seed, record);
     if root.filaments > 0.0 {
         clump_filaments(&root, reached, visit);
     }
 }
 
-fn clump_filaments(clump: &Clump, reached: &impl Fn([f64; 3], f64, u32) -> bool, visit: &mut impl FnMut(Filament)) {
+fn clump_filaments(clump: &Clump, reached: &impl Fn([f64; 3], f64, u32) -> bool, visit: &mut impl FnMut(Thread)) {
     if !reached(clump.own.centre_pc, clump.own.radius_pc, clump.path) {
         return;
     }
     if let Some(thread) = clump.thread(|_, _, _, _| true) {
-        visit(thread.describe());
+        visit(thread);
     } else {
         clump.for_children(|_, _| true, |child| clump_filaments(child, reached, visit));
     }

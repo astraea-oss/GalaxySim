@@ -3,7 +3,7 @@
 
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{
-    Bubble, Filament, HiiRegion, HiiRegionId, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Remnant, RemnantKind, RemnantStage,
+    Bubble, Filament, Globule, GlobuleKind, HiiRegion, HiiRegionId, InnerZone, Medium, MolecularCloud, MolecularCloudId, PerPhase, Phase, Pillar, Remnant, RemnantKind, RemnantStage,
     SupernovaType, catalogue_completeness_mass,
 };
 use gx_galaxy::stellar::Kind;
@@ -361,8 +361,16 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
     let (_, filament) = star_forming_probe(medium);
     let core = filament.cores[0];
     let dense = [filament.crest_pc(0.0), core.centre_pc];
+    // Pillars and globules (#51): halfway down a pillar, on its foot and in the rim on its tip; in a
+    // cometary globule's head and tail, a globulette and a Bok globule.
+    let (pillar, cometary, globulette, bok) = small_cloud_probes(medium);
+    let rim = medium.ionised_rims().find(|r| r.centre_pc == pillar.tip_pc).expect("the rim on its tip");
+    let skin = std::array::from_fn(|i| rim.centre_pc[i] + 0.5 * (rim.radius_pc + rim.outer_radius_pc) * rim.toward_stars[i]);
+    let axis = between(pillar.tip_pc, pillar.foot_pc, 0.5);
+    let tail = between(cometary.centre_pc, cometary.tail_pc.unwrap(), 0.5);
+    let small = [axis, pillar.foot_pc, skin, cometary.centre_pc, tail, globulette.centre_pc, bok.centre_pc];
     let points: Vec<[f64; 3]> =
-        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, hc, shell_point, l.centre_pc, b2.centre_pc]).chain(local).chain(structured).chain(dense).collect();
+        POINTS.into_iter().chain(INNER_POINTS).chain([c, k.centre_pc, hc, shell_point, l.centre_pc, b2.centre_pc]).chain(local).chain(structured).chain(dense).chain(small).collect();
     let lines: Vec<([f64; 3], [f64; 3])> = LINES
         .into_iter()
         .chain([
@@ -374,6 +382,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
         ])
         .chain([(SUN, from_sun(315.7, -0.7, 1.35)), (SUN, from_sun(0.0, 90.0, 1000.0)), (SUN, from_sun(0.0, -90.0, 1000.0))])
         .chain([(filament.crest_pc(-1.0), core.centre_pc)])
+        .chain([(between(pillar.tip_pc, pillar.foot_pc, -0.3), between(pillar.tip_pc, pillar.foot_pc, 1.1)), (bok.centre_pc, between(cometary.centre_pc, tail, -0.5))])
         .collect();
     let hii: Vec<_> = [h, l]
         .iter()
@@ -432,6 +441,7 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
                 "ionised_fraction": Phase::ALL.map(|phase| s.ionised_fraction[phase]),
                 "filling_factor": Phase::ALL.map(|phase| s.filling_factor[phase]),
                 "hii_region": s.hii_region.map(|id| id.to_string()),
+                "pillar": s.pillar.map(|id| id.to_string()), "globule": s.globule.map(|id| id.to_string()),
             })
         }))
         .collect();
@@ -468,6 +478,37 @@ fn golden_values(medium: &Medium) -> serde_json::Value {
         "named_clouds": named, "inner_zone_molecular_mass": zone_mass, "fields": fields, "local_group": local_group_golden(medium),
         "hii": hii_summary,
         "remnants": remnant_golden_values(medium),
+        "small_clouds": small_cloud_golden(medium),
+    })
+}
+
+/// The counts and masses of pillars, globules and ionised rims, and one of each.
+fn small_cloud_golden(medium: &Medium) -> serde_json::Value {
+    use serde_json::json;
+    let (p, c, s, b) = small_cloud_probes(medium);
+    let kinds: Vec<_> = [GlobuleKind::Cometary, GlobuleKind::Globulette, GlobuleKind::Bok]
+        .iter()
+        .map(|&kind| {
+            let masses: Vec<f64> = medium.globules().filter(|g| g.id.kind() == kind).map(|g| g.mass_solar).collect();
+            json!({"kind": format!("{kind:?}"), "count": masses.len(), "mass_solar": masses.iter().sum::<f64>()})
+        })
+        .collect();
+    let globules: Vec<_> = [c, s, b]
+        .iter()
+        .map(|g| json!({
+            "id": g.id.to_string(), "centre_pc": g.centre_pc, "radius_pc": g.radius_pc, "tail_pc": g.tail_pc, "mass_solar": g.mass_solar,
+            "hii_region": g.hii_region.map(|id| id.to_string()), "core": g.core.map(|id| id.to_string()),
+        }))
+        .collect();
+    json!({
+        "pillar_count": medium.pillars().count(), "pillar_mass_solar": medium.pillars().map(|p| p.mass_solar).sum::<f64>(),
+        "globule_kinds": kinds, "globules": globules,
+        "rim_count": medium.ionised_rims().count(), "rim_mass_solar": medium.ionised_rims().map(|r| r.mass_solar()).sum::<f64>(),
+        "pillar": {
+            "id": p.id.to_string(), "tip_pc": p.tip_pc, "foot_pc": p.foot_pc, "length_pc": p.length_pc, "width_pc": p.width_pc,
+            "mass_solar": p.mass_solar, "density": p.density, "exposed_myr": p.exposed_myr, "rim_density": p.rim_density,
+            "ionising_flux": p.ionising_flux, "core": p.core.map(|id| id.to_string()),
+        },
     })
 }
 
@@ -1655,4 +1696,153 @@ fn the_shared_medium_is_one_per_seed_and_answers_as_a_fresh_one() {
     for (from, to) in LINES {
         assert_eq!(shared.column(from, to), fresh.column(from, to), "column {from:?}→{to:?}");
     }
+}
+
+/// A pillar and a cometary globule of ordinary size with a prestellar core at the head, and the first
+/// globulette and seeded Bok globule.
+fn small_cloud_probes(medium: &Medium) -> (Pillar, Globule, Globule, Globule) {
+    let pillar = medium.pillars().find(|p| p.core.is_some() && p.width_pc > 0.1 && p.length_pc > 0.6).expect("a pillar");
+    let of = |kind: GlobuleKind| medium.globules().find(|g| g.id.kind() == kind && (g.core.is_some() || kind != GlobuleKind::Cometary)).expect("a globule");
+    (pillar, of(GlobuleKind::Cometary), of(GlobuleKind::Globulette), of(GlobuleKind::Bok))
+}
+
+fn between(a: [f64; 3], b: [f64; 3], t: f64) -> [f64; 3] {
+    std::array::from_fn(|i| a[i] + t * (b[i] - a[i]))
+}
+
+fn apart(a: [f64; 3], b: [f64; 3]) -> f64 {
+    (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt()
+}
+
+#[test]
+fn pillars_stand_in_the_shadow_of_their_tips_and_reach_the_wall() {
+    let medium = shared_medium(GOLDEN_SEED);
+    let pillars: Vec<Pillar> = medium.pillars().collect();
+    assert!(pillars.windows(2).all(|w| w[0].id < w[1].id), "canonical order");
+    for p in pillars.iter().step_by(61) {
+        let region = medium.hii_region(p.id.hii_region()).expect("its H II region");
+        let (tip, foot) = (apart(p.tip_pc, region.centre_pc), apart(p.foot_pc, region.centre_pc));
+        assert!((foot / region.radius_pc - 1.0).abs() < 1e-9 && (foot - tip - p.length_pc).abs() < 1e-9, "{} ends at the wall", p.id);
+        // Tip, foot and stars in line.
+        assert!((apart(p.tip_pc, p.foot_pc) - p.length_pc).abs() < 1e-9, "{} points at its stars", p.id);
+        // The front has passed the tip since the stars lit up, and is at the wall now.
+        assert!(p.exposed_myr > 0.0 && p.exposed_myr <= region.age_myr);
+        assert!((region.front_radius_pc(region.age_myr - p.exposed_myr) - tip).abs() < 1e-3 * region.radius_pc, "{} was reached on time", p.id);
+        assert!(p.length_pc > p.width_pc && p.width_pc >= 0.02, "{} is no dimple", p.id);
+        // A tip's core is an ordinary prestellar core of the filament the pillar was cut from.
+        if let Some(core) = p.core {
+            assert_eq!(core.filament(), p.filament);
+            assert_eq!(medium.prestellar_core(core).expect("its core").centre_pc, p.tip_pc);
+        }
+    }
+    let (p, ..) = small_cloud_probes(medium);
+    assert_eq!(medium.pillar(p.id), Some(p));
+    // On its axis it is molecular, as dense as it says, and it is reported.
+    let inside = medium.sample(between(p.tip_pc, p.foot_pc, 0.5), 0.0);
+    assert_eq!(inside.pillar, Some(p.id));
+    assert!(inside.density[Phase::Molecular] > 0.9 * p.density, "{} of {}", inside.density[Phase::Molecular], p.density);
+}
+
+#[test]
+fn ionised_rims_face_the_stars_on_pillars_and_globules() {
+    let medium = shared_medium(GOLDEN_SEED);
+    // Far denser than the bubble's own gas around it.
+    let p = medium.pillars().find(|p| p.rim_density > 200.0).expect("a brightly lit pillar");
+    let rim = medium.ionised_rims().find(|r| r.centre_pc == p.tip_pc).expect("the rim on its tip");
+    let skin = 0.5 * (rim.radius_pc + rim.outer_radius_pc);
+    let at = |side: f64| std::array::from_fn(|i| rim.centre_pc[i] + side * skin * rim.toward_stars[i]);
+    let (lit, dark) = (medium.hii_density(at(1.0)), medium.hii_density(at(-1.0)));
+    assert!((lit / rim.density - 1.0).abs() < 0.1 && dark < 0.2 * rim.density, "{lit} lit, {dark} behind, {} stated", rim.density);
+    let region = medium.hii_region(p.id.hii_region()).unwrap();
+    assert!(apart(at(1.0), region.centre_pc) < apart(p.tip_pc, region.centre_pc), "the lit side faces the stars");
+    // The leaked light of other regions raises rims on clouds outside every bubble.
+    assert!(medium.ionised_rims().any(|r| r.radius_pc > 2.0));
+}
+
+#[test]
+fn globules_are_found_by_id_and_reported_at_their_points() {
+    let medium = shared_medium(GOLDEN_SEED);
+    let (_, cometary, globulette, bok) = small_cloud_probes(medium);
+    for g in [cometary, globulette, bok] {
+        assert_eq!(medium.globule(g.id), Some(g));
+        assert_eq!(medium.sample(g.centre_pc, 0.0).globule, Some(g.id), "{}", g.id);
+    }
+    let globules: Vec<Globule> = medium.globules().collect();
+    for g in globules.iter().filter(|g| g.id.kind() == GlobuleKind::Cometary) {
+        let region = medium.hii_region(g.hii_region.unwrap()).unwrap();
+        let tail = g.tail_pc.expect("a cometary globule has a tail");
+        let (head, end) = (apart(g.centre_pc, region.centre_pc), apart(tail, region.centre_pc));
+        assert!(head < end && end <= region.radius_pc * (1.0 + 1e-9), "{}'s tail points away from the stars", g.id);
+    }
+    for g in globules.iter().filter(|g| g.id.kind() == GlobuleKind::Globulette) {
+        let region = medium.hii_region(g.hii_region.unwrap()).unwrap();
+        assert!(apart(g.centre_pc, region.centre_pc) + g.radius_pc <= region.radius_pc, "{} is inside its region", g.id);
+        assert!((0.0048..0.049).contains(&g.radius_pc), "{} is {} pc", g.id, g.radius_pc);
+    }
+    // A known globule is one object: the catalogued cloud, reported as both.
+    let b335 = medium.molecular_clouds().find(|c| c.name == Some("CB 199")).unwrap();
+    let id = medium.sample(b335.centre_pc, 0.0).globule.expect("B335 is a globule");
+    let known = medium.globule(id).unwrap();
+    assert_eq!((id.kind(), known.molecular_cloud, known.centre_pc), (GlobuleKind::Bok, Some(b335.id), b335.centre_pc));
+    assert_eq!(globules.iter().filter(|g| g.molecular_cloud.is_some()).count(), 32);
+    // Far out of the plane there are none.
+    let high = medium.sample([4000.0, 0.0, 6000.0], 0.0);
+    assert_eq!((high.pillar, high.globule), (None, None));
+}
+
+#[test]
+fn small_clouds_nest_across_scales_and_lines_integrate_their_points() {
+    let medium = shared_medium(GOLDEN_SEED);
+    let (p, c, s, b) = small_cloud_probes(medium);
+    let cloud_rim = medium.ionised_rims().find(|r| r.radius_pc > 5.0).expect("a rim on a cloud");
+    let mut cases: Vec<([f64; 3], f64)> = Vec::new();
+    for centre in [p.tip_pc, between(p.tip_pc, p.foot_pc, 0.5), p.foot_pc, c.centre_pc, c.tail_pc.unwrap(), s.centre_pc, b.centre_pc] {
+        for scale in [0.02, 0.1, 0.5, 3.0, 20.0] {
+            cases.push((centre, scale));
+        }
+    }
+    let r = cloud_rim;
+    let face = std::array::from_fn(|i| r.centre_pc[i] + 0.5 * (r.radius_pc + r.outer_radius_pc) * r.toward_stars[i]);
+    for scale in [0.5, 5.0, 60.0] {
+        cases.push((face, scale));
+    }
+    par_map(&cases, |&(centre, scale)| assert_nests(medium, centre, scale));
+    // Along a pillar from outside its rim to its wall, across it, across a tail, and through a
+    // globulette, a Bok globule and a cloud's rim.
+    let ray = |centre: [f64; 3], reach: f64| {
+        ([centre[0] - 0.8 * reach, centre[1] + 0.5 * reach, centre[2] - 0.3 * reach], [centre[0] + 0.8 * reach, centre[1] - 0.5 * reach, centre[2] + 0.35 * reach])
+    };
+    let lines = [
+        (between(p.tip_pc, p.foot_pc, -0.3), between(p.tip_pc, p.foot_pc, 1.1)),
+        ray(between(p.tip_pc, p.foot_pc, 0.4), 0.8),
+        ray(between(c.centre_pc, c.tail_pc.unwrap(), 0.3), 0.5),
+        ray(s.centre_pc, 0.1),
+        ray(b.centre_pc, 2.0),
+        ray(face, r.radius_pc),
+    ];
+    for (from, to) in lines {
+        let column = medium.column(from, to);
+        let (gas, dust) = simpson_column(medium, from, to, 4_000);
+        for (phase, expected) in gas.iter() {
+            assert!(relative(column.phase[phase], expected) < 1e-7, "{phase:?} {from:?}→{to:?}: line {:e} vs points {expected:e}", column.phase[phase]);
+        }
+        for (phase, expected) in dust.iter() {
+            assert!(relative(column.dust[phase], expected) < 1e-7, "{phase:?} dust {from:?}→{to:?}");
+        }
+    }
+}
+
+#[test]
+fn small_clouds_do_not_depend_on_the_order_of_calls() {
+    let shared = shared_medium(GOLDEN_SEED);
+    let fresh = Medium::new(GOLDEN_SEED);
+    let (p, c, ..) = small_cloud_probes(shared);
+    // Asked for a point first, before any list was built.
+    let density = |m: &Medium| Phase::ALL.map(|phase| m.sample(p.foot_pc, 0.0).density[phase]);
+    assert_eq!(density(&fresh), density(shared));
+    assert_eq!(fresh.globule(c.id), Some(c));
+    assert!(fresh.pillars().eq(shared.pillars()));
+    assert!(fresh.ionised_rims().eq(shared.ionised_rims()));
+    let other = shared_medium(7);
+    assert!(!other.pillars().map(|p| p.tip_pc).eq(shared.pillars().map(|p| p.tip_pc)));
 }
