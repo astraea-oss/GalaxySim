@@ -50,4 +50,4 @@ Only longitudes are quoted, so ADR 0003 is unaffected.
 
 ## Consequences
 
-Every cloud, young group, nebula and remnant moved in Model 35; field stars did not. Averages over cubes larger than about 3 kpc cost two to five times as much as before, because the arms are narrower than the two-armed wave. Only the scorecard asks for those.
+Every cloud, young group, nebula and remnant moved in Model 35; field stars did not (`reports/arms/` maps both models). Averages over cubes larger than about 3 kpc cost two to five times as much as before, because the arms are narrower than the two-armed wave. Only the scorecard asks for those.
