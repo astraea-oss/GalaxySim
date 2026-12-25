@@ -39,6 +39,7 @@ use super::filaments::{FilamentId, PrestellarCoreId, TOTAL_PER_HYDROGEN, Thread}
 use super::hierarchy::{mix, next_state, uniform_of};
 use super::hierarchy::sphere_box;
 use super::{Bounds3, CloudIndex, CloudRecord, GasDust, HYDROGEN_CM3_PC3_PER_SOLAR_MASS};
+use crate::medium::Phase;
 use crate::medium::globules::{Globule, GlobuleId};
 use crate::medium::hii::{HiiRegion, HiiRegionId, IONISED_SOUND_SPEED_KM_S, KM_S_PC_MYR, ionised_rim_density};
 use crate::medium::rims::{Bounded, IonisedRim, Rims, Sorted};
@@ -526,14 +527,14 @@ impl ShadowBody<'_> {
     }
 
     /// As [`super::CloudBody::draw`]; the gas a shadow took from its filament is negative.
-    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, bool)) {
+    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, f64, Phase)) {
         let (centre, radius) = self.bound();
         let Some(finest) = view(centre, radius) else { return };
         match self.0 {
-            Err(scrap) => visit(centre, radius, scrap.gas.total_h_vol * scrap.gas.dust_per_h, true),
-            Ok(s) if 0.5 * radius < finest => visit(centre, radius, s.net * s.sphere.dust_per_h, true),
+            Err(scrap) => visit(centre, radius, scrap.gas.total_h_vol, scrap.gas.dust_per_h, Phase::Molecular),
+            Ok(s) if 0.5 * radius < finest => visit(centre, radius, s.net, s.sphere.dust_per_h, Phase::Molecular),
             Ok(s) => {
-                let mut ball = |b: &CloudRecord, sign: f64| visit(b.centre_pc, b.radius_pc, sign * b.total_h_vol * s.sphere.dust_per_h, true);
+                let mut ball = |b: &CloudRecord, sign: f64| visit(b.centre_pc, b.radius_pc, sign * b.total_h_vol, s.sphere.dust_per_h, Phase::Molecular);
                 s.row().for_each(|b| ball(&b, 1.0));
                 ball(&s.foot, 1.0);
                 s.thread.stretch(s.stretch.0, s.stretch.1).for_each(|b| ball(&b, -1.0));

@@ -1,4 +1,6 @@
-//! `dust_check cube SEED sol|face-on|oblique N FILE [ha|far|v]`: the integrated sky cube as raw f32.
+//! `dust_check cube SEED sol|face-on|oblique N FILE [ha|far]`: the integrated sky cube as raw f32.
+//! `dust_check extinction SEED sol|face-on|oblique N FILE`: A_V to 70 kpc, as raw f32.
+//! `dust_check column SEED sol|face-on|oblique N FILE`: the same from `Medium::column` at texel centres.
 //! `dust_check error SEED sol|face-on|oblique N`: the bake's A_V against `Medium::column`.
 use gx_core::rng::Rng;
 use gx_galaxy::{extinction::Band, medium::Medium, model::SUN};
@@ -28,6 +30,24 @@ fn main() {
         let sky = bake(&Request { seed, observer_pc: o, own_system: None, bands: vec![band], resolution: n, magnitude_limit: 6. });
         eprintln!("bake {:.2} s", t.elapsed().as_secs_f64());
         let map = if a[2] == "sol" { sky.diffuse_w_m2_sr.into_iter().next().unwrap() } else { sky.into_integrated().remove(0) };
+        std::fs::write(&a[4], map.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
+    } else if a[0] == "extinction" {
+        std::fs::write(&a[4], extinction_cube(seed, o, n, &[70000.])[0].iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
+    } else if a[0] == "column" {
+        let m = Medium::shared(seed);
+        let mut map = vec![0f32; 6 * n * n];
+        std::thread::scope(|s| {
+            for (c, chunk) in map.chunks_mut((6 * n * n).div_ceil(16)).enumerate() {
+                let first = c * (6 * n * n).div_ceil(16);
+                let m = &m;
+                s.spawn(move || {
+                    for (k, v) in chunk.iter_mut().enumerate() {
+                        let d = direction(first + k, n);
+                        *v = m.column(o, std::array::from_fn(|q| o[q] + 70000. * d[q])).extinction(Band::LandoltV) as f32;
+                    }
+                });
+            }
+        });
         std::fs::write(&a[4], map.iter().flat_map(|v| v.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
     } else {
         errors(seed, o, n, a[2] == "sol");

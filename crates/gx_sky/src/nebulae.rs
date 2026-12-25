@@ -110,9 +110,15 @@ fn diffuse_emission(density: f64, filling: f64, z_rel: f64, radius: f64, hardnes
     let temperature = Medium::warm_ionised_cloud_temperature(clouds);
     let mut state = GRIDS.whole(diffuse_hardness(hardness, z_rel), DIFFUSE_LOG_U, oxygen(radius));
     state.temperature = temperature;
-    let (protons, electrons) = (clouds * state.fractions[Ion::HII as usize], clouds * (state.fractions[Ion::HII as usize] + HELIUM * state.fractions[Ion::HeII as usize]));
-    let h_alpha = filling * protons * electrons * h_alpha_emissivity(temperature);
-    (h_alpha, ratios(&state, electrons, abundances(radius)), state)
+    let (h_alpha, electrons) = diffuse_h_alpha(clouds, &state);
+    (filling * h_alpha, ratios(&state, electrons, abundances(radius)), state)
+}
+
+/// 4πj_Hα (erg s⁻¹ cm⁻³) inside clouds of hydrogen density `clouds` (cm⁻³), and their electron density.
+fn diffuse_h_alpha(clouds: f64, state: &Ionisation) -> (f64, f64) {
+    let protons = clouds * state.fractions[Ion::HII as usize];
+    let electrons = protons + clouds * HELIUM * state.fractions[Ion::HeII as usize];
+    (protons * electrons * h_alpha_emissivity(state.temperature), electrons)
 }
 
 /// What the diffuse grid needs per galaxy.
@@ -149,6 +155,83 @@ impl<'a> Diffuse<'a> {
             *o = radiance * r;
         }
         out
+    }
+}
+
+/// [`diffuse_emission`] tabulated for a sky's texels over what it depends on but the gas's own
+/// density: height above the gas mid-plane and Galactocentric radius.
+///
+/// Of gas of mean density n in clouds of density c, the emissivity is n c E(T), the clouds' T running
+/// between two limits as S/(S + c) falls from 1 to 0 with their density; E is kept at both limits
+/// and halfway, for the parabola through them.
+pub(crate) struct EmissionTable {
+    /// Index in [`crate::lines::ALL_LINES`] of each line held.
+    pub lines: Vec<usize>,
+    /// S (cm⁻³).
+    pub sparse_density: f32,
+    /// By height and radius: [`EmissionTable::VALUES`] and then E of each line at the three temperatures.
+    values: Vec<f32>,
+}
+
+impl EmissionTable {
+    /// The filling factor and the clouds' greatest density (cm⁻³).
+    pub const VALUES: usize = 2;
+    const HEIGHTS: usize = 48;
+    const RADII: usize = 48;
+    /// Node k is at `k / (nodes − k)` times this height and radius (pc).
+    const MIDDLE_PC: (f64, f64) = (400., 8000.);
+
+    pub fn new(m: &Medium, lines: Vec<usize>) -> Self {
+        let hardness = leaked_temperature(m);
+        // T = a + b S/(S + c).
+        let t = Medium::warm_ionised_cloud_temperature;
+        let (sparse, dense) = (t(1e-12), t(1e12));
+        let share = (t(1.) - dense) / (sparse - dense);
+        let sparse_density = share / (1. - share);
+        let rows = crate::galaxies::queue(Self::HEIGHTS * Self::RADII, |i| {
+            let at = |k: usize, of: usize, middle: f64| middle * k as f64 / (of - k) as f64;
+            let (z, radius) = (at(i / Self::RADII, Self::HEIGHTS, Self::MIDDLE_PC.0), at(i % Self::RADII, Self::RADII, Self::MIDDLE_PC.1));
+            let midplane = m.midplane_pc(radius, 0.);
+            let filling = m.warm_ionised_conditions([radius, 0., midplane + z], 1.).1;
+            // However dense its clumps would be, the clouds stop at the pressure balance.
+            let greatest = cloud_density(1e-4, 1e-6, radius);
+            let mut row = vec![filling as f32, greatest as f32];
+            let at_share: [_; 3] = [1e-6, 0.5, 1. - 1e-6].map(|share| {
+                // Of gas that fills all space, so that its own density is its clouds'.
+                let density = sparse_density * (1. - share) / share;
+                let mut state = GRIDS.whole(diffuse_hardness(hardness, z), DIFFUSE_LOG_U, oxygen(radius));
+                state.temperature = t(density);
+                let (h_alpha, electrons) = diffuse_h_alpha(density, &state);
+                // Few of these clouds are dense enough for collisions to quench a line.
+                (h_alpha / (density * density), ratios(&state, electrons.min(1.), abundances(radius)))
+            });
+            for &l in &lines {
+                row.extend(at_share.iter().map(|(h_alpha, ratio)| (h_alpha * ratio[l] * PC_CM / (4. * std::f64::consts::PI) * 1e-3) as f32));
+            }
+            row
+        });
+        Self { lines, sparse_density: sparse_density as f32, values: rows.concat() }
+    }
+
+    /// Every value at a height and radius (pc).
+    pub fn at(&self, z: f64, radius: f64, out: &mut [f32]) {
+        let place = |x: f64, of: usize, middle: f64| {
+            let k = (of as f64 * x / (middle + x)).min((of - 1) as f64 - 1e-9);
+            (k as usize, (k - k.floor()) as f32)
+        };
+        let ((i, u), (j, v)) = (place(z.abs(), Self::HEIGHTS, Self::MIDDLE_PC.0), place(radius, Self::RADII, Self::MIDDLE_PC.1));
+        let row = |i: usize, j: usize| &self.values[(i * Self::RADII + j) * out.len()..];
+        let (a, b, c, d) = (row(i, j), row(i, j + 1), row(i + 1, j), row(i + 1, j + 1));
+        for (k, o) in out.iter_mut().enumerate() {
+            *o = (a[k] * (1. - v) + b[k] * v) * (1. - u) + (c[k] * (1. - v) + d[k] * v) * u;
+        }
+    }
+
+    /// The clouds' density times the gas's mean density, and the weights of the three temperatures.
+    pub fn clouds(&self, density: f32, filling: f32, greatest: f32) -> (f32, [f32; 3]) {
+        let clouds = (density / filling).min(greatest.max(density));
+        let share = self.sparse_density / (self.sparse_density + clouds);
+        (density * clouds, [(1. - share) * (1. - 2. * share), 4. * share * (1. - share), share * (2. * share - 1.)])
     }
 }
 
@@ -691,6 +774,31 @@ pub fn line_checks() -> LineChecks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_emission_table_holds_the_diffuse_gas_s_lines() {
+        let m = Medium::shared(42);
+        let table = EmissionTable::new(&m, (0..LINES).collect());
+        let hardness = leaked_temperature(&m);
+        let mut held = vec![0.; EmissionTable::VALUES + 3 * LINES];
+        for (x, z) in [(8300., 10.), (8300., 250.), (3700., 60.), (900., 900.), (12000., 1500.), (15500., 90.)] {
+            let p = [x, 0., m.midplane_pc(x, 0.) + z];
+            let filling = m.warm_ionised_conditions(p, 1.).1;
+            table.at(z, x, &mut held);
+            for density in [1e-4, 3e-3, 0.02, 0.1, 1.5] {
+                let (h_alpha, ratio, _) = diffuse_emission(density, filling, z, x, hardness);
+                let (squared, weights) = table.clouds(density as f32, held[0], held[1]);
+                for line in crate::lines::ALL_LINES {
+                    let l = line.index();
+                    let exact = h_alpha * ratio[l] * PC_CM / (4. * std::f64::consts::PI) * 1e-3;
+                    let found: f32 = (0..3).map(|i| squared * weights[i] * held[EmissionTable::VALUES + 3 * l + i]).sum();
+                    // Collisional lines rise steeply with temperature, where the parabola is loosest.
+                    let within = if line == Line::HAlpha { 0.02 } else { 0.08 };
+                    assert!((f64::from(found) / exact - 1.).abs() < within, "{line:?} at R {x}, z {z}, {density} cm⁻³: {found} against {exact}");
+                }
+            }
+        }
+    }
 
     /// Energy (erg) of an Hα photon.
     const H_ALPHA_ERG: f64 = 6.626_070_15e-27 * LIGHT_CM_S / 6562.8e-8;

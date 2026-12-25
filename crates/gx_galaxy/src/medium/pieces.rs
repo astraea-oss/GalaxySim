@@ -11,7 +11,7 @@
 //! asks: a clump whose own clumps are smaller than a texel is handed over as one sphere of all the
 //! gas in it, which keeps the mass exactly at any resolution.
 
-use super::{DEPLETED_HYDROGEN_PER_REDDENING, Medium, PlaneFactors, clouds, globules, hii, rims};
+use super::{DEPLETED_HYDROGEN_PER_REDDENING, Medium, Phase, PlaneFactors, clouds, globules, hii, rims};
 use gx_core::units::PC_CM;
 
 /// Reddening (mag) of a column of 1 dust-equivalent hydrogen cm⁻³ pc.
@@ -35,6 +35,9 @@ pub struct DustSphere {
     pub reddening_pc2: f64,
     /// Whether its dust is **molecular gas**'s.
     pub molecular: bool,
+    /// Its hydrogen (cm⁻³ pc³) if it is diffuse **warm ionised gas**, else 0. H II regions' gas is
+    /// not diffuse, and neither is that of the rims.
+    pub ionised: f64,
 }
 
 /// A shell of ionised gas: an **H II region**'s, its halo's or a rim's.
@@ -78,7 +81,7 @@ impl DustShell<'_> {
 
 /// `dust` is ∫ n dV of dust-equivalent hydrogen (cm⁻³ pc³).
 fn sphere(centre_pc: [f64; 3], radius_pc: f64, dust: f64, molecular: bool) -> DustSphere {
-    DustSphere { centre_pc, radius_pc, reddening_pc2: dust * REDDENING, molecular }
+    DustSphere { centre_pc, radius_pc, reddening_pc2: dust * REDDENING, molecular, ionised: 0.0 }
 }
 
 /// One discrete body of the medium.
@@ -108,14 +111,17 @@ impl<'a> DustBody<'a> {
     /// `None` if nothing in one is wanted, else the size (pc) below which its detail is not: parts
     /// smaller than that arrive as one sphere of all their dust.
     pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut(DustPiece<'a>)) {
-        let mut ball = |centre: [f64; 3], radius: f64, dust: f64, molecular: bool| visit(DustPiece::Sphere(sphere(centre, radius, dust, molecular)));
+        let mut ball = |centre: [f64; 3], radius: f64, hydrogen: f64, dust_per_h: f64, phase: Phase| {
+            let ionised = if phase == Phase::WarmIonised { hydrogen } else { 0.0 };
+            visit(DustPiece::Sphere(DustSphere { ionised, ..sphere(centre, radius, hydrogen * dust_per_h, phase == Phase::Molecular) }))
+        };
         match self.0 {
             Body::Cloud(b) => b.draw(view, &mut ball),
             Body::Shadow(b) => b.draw(view, &mut ball),
             Body::Globule(b) => {
                 let (centre, radius) = b.bound();
                 if view(centre, radius).is_some() {
-                    ball(centre, radius, b.dust_total(), true);
+                    visit(DustPiece::Sphere(sphere(centre, radius, b.dust_total(), true)));
                 }
             }
             Body::Shell(b) => {
@@ -142,23 +148,28 @@ impl Medium {
         out
     }
 
-    /// Reddening per parsec (mag pc⁻¹) of the smooth layers alone above (x, y), at each height (pc)
-    /// from the gas mid-plane: [`Medium::smooth_reddening_per_pc`] for a whole column at once.
-    pub fn smooth_reddening_heights(&self, x: f64, y: f64, heights_pc: &[f64], out: &mut [f64]) {
+    /// The smooth layers alone above (x, y), at each height (pc) from the gas mid-plane: reddening
+    /// per parsec (mag pc⁻¹, [`Medium::smooth_reddening_per_pc`]) and warm ionised hydrogen (cm⁻³).
+    pub fn smooth_layers(&self, x: f64, y: f64, heights_pc: &[f64]) -> Vec<[f64; 2]> {
         let plane = PlaneFactors::new(x, y, self.midplane_pc(x, y));
         let arm_scale = self.hii_index().arm_scale;
-        for (o, h) in out.iter_mut().zip(heights_pc) {
-            let z = plane.midplane_pc + h;
-            *o = plane.vertical_mean(z, z, arm_scale).dust.total() * REDDENING;
-        }
+        let at = |h: &f64| {
+            let layers = plane.vertical_mean(plane.midplane_pc + h, plane.midplane_pc + h, arm_scale);
+            [layers.dust.total() * REDDENING, layers.gas[Phase::WarmIonised]]
+        };
+        heights_pc.iter().map(at).collect()
     }
 
-    /// Reddening (mag) between two points of what is in neither the discrete bodies nor the smooth
-    /// layers: the **Local Bubble** and Loop I, with their walls less the smooth gas they swept up
+    /// Reddening (mag) and warm ionised hydrogen (cm⁻³ pc) between two points of what is in neither
+    /// the discrete bodies nor the smooth layers: the **Local Bubble** and Loop I, with their walls less the smooth gas they swept up
     /// (so it can be negative), the warm clouds around Sol, and the **Magellanic Stream**.
-    pub fn remaining_reddening(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> f64 {
+    pub fn remaining_layers(&self, from_pc: [f64; 3], to_pc: [f64; 3]) -> [f64; 2] {
         let stream = super::local_group::magellanic_stream().column(from_pc, to_pc);
-        self.local().column(from_pc, to_pc).dust.total() * REDDENING + (stream.atomic_dust + stream.ionised_dust) / DEPLETED_HYDROGEN_PER_REDDENING
+        let local = self.local().column(from_pc, to_pc);
+        [
+            local.dust.total() * REDDENING + (stream.atomic_dust + stream.ionised_dust) / DEPLETED_HYDROGEN_PER_REDDENING,
+            local.gas[Phase::WarmIonised] + stream.ionised / PC_CM,
+        ]
     }
 }
 
@@ -192,11 +203,14 @@ mod tests {
                 let off: f64 = (0..3).map(|i| (d[i] - s * dir[i]).powi(2)).sum();
                 (off < r * r && s > -r && s < length + r).then_some(0.0)
             };
-            let mut sum = m.remaining_reddening(SUN, to);
+            let [mut sum, mut ionised] = m.remaining_layers(SUN, to);
             let steps = 40_000;
             for i in 0..steps {
                 let s = length * (i as f64 + 0.5) / steps as f64;
-                sum += m.smooth_reddening_per_pc(std::array::from_fn(|j| SUN[j] + s * dir[j])) * length / steps as f64;
+                let p: [f64; 3] = std::array::from_fn(|j| SUN[j] + s * dir[j]);
+                let [reddening, gas] = m.smooth_layers(p[0], p[1], &[p[2] - m.midplane_pc(p[0], p[1])])[0];
+                sum += reddening * length / steps as f64;
+                ionised += gas * length / steps as f64;
             }
             for body in &bodies {
                 let (c, r) = body.bound();
@@ -207,14 +221,23 @@ mod tests {
                             // A piece across the far end is not wholly on the line.
                             DustPiece::Sphere(s) => {
                                 let along: f64 = (0..3).map(|i| (s.centre_pc[i] - SUN[i]) * dir[i]).sum();
-                                if along < length { ball_column(&s, SUN, dir) } else { 0.0 }
+                                if along < length {
+                                    let red = ball_column(&s, SUN, dir);
+                                    ionised += red * s.ionised / s.reddening_pc2;
+                                    red
+                                } else {
+                                    0.0
+                                }
                             }
                         }
                     });
                 }
             }
-            let column = m.column(SUN, to).reddening;
-            assert!((sum / column - 1.0).abs() < 2e-3, "line {k}: {sum} from pieces against {column}");
+            let column = m.column(SUN, to);
+            assert!((sum / column.reddening - 1.0).abs() < 2e-3, "line {k}: {sum} from pieces against {}", column.reddening);
+            let diffuse = (column.phase[Phase::WarmIonised] - m.hii_column(SUN, to)) / PC_CM;
+            // Looser: a complex across the line's far end counts whole or not at all here.
+            assert!((ionised / diffuse - 1.0).abs() < 1e-2, "line {k}: {ionised} cm⁻³ pc of ionised gas from pieces against {diffuse}");
         }
     }
 

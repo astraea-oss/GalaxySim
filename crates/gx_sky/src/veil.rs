@@ -16,6 +16,8 @@
 //! - **The rest near Sol** (the Local Bubble, Loop I and the warm clouds) varies over
 //!   [`REST_DETAIL_PC`], so it is integrated along a lattice of sight lines about that far apart.
 //!
+//! The diffuse warm ionised gas, whose light the nebular lines carry, comes along the same way.
+//!
 //! Lattice sight lines on a face's edge are the same on both faces, and bodies are drawn from their
 //! geometry alone, so nothing marks a cube edge or the border of a tile.
 use crate::{Vec3, length, parallel, ray, uv};
@@ -70,7 +72,7 @@ impl Tile {
     }
 }
 
-/// The smooth layers' dust (A_V per pc) on two lattices of columns, a fine one over the bar region.
+/// The smooth layers' dust and warm ionised gas on two lattices of columns, a fine one over the bar region.
 /// Heights are from the gas mid-plane and bunch toward it, where the layers have their cusp.
 struct SmoothDust {
     levels: [Columns; 2],
@@ -82,7 +84,8 @@ struct Columns {
     side: usize,
     midplane_pc: Vec<f32>,
     /// `2 HEIGHTS + 1` heights per column, from below to above.
-    av_per_pc: Vec<f32>,
+    /// Each holds A_V per pc and ionised hydrogen (cm⁻³).
+    layers: Vec<[f32; 2]>,
 }
 
 const HEIGHTS: usize = 40;
@@ -100,42 +103,51 @@ impl Columns {
             })
             .collect();
         let per_reddening = Band::LandoltV.extinction_per_reddening();
-        let mut columns: Vec<(f32, Vec<f32>)> = vec![Default::default(); side * side];
+        let mut columns: Vec<(f32, Vec<[f32; 2]>)> = vec![Default::default(); side * side];
         parallel(&mut columns, |i, column| {
             let at = |k: usize| k as f64 * spacing_pc - half_width_pc;
             let (x, y) = (at(i % side), at(i / side));
-            let mut values = vec![0.; heights.len()];
-            m.smooth_reddening_heights(x, y, &heights, &mut values);
-            values[0] = 0.;
-            values[2 * HEIGHTS] = 0.;
-            *column = (m.midplane_pc(x, y) as f32, values.iter().map(|v| (v * per_reddening) as f32).collect());
+            let mut values = m.smooth_layers(x, y, &heights);
+            values[0] = [0.; 2];
+            values[2 * HEIGHTS] = [0.; 2];
+            *column = (m.midplane_pc(x, y) as f32, values.iter().map(|[red, gas]| [(red * per_reddening) as f32, *gas as f32]).collect());
         });
         let midplane_pc = columns.iter().map(|c| c.0).collect();
-        Self { half_width_pc, spacing_pc, side, midplane_pc, av_per_pc: columns.into_iter().flat_map(|c| c.1).collect() }
+        Self { half_width_pc, spacing_pc, side, midplane_pc, layers: columns.into_iter().flat_map(|c| c.1).collect() }
     }
 
     fn holds(&self, x: f64, y: f64) -> bool {
         x.abs() < self.half_width_pc && y.abs() < self.half_width_pc
     }
 
-    /// A_V per pc at a point the lattice holds.
-    fn at(&self, [x, y, z]: Vec3) -> f64 {
+    /// The corners of the lattice cell around (x, y), and their weights there.
+    fn corners(&self, x: f64, y: f64) -> [(usize, f64); 4] {
         let (u, v) = ((x + self.half_width_pc) / self.spacing_pc, (y + self.half_width_pc) / self.spacing_pc);
         let (i, j) = (u as usize, v as usize);
         let (u, v) = (u - i as f64, v - j as f64);
         let corner = j * self.side + i;
-        let corners = [(corner, (1. - u) * (1. - v)), (corner + 1, u * (1. - v)), (corner + self.side, (1. - u) * v), (corner + self.side + 1, u * v)];
-        let height = z - corners.iter().map(|&(c, w)| w * f64::from(self.midplane_pc[c])).sum::<f64>();
+        [(corner, (1. - u) * (1. - v)), (corner + 1, u * (1. - v)), (corner + self.side, (1. - u) * v), (corner + self.side + 1, u * v)]
+    }
+
+    fn midplane(&self, corners: &[(usize, f64); 4]) -> f64 {
+        corners.iter().map(|&(c, w)| w * f64::from(self.midplane_pc[c])).sum()
+    }
+
+    /// A_V per pc and ionised hydrogen (cm⁻³) at a point the lattice holds.
+    fn at(&self, [x, y, z]: Vec3) -> [f64; 2] {
+        let corners = self.corners(x, y);
+        let height = z - self.midplane(&corners);
         let k = HEIGHTS as f64 * (1. + height / (HEIGHT_PC + height.abs()));
         let below = (k as usize).min(2 * HEIGHTS - 1);
         let up = k - below as f64;
-        corners
-            .iter()
-            .map(|&(c, w)| {
-                let at = c * (2 * HEIGHTS + 1) + below;
-                w * (f64::from(self.av_per_pc[at]) * (1. - up) + f64::from(self.av_per_pc[at + 1]) * up)
-            })
-            .sum()
+        let mut sum = [0.; 2];
+        for (c, w) in corners {
+            let at = c * (2 * HEIGHTS + 1) + below;
+            for (i, s) in sum.iter_mut().enumerate() {
+                *s += w * (f64::from(self.layers[at][i]) * (1. - up) + f64::from(self.layers[at + 1][i]) * up);
+            }
+        }
+        sum
     }
 }
 
@@ -147,12 +159,17 @@ impl SmoothDust {
         slot
     }
 
-    fn at(&self, p: Vec3) -> f64 {
-        self.levels.iter().find(|l| l.holds(p[0], p[1])).map_or(0., |l| l.at(p))
+    fn at(&self, p: Vec3) -> [f64; 2] {
+        self.levels.iter().find(|l| l.holds(p[0], p[1])).map_or([0.; 2], |l| l.at(p))
     }
 
-    /// A_V from `s0` to `s1` pc along a sight line.
-    fn segment(&self, o: Vec3, d: Vec3, s0: f64, s1: f64) -> f64 {
+    /// Height (pc) of a point above the gas mid-plane; outside the disc, above the plane.
+    fn height(&self, p: Vec3) -> f64 {
+        p[2] - self.levels.iter().find(|l| l.holds(p[0], p[1])).map_or(0., |l| l.midplane(&l.corners(p[0], p[1])))
+    }
+
+    /// A_V and ionised hydrogen (cm⁻³ pc) from `s0` to `s1` pc along a sight line.
+    fn segment(&self, o: Vec3, d: Vec3, s0: f64, s1: f64) -> [f32; 2] {
         let ds = s1 - s0;
         let at = |s: f64| -> Vec3 { std::array::from_fn(|k| o[k] + s * d[k]) };
         let mid = at(0.5 * (s0 + s1));
@@ -161,11 +178,12 @@ impl SmoothDust {
         let above = (mid[2].abs() - 0.5 * rise - 500.).max(0.);
         let steps = (ds / 250.).max(rise / (40. + 0.3 * above)).ceil().clamp(1., 64.) as usize;
         let step = ds / steps as f64;
-        (0..steps).map(|k| self.at(at(s0 + (k as f64 + 0.5) * step))).sum::<f64>() * step
+        let sum = (0..steps).map(|k| self.at(at(s0 + (k as f64 + 0.5) * step))).fold([0.; 2], |s, v| [s[0] + v[0], s[1] + v[1]]);
+        sum.map(|v| (v * step) as f32)
     }
 }
 
-/// A_V of the medium near Sol that is neither a body nor smooth, per shell, on a lattice of sight
+/// A_V and ionised hydrogen (cm⁻³ pc) of the medium near Sol that is neither a body nor smooth, per shell, on a lattice of sight
 /// lines through every `step`-th texel corner.
 struct Rest {
     step: usize,
@@ -173,7 +191,7 @@ struct Rest {
     /// Shells it reaches.
     shells: usize,
     /// Per face and lattice point: empty where the line misses it.
-    av: Vec<Vec<f32>>,
+    layers: Vec<Vec<[f32; 2]>>,
 }
 
 impl Rest {
@@ -184,8 +202,8 @@ impl Rest {
         let step = (wanted.max(1.).ceil() as usize).next_power_of_two().min(TILE);
         let side = n.div_ceil(step) + 1;
         let shells = edges.partition_point(|&e| e < away + REST_REACH_PC.1).min(edges.len() - 1) + 1;
-        let mut av = vec![Vec::new(); 6 * side * side];
-        parallel(&mut av, |i, line| {
+        let mut layers = vec![Vec::new(); 6 * side * side];
+        parallel(&mut layers, |i, line| {
             let at = |k: usize| 2. * (k * step).min(n) as f64 / n as f64 - 1.;
             let d = ray(i / side / side, at(i % side), at(i / side % side));
             let along = (0..3).map(|k| to_sun[k] * d[k]).sum::<f64>();
@@ -198,13 +216,14 @@ impl Rest {
                 .map(|k| {
                     let (s0, s1) = (if k == 0 { 0. } else { edges[k - 1] }, edges[k]);
                     if s1 < along - REST_REACH_PC.1 || s0 > along + REST_REACH_PC.1 {
-                        return 0.;
+                        return [0.; 2];
                     }
-                    (m.remaining_reddening(point(s0), point(s1)) * Band::LandoltV.extinction_per_reddening()) as f32
+                    let [reddening, ionised] = m.remaining_layers(point(s0), point(s1));
+                    [(reddening * Band::LandoltV.extinction_per_reddening()) as f32, ionised as f32]
                 })
                 .collect();
         });
-        Self { step, side, shells, av }
+        Self { step, side, shells, layers }
     }
 }
 
@@ -222,10 +241,19 @@ pub(crate) struct Veil<'a> {
 }
 
 /// The dust in front of one tile's texels, per shell: `av[shell * texels + t]` is the A_V the shell
-/// adds, `molecular` the part of it in molecular gas (empty unless asked for).
+/// adds, `molecular` the part of it in molecular gas, `ionised` the shell's diffuse warm ionised
+/// hydrogen (cm⁻³ pc). The last two are empty unless asked for.
 pub(crate) struct TileDust {
     pub av: Vec<f32>,
     pub molecular: Vec<f32>,
+    pub ionised: Vec<f32>,
+}
+
+/// What a tile's dust is wanted with.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Wanted {
+    pub molecular: bool,
+    pub ionised: bool,
 }
 
 impl TileDust {
@@ -301,6 +329,23 @@ impl Canvas<'_> {
     }
 
     fn sphere(&mut self, ball: &DustSphere) {
+        // The gas that goes with its dust, if it is wanted.
+        if ball.molecular && !self.dust.molecular.is_empty() {
+            let mut gas = std::mem::take(&mut self.dust.molecular);
+            self.ball(ball, Some((&mut gas, 1.)));
+            self.dust.molecular = gas;
+        } else if ball.ionised != 0. && !self.dust.ionised.is_empty() {
+            let mut gas = std::mem::take(&mut self.dust.ionised);
+            let av = ball.reddening_pc2 * Band::LandoltV.extinction_per_reddening();
+            self.ball(ball, Some((&mut gas, (ball.ionised / av) as f32)));
+            self.dust.ionised = gas;
+        } else {
+            self.ball(ball, None);
+        }
+    }
+
+    /// Draws a ball's dust, and gas of so much per A_V with it.
+    fn ball(&mut self, ball: &DustSphere, mut gas: Option<(&mut [f32], f32)>) {
         let c: Vec3 = std::array::from_fn(|k| ball.centre_pc[k] - self.observer[k]);
         let distance = length(c);
         if distance - ball.radius_pc > *self.edges.last().unwrap() {
@@ -324,16 +369,16 @@ impl Canvas<'_> {
             for run in runs.into_iter().take(count).flatten() {
                 let at = shell * texels;
                 let directions = &self.directions[run.clone()];
-                let add = |out: &mut [f32]| {
+                let add = |out: &mut [f32], peak: f64| {
                     for (o, d) in out.iter_mut().zip(directions) {
                         let along = c[0] * d[0] + c[1] * d[1] + c[2] * d[2];
                         let w = (1. - (square - along * along) * inverse).max(0.);
                         *o += (peak * w * w * w.sqrt()) as f32;
                     }
                 };
-                add(&mut self.dust.av[at + run.start..at + run.end]);
-                if ball.molecular && !self.dust.molecular.is_empty() {
-                    add(&mut self.dust.molecular[at + run.start..at + run.end]);
+                add(&mut self.dust.av[at + run.start..at + run.end], peak);
+                if let Some((gas, per_av)) = &mut gas {
+                    add(&mut gas[at + run.start..at + run.end], peak * f64::from(*per_av));
                 }
             }
             return;
@@ -360,8 +405,8 @@ impl Canvas<'_> {
                     let next = within(self.edges[k]);
                     let av = (central * (next - before)) as f32;
                     self.dust.av[k * texels + t] += av;
-                    if ball.molecular && !self.dust.molecular.is_empty() {
-                        self.dust.molecular[k * texels + t] += av;
+                    if let Some((gas, per_av)) = &mut gas {
+                        gas[k * texels + t] += av * *per_av;
                     }
                     before = next;
                     k += 1;
@@ -437,17 +482,23 @@ impl<'a> Veil<'a> {
     }
 
     /// The dust in front of a tile, whose texels look along `directions`.
-    pub fn tile(&self, tile: Tile, directions: &[Vec3], molecular: bool) -> TileDust {
+    pub fn tile(&self, tile: Tile, directions: &[Vec3], wanted: Wanted) -> TileDust {
         let cells = self.edges.len() * directions.len();
-        let dust = TileDust { av: vec![0.; cells], molecular: vec![0.; if molecular { cells } else { 0 }] };
+        let gas = |wanted: bool| vec![0.; if wanted { cells } else { 0 }];
+        let dust = TileDust { av: vec![0.; cells], molecular: gas(wanted.molecular), ionised: gas(wanted.ionised) };
         let mut canvas = Canvas { edges: self.edges, observer: self.observer, tile, n: self.n, directions, dust };
         self.draw_bodies(&mut canvas);
         self.draw_smooth(&mut canvas);
         self.draw_rest(&mut canvas);
         // Where a wall's swept gas and the layer it left are sampled apart, their sum can dip below none.
-        canvas.dust.av.iter_mut().for_each(|v| *v = v.max(0.));
+        canvas.dust.av.iter_mut().chain(&mut canvas.dust.ionised).for_each(|v| *v = v.max(0.));
         canvas.dust.molecular.iter_mut().zip(&canvas.dust.av).for_each(|(m, a)| *m = m.clamp(0., *a));
         canvas.dust
+    }
+
+    /// Height (pc) of a point above the gas mid-plane.
+    pub fn height(&self, p: Vec3) -> f64 {
+        self.smooth.get().unwrap().height(p)
     }
 
     fn draw_bodies(&self, canvas: &mut Canvas) {
@@ -494,34 +545,40 @@ impl<'a> Veil<'a> {
         }
         if step == 1 {
             for k in 0..self.edges.len() {
-                for (o, &d) in canvas.dust.av[k * texels..].iter_mut().zip(canvas.directions) {
-                    *o += line(d, k) as f32;
+                for (t, (o, &d)) in canvas.dust.av[k * texels..].iter_mut().zip(canvas.directions).enumerate() {
+                    let [av, ionised] = line(d, k);
+                    *o += av;
+                    if let Some(o) = canvas.dust.ionised.get_mut(k * texels + t) {
+                        *o += ionised;
+                    }
                 }
             }
             return;
         }
         let lattice = Lattice::new(canvas.tile, step, self.n);
         let nodes: Vec<Vec3> = lattice.nodes().map(|(x, y)| ray(canvas.tile.face, x, y)).collect();
-        let mut values = vec![0f32; nodes.len()];
         for k in 0..self.edges.len() {
-            for (v, &d) in values.iter_mut().zip(&nodes) {
-                *v = line(d, k) as f32;
+            let (av, ionised): (Vec<f32>, Vec<f32>) = nodes.iter().map(|&d| line(d, k).into()).unzip();
+            lattice.add(&av, &mut canvas.dust.av[k * texels..(k + 1) * texels]);
+            if !canvas.dust.ionised.is_empty() {
+                lattice.add(&ionised, &mut canvas.dust.ionised[k * texels..(k + 1) * texels]);
             }
-            lattice.add(&values, &mut canvas.dust.av[k * texels..(k + 1) * texels]);
         }
     }
 
     fn draw_rest(&self, canvas: &mut Canvas) {
         let (rest, texels) = (&self.rest, canvas.directions.len());
         let lattice = Lattice::new(canvas.tile, rest.step, self.n);
-        let lines: Vec<&[f32]> = lattice.indices().map(|(x, y)| &rest.av[(canvas.tile.face * rest.side + y) * rest.side + x][..]).collect();
+        let lines: Vec<&[[f32; 2]]> = lattice.indices().map(|(x, y)| &rest.layers[(canvas.tile.face * rest.side + y) * rest.side + x][..]).collect();
         if lines.iter().all(|l| l.is_empty()) {
             return;
         }
         for k in 0..rest.shells {
-            let values: Vec<f32> = lines.iter().map(|l| l.get(k).copied().unwrap_or(0.)).collect();
-            if values.iter().any(|&v| v != 0.) {
-                lattice.add(&values, &mut canvas.dust.av[k * texels..(k + 1) * texels]);
+            for (i, out) in [&mut canvas.dust.av, &mut canvas.dust.ionised].into_iter().enumerate() {
+                let values: Vec<f32> = lines.iter().map(|l| l.get(k).map_or(0., |v| v[i])).collect();
+                if !out.is_empty() && values.iter().any(|&v| v != 0.) {
+                    lattice.add(&values, &mut out[k * texels..(k + 1) * texels]);
+                }
             }
         }
     }

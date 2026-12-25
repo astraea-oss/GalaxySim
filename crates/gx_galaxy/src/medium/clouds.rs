@@ -776,11 +776,10 @@ impl CloudBody<'_> {
         (self.record.centre_pc, self.record.radius_pc)
     }
 
-    /// Hands `visit` each sphere's centre, radius (pc), dust-equivalent hydrogen (cm⁻³ pc³) and
-    /// whether it is molecular; see [`super::pieces::DustBody::draw`].
-    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, bool)) {
-        let (dust, molecular) = (self.record.dust_per_h, self.record.phase == Phase::Molecular);
-        hierarchy::draw(self.seed, self.record, view, &mut |centre, radius, total| visit(centre, radius, total * dust, molecular));
+    /// Hands `visit` each sphere's centre, radius (pc), hydrogen (cm⁻³ pc³), dust-equivalent hydrogen
+    /// per hydrogen and phase; see [`super::pieces::DustBody::draw`].
+    pub fn draw(&self, view: &impl Fn([f64; 3], f64) -> Option<f64>, visit: &mut impl FnMut([f64; 3], f64, f64, f64, Phase)) {
+        hierarchy::draw(self.seed, self.record, view, &mut |centre, radius, total| visit(centre, radius, total, self.record.dust_per_h, self.record.phase));
     }
 }
 

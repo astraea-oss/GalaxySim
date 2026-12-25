@@ -4,22 +4,25 @@
 //!
 //! Dust has structure down to the texel and is known there. What it is lit by has not: the starlight
 //! grid's cells are 125 pc, so the light a unit of dust scatters or emits is evaluated on a coarser
-//! lattice of sight lines ([`LIT_CELLS`]) and interpolated, before it meets the texel's own dust.
+//! lattice of sight lines ([`LIT_CELLS`]) and interpolated, before it meets the texel's own dust. The
+//! diffuse ionised gas likewise takes its own density at the texel and the conditions it is in
+//! ([`EmissionTable`]) from a lattice.
 use crate::galaxies::Lights;
 use crate::scatter::Scattering;
-use crate::veil::{Lattice, TILE, Tile, TileDust, Veil, directions, tiles, transmission};
+use crate::nebulae::EmissionTable;
+use crate::veil::{Lattice, TILE, Tile, TileDust, Veil, Wanted, directions, tiles, transmission};
 use crate::{
     Bands, CellStructures, DISC_RADIUS_PC, HALF_HEIGHT_PC, LUMINOSITY_FUNCTIONS, Request, Shells, Starlight, Vec3, WORKERS, dust::{DustState, dust_to_hydrogen_mass_ratio, emission_per_hydrogen},
-    lines::{ALL_LINES, LINES}, luminosity_functions_along, mirrored, model, nebulae, parallel, parallel_with, ray, ray_position,
+    lines::{ALL_LINES, LINES}, luminosity_functions_along, mirrored, model, parallel_with, ray, ray_position,
 };
 use gx_galaxy::{extinction::Band, medium::Medium};
 use std::sync::Mutex;
 
 /// Cells per face edge, at least, of the lattice the starlight on the dust is evaluated on.
 const LIT_CELLS: usize = 64;
-/// Cells per face edge, at least, of the lattice of sight lines the diffuse ionised gas's emission is
-/// integrated along.
-const LINE_CELLS: usize = 32;
+/// Cells per face edge, at least, of the lattice the diffuse ionised gas's conditions, which change
+/// over hundreds of parsecs of height, are evaluated on.
+const LINE_CELLS: usize = 128;
 
 /// The spacing in texels of a lattice of at least `cells` per edge.
 fn lattice_step(n: usize, cells: usize) -> usize {
@@ -79,38 +82,6 @@ impl ByTile {
     }
 }
 
-/// Diffuse ionised gas's light (W m⁻² sr⁻¹) as it leaves each shell, on a lattice of sight lines, in
-/// each line a requested band holds.
-struct DiffuseLines {
-    /// Index of each line in [`ALL_LINES`].
-    lines: Vec<usize>,
-    step: usize,
-    side: usize,
-    /// By face and lattice point: the lines of each shell in turn.
-    light: Vec<Vec<f32>>,
-}
-impl DiffuseLines {
-    fn new(m: &Medium, o: Vec3, n: usize, bands: &Bands, edges: &[f64]) -> Self {
-        let lines: Vec<usize> = (0..LINES).filter(|&l| bands.line_weights.iter().any(|w| w[l] > 0.)).collect();
-        let diffuse = nebulae::Diffuse::new(m);
-        let step = lattice_step(n, LINE_CELLS);
-        let side = n.div_ceil(step) + 1;
-        let mut light = vec![Vec::new(); 6 * side * side];
-        parallel(&mut light, |i, out| {
-            let at = |k: usize| 2. * (k * step).min(n) as f64 / n as f64 - 1.;
-            let d = ray(i / side / side, at(i % side), at(i / side % side));
-            let mut last = o;
-            for &s in edges {
-                let end = ray_position(o, d, s);
-                let segment = diffuse.segment(&m.column(last, end), last, end);
-                out.extend(lines.iter().map(|&l| segment[l] as f32));
-                last = end;
-            }
-        });
-        Self { lines, step, side, light }
-    }
-}
-
 pub(crate) struct Painter<'a> {
     request: &'a Request,
     n: usize,
@@ -121,7 +92,7 @@ pub(crate) struct Painter<'a> {
     unresolved: &'a [Vec<f64>],
     starlight: &'a Starlight,
     scattering: Option<&'a Scattering>,
-    lines: Option<DiffuseLines>,
+    lines: Option<EmissionTable>,
     glows: Glows,
     glows_by_tile: ByTile,
     lights: Lights,
@@ -176,7 +147,7 @@ impl<'a> Painter<'a> {
             unresolved,
             starlight,
             scattering,
-            lines: bands.any_lines().then(|| DiffuseLines::new(m, request.observer_pc, n, bands, &shells.edges)),
+            lines: bands.any_lines().then(|| EmissionTable::new(m, (0..LINES).filter(|&l| bands.line_weights.iter().any(|w| w[l] > 0.)).collect())),
             glows_by_tile: ByTile::new(n, glows.glows.iter().map(|g| g.texel as usize)),
             glows,
             lights_by_tile: ByTile::new(n, lights.lights.iter().map(|l| l.texel as usize)),
@@ -214,7 +185,7 @@ impl<'a> Painter<'a> {
         let channels = nb + self.lines.as_ref().map_or(0, |l| l.lines.len());
         Side {
             tile,
-            dust: self.veil.tile(tile, &directions, !self.bands.infrared.is_empty()),
+            dust: self.veil.tile(tile, &directions, Wanted { molecular: !self.bands.infrared.is_empty(), ionised: self.lines.is_some() }),
             directions,
             av: vec![0.; texels],
             before: vec![vec![1.; texels]; channels],
@@ -270,7 +241,7 @@ impl<'a> Painter<'a> {
     /// What shell k's dust scatters and emits, and its diffuse gas's lines.
     fn gas_and_dust(&self, side: &mut Side, k: usize) {
         let edges = &self.shells.edges;
-        let (texels, nb, face) = (side.av.len(), self.bands.slots.len(), side.tile.face);
+        let (texels, face) = (side.av.len(), side.tile.face);
         let within = &side.dust.av[k * texels..(k + 1) * texels];
         let mut field = vec![0f32; texels];
         if within.iter().any(|&v| v > 0.) && (self.scattering.is_some() || !self.bands.infrared.is_empty()) {
@@ -325,25 +296,56 @@ impl<'a> Painter<'a> {
             }
         }
         if let Some(lines) = &self.lines {
-            let lattice = Lattice::new(side.tile, lines.step, self.n);
-            let count = lines.lines.len();
-            let nodes: Vec<&[f32]> = lattice.indices().map(|(x, y)| &lines.light[(face * lines.side + y) * lines.side + x][k * count..(k + 1) * count]).collect();
-            for (j, &line) in lines.lines.iter().enumerate() {
-                let values: Vec<f32> = nodes.iter().map(|v| v[j]).collect();
-                let (before, after) = (&side.before[nb + j], &side.after[nb + j]);
-                if values.iter().all(|&v| v == 0.) || before.iter().all(|&t| t == 0.) {
-                    continue;
-                }
-                field.fill(0.);
-                lattice.add(&values, &mut field);
-                for ((f, t0), t1) in field.iter_mut().zip(before).zip(after) {
-                    *f *= 0.5 * (t0 + t1);
-                }
-                for (light, weights) in side.light.iter_mut().zip(&self.bands.line_weights) {
-                    let weight = weights[line] as f32;
-                    if weight > 0. {
-                        light.iter_mut().zip(&field).for_each(|(l, f)| *l += weight * f);
-                    }
+            self.diffuse_lines(lines, side, k);
+        }
+    }
+
+    /// The nebular lines of shell k's diffuse ionised gas.
+    fn diffuse_lines(&self, table: &EmissionTable, side: &mut Side, k: usize) {
+        let (texels, nb) = (side.av.len(), self.bands.slots.len());
+        let gas = &side.dust.ionised[k * texels..(k + 1) * texels];
+        let seen = |j: usize| side.before[nb + j].iter().any(|&t| t > 0.);
+        if gas.iter().all(|&g| g <= 0.) || !(0..table.lines.len()).any(seen) {
+            return;
+        }
+        let from = if k == 0 { 0. } else { self.shells.edges[k - 1] };
+        let (deep, middle) = ((self.shells.edges[k] - from) as f32, 0.5 * (from + self.shells.edges[k]));
+        let lattice = Lattice::new(side.tile, lattice_step(self.n, LINE_CELLS), self.n);
+        let held = EmissionTable::VALUES + 3 * table.lines.len();
+        let mut nodes = Vec::new();
+        for (u, v) in lattice.nodes() {
+            let p = ray_position(self.request.observer_pc, ray(side.tile.face, u, v), middle);
+            nodes.resize(nodes.len() + held, 0.);
+            let last = nodes.len() - held;
+            table.at(self.veil.height(p), p[0].hypot(p[1]), &mut nodes[last..]);
+        }
+        let over_texels = |value: usize| {
+            let values: Vec<f32> = nodes.iter().skip(value).step_by(held).copied().collect();
+            let mut out = vec![0f32; texels];
+            lattice.add(&values, &mut out);
+            out
+        };
+        // Of each texel: its gas's emission measure in the shell, by the three temperatures.
+        let mut measure = [const { Vec::new() }; 3].map(|_: Vec<f32>| vec![0f32; texels]);
+        for (t, ((gas, filling), greatest)) in gas.iter().zip(over_texels(0)).zip(over_texels(1)).enumerate() {
+            let (squared, weights) = table.clouds(gas / deep, filling, greatest);
+            for (m, w) in measure.iter_mut().zip(weights) {
+                m[t] = squared * deep * w;
+            }
+        }
+        let mut light = vec![0f32; texels];
+        for (j, &line) in table.lines.iter().enumerate().filter(|&(j, _)| seen(j)) {
+            light.fill(0.);
+            for (i, m) in measure.iter().enumerate() {
+                light.iter_mut().zip(m).zip(over_texels(EmissionTable::VALUES + 3 * j + i)).for_each(|((l, m), e)| *l += m * e);
+            }
+            for ((l, t0), t1) in light.iter_mut().zip(&side.before[nb + j]).zip(&side.after[nb + j]) {
+                *l *= 0.5 * (t0 + t1);
+            }
+            for (out, weights) in side.light.iter_mut().zip(&self.bands.line_weights) {
+                let weight = weights[line] as f32;
+                if weight > 0. {
+                    out.iter_mut().zip(&light).for_each(|(o, l)| *o += weight * l);
                 }
             }
         }
@@ -442,7 +444,7 @@ pub(crate) fn paint_galaxies(n: usize, bands: &Bands, shells: &Shells, veil: &Ve
     let by_tile = ByTile::new(n, lights.lights.iter().map(|l| l.texel as usize));
     let layers = Mutex::new(std::array::from_fn(|_| vec![vec![0.; 6 * n * n]; bands.slots.len()]));
     each_tile(n, |tile| {
-        let dust = veil.tile(tile, &directions(tile, n), false);
+        let dust = veil.tile(tile, &directions(tile, n), Wanted::default());
         let mut found: Vec<(usize, usize, Vec<f64>)> = Vec::new();
         paint_lights(bands, lights, &by_tile, tile, &dust, &shells.edges, |layer, t, values| found.push((layer as usize, tile.texel(t, n), values.to_vec())));
         let mut layers = layers.lock().unwrap();
@@ -458,7 +460,7 @@ pub(crate) fn paint_galaxies(n: usize, bands: &Bands, shells: &Shells, veil: &Ve
 pub(crate) fn paint_extinction(n: usize, shells: &Shells, veil: &Veil, distances: &[f64]) -> Vec<Vec<f64>> {
     let cubes = Mutex::new(vec![vec![0.; 6 * n * n]; distances.len()]);
     each_tile(n, |tile| {
-        let dust = veil.tile(tile, &directions(tile, n), false);
+        let dust = veil.tile(tile, &directions(tile, n), Wanted::default());
         let av: Vec<Vec<f64>> = distances.iter().map(|&s| (0..tile.len()).map(|t| dust.av_to(t, tile.len(), &shells.edges, s)).collect()).collect();
         let mut cubes = cubes.lock().unwrap();
         for (cube, av) in cubes.iter_mut().zip(av) {
