@@ -128,7 +128,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("pillar_rim_brightness", "Median recombinations their Hα shows (10⁸ cm⁻² s⁻¹)", median(rims.iter().map(brightness).collect()), rims.len()),
         exact("cometary_count", "Cometary globules with heads ≥ 0.1 pc wide per H II region that has any", per_region(heads.iter().filter_map(|g| g.hii_region)), heads.len()),
         exact("cometary_tail", "Median tail length of those cometary globules (pc)", median(heads.iter().map(|g| g.tail_length_pc()).collect()), heads.len())
-            .pending("#64: bubbles seeded apart from clouds cross only their edges, so shadows are short"),
+            .pending("follow-up to #64: bubbles are inside their clouds now, but every head this wide is cut loose where its cloud ends close behind it, some 3 pc short of the wall; narrower heads have 2.6 pc tails"),
         exact("bok_count_500pc", "Bok globules within 500 pc of Sol", near.len() as f64, near.len()),
         exact("bok_diameter", "Mean diameter of Bok globules (pc)", mean(bok.iter().map(|g| 2.0 * g.radius_pc)), bok.len()),
         exact("bok_mass", "Mean mass of Bok globules (M☉)", mean(bok.iter().map(|g| g.mass_solar)), bok.len()),
@@ -136,7 +136,7 @@ pub fn rows(medium: &Medium) -> Vec<Row> {
         exact("globulette_planetary_share", "Share of globulettes below 13 Jupiter masses", planetary, radii.len())
             .pending("globulettes under 1 kAU (0.005 pc), most of the planetary ones, are below the medium's range"),
         exact("pillar_forming_star_share", "Share of the prestellar cores in and around pillared H II regions at pillar tips", star_share, cores)
-            .pending("#64: young groups are seeded apart from clouds, and fronts do not yet press new cores into collapse"),
+            .pending("follow-up to #64: regions are among their cloud's cores now, but 73% of those counted lie beyond the front, most shadows inside it wear too narrow to resolve, and fronts do not press new cores into collapse"),
     ]
 }
 

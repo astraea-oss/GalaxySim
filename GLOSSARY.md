@@ -20,7 +20,7 @@ _Avoid_: dust-to-gas (except for its inverse), dust abundance
 
 **Depletion**:
 The share of a heavy element missing from the gas because it is locked in **interstellar dust**; stronger in denser, colder gas, so dense gas carries more dust per hydrogen atom.
-_Avoid_: grain growth (for the observed quantity)
+_Avoid_: grain growth (for the observed quantity); **depletion time**, which is about star formation
 
 **Extinction**:
 The dimming of light by **interstellar dust** in a band, in magnitudes, following one extinction law across all wavelengths.
@@ -61,6 +61,18 @@ _Avoid_: H2 (in prose), CO gas
 **Molecular cloud**:
 A discrete, cold, dense cloud of **molecular gas** in which young groups and **H II regions** are born.
 _Avoid_: GMC, cloud (unqualified)
+
+**Former cloud**:
+A seeded **molecular cloud** near Sol that is not in the medium, because the catalogues or the local bubbles stand in its place; only the **young groups** born in it remain.
+_Avoid_: dispersed cloud, ghost cloud
+
+**Depletion time**:
+How long a region's **molecular gas** would take to turn into stars at the rate it forms them; it rises outward, and the central molecular zone has its own.
+_Avoid_: depletion (unqualified), gas consumption time, star-formation efficiency (for the time)
+
+**Young group**:
+A cluster or association born over the last 30 Myr at a **prestellar core** of a **molecular cloud**; it stays embedded in the cloud for 3 Myr and then drifts away.
+_Avoid_: young cluster (for the whole class), nursery
 
 **Complex**:
 A seeded sphere of **cold atomic**, **warm atomic** or **warm ionised gas** that holds a share of its phase and splits into ever smaller clumps down to the phase's smallest turbulent scale, carrying that phase's turbulent structure.

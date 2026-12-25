@@ -10,7 +10,7 @@
 
 use super::clouds::CloudIndex;
 use super::rims::{IonisedRim, Rims};
-use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale, soft_min_with_power};
+use super::{DUST_PER_HYDROGEN, Phase, dust_metallicity_scale};
 use crate::clusters::{GROUP_TILE_PC, YoungGroup, groups_in_tile};
 use crate::nebulae::{can_host_nebula, ionizing_photons, massive_members, parent_cloud_density};
 use crate::stellar::StellarGrid;
@@ -118,8 +118,6 @@ const SHELL_THICKNESS: (f64, f64) = (0.25, 0.40);
 /// The shell profile ((u − u_in)(u_out − u))² is at half its peak where u − u_mid = ±w (u_out − u_in)/2,
 /// w = √(1 − 1/√2).
 const SHELL_HALF_MAXIMUM_WIDTH: f64 = 0.541_196_100_146_197;
-/// Power of the smooth minimum joining the expansion law to the stall radius.
-const STALL_SOFT_MIN_POWER: f64 = 4.0;
 /// Young groups are enumerated out to this radius (pc). The clouds they are born
 /// in end at 25 kpc.
 const HII_DISC_RADIUS_PC: f64 = 30_000.0;
@@ -398,7 +396,10 @@ impl Front {
     /// Its radius (pc) `age` Myr after the stars lit up.
     pub fn radius_pc(&self, age: f64) -> f64 {
         let expanding = self.stromgren * pow(1.0 + 1.75 * sqrt(4.0 / 3.0) * self.c_i * age / self.stromgren, 4.0 / 7.0);
-        soft_min_with_power(expanding, self.stall, STALL_SOFT_MIN_POWER)
+        // The smooth minimum (a⁻⁴ + b⁻⁴)^(−1/4), which has no kink where turbulence takes over.
+        let (low, high) = if expanding < self.stall { (expanding, self.stall) } else { (self.stall, expanding) };
+        let ratio = (low / high) * (low / high);
+        low / sqrt(sqrt(1.0 + ratio * ratio))
     }
 
     /// The age (Myr) at which it reaches `radius` pc, [`Front::radius_pc`] solved for its argument: none
@@ -407,7 +408,8 @@ impl Front {
         if radius >= self.stall {
             return f64::INFINITY;
         }
-        let expanding = radius / pow(1.0 - pow(radius / self.stall, STALL_SOFT_MIN_POWER), 1.0 / STALL_SOFT_MIN_POWER);
+        let ratio = (radius / self.stall) * (radius / self.stall);
+        let expanding = radius / sqrt(sqrt(1.0 - ratio * ratio));
         let growth = pow(expanding / self.stromgren, 7.0 / 4.0) - 1.0;
         (growth * self.stromgren / (1.75 * sqrt(4.0 / 3.0) * self.c_i)).max(0.0)
     }

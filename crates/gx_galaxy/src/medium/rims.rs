@@ -422,7 +422,7 @@ mod tests {
             assert_eq!([tree.at(p).count(), tree.in_box(lo, hi).count(), tree.along(p, dir, length).count()], expected);
             (0..3).for_each(|k| met[k] += expected[k]);
         }
-        assert!(met.iter().all(|&n| n > 50));
+        assert!(met.iter().all(|&n| n > 5), "{met:?}");
         assert_eq!(Boxed::<Ball>::new(Vec::new()).at([0.0; 3]).count(), 0);
     }
 

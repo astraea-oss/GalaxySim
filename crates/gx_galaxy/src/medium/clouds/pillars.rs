@@ -246,16 +246,6 @@ pub(in crate::medium) struct ShadowIndex {
     pub globules: Vec<Globule>,
 }
 
-/// The state of a clump's shadow at one time.
-#[derive(Clone, Copy)]
-struct State {
-    /// Radius (pc) of its row of spheres and density (cm⁻³) on its axis.
-    radius: f64,
-    density: f64,
-    /// Hydrogen density (cm⁻³) of the gas boiling off its head.
-    ionised: f64,
-}
-
 /// Hydrogen density (cm⁻³) whose magnetic field holds up the recoil of ionised gas of density `ionised`
 /// boiling off.
 fn supported_density(ionised: f64) -> f64 {
@@ -281,9 +271,9 @@ impl Lit {
         Lit { ionised, density: supported_density(ionised) }
     }
 
-    /// The state of `gas` (∫ n_H dV, cm⁻³ pc³) spread over `length` pc, solved from a `guess` at its
-    /// radius (pc): gas = ROW_AREA n(r) r² (length + r).
-    fn state(&self, gas: f64, length: f64, guess: f64) -> State {
+    /// The radius (pc) of `gas` (∫ n_H dV, cm⁻³ pc³) spread over `length` pc, solved from a `guess` at it:
+    /// gas = ROW_AREA n(r) r² (length + r).
+    fn radius(&self, gas: f64, length: f64, guess: f64) -> f64 {
         let target = log(gas / (ROW_AREA * self.density));
         let mut radius = guess;
         // Newton's method in ln r, on a function all but straight in it.
@@ -291,17 +281,30 @@ impl Lit {
             let miss = (2.0 - DENSITY_FALL) * log(radius) + log(length + radius) - target;
             let step = miss / (2.0 - DENSITY_FALL + radius / (length + radius));
             radius *= exp(-step);
-            if step.abs() < 1e-6 {
+            // What a step leaves is less than its square.
+            if step.abs() < 1e-4 {
                 break;
             }
         }
-        State { radius, density: self.density * pow(radius, -DENSITY_FALL), ionised: self.ionised / sqrt(radius) }
+        radius
+    }
+
+    /// Hydrogen density (cm⁻³) of the gas boiling off the head of a row of this radius.
+    fn ionised(&self, radius: f64) -> f64 {
+        self.ionised / sqrt(radius)
+    }
+
+    /// Hydrogen density (cm⁻³) on the axis of a row of this radius.
+    fn density(&self, radius: f64) -> f64 {
+        self.density * pow(radius, -DENSITY_FALL)
     }
 }
 
 /// How a clump fared after the front passed it.
 struct Fate {
-    state: State,
+    /// Radius (pc) of its row of spheres and hydrogen density (cm⁻³) on its axis.
+    radius: f64,
+    density: f64,
     /// ∫ n_H dV (cm⁻³ pc³) left in its shadow.
     gas: f64,
     length: f64,
@@ -321,15 +324,15 @@ fn fate(region: &HiiRegion, distance: f64, edge: f64, since: f64, flux: f64, gas
             length = (front.radius_pc(since + step * (k as f64 + 0.5)) - distance).clamp(0.0, edge);
             loose = length >= edge;
         }
-        let state = lit.state(left, length, radius);
-        radius = state.radius;
-        let curvature = HALF_WIDTH * state.radius;
+        radius = lit.radius(left, length, radius);
+        let curvature = HALF_WIDTH * radius;
         // A shadow only ever loses gas and lengthens, so it never widens again.
         if 2.0 * curvature < FLOOR_PC {
             return None;
         }
-        let side = 2.0 * PI * curvature * state.ionised * sqrt(DIFFUSE_SHARE) * speed;
-        left -= step * (PI * curvature * curvature * state.ionised * speed + side * length);
+        let boiling = lit.ionised(radius) * speed;
+        let side = 2.0 * PI * curvature * boiling * sqrt(DIFFUSE_SHARE);
+        left -= step * (PI * curvature * curvature * boiling + side * length);
         worn += step * side;
         if left <= 0.0 {
             return None;
@@ -340,7 +343,8 @@ fn fate(region: &HiiRegion, distance: f64, edge: f64, since: f64, flux: f64, gas
         length = (region.radius_pc - distance).min(edge);
         loose = length >= edge;
     }
-    Some(Fate { state: lit.state(left, length, radius), gas: left, length, loose })
+    let radius = lit.radius(left, length, radius);
+    Some(Fate { radius, density: lit.density(radius), gas: left, length, loose })
 }
 
 /// A clump the front met: where it is on its filament's crest, and its core.
@@ -438,11 +442,11 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
         let across = distance(cloud.centre_pc, head.centre);
         let edge = middle + sqrt((cloud.radius_pc * cloud.radius_pc - across * across + middle * middle).max(0.0));
         let Some(fate) = fate(region, from_stars, edge, since, flux, taken) else { continue };
-        let width = 2.0 * HALF_WIDTH * fate.state.radius;
+        let width = 2.0 * HALF_WIDTH * fate.radius;
         if width < FLOOR_PC || (!fate.loose && fate.length <= width) {
             continue;
         }
-        let rim = IonisedRim::new(head.centre, HALF_WIDTH * fate.state.radius, away.map(|v| -v), flux, region.ionising_temperature_k);
+        let rim = IonisedRim::new(head.centre, HALF_WIDTH * fate.radius, away.map(|v| -v), flux, region.ionising_temperature_k);
         let skin = rim.mass_solar() * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
         let gas = fate.gas - skin;
         if gas <= 0.0 {
@@ -450,11 +454,11 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
         }
         let end = |s: f64| -> [f64; 3] { std::array::from_fn(|i| head.centre[i] + s * away[i]) };
         // Its base stays inside the wall: the row's spheres are centred along its length.
-        let spheres = (SPHERES_PER_RADIUS * fate.length / fate.state.radius) as u32 + 2;
+        let spheres = (SPHERES_PER_RADIUS * fate.length / fate.radius) as u32 + 2;
         let foot = taken - fate.gas;
         let foot_pc = end(region.radius_pc - from_stars);
         // As dense at its centre as the shadow: ∫ n dV = 32π/105 n R³.
-        let foot_radius = libm::cbrt(foot * 105.0 / (32.0 * PI * fate.state.density)).max(0.5 * fate.state.radius);
+        let foot_radius = libm::cbrt(foot * 105.0 / (32.0 * PI * fate.density)).max(0.5 * fate.radius);
         let index = found.shadows.len() as u32;
         let core = head.core.map(|c| c.0);
         let mass_solar = gas / HYDROGEN_CM3_PC3_PER_SOLAR_MASS * TOTAL_PER_HYDROGEN;
@@ -472,7 +476,7 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
                 length_pc: fate.length,
                 width_pc: width,
                 mass_solar,
-                density: fate.state.density,
+                density: fate.density,
                 exposed_myr: region.age_myr - since,
                 rim_density: rim.density,
                 ionising_flux: flux,
@@ -483,7 +487,7 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
         }
         found.rims.push(rim);
         let middle = end(0.5 * fate.length);
-        let mut span = (distance(middle, foot_pc) + foot_radius).max(0.5 * fate.length + fate.state.radius);
+        let mut span = (distance(middle, foot_pc) + foot_radius).max(0.5 * fate.length + fate.radius);
         for s in thread.stretch(stretch.0, stretch.1) {
             span = span.max(distance(middle, s.centre_pc) + s.radius_pc);
         }
@@ -495,7 +499,7 @@ fn filament_shadows(region: &HiiRegion, cloud: &CloudRecord, thread: Thread, fou
             away,
             spheres,
             step: fate.length.max(1e-6) / (spheres - 1) as f64,
-            row: (fate.state.radius, gas / spheres as f64),
+            row: (fate.radius, gas / spheres as f64),
             foot: (foot_pc, foot_radius, foot),
             net: -skin,
             bound: (middle, span),

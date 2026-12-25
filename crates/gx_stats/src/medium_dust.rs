@@ -211,11 +211,15 @@ pub fn rows(medium: &Medium, starlight: &Starlight) -> Vec<Row> {
     // same emissivity leaves DIRBE's 100 and 240 µm per H below their central values and Planck's
     // power per H above its own, all three inside their ranges.
     const EMISSIVITY: &str = "follow-up to #56: far-IR grain emissivity (THEMIS)";
+    // One factor sets U = 1 at the Sun. The seed's own starlight there is 1.14 times the observed field
+    // since its young groups come from the clouds, few of them near Sol (1.40 before), so the same factor
+    // makes the field elsewhere 23% brighter.
+    const SPARSE_NEAR_SOL: &str = "follow-up to #64: this galaxy happens to have few young groups near Sol, where U is set to 1, so its field elsewhere is 23% brighter than in v33; and far-IR grain emissivity (THEMIS)";
     vec![
-        exact("ir_dust_temperature_inner", "Dust colour temperature in H I, 1.5–4.2 kpc ring (β = 1.8, 100–500 µm; K)", temperature(INNER_RING_KPC)),
+        exact("ir_dust_temperature_inner", "Dust colour temperature in H I, 1.5–4.2 kpc ring (β = 1.8, 100–500 µm; K)", temperature(INNER_RING_KPC)).pending(SPARSE_NEAR_SOL),
         exact("ir_dust_temperature_solar", "Dust colour temperature in H I, 7.1–9.8 kpc ring (β = 1.8, 100–500 µm; K)", temperature(SOLAR_RING_KPC)).pending(EMISSIVITY),
         exact("ir_dust_temperature_outer", "Dust colour temperature in H I, 9.8–25 kpc ring (β = 1.8, 100–500 µm; K)", temperature(OUTER_RING_KPC)).pending(EMISSIVITY),
-        exact("ir_dust_power_per_hydrogen", "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)", high.power / high.hydrogen / 1e-31),
+        exact("ir_dust_power_per_hydrogen", "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)", high.power / high.hydrogen / 1e-31).pending(SPARSE_NEAR_SOL),
         exact("ir_dirbe_12um_per_hydrogen", "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[0], dirbe[0]))
             .pending("follow-up to #56: PAH charge balance"),
         exact("ir_dirbe_100um_per_hydrogen", "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[1], dirbe[1])),
