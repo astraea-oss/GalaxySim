@@ -15,6 +15,7 @@
 
 mod complexes;
 mod filaments;
+pub(crate) mod formation;
 mod hierarchy;
 mod pillars;
 
@@ -34,6 +35,7 @@ use gx_core::Rng;
 use gx_core::quadrature::GAUSS_LEGENDRE_8;
 use gx_core::units::{HYDROGEN_CM2_PER_SOLAR_MASS_PC2, PC_CM};
 use libm::{asin, atan2, cos, exp, floor, hypot, pow, sqrt};
+use std::sync::OnceLock;
 use std::f64::consts::PI;
 
 /// Opaque canonical identity of a discrete **molecular cloud**.
@@ -145,10 +147,11 @@ pub struct MolecularCloud {
     /// One-dimensional velocity dispersion of its molecular gas (km/s), from the size–linewidth
     /// relation of its zone: about 4× larger at 10 pc in the **central molecular zone**.
     pub velocity_dispersion_km_s: f64,
-    /// Star formation rate (M☉ yr⁻¹): published, for the catalogued clouds whose young stars have been
-    /// counted; otherwise what its dense gas sustains (Lada, Lombardi & Alves 2010; a tenth of that in
-    /// the **central molecular zone**). Its **filaments** follow from it: quiescent clouds
-    /// have few and light ones, active clouds many supercritical ones with **prestellar cores**.
+    /// Star formation rate (M☉ yr⁻¹) today: published, for the catalogued clouds whose young stars have
+    /// been counted; otherwise its gas over the **depletion time** at its radius, times its dense share
+    /// over the average cloud's ([`crate::clusters::depletion_time_yr`]). The young groups still
+    /// embedded in it formed at this rate. Its **filaments** follow from its dense share: quiescent
+    /// clouds have few and light ones, active clouds many supercritical ones with **prestellar cores**.
     pub star_formation_rate: f64,
     /// Share of its mass in supercritical filaments, the dense gas that forms its stars, on average
     /// over clouds with its star formation; at most 0.09.
@@ -497,7 +500,7 @@ impl CloudRecord {
             envelope_mass_solar: 0.0,
             catalogued: self.id.named_index().is_some(),
             velocity_dispersion_km_s: inner::velocity_dispersion(self.radius_pc, self.id.is_central()),
-            star_formation_rate: self.stars.rate(self.mass_solar, self.id.is_central()),
+            star_formation_rate: formation::rate(self),
             dense_share: self.stars.dense_share,
             name: self.id.named_index().map(|index| NAMED_CLOUDS[index].name),
             zone: self.id.zone(),
@@ -766,44 +769,23 @@ pub(super) struct CloudIndex {
 
 impl CloudIndex {
     pub fn build(seed: u64, midplane_pc: impl Fn(f64, f64) -> f64) -> CloudIndex {
-        let catalogue = Catalogue::get();
-        // Catalogued clouds by tile; their records follow the tile's seeded clouds.
-        let mut catalogued_by_tile: Vec<Vec<usize>> = vec![Vec::new(); GRID_SIDE * GRID_SIDE];
-        let mut catalogued = Vec::with_capacity(catalogue.clouds.len());
-        for (index, c) in catalogue.clouds.iter().enumerate() {
-            let stars = StarFormation::catalogued(seed, MolecularCloudId::catalogued(index), c.molecular_radius_pc, c.molecular_mass_solar, c.star_formation_rate);
-            let (tx, ty) = (floor(c.centre_pc[0] / CLOUD_TILE_PC) as i32, floor(c.centre_pc[1] / CLOUD_TILE_PC) as i32);
-            assert!(in_grid(tx, ty), "catalogued cloud {index} outside the cloud grid");
-            catalogued_by_tile[tile_slot(tx, ty)].push(index);
-            catalogued.push(MolecularCloud {
-                id: MolecularCloudId::catalogued(index),
-                centre_pc: c.centre_pc,
-                radius_pc: c.molecular_radius_pc,
-                mass_solar: c.molecular_mass_solar,
-                envelope_radius_pc: c.radius_pc,
-                envelope_mass_solar: c.mass_solar - c.molecular_mass_solar,
-                catalogued: true,
-                velocity_dispersion_km_s: inner::velocity_dispersion(c.molecular_radius_pc, false),
-                star_formation_rate: stars.rate(c.molecular_mass_solar, false),
-                dense_share: stars.dense_share,
-                name: c.name.as_deref(),
-                zone: None,
-            });
-        }
-        let mut named_by_tile: Vec<Vec<usize>> = vec![Vec::new(); GRID_SIDE * GRID_SIDE];
-        let mut named = Vec::with_capacity(NAMED_CLOUDS.len());
-        for (index, c) in NAMED_CLOUDS.iter().enumerate() {
-            let centre = c.centre_pc();
-            let (tx, ty) = (floor(centre[0] / CLOUD_TILE_PC) as i32, floor(centre[1] / CLOUD_TILE_PC) as i32);
-            named_by_tile[tile_slot(tx, ty)].push(index);
-            named.push(CloudRecord::molecular(seed, MolecularCloudId::named(index), centre, c.radius_pc, c.hydrogen_mass()));
-        }
-        let inner_law = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
-        let outer_law = MassLaw::new(MASS_OUTER_SLOPE, MASS_OUTER_MAX_SOLAR);
-        let zones = ZoneLaws { disc: inner_law, central: MassLaw::new(MASS_INNER_SLOPE, inner::CMZ_CLOUD_MAX_MASS), central_norm: inner::cmz_size_mass_norm() };
-        // The share of the seeding budget that **Bok globules** hold.
-        let clouds_share = 1.0 - super::globules::mass_share();
-        let min_mean_mass = inner_law.mean_mass.min(outer_law.mean_mass);
+        let sites = Sites::get();
+        let catalogued: Vec<MolecularCloud> = Catalogue::get()
+            .clouds
+            .iter()
+            .enumerate()
+            .map(|(index, c)| {
+                let core = catalogued_core(seed, index);
+                MolecularCloud {
+                    envelope_radius_pc: c.radius_pc,
+                    envelope_mass_solar: c.mass_solar - c.molecular_mass_solar,
+                    catalogued: true,
+                    name: c.name.as_deref(),
+                    ..core.seeded_summary()
+                }
+            })
+            .collect();
+        let named: Vec<CloudRecord> = (0..NAMED_CLOUDS.len()).map(|index| named_cloud(seed, index)).collect();
 
         let mut clouds = Vec::with_capacity(10_000);
         let mut summaries = Vec::with_capacity(10_000);
@@ -813,139 +795,47 @@ impl CloudIndex {
         let mut global_max_z = f64::NEG_INFINITY;
 
         for tx in -GRID_HALF_TILES..GRID_HALF_TILES {
-            let x0 = tx as f64 * CLOUD_TILE_PC;
             for ty in -GRID_HALF_TILES..GRID_HALF_TILES {
-                let y0 = ty as f64 * CLOUD_TILE_PC;
-                let r_min = hypot(min_abs(x0, x0 + CLOUD_TILE_PC), min_abs(y0, y0 + CLOUD_TILE_PC));
-                if r_min >= CLOUD_DISC_RADIUS_PC {
-                    continue;
-                }
-                let r_max = hypot(x0.abs().max((x0 + CLOUD_TILE_PC).abs()), y0.abs().max((y0 + CLOUD_TILE_PC).abs()));
-
-                let r_peak = MOLECULAR_RING_PEAK_APPROX_PC.clamp(r_min, r_max);
-                let sigma_max = molecular_surface_density_radial(r_min)
-                    .max(molecular_surface_density_radial(r_max))
-                    .max(molecular_surface_density_radial(r_peak));
                 let slot = tile_slot(tx, ty);
-                let in_bar_region = Zone::ALL.iter().any(|zone| tile_overlaps(zone.bounds(), x0, y0)) || !named_by_tile[slot].is_empty();
-                if sigma_max <= 0.0 && catalogued_by_tile[slot].is_empty() && !in_bar_region {
-                    continue;
-                }
-                let arm_max = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC {
-                    1.0
-                } else {
-                    1.0 + MOLECULAR_ARM_AMPLITUDE
-                };
-                let mean_mass_min = if r_max < SOLAR_RADIUS_PC {
-                    inner_law.mean_mass
-                } else if r_min >= SOLAR_RADIUS_PC {
-                    outer_law.mean_mass
-                } else {
-                    min_mean_mass
-                };
-                let bound = 1.02 * sigma_max * arm_max / mean_mass_min;
-
-                let mut rng = Rng::keyed(seed, b"molecular clouds", &[tx as i64, ty as i64]);
-                let candidates = rng.poisson(bound * CLOUD_TILE_PC * CLOUD_TILE_PC);
-                let start = clouds.len() as u32;
-                let mut tile_max_radius = 0.0_f64;
-                let mut tile_min_z = f64::INFINITY;
-                let mut tile_max_z = f64::NEG_INFINITY;
-
-                for index in 0..candidates {
-                    let x = x0 + rng.random() * CLOUD_TILE_PC;
-                    let y = y0 + rng.random() * CLOUD_TILE_PC;
-                    let radius = hypot(x, y);
-                    let law = if radius < SOLAR_RADIUS_PC { &inner_law } else { &outer_law };
-                    let rate = molecular_surface_density_radial(radius)
-                        * molecular_arm_contrast(radius, atan2(y, x))
-                        * clouds_share
-                        / law.mean_mass;
-                    debug_assert!(rate <= bound, "thinning bound exceeded at ({x}, {y}): {rate} > {bound}");
-                    if rng.random() * bound >= rate {
-                        continue;
-                    }
-
-                    let mass_solar = law.sample(rng.random());
-                    let scatter = rng
-                        .gauss(0.0, RADIUS_LOG_SCATTER)
-                        .clamp(-RADIUS_LOG_SCATTER_CLAMP, RADIUS_LOG_SCATTER_CLAMP);
-                    let radius_pc = cloud_radius(mass_solar) * exp(scatter);
-                    let sigma_z = cloud_centre_sigma_z(radius, radius_pc);
-                    let dz = rng
-                        .gauss(0.0, sigma_z)
-                        .clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
-                    let z = midplane_pc(x, y) + dz;
-                    // Near Sol, clouds a catalogue would have found are catalogued, not seeded, and
-                    // none is seeded inside the Local Bubble's cavity or Loop I's interior.
-                    if mass_solar >= catalogue.completeness_mass(heliocentric([x, y, z])) || super::local::bubble_at([x, y, z]).is_some() {
-                        continue;
-                    }
-
-                    tile_max_radius = tile_max_radius.max(radius_pc);
-                    tile_min_z = tile_min_z.min(z - radius_pc);
-                    tile_max_z = tile_max_z.max(z + radius_pc);
-
-                    let record = CloudRecord::molecular(seed, MolecularCloudId::seeded(tx, ty, index as u32), [x, y, z], radius_pc, mass_solar);
-                    summaries.push(record.seeded_summary());
-                    clouds.push(record);
-                }
-
-                if in_bar_region {
-                    for record in seed_zones(seed, tx, ty, &zones, &midplane_pc) {
-                        tile_max_radius = tile_max_radius.max(record.radius_pc);
-                        tile_min_z = tile_min_z.min(record.centre_pc[2] - record.radius_pc);
-                        tile_max_z = tile_max_z.max(record.centre_pc[2] + record.radius_pc);
+                let start = clouds.len();
+                for (record, today) in seeded_clouds(seed, tx, ty, &midplane_pc) {
+                    if today {
                         summaries.push(record.seeded_summary());
                         clouds.push(record);
                     }
                 }
-
-                for &index in &catalogued_by_tile[tile_slot(tx, ty)] {
-                    let c = &catalogue.clouds[index];
+                for &index in &sites.catalogued[slot] {
+                    let c = &Catalogue::get().clouds[index];
                     let id = MolecularCloudId::catalogued(index);
-                    let core = c.molecular_mass_solar;
-                    let parts = [(Phase::Molecular, c.molecular_radius_pc, core), (Phase::ColdAtomic, c.radius_pc, c.mass_solar - core)];
-                    for (phase, radius_pc, mass_solar) in parts {
-                        if mass_solar <= 0.0 || radius_pc <= 0.0 {
-                            continue;
-                        }
-                        tile_max_radius = tile_max_radius.max(radius_pc);
-                        tile_min_z = tile_min_z.min(c.centre_pc[2] - radius_pc);
-                        tile_max_z = tile_max_z.max(c.centre_pc[2] + radius_pc);
-                        clouds.push(match phase {
-                            Phase::Molecular => {
-                                let stars = StarFormation::catalogued(seed, id, radius_pc, mass_solar, c.star_formation_rate);
-                                CloudRecord { stars, ..CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar) }
-                            }
-                            _ => CloudRecord::new(id, phase, c.centre_pc, radius_pc, mass_solar),
-                        });
+                    if c.molecular_mass_solar > 0.0 && c.molecular_radius_pc > 0.0 {
+                        clouds.push(catalogued_core(seed, index));
+                    }
+                    let envelope = c.mass_solar - c.molecular_mass_solar;
+                    if envelope > 0.0 && c.radius_pc > 0.0 {
+                        clouds.push(CloudRecord::new(id, Phase::ColdAtomic, c.centre_pc, c.radius_pc, envelope));
                     }
                     summaries.push(catalogued[index]);
                 }
-
-                for &index in &named_by_tile[slot] {
-                    let record = named[index];
-                    tile_max_radius = tile_max_radius.max(record.radius_pc);
-                    tile_min_z = tile_min_z.min(record.centre_pc[2] - record.radius_pc);
-                    tile_max_z = tile_max_z.max(record.centre_pc[2] + record.radius_pc);
-                    summaries.push(record.seeded_summary());
-                    clouds.push(record);
+                for &index in &sites.named[slot] {
+                    summaries.push(named[index].seeded_summary());
+                    clouds.push(named[index]);
                 }
 
-                let len = clouds.len() as u32 - start;
-                if len > 0 {
-                    global_max_radius = global_max_radius.max(tile_max_radius);
-                    global_min_z = global_min_z.min(tile_min_z);
-                    global_max_z = global_max_z.max(tile_max_z);
-                    tiles[tile_slot(tx, ty)] = TileCell {
-                        start,
-                        len,
-                        max_radius: tile_max_radius,
-                        min_z: tile_min_z,
-                        max_z: tile_max_z,
-                    };
+                let tile = &clouds[start..];
+                if tile.is_empty() {
+                    continue;
                 }
+                let cell = TileCell {
+                    start: start as u32,
+                    len: tile.len() as u32,
+                    max_radius: tile.iter().map(|c| c.radius_pc).fold(0.0, f64::max),
+                    min_z: tile.iter().map(|c| c.centre_pc[2] - c.radius_pc).fold(f64::INFINITY, f64::min),
+                    max_z: tile.iter().map(|c| c.centre_pc[2] + c.radius_pc).fold(f64::NEG_INFINITY, f64::max),
+                };
+                global_max_radius = global_max_radius.max(cell.max_radius);
+                global_min_z = global_min_z.min(cell.min_z);
+                global_max_z = global_max_z.max(cell.max_z);
+                tiles[slot] = cell;
             }
         }
 
@@ -1259,6 +1149,125 @@ impl CloudIndex {
         }
         total_vol.scaled(1.0 / (scale_pc * scale_pc * scale_pc))
     }
+}
+
+/// The molecular core of a catalogued cloud, with the star formation published for it if any.
+fn catalogued_core(seed: u64, index: usize) -> CloudRecord {
+    let c = &Catalogue::get().clouds[index];
+    let id = MolecularCloudId::catalogued(index);
+    let (radius_pc, mass_solar) = (c.molecular_radius_pc, c.molecular_mass_solar);
+    let stars = StarFormation::catalogued(seed, id, radius_pc, mass_solar, c.star_formation_rate);
+    CloudRecord { stars, ..CloudRecord::new(id, Phase::Molecular, c.centre_pc, radius_pc, mass_solar) }
+}
+
+/// A named cloud of the **central molecular zone**.
+fn named_cloud(seed: u64, index: usize) -> CloudRecord {
+    let c = &NAMED_CLOUDS[index];
+    CloudRecord::molecular(seed, MolecularCloudId::named(index), c.centre_pc(), c.radius_pc, c.hydrogen_mass())
+}
+
+/// The catalogued and named clouds centred in each tile, by index.
+struct Sites {
+    catalogued: Vec<Vec<usize>>,
+    named: Vec<Vec<usize>>,
+}
+
+impl Sites {
+    fn get() -> &'static Sites {
+        static SITES: OnceLock<Sites> = OnceLock::new();
+        SITES.get_or_init(|| {
+            let by_tile = |centres: &mut dyn Iterator<Item = [f64; 3]>| {
+                let mut tiles = vec![Vec::new(); GRID_SIDE * GRID_SIDE];
+                for (index, centre) in centres.enumerate() {
+                    let (tx, ty) = (floor(centre[0] / CLOUD_TILE_PC) as i32, floor(centre[1] / CLOUD_TILE_PC) as i32);
+                    assert!(in_grid(tx, ty), "catalogued cloud {index} outside the cloud grid");
+                    tiles[tile_slot(tx, ty)].push(index);
+                }
+                tiles
+            };
+            Sites {
+                catalogued: by_tile(&mut Catalogue::get().clouds.iter().map(|c| c.centre_pc)),
+                named: by_tile(&mut NAMED_CLOUDS.iter().map(|c| c.centre_pc())),
+            }
+        })
+    }
+}
+
+/// The mass laws every galaxy's clouds are seeded with.
+struct SeedingLaws {
+    inner: MassLaw,
+    outer: MassLaw,
+    zones: ZoneLaws,
+    /// The share of the seeding budget that **Bok globules** do not hold.
+    clouds_share: f64,
+}
+
+impl SeedingLaws {
+    fn get() -> &'static SeedingLaws {
+        static LAWS: OnceLock<SeedingLaws> = OnceLock::new();
+        LAWS.get_or_init(|| {
+            let inner = MassLaw::new(MASS_INNER_SLOPE, MASS_INNER_MAX_SOLAR);
+            SeedingLaws {
+                inner,
+                outer: MassLaw::new(MASS_OUTER_SLOPE, MASS_OUTER_MAX_SOLAR),
+                zones: ZoneLaws { disc: inner, central: MassLaw::new(MASS_INNER_SLOPE, inner::CMZ_CLOUD_MAX_MASS), central_norm: inner::cmz_size_mass_norm() },
+                clouds_share: 1.0 - super::globules::mass_share(),
+            }
+        })
+    }
+}
+
+/// Every seeded cloud of one tile in canonical order: the disc's, then each bar-region zone's. Drawn
+/// from the galaxy seed and the tile alone, so any tile can be had without the rest of the galaxy.
+///
+/// Each comes with whether it is there today. Near Sol, clouds a catalogue would have found are
+/// catalogued, not seeded, and none is seeded inside the Local Bubble's cavity or Loop I's interior:
+/// those the galaxy would have there otherwise are its former clouds, which the **medium** leaves out
+/// and only the young groups born in them recall (see [`formation`]).
+fn seeded_clouds(seed: u64, tx: i32, ty: i32, midplane_pc: &impl Fn(f64, f64) -> f64) -> Vec<(CloudRecord, bool)> {
+    let mut records = Vec::new();
+    let (x0, y0) = (tx as f64 * CLOUD_TILE_PC, ty as f64 * CLOUD_TILE_PC);
+    let r_min = hypot(min_abs(x0, x0 + CLOUD_TILE_PC), min_abs(y0, y0 + CLOUD_TILE_PC));
+    if r_min >= CLOUD_DISC_RADIUS_PC {
+        return records;
+    }
+    let laws = SeedingLaws::get();
+    let r_max = hypot(x0.abs().max((x0 + CLOUD_TILE_PC).abs()), y0.abs().max((y0 + CLOUD_TILE_PC).abs()));
+    let sigma_max = [r_min, r_max, MOLECULAR_RING_PEAK_APPROX_PC.clamp(r_min, r_max)].map(molecular_surface_density_radial).into_iter().fold(0.0, f64::max);
+    let arm_max = if r_max <= MOLECULAR_ARM_START_PC || r_min >= MOLECULAR_ARM_END_PC { 1.0 } else { 1.0 + MOLECULAR_ARM_AMPLITUDE };
+    let mean_mass_min = if r_max < SOLAR_RADIUS_PC {
+        laws.inner.mean_mass
+    } else if r_min >= SOLAR_RADIUS_PC {
+        laws.outer.mean_mass
+    } else {
+        laws.inner.mean_mass.min(laws.outer.mean_mass)
+    };
+    let bound = 1.02 * sigma_max * arm_max / mean_mass_min;
+
+    let mut rng = Rng::keyed(seed, b"molecular clouds", &[tx as i64, ty as i64]);
+    let candidates = rng.poisson(bound * CLOUD_TILE_PC * CLOUD_TILE_PC);
+    for index in 0..candidates {
+        let x = x0 + rng.random() * CLOUD_TILE_PC;
+        let y = y0 + rng.random() * CLOUD_TILE_PC;
+        let radius = hypot(x, y);
+        let law = if radius < SOLAR_RADIUS_PC { &laws.inner } else { &laws.outer };
+        let rate = molecular_surface_density_radial(radius) * molecular_arm_contrast(radius, atan2(y, x)) * laws.clouds_share / law.mean_mass;
+        debug_assert!(rate <= bound, "thinning bound exceeded at ({x}, {y}): {rate} > {bound}");
+        if rng.random() * bound >= rate {
+            continue;
+        }
+
+        let mass_solar = law.sample(rng.random());
+        let scatter = rng.gauss(0.0, RADIUS_LOG_SCATTER).clamp(-RADIUS_LOG_SCATTER_CLAMP, RADIUS_LOG_SCATTER_CLAMP);
+        let radius_pc = cloud_radius(mass_solar) * exp(scatter);
+        let sigma_z = cloud_centre_sigma_z(radius, radius_pc);
+        let dz = rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
+        let centre = [x, y, midplane_pc(x, y) + dz];
+        let id = MolecularCloudId::seeded(tx, ty, index as u32);
+        records.push((CloudRecord::molecular(seed, id, centre, radius_pc, mass_solar), !unseeded_near_sol(centre, mass_solar)));
+    }
+    records.extend(seed_zones(seed, tx, ty, &laws.zones, midplane_pc).into_iter().map(|record| (record, true)));
+    records
 }
 
 /// Mass laws and the size–mass normalisation of the bar region's seeded clouds.
