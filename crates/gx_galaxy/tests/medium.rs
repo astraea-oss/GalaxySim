@@ -1030,7 +1030,7 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
         peaks_along(n, [SUN[0] - 2000.0 - length, 300.0, z], [SUN[0] - 2000.0, 300.0, z], step)
     };
     // Cold atomic complexes split down to the 0.5 pc sonic scale; warm atomic and warm ionised
-    // complexes to 50 and 32 pc (their sonic scales); hot gas is subsonic and smooth.
+    // complexes to 6 and 3.2 pc, the smallest scales of their measured spectra; hot gas is smooth.
     let cold = along(Phase::ColdAtomic, 2000.0, 0.1);
     assert!(cold > 10, "{cold} cold atomic peaks over 2 kpc");
     let warm = along(Phase::WarmAtomic, 20_000.0, 5.0);
@@ -1042,7 +1042,7 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
         assert!(hot <= 1, "{hot} {phase:?} peaks over 20 kpc");
     }
     // Below the floor every phase is smooth, even at its densest point on the line.
-    for (phase, floor) in [(Phase::ColdAtomic, 0.5), (Phase::WarmAtomic, 50.0), (Phase::WarmIonised, 32.0)] {
+    for (phase, floor) in [(Phase::ColdAtomic, 0.5), (Phase::WarmAtomic, 6.0), (Phase::WarmIonised, 3.2)] {
         let n = |p: [f64; 3]| medium.sample(p, 0.0).density[phase];
         let x = (0..20_000)
             .map(|k| SUN[0] - 4000.0 + 0.1 * k as f64)
@@ -1050,6 +1050,32 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
             .unwrap();
         let fine = peaks_along(n, [x - 0.5 * floor, 300.0, z], [x + 0.5 * floor, 300.0, z], floor / 200.0);
         assert!(fine <= 1, "{fine} {phase:?} peaks within its {floor} pc floor");
+    }
+}
+
+#[test]
+fn complexes_dust_carries_the_dust_lanes_like_the_smooth_layers() {
+    // Around the ring at 10 kpc (away from Sol, where the lanes fade out) dust per hydrogen of each
+    // atomic phase follows the lanes' ±20% (arm-to-inter-arm 1.5) wherever the gas is: in the smooth
+    // layer or in a complex (#46), which holds half the cold gas.
+    let medium = shared_medium(GOLDEN_SEED);
+    for phase in [Phase::ColdAtomic, Phase::WarmAtomic] {
+        let ratios: Vec<f64> = (0..360)
+            .filter_map(|k| {
+                let a = (k as f64).to_radians();
+                let (x, y) = (10_000.0 * a.cos(), 10_000.0 * a.sin());
+                let s = medium.sample([x, y, medium.midplane_pc(x, y)], 0.0);
+                ((x - SUN[0]).hypot(y - SUN[1]) > 2500.0).then(|| s.dust[phase] / s.density[phase])
+            })
+            .collect();
+        let mut sorted = ratios.clone();
+        sorted.sort_by(f64::total_cmp);
+        let contrast = sorted[sorted.len() - 4] / sorted[3];
+        assert!((contrast - 1.5).abs() < 0.03, "{phase:?}: lane contrast {contrast}");
+        // No jump where the ring enters a complex, beyond the lanes' own change (up to 6%) over the
+        // radius of a warm one, which carries the lanes' value at its centre.
+        let jump = ratios.windows(2).map(|w| (w[1] / w[0] - 1.0).abs()).fold(0.0, f64::max);
+        assert!(jump < 0.06, "{phase:?}: dust per H jumps by {jump}");
     }
 }
 

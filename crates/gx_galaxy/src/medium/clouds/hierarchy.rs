@@ -7,9 +7,11 @@
 //! fractal of dimension log₂ 5 = 2.32, the dimension of the molecular and atomic interstellar
 //! medium (Elmegreen & Falgarone 1996, ApJ 471, 816: D = 2.3 ± 0.3).
 //!
-//! A level whose clumps are half the size of their parents' carries the power of its N^j clumps of
-//! mass (f/N)^j: P(k) ∝ (f²/N)^j at k ∝ 2^j, so the 3D density power spectrum is P ∝ k^{−β} with
-//! β = log₂(N/f²), and each phase's `f = √(N 2^{−β})` sets its measured spectrum (see [`shape`]).
+//! Children take relative masses m (Σ m = 1), so each level carries Σ (f m)² of the power of the one
+//! above at twice its wavenumber: the 3D density power spectrum is P ∝ k^{−β} with
+//! 2^{−β} = f² ⟨Σ m²⟩, and each phase's `f = √(2^{−β} / ⟨Σ m²⟩)` sets its measured spectrum (see
+//! [`shape`]). ⟨Σ m²⟩ is 1/N only for equal masses; the children's scatter below raises it to 0.238,
+//! and leaving that out makes the spectrum 0.25 too shallow.
 //! The mass spectrum of the clumps that follows, dN/dM ∝ M^{−α} with α = 1 + log₂ N / log₂(N/f),
 //! is 1.93 in molecular gas, inside the 1.6–1.9 of clump decompositions (Stutzki et al. 1998, A&A
 //! 336, 697, who derive the same β–α relation).
@@ -46,30 +48,39 @@ pub(in crate::medium) struct Shape {
     pub spread: f64,
 }
 
-/// Each phase's split, `f = √(5 · 2^{−β})` from its 3D density power spectrum P ∝ k^{−β}:
+/// Each phase's split, `f = √(2^{−β} / ⟨Σ m²⟩)` from its 3D density power spectrum P ∝ k^{−β}
+/// (⟨Σ m²⟩ = 0.238436, see the module's documentation):
 /// - **molecular gas**: β = 2.7, the projected spectrum of the Polaris Flare from 0.01 to 8 pc
 ///   (Miville-Deschênes et al. 2010, γ = −2.7 ± 0.1; Stutzki et al. 1998's −2.8 in CO), f = 0.877;
-///   floor 0.1 pc across (#11, ADR 0004).
+///   floor 0.1 pc across (#11, ADR 0004). This share is still the one for equal masses,
+///   √(5 · 2^{−β}), and gives β = 2.45; the children's scatter asks for 0.8034 (left to #47, which
+///   reworks the clouds' interiors).
 /// - **cold atomic gas**: β = 3.6, diffuse 21 cm emission (Miville-Deschênes et al. 2003, as quoted
-///   by Miville-Deschênes et al. 2007: −3.6 ± 0.2), f = 0.642; floor 0.5 pc across, the sonic scale
+///   by Miville-Deschênes et al. 2007: −3.6 ± 0.2), f = 0.588; floor 0.5 pc across, the sonic scale
 ///   at 80 K (c_s = 0.72 km s⁻¹ against δv = 0.9 km s⁻¹ (ℓ/pc)^0.56, Heyer & Brunt 2004, gives
 ///   0.67 pc), below which the gas is subsonic and smooth.
 /// - **warm atomic gas**: β = 4.0, velocity-integrated Galactic-plane H I from 6 to 130 pc (Dickey
-///   et al. 2001), f = 0.559; floor 50 pc across, its sonic scale (c_s ≈ 8 km s⁻¹: ~50 pc).
+///   et al. 2001), f = 0.512; floor 6 pc across, the smallest scale of that spectrum. Its sonic
+///   scale (c_s ≈ 8 km s⁻¹: ~50 pc) is no floor: the measured power law runs straight through it.
 /// - **warm ionised gas**: β = 11/3, the Kolmogorov electron-density spectrum (Armstrong, Rickett &
-///   Spangler 1995, as quoted by Chepurnov & Lazarian 2010), f = 0.627; floor 32 pc across, where
-///   its transonic turbulence (Hill et al. 2008: M_s ≈ 1.4–2.4 at the outer scale) turns subsonic.
+///   Spangler 1995, as quoted by Chepurnov & Lazarian 2010), f = 0.575; floor 3.2 pc across, the
+///   10¹⁷ m to which that spectrum is measured unbroken from far smaller scales.
 /// - **hot disc gas** and **hot halo gas** do not split: they are subsonic, and no density PDF or
 ///   spectrum has been measured for them (the research note's §4–5).
 pub(in crate::medium) fn shape(phase: Phase) -> Shape {
     match phase {
         Phase::Molecular => Shape { share: 0.877_192, floor_radius_pc: 0.05, spread: MASS_SPREAD },
-        Phase::ColdAtomic => Shape { share: 0.642_142, floor_radius_pc: 0.25, spread: MASS_SPREAD },
-        Phase::WarmAtomic => Shape { share: 0.559_017, floor_radius_pc: 25.0, spread: MASS_SPREAD },
-        Phase::WarmIonised => Shape { share: 0.627_475, floor_radius_pc: 16.0, spread: MASS_SPREAD },
+        Phase::ColdAtomic => Shape { share: 0.588_112, floor_radius_pc: 0.25, spread: MASS_SPREAD },
+        Phase::WarmAtomic => Shape { share: 0.511_981, floor_radius_pc: 3.0, spread: MASS_SPREAD },
+        Phase::WarmIonised => Shape { share: 0.574_679, floor_radius_pc: 1.6, spread: MASS_SPREAD },
         Phase::HotDisc | Phase::HotHalo => Shape { share: 0.0, floor_radius_pc: f64::INFINITY, spread: 0.0 },
     }
 }
+
+/// ⟨Σ m²⟩ of the relative masses m (Σ m = 1) of a clump's five children: 1/5 for equal masses, more
+/// with their lognormal scatter [`MASS_SPREAD`] (checked in the tests below).
+#[cfg(test)]
+const SQUARE_SHARE: f64 = 0.238_436;
 
 /// Lognormal scatter of sibling clump masses.
 const MASS_SPREAD: f64 = 0.5;
@@ -398,13 +409,29 @@ fn half_space_fraction(v: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use libm::{pow, sqrt};
+    use libm::pow;
+
+    /// The relative masses' ⟨Σ m²⟩ (Σ m = 1) over many clumps' children.
+    fn mean_square_share() -> f64 {
+        let clumps = 200_000;
+        (0..clumps)
+            .map(|key| {
+                let (draws, weights) = draw_children(mix(key, 46), MASS_SPREAD);
+                draws.iter().map(|(_, w)| (w / weights) * (w / weights)).sum::<f64>()
+            })
+            .sum::<f64>()
+            / clumps as f64
+    }
 
     #[test]
-    fn each_phase_s_share_gives_its_spectral_index() {
-        for (phase, beta) in [(Phase::Molecular, 2.7), (Phase::ColdAtomic, 3.6), (Phase::WarmAtomic, 4.0), (Phase::WarmIonised, 11.0 / 3.0)] {
-            let share = sqrt(CHILDREN as f64 * pow(2.0, -beta));
-            assert!((shape(phase).share - share).abs() < 1e-6, "{phase:?}: {share}");
+    fn each_diffuse_phase_s_share_gives_its_spectral_index_with_unequal_children() {
+        // A level's clumps carry ⟨Σ (f m)²⟩ of their parents' power at twice the wavenumber.
+        let square = mean_square_share();
+        assert!((square / SQUARE_SHARE - 1.0).abs() < 1e-3, "{square}");
+        for (phase, beta) in [(Phase::ColdAtomic, 3.6), (Phase::WarmAtomic, 4.0), (Phase::WarmIonised, 11.0 / 3.0)] {
+            let share = shape(phase).share;
+            let index = -libm::log2(share * share * square);
+            assert!((index - beta).abs() < 0.005, "{phase:?}: {index} against {beta}");
         }
     }
 

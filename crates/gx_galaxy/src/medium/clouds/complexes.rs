@@ -9,7 +9,7 @@
 
 use super::{CLOUD_TILE_PC, CloudIndex, CloudRecord, GRID_HALF_TILES, GRID_SIDE, MolecularCloudId, TileCell, tile_slot};
 use super::super::catalogue::{Catalogue, heliocentric};
-use crate::medium::Phase;
+use crate::medium::{Phase, dust_lane_contrast};
 use gx_core::Rng;
 use libm::exp;
 
@@ -103,7 +103,10 @@ impl CloudIndex {
                     max_z = max_z.max(z + radius_pc);
                     max_radius = max_radius.max(radius_pc);
                     let id = MolecularCloudId::complex(population.kind, tx, ty, index as u32);
-                    clouds.push(CloudRecord::new(id, population.phase, [x, y, z], radius_pc, mass_solar));
+                    let mut complex = CloudRecord::new(id, population.phase, [x, y, z], radius_pc, mass_solar);
+                    // Its gas comes from the smooth layer, whose dust carries the dust lanes there.
+                    complex.dust_per_h *= dust_lane_contrast(x, y);
+                    clouds.push(complex);
                 }
                 let len = clouds.len() as u32 - start;
                 if len > 0 {
