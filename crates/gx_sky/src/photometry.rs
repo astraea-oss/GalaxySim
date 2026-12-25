@@ -5,10 +5,12 @@
 //! A_V = 0), so the canonical Gaia photometry stays the anchor. Stars with a temperature and
 //! luminosity but no Gaia photometry use M_bol − BC_X directly.
 //!
+//! The GALEX bands add MIST colours the same way (`data/mist_ultraviolet.bin.gz`).
+//!
 //! The infrared bands carry each star's photosphere beyond Ks as a blackbody at its own
 //! temperature, scaled to its Ks flux: band-mean F_ν = F_ν(Ks) ⟨B_ν(T)⟩ / B_ν(2.16 µm, T), as AB
 //! magnitudes. Molecular bands, dusty envelopes of AGB stars and other excesses are left out.
-use crate::{SkyBand, dust::InfraredBand};
+use crate::{SkyBand, UltravioletBand, dust::InfraredBand};
 use gx_galaxy::{
     Birth,
     extinction::Band,
@@ -36,8 +38,10 @@ pub const BANDS: [Band; 13] = [
 pub(crate) const N: usize = BANDS.len();
 pub(crate) const V: usize = 2;
 const KS: usize = 7;
+/// Slots of starlight with a colour table: [`BANDS`], then the GALEX bands.
+pub(crate) const STARLIT: usize = N + UltravioletBand::ALL.len();
 /// Magnitude slots: the colour-table bands, then the infrared bands.
-pub(crate) const SLOTS: usize = N + InfraredBand::ALL.len();
+pub(crate) const SLOTS: usize = STARLIT + InfraredBand::ALL.len();
 
 pub(crate) fn slot(band: Band) -> Option<usize> {
     BANDS.iter().position(|&b| b == band)
@@ -46,14 +50,19 @@ pub(crate) fn slot(band: Band) -> Option<usize> {
 pub(crate) fn sky_slot(band: SkyBand) -> Option<usize> {
     match band {
         SkyBand::Optical(b) => slot(b),
-        SkyBand::Infrared(b) => Some(N + b.index()),
+        SkyBand::Ultraviolet(b) => Some(N + b as usize),
+        SkyBand::Infrared(b) => Some(STARLIT + b.index()),
         SkyBand::Line(_) => None,
     }
 }
 
-/// Band-integrated flux (W m⁻²) of a zero-magnitude source in any slot (AB in the infrared).
+/// Band-integrated flux (W m⁻²) of a zero-magnitude source in any slot (AB outside [`BANDS`]).
 pub(crate) fn slot_zero_flux(slot: usize) -> f64 {
-    if slot < N { zero_flux_w_m2(BANDS[slot]).unwrap() } else { 3631e-26 * InfraredBand::ALL[slot - N].frequency_width_hz() }
+    match slot {
+        s if s < N => zero_flux_w_m2(BANDS[s]).unwrap(),
+        s if s < STARLIT => 3631e-26 * UltravioletBand::ALL[s - N].frequency_width_hz(),
+        s => 3631e-26 * InfraredBand::ALL[s - STARLIT].frequency_width_hz(),
+    }
 }
 
 /// ⟨B_ν(T)⟩ over a band divided by B_ν at the Ks pivot.
@@ -83,8 +92,11 @@ pub fn frequency_width_hz(band: Band) -> Option<f64> {
     Some(299_792_458. * width * 1e-10 / (pivot * 1e-10).powi(2))
 }
 
-/// Pivot wavelength and effective width (Å) of a band in [`BANDS`], from the same SVO table.
+/// Pivot wavelength and effective width (Å) of a starlit slot, from the same SVO table.
 pub(crate) fn pivot_and_width(slot: usize) -> (f64, f64) {
+    if slot >= N {
+        return UltravioletBand::ALL[slot - N].pivot_and_width_angstrom();
+    }
     (FILTERS[slot].0, FILTERS[slot].1)
 }
 
@@ -110,16 +122,20 @@ pub fn zero_radiance(band: Band) -> Option<f64> {
     zero_flux_w_m2(band).map(|f| f * 206_264.806f64.powi(2))
 }
 
-struct Colours {
+/// Bolometric corrections in `M` bands.
+struct Colours<const M: usize> {
     feh: Vec<f64>,
     log_teff: Vec<f64>,
     logg: Vec<f64>,
-    bc: Vec<[f32; N]>,
+    bc: Vec<[f32; M]>,
 }
 
-static COLOURS: LazyLock<Colours> = LazyLock::new(|| {
+static COLOURS: LazyLock<Colours<N>> = LazyLock::new(|| read_colours(include_bytes!("../../../data/mist_colours.bin.gz")));
+static ULTRAVIOLET: LazyLock<Colours<2>> = LazyLock::new(|| read_colours(include_bytes!("../../../data/mist_ultraviolet.bin.gz")));
+
+fn read_colours<const M: usize>(table: &[u8]) -> Colours<M> {
     let mut data = Vec::new();
-    flate2::read::GzDecoder::new(&include_bytes!("../../../data/mist_colours.bin.gz")[..])
+    flate2::read::GzDecoder::new(table)
         .read_to_end(&mut data)
         .expect("colour table");
     assert_eq!(&data[..8], b"GXBC0001");
@@ -130,7 +146,7 @@ static COLOURS: LazyLock<Colours> = LazyLock::new(|| {
     };
     let mut u32s = || u32::from_le_bytes(take(4).try_into().unwrap()) as usize;
     let (metals, temperatures, gravities, bands) = (u32s(), u32s(), u32s(), u32s());
-    assert_eq!(bands, N);
+    assert_eq!(bands, M);
     let mut f64s = |n: usize| -> Vec<f64> { (0..n).map(|_| f64::from_le_bytes(take(8).try_into().unwrap())).collect() };
     let log_teff = f64s(temperatures).into_iter().map(f64::log10).collect();
     let logg = f64s(gravities);
@@ -152,7 +168,7 @@ static COLOURS: LazyLock<Colours> = LazyLock::new(|| {
         logg,
         bc,
     }
-});
+}
 
 fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
     let i = axis.partition_point(|&a| a <= x).clamp(1, axis.len() - 1) - 1;
@@ -160,13 +176,12 @@ fn bracket(axis: &[f64], x: f64) -> (usize, f64) {
 }
 
 /// Bolometric corrections, trilinear in [Fe/H], log Teff and log g, clamped to the grid.
-fn bolometric_corrections(feh: f64, teff: f64, logg: f64) -> [f64; N] {
-    let c = &*COLOURS;
+fn bolometric_corrections<const M: usize>(c: &Colours<M>, feh: f64, teff: f64, logg: f64) -> [f64; M] {
     let (i, a) = bracket(&c.feh, feh);
     let (j, b) = bracket(&c.log_teff, teff.log10());
     let (k, g) = bracket(&c.logg, logg);
     let (nt, ng) = (c.log_teff.len(), c.logg.len());
-    let mut out = [0.; N];
+    let mut out = [0.; M];
     for (di, wi) in [(0, 1. - a), (1, a)] {
         for (dj, wj) in [(0, 1. - b), (1, b)] {
             for (dk, wk) in [(0, 1. - g), (1, g)] {
@@ -186,7 +201,7 @@ fn gaia_v(star: &Star) -> Option<f64> {
     Some(star.absolute_g? + 0.02704 + c * (-0.01424 + c * (0.2156 - 0.01426 * c)))
 }
 
-/// Absolute magnitudes in slot order ([`BANDS`], then the infrared bands in AB), with bolometric
+/// Absolute magnitudes in slot order ([`BANDS`], then the GALEX and infrared bands in AB), with bolometric
 /// luminosity (L☉) and temperature (K), or None for objects without photometry.
 pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; SLOTS], f64, f64)> {
     let star = StellarGrid::get().evolve(b);
@@ -195,7 +210,8 @@ pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; SLOTS], f64, f64)>
         return None;
     };
     let logg = 4.438 + star.mass.log10() - 2. * radius.log10();
-    let bc = bolometric_corrections(b.feh, teff, logg);
+    let bc = bolometric_corrections(&COLOURS, b.feh, teff, logg);
+    let uv = bolometric_corrections(&ULTRAVIOLET, b.feh, teff, logg);
     let optical: [f64; N] = match v {
         Some(v) => std::array::from_fn(|i| v + bc[V] - bc[i]),
         None => std::array::from_fn(|i| 4.74 - 2.5 * luminosity.log10() - bc[i]),
@@ -203,7 +219,12 @@ pub(crate) fn absolute_magnitudes(b: &Birth) -> Option<([f64; SLOTS], f64, f64)>
     // Ks (Vega, 666.8 Jy) to F_ν, then AB magnitudes against 3631 Jy.
     let ks_jansky = 666.8 * 10f64.powf(-0.4 * optical[KS]);
     let magnitudes = std::array::from_fn(|i| {
-        if i < N { optical[i] } else { -2.5 * (ks_jansky * rayleigh_jeans_ratio(InfraredBand::ALL[i - N], teff) / 3631.).log10() }
+        match i {
+            i if i < N => optical[i],
+            // The same anchor as the optical bands: V where there is Gaia photometry, else M_bol.
+            i if i < STARLIT => optical[V] + bc[V] - uv[i - N],
+            i => -2.5 * (ks_jansky * rayleigh_jeans_ratio(InfraredBand::ALL[i - STARLIT], teff) / 3631.).log10(),
+        }
     });
     Some((magnitudes, luminosity, teff))
 }

@@ -142,6 +142,7 @@ impl Scattering {
                 SkyBand::Optical(b) => b.wavelength_um(),
                 SkyBand::Infrared(b) => b.wavelength_um(),
                 SkyBand::Line(b) => b.wavelength_um(),
+                SkyBand::Ultraviolet(b) => b.wavelength_um(),
             };
             if lambda > LONGEST_UM {
                 continue;

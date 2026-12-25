@@ -36,9 +36,45 @@ fn axis(rows: &Rows, pick: impl Fn(&(f64, f64, Vec<f64>)) -> f64) -> Vec<f64> {
     a
 }
 
+/// The GALEX columns, FUV and NUV (AB).
+const GALEX_COLUMNS: [usize; 2] = [6, 7];
+
+/// `gx_stats prepare-ultraviolet DIR`: `data/mist_ultraviolet.bin.gz` from the extracted `GALEX`
+/// archive in DIR, on the same grid and in the same format as the optical table.
+pub fn prepare_ultraviolet(dir: &Path) {
+    let mut body = Vec::new();
+    let mut shape = None;
+    for (tag, feh) in METALLICITIES {
+        let mut rows = read(&dir.join(format!("feh{tag}.GALEX")), &GALEX_COLUMNS);
+        rows.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        let axes = (axis(&rows, |r| r.0), axis(&rows, |r| r.1));
+        assert_eq!(axes.0.len() * axes.1.len(), rows.len(), "complete Teff × log g grid");
+        assert_eq!(shape.get_or_insert_with(|| axes.clone()), &axes);
+        body.extend_from_slice(&feh.to_le_bytes());
+        for bc in rows.iter().flat_map(|r| &r.2) {
+            body.extend_from_slice(&(*bc as f32).to_le_bytes());
+        }
+    }
+    write("data/mist_ultraviolet.bin.gz", shape.unwrap(), GALEX_COLUMNS.len(), &body);
+}
+
+fn write(name: &str, (teff, logg): (Vec<f64>, Vec<f64>), bands: usize, body: &[u8]) {
+    let mut out = b"GXBC0001".to_vec();
+    for n in [METALLICITIES.len(), teff.len(), logg.len(), bands] {
+        out.extend_from_slice(&(n as u32).to_le_bytes());
+    }
+    for v in teff.iter().chain(&logg) {
+        out.extend_from_slice(&v.to_le_bytes());
+    }
+    out.extend_from_slice(body);
+    let path = crate::root().join(name);
+    let mut gz = GzEncoder::new(Vec::new(), Compression::best());
+    gz.write_all(&out).unwrap();
+    std::fs::write(&path, gz.finish().unwrap()).unwrap();
+    eprintln!("wrote {} ({} Teff × {} log g × {} [Fe/H])", path.display(), teff.len(), logg.len(), METALLICITIES.len());
+}
+
 pub fn prepare(dir: &Path) {
-    let mut out = Vec::new();
-    out.extend_from_slice(b"GXBC0001");
     let mut body = Vec::new();
     let mut shape = None;
     for (tag, feh) in METALLICITIES {
@@ -59,17 +95,5 @@ pub fn prepare(dir: &Path) {
             }
         }
     }
-    let (teff, logg) = shape.unwrap();
-    for n in [METALLICITIES.len(), teff.len(), logg.len(), UBVRI_COLUMNS.len() + SDSS_COLUMNS.len()] {
-        out.extend_from_slice(&(n as u32).to_le_bytes());
-    }
-    for v in teff.iter().chain(&logg) {
-        out.extend_from_slice(&v.to_le_bytes());
-    }
-    out.extend_from_slice(&body);
-    let path = crate::root().join("data/mist_colours.bin.gz");
-    let mut gz = GzEncoder::new(Vec::new(), Compression::best());
-    gz.write_all(&out).unwrap();
-    std::fs::write(&path, gz.finish().unwrap()).unwrap();
-    eprintln!("wrote {} ({} Teff × {} log g × {} [Fe/H])", path.display(), teff.len(), logg.len(), METALLICITIES.len());
+    write("data/mist_colours.bin.gz", shape.unwrap(), UBVRI_COLUMNS.len() + SDSS_COLUMNS.len(), &body);
 }

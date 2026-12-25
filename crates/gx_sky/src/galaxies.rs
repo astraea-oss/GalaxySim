@@ -17,7 +17,7 @@
 //!   resolution. The rest of the integrated galaxy light (Driver et al. 2016 Table 2, [`IGL`]) is a
 //!   uniform floor, so the two together keep the measured total and nothing is counted twice.
 use crate::{Bands, ExtinctionGrid, LUMINOSITY_FUNCTIONS, Shells, WORKERS, direction, index, ray, solid_angle, thin_index};
-use crate::photometry::{N, V, pivot_and_width, slot, zero_flux_w_m2, zero_radiance};
+use crate::photometry::{STARLIT, V, pivot_and_width, slot, zero_flux_w_m2, zero_radiance};
 use gx_core::rng::Rng;
 use gx_galaxy::{
     extinction::Band,
@@ -58,21 +58,21 @@ pub(crate) struct View<'a> {
 }
 
 impl View<'_> {
-    /// Add `radiance` (W m⁻² sr⁻¹ in every band of [`BANDS`](crate::BANDS)) from `distance` pc to
+    /// Add `radiance` (W m⁻² sr⁻¹ in every starlit slot) from `distance` pc to
     /// texel i, through the Milky Way's dust in front of it.
-    fn add(&self, i: usize, distance: f64, radiance: &[f64; N], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
+    fn add(&self, i: usize, distance: f64, radiance: &[f64; STARLIT], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
         let av = self.grid.av_at(i, self.n, &self.shells.edges, distance);
         self.add_through(i, av, radiance, out, layer);
     }
 
     /// The same through a known A_V.
-    fn add_through(&self, i: usize, av: f64, radiance: &[f64; N], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
+    fn add_through(&self, i: usize, av: f64, radiance: &[f64; STARLIT], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
         self.add_through_lines(i, av, radiance, &[0.; crate::lines::LINES], out, layer);
     }
 
     /// The same with line radiance per line (W m⁻² sr⁻¹) on top, each line at its own extinction.
-    fn add_through_lines(&self, i: usize, av: f64, radiance: &[f64; N], lines: &[f64; crate::lines::LINES], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
-        let mut values = [0.; 2 * N];
+    fn add_through_lines(&self, i: usize, av: f64, radiance: &[f64; STARLIT], lines: &[f64; crate::lines::LINES], out: &mut impl FnMut(Layer, usize, &[f64]), layer: Layer) {
+        let mut values = [0.; 2 * STARLIT];
         let mut spill = Vec::new();
         let values: &mut [f64] = if self.bands.slots.len() <= values.len() {
             &mut values[..self.bands.slots.len()]
@@ -81,12 +81,12 @@ impl View<'_> {
             &mut spill
         };
         for ((v, &k), r) in values.iter_mut().zip(&self.bands.slots).zip(&self.bands.relative_extinction) {
-            // Other galaxies carry starlight in the optical and near-IR bands only: their dust
-            // emission is not modelled, so infrared slots (past N) stay dark, and line bands hold
+            // Other galaxies carry starlight in the ultraviolet to near-IR bands only: their dust
+            // emission is not modelled, so infrared slots (past STARLIT) stay dark, and line bands hold
             // no starlight.
             if let Some(k) = k
                 && av * r <= crate::OPAQUE
-                && k < N
+                && k < STARLIT
             {
                 *v = radiance[k] * 10f64.powf(-0.4 * av * r);
             }
@@ -169,16 +169,16 @@ pub(crate) fn queue<R: Send>(tasks: usize, task: impl Fn(usize) -> R + Sync) -> 
 /// bulge. A galaxy of a given B − V takes the two-population mix with that B − V, so its R to Ks
 /// and SDSS light comes from the same MIST colours as the Milky Way's.
 struct Spectra {
-    spectra: Vec<[f64; N]>,
+    spectra: Vec<[f64; STARLIT]>,
 }
 
 static SPECTRA: LazyLock<Spectra> = LazyLock::new(|| {
     let solar = 2;
-    let mut spectra: Vec<[f64; N]> = [thin_index(solar, 0, true), thin_index(solar, 0, false), 2]
+    let mut spectra: Vec<[f64; STARLIT]> = [thin_index(solar, 0, true), thin_index(solar, 0, false), 2]
         .into_iter()
         .map(|j| {
             let lf = &LUMINOSITY_FUNCTIONS[j];
-            let total: [f64; N] = std::array::from_fn(|k| *lf.prefix(k).last().unwrap());
+            let total: [f64; STARLIT] = std::array::from_fn(|k| *lf.prefix(k).last().unwrap());
             total.map(|f| f / total[V])
         })
         .collect();
@@ -190,7 +190,7 @@ const B: usize = 1;
 
 impl Spectra {
     /// Flux in every band of [`BANDS`](crate::BANDS) per unit V flux for a population of colour `b_minus_v`.
-    fn of(&self, b_minus_v: f64) -> [f64; N] {
+    fn of(&self, b_minus_v: f64) -> [f64; STARLIT] {
         let zero_ratio = zero_flux_w_m2(Band::LandoltB).unwrap() / zero_flux_w_m2(Band::LandoltV).unwrap();
         let target = zero_ratio * 10f64.powf(-0.4 * b_minus_v);
         let s = &self.spectra;
@@ -209,7 +209,7 @@ impl Spectra {
 
 /// Every band of [`BANDS`](crate::BANDS) from radiance in U, B and V: those three as given, the rest from V and
 /// the local B − V.
-fn full_spectrum(ubv: [f64; 3]) -> [f64; N] {
+fn full_spectrum(ubv: [f64; 3]) -> [f64; STARLIT] {
     let zero = |b| zero_flux_w_m2(b).unwrap();
     let b_minus_v = -2.5 * ((ubv[1] / zero(Band::LandoltB)) / (ubv[2] / zero(Band::LandoltV))).log10();
     let mut out = SPECTRA.of(b_minus_v).map(|r| r * ubv[2]);
@@ -602,9 +602,9 @@ fn dwarfs(view: &View, out: &mut impl FnMut(Layer, usize, &[f64])) {
 // Background galaxies and the extragalactic background light.
 
 /// Driver et al. 2016 (ApJ 827, 108) Table 2: integrated galaxy light λI_λ (nW m⁻² sr⁻¹) at each
-/// band's pivot wavelength (µm), best fit, u to K.
-pub const IGL: [(f64, f64); 9] =
-    [(0.356, 4.03), (0.470, 5.36), (0.618, 7.47), (0.749, 9.55), (0.895, 10.15), (1.021, 10.44), (1.252, 10.38), (1.643, 10.12), (2.150, 8.72)];
+/// band's pivot wavelength (µm), best fit, GALEX FUV and NUV, then u to K.
+pub const IGL: [(f64, f64); 11] =
+    [(0.1535, 1.45), (0.2301, 3.15), (0.356, 4.03), (0.470, 5.36), (0.618, 7.47), (0.749, 9.55), (0.895, 10.15), (1.021, 10.44), (1.252, 10.38), (1.643, 10.12), (2.150, 8.72)];
 
 /// Differential r-band (AB) galaxy counts, log₁₀ N per 0.5 mag per deg² at bin centres, from the
 /// Driver et al. 2016 Table 3 compilation: SDSS/GAMA (Wright et al. 2016) to r = 19, Subaru
@@ -698,9 +698,9 @@ pub fn background_galaxies(seed: u64, cell: usize, limit: f64) -> Vec<Background
     out
 }
 
-/// In-band radiance (W m⁻² sr⁻¹) of the integrated galaxy light in every band of [`BANDS`](crate::BANDS): λI_λ
-/// interpolated in log wavelength (held flat beyond u and K), times width over pivot.
-fn igl() -> [f64; N] {
+/// In-band radiance (W m⁻² sr⁻¹) of the integrated galaxy light in every starlit slot: λI_λ
+/// interpolated in log wavelength (held flat beyond its ends), times width over pivot.
+fn igl() -> [f64; STARLIT] {
     std::array::from_fn(|k| {
         let (pivot, width) = pivot_and_width(k);
         let um = pivot * 1e-4;
@@ -779,7 +779,7 @@ mod tests {
     fn a_population_redder_in_b_minus_v_is_redder_in_v_minus_ks() {
         let ks = slot(Band::TwoMassKs).unwrap();
         assert!(SPECTRA.of(0.9)[ks] > SPECTRA.of(0.4)[ks]);
-        let colour = |s: [f64; N]| -2.5 * (s[B] / s[V] * zero_flux_w_m2(Band::LandoltV).unwrap() / zero_flux_w_m2(Band::LandoltB).unwrap()).log10();
+        let colour = |s: [f64; STARLIT]| -2.5 * (s[B] / s[V] * zero_flux_w_m2(Band::LandoltV).unwrap() / zero_flux_w_m2(Band::LandoltB).unwrap()).log10();
         for bv in [0.45, 0.6, 0.7] {
             assert!((colour(SPECTRA.of(bv)) - bv).abs() < 1e-9, "B − V {bv}");
         }
