@@ -1103,7 +1103,7 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
         peaks_along(n, [SUN[0] - 2000.0 - length, 300.0, z], [SUN[0] - 2000.0, 300.0, z], step)
     };
     // Cold atomic complexes split down to the 0.5 pc sonic scale; warm atomic and warm ionised
-    // complexes to 50 and 32 pc (their sonic scales); hot gas is subsonic and smooth.
+    // complexes to 6 and 3.2 pc, the smallest scales of their measured spectra; hot gas is smooth.
     let cold = along(Phase::ColdAtomic, 2000.0, 0.1);
     assert!(cold > 10, "{cold} cold atomic peaks over 2 kpc");
     let warm = along(Phase::WarmAtomic, 20_000.0, 5.0);
@@ -1115,7 +1115,7 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
         assert!(hot <= 1, "{hot} {phase:?} peaks over 20 kpc");
     }
     // Below the floor every phase is smooth, even at its densest point on the line.
-    for (phase, floor) in [(Phase::ColdAtomic, 0.5), (Phase::WarmAtomic, 50.0), (Phase::WarmIonised, 32.0)] {
+    for (phase, floor) in [(Phase::ColdAtomic, 0.5), (Phase::WarmAtomic, 6.0), (Phase::WarmIonised, 3.2)] {
         let n = |p: [f64; 3]| medium.sample(p, 0.0).density[phase];
         let x = (0..20_000)
             .map(|k| SUN[0] - 4000.0 + 0.1 * k as f64)
@@ -1123,6 +1123,32 @@ fn every_phase_carries_turbulent_structure_down_to_its_own_floor() {
             .unwrap();
         let fine = peaks_along(n, [x - 0.5 * floor, 300.0, z], [x + 0.5 * floor, 300.0, z], floor / 200.0);
         assert!(fine <= 1, "{fine} {phase:?} peaks within its {floor} pc floor");
+    }
+}
+
+#[test]
+fn complexes_dust_carries_the_dust_lanes_like_the_smooth_layers() {
+    // Around the ring at 10 kpc (away from Sol, where the lanes fade out) dust per hydrogen of each
+    // atomic phase follows the lanes' ±20% (arm-to-inter-arm 1.5) wherever the gas is: in the smooth
+    // layer or in a complex (#46), which holds half the cold gas.
+    let medium = shared_medium(GOLDEN_SEED);
+    for phase in [Phase::ColdAtomic, Phase::WarmAtomic] {
+        let ratios: Vec<f64> = (0..360)
+            .filter_map(|k| {
+                let a = (k as f64).to_radians();
+                let (x, y) = (10_000.0 * a.cos(), 10_000.0 * a.sin());
+                let s = medium.sample([x, y, medium.midplane_pc(x, y)], 0.0);
+                ((x - SUN[0]).hypot(y - SUN[1]) > 2500.0).then(|| s.dust[phase] / s.density[phase])
+            })
+            .collect();
+        let mut sorted = ratios.clone();
+        sorted.sort_by(f64::total_cmp);
+        let contrast = sorted[sorted.len() - 4] / sorted[3];
+        assert!((contrast - 1.5).abs() < 0.03, "{phase:?}: lane contrast {contrast}");
+        // No jump where the ring enters a complex, beyond the lanes' own change (up to 6%) over the
+        // radius of a warm one, which carries the lanes' value at its centre.
+        let jump = ratios.windows(2).map(|w| (w[1] / w[0] - 1.0).abs()).fold(0.0, f64::max);
+        assert!(jump < 0.06, "{phase:?}: dust per H jumps by {jump}");
     }
 }
 
@@ -1323,6 +1349,61 @@ fn point_queries_report_the_filament_and_prestellar_core_they_lie_in() {
 }
 
 #[test]
+fn nearby_clouds_form_stars_at_their_published_rates() {
+    let (a, b) = (shared_medium(GOLDEN_SEED), shared_medium(OTHER_SEED));
+    // Catalogued clouds centred in a box of Galactic longitude, latitude and distance.
+    let rate = |medium: &Medium, l: (f64, f64), b: (f64, f64), d: (f64, f64)| -> f64 {
+        medium
+            .molecular_clouds()
+            .filter(|c| c.catalogued && c.zone.is_none())
+            .filter(|c| {
+                let h = [SUN[0] - c.centre_pc[0], c.centre_pc[1] - SUN[1], c.centre_pc[2] - SUN[2]];
+                let r = (h[0] * h[0] + h[1] * h[1] + h[2] * h[2]).sqrt();
+                let (lon, lat) = (h[1].atan2(h[0]).to_degrees().rem_euclid(360.0), (h[2] / r).asin().to_degrees());
+                (l.0..l.1).contains(&lon) && (b.0..b.1).contains(&lat) && (d.0..d.1).contains(&r)
+            })
+            .map(|c| c.star_formation_rate * 1.0e6)
+            .sum()
+    };
+    for medium in [a, b] {
+        // Lada, Lombardi & Alves 2010, Table 2 (10⁻⁶ M☉/yr): Orion A forms stars ten times as fast as
+        // California, a cloud as massive.
+        let orion_a = rate(medium, (205.0, 217.0), (-22.0, -16.5), (340.0, 480.0));
+        let california = rate(medium, (154.0, 170.0), (-15.0, -4.0), (380.0, 560.0));
+        assert!((orion_a - 715.0).abs() < 1e-6 && (california - 70.0).abs() < 1e-6, "{orion_a}, {california}");
+    }
+    // The other clouds' rates are the galaxy's own.
+    let unmeasured = |medium: &Medium| medium.molecular_clouds().filter(|c| c.catalogued && c.zone.is_none()).map(|c| c.star_formation_rate).sum::<f64>();
+    assert_ne!(unmeasured(a), unmeasured(b));
+}
+
+#[test]
+fn giant_clouds_are_as_compact_as_the_milky_way_s_and_keep_to_the_mid_plane() {
+    let medium = shared_medium(GOLDEN_SEED);
+    let seeded: Vec<MolecularCloud> = medium.molecular_clouds().filter(|c| !c.catalogued && c.zone.is_none()).collect();
+    let median_radius = |low: f64, high: f64| {
+        let mut radii: Vec<f64> = seeded.iter().filter(|c| (low..high).contains(&c.mass_solar)).map(|c| c.radius_pc).collect();
+        radii.sort_by(f64::total_cmp);
+        radii[radii.len() / 2]
+    };
+    // Medians of Miville-Deschênes, Murray & Lee 2017's Table 1: 96 pc for 73 clouds of 2–5×10⁶ M☉ and
+    // 33 pc for 776 of 1–2×10⁵ M☉.
+    let (giant, ordinary) = (median_radius(2.0e6, 5.0e6), median_radius(1.0e5, 2.0e5));
+    assert!((giant / 96.0 - 1.0).abs() < 0.2 && (ordinary / 33.0 - 1.0).abs() < 0.2, "{giant} pc, {ordinary} pc");
+    // Their centres' dispersion about the mid-plane at 7–8 kpc: 38–41 pc above 10⁵ M☉, 50–52 pc below.
+    let height = |low: f64, high: f64| {
+        let z: Vec<f64> = seeded
+            .iter()
+            .filter(|c| (low..high).contains(&c.mass_solar) && (6000.0..9000.0).contains(&c.centre_pc[0].hypot(c.centre_pc[1])))
+            .map(|c| c.centre_pc[2] - medium.midplane_pc(c.centre_pc[0], c.centre_pc[1]))
+            .collect();
+        (z.iter().map(|z| z * z).sum::<f64>() / z.len() as f64).sqrt()
+    };
+    let (giant, ordinary) = (height(1.0e6, 1.0e8), height(1.0e4, 1.0e5));
+    assert!(giant < 0.95 * ordinary && (45.0..56.0).contains(&ordinary), "{giant} pc, {ordinary} pc");
+}
+
+#[test]
 fn a_cloud_s_filaments_follow_its_star_formation() {
     let medium = shared_medium(GOLDEN_SEED);
     // Seeded clouds of 10⁴–10⁵ M☉, the least and the most active.
@@ -1469,7 +1550,24 @@ fn the_central_molecular_zone_holds_its_named_clouds_and_dense_turbulent_warm_ga
         let first = |m: &Medium| m.molecular_clouds().find(|c| c.zone == Some(zone) && !c.catalogued);
         let (fa, fb) = (first(&a).expect("every inner zone seeds clouds"), first(&b).unwrap());
         assert_ne!(fa, fb, "{zone:?} clouds depend on the seed");
-        assert!(a.sample(fa.centre_pc, 0.0).molecular_cloud == Some(fa.id));
+        // A cloud's centre reports the densest cloud there: always one that covers it, and the cloud
+        // itself where no other does.
+        let zone_clouds: Vec<MolecularCloud> = a.molecular_clouds().filter(|c| c.zone == Some(zone) && !c.catalogued).collect();
+        let mut alone = 0;
+        for cloud in zone_clouds.iter().take(200) {
+            let covering: Vec<_> = a
+                .molecular_clouds()
+                .filter(|o| (0..3).map(|i| (o.centre_pc[i] - cloud.centre_pc[i]).powi(2)).sum::<f64>() < o.radius_pc * o.radius_pc)
+                .map(|o| o.id)
+                .collect();
+            let found = a.sample(cloud.centre_pc, 0.0).molecular_cloud.expect("molecular gas at a cloud's centre");
+            assert!(covering.contains(&found), "{zone:?}: {found:?} at the centre of {cloud:?}");
+            if covering.len() == 1 {
+                assert_eq!(found, cloud.id);
+                alone += 1;
+            }
+        }
+        assert!(alone > 0, "{zone:?}: every one of {} clouds is covered by another", zone_clouds.len());
     }
 }
 

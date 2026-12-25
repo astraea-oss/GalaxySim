@@ -93,6 +93,8 @@ pub(super) struct StarFormation {
     pub filament_share: f64,
     /// Lognormal scatter (natural log) of filaments' masses per level of the hierarchy above them.
     pub filament_spread: f64,
+    /// The cloud's published star formation rate (M☉ yr⁻¹), if it has one.
+    published_rate: Option<f64>,
 }
 
 const DENSE_SHARE_MEDIAN: f64 = 0.013;
@@ -116,20 +118,46 @@ const CENTRAL_SUPPRESSION: f64 = 0.1;
 impl StarFormation {
     /// The state of the molecular cloud with this id and radius (pc).
     pub fn of(seed: u64, id: MolecularCloudId, radius_pc: f64) -> StarFormation {
-        let levels = levels_above_filaments(radius_pc);
+        let mut state = mix(mix(seed, id.as_u64()), STAR_FORMATION_STREAM);
+        StarFormation::with_dense_share(DENSE_SHARE_MEDIAN * exp(DENSE_SHARE_SCATTER_DEX * std::f64::consts::LN_10 * gaussian(&mut state)), radius_pc)
+    }
+
+    /// The state of a **catalogued** cloud: that of its published star formation rate, or
+    /// [`StarFormation::of`] where there is none. The rate may exceed what the cloud's dense gas could
+    /// sustain at the largest dense share, since the dust map's smoothed columns miss much of the mass
+    /// of the clouds forming most stars; it is kept as published.
+    pub fn catalogued(seed: u64, id: MolecularCloudId, radius_pc: f64, mass_solar: f64, published_rate: Option<f64>) -> StarFormation {
+        match published_rate {
+            Some(rate) => {
+                let dense_share = rate / (DENSE_GAS_RATE_PER_YR * mass_solar * TOTAL_PER_HYDROGEN);
+                StarFormation { published_rate, ..StarFormation::with_dense_share(dense_share, radius_pc) }
+            }
+            None => StarFormation::of(seed, id, radius_pc),
+        }
+    }
+
+    /// The filament settings of a cloud with this share of dense gas, at most [`DENSE_SHARE_MAX`].
+    fn with_dense_share(dense_share: f64, radius_pc: f64) -> StarFormation {
         if radius_pc < HOST_RADIUS_MIN_PC {
             return StarFormation::default();
         }
-        let mut state = mix(mix(seed, id.as_u64()), STAR_FORMATION_STREAM);
-        let share = DENSE_SHARE_MEDIAN * exp(DENSE_SHARE_SCATTER_DEX * std::f64::consts::LN_10 * gaussian(&mut state));
-        let dense_share = share.min(DENSE_SHARE_MAX);
+        let dense_share = dense_share.min(DENSE_SHARE_MAX);
+        let levels = levels_above_filaments(radius_pc);
         let activity = pow(dense_share / DENSE_SHARE_MAX, 1.0 / DENSE_SHARE_POWER);
         let between = |(quiescent, active): (f64, f64)| quiescent + (active - quiescent) * activity;
-        StarFormation { dense_share, filament_share: between(FILAMENT_SHARE), filament_spread: between(FILAMENT_SCATTER) / sqrt(levels.max(1) as f64) }
+        StarFormation {
+            dense_share,
+            filament_share: between(FILAMENT_SHARE),
+            filament_spread: between(FILAMENT_SCATTER) / sqrt(levels.max(1) as f64),
+            published_rate: None,
+        }
     }
 
     /// Star formation rate (M☉ yr⁻¹) of a cloud of hydrogen mass `mass_solar`.
     pub fn rate(&self, mass_solar: f64, central: bool) -> f64 {
+        if let Some(rate) = self.published_rate {
+            return rate;
+        }
         DENSE_GAS_RATE_PER_YR * self.dense_share * mass_solar * TOTAL_PER_HYDROGEN * if central { CENTRAL_SUPPRESSION } else { 1.0 }
     }
 }

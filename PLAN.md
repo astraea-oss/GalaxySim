@@ -222,11 +222,12 @@ you've signed off.
   a cross-check, not a source), on a scale set by Lenz et al. 2017's N_HI/E(B−V) for atomic gas.
 - Rows that need later tickets are marked pending in the scorecard: they are measured and printed
   against their range but do not fail the card. Today the Galactic-centre A_Ks waits for an inner-Galaxy
-  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, the outer molecular vertical
-  centroid waits for the gas warp (#41), and the reddened-sight-line N_H/E(B−V) stays pending: turbulent
-  structure (#46) left it near 9×10²¹. Turbulent structure (#46) adds 13 turbulence rows; the warm
-  ionised and high-latitude atomic sight-line scatter pass and the rest are pending, each with its reason (H II
-  regions #50, the Local Bubble's smooth foreground), and rows its complexes perturb are pending on #46 follow-ups. The Local Bubble (#49) brought
+  extinction law, the hot gas inside 3 kpc for an inner hot-gas profile, and the reddened-sight-line
+  N_H/E(B−V) stays pending: the phases' fixed dust per hydrogen sets it, not turbulent structure. The outer
+  molecular vertical centroid is measured in the area its CO survey covered, which cuts off the warped layer
+  toward l = 90°. Turbulent structure (#46) adds 13 turbulence rows; the warm
+  ionised structure function and sight-line scatter pass and the rest are
+  pending, each with its reason: the atomic ones on the smooth gas near Sol, the emission measure on the warm ionised layer's filling factor. The Local Bubble (#49) brought
   the low-column N_HI/E(B−V) inside its range and halved the polar reddening; the rest of the polar
   excess is the smooth layers above the bubble, which wait for the 3-D dust map to replace them within
   its range (a follow-up to #49). Two #53 rows are pending on follow-ups, not
@@ -260,10 +261,13 @@ you've signed off.
   0.02 pc. How much of a cloud is in filaments, and how unevenly, follows its star formation, drawn
   with the spread of Lee et al. 2016 and normalised so all dense gas together forms 1.7 M☉ yr⁻¹ (Lada
   et al. 2010). A cloud first splits into 48 clumps that fill it evenly, which gives its column PDF a
-  lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows. One row
-  went the other way: evenly filled giant clouds, spheres of up to 300 pc radius, thicken the
-  molecular layer at R₀ to 134 pc on average over seven seeds (154 pc at seed 42, range 102–138), and
-  it is pending until giants are flattened.
+  lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows.
+- Molecular clouds follow the measured size at a given mass, R = 31 pc (M / 10⁵ M☉)^0.37 above 2×10⁴ M☉
+  (our fit to Miville-Deschênes et al. 2017's catalogue), not their M = 36.7 R^2.2 inverted, which made
+  10⁷ M☉ clouds 300 pc in radius. They stay round: the catalogue shows no flattening up to 130 pc. A
+  cloud's centre strays from the mid-plane by the layer's published dispersion less its own, so the
+  layer is 123 pc thick at R₀ over seven seeds. Nearby clouds whose young stars have been counted form
+  stars at their published rates.
 - Supernova remnants (#52) come from the sim's own young-group stars that collapsed in the last
   15 Myr, plus field collapses and Type Ia seeded by rate (2.4 per century, 3.5:1). Truelove &
   McKee 1999 and Cioffi et al. 1988 give each remnant's size and stage until its shock slows to twice

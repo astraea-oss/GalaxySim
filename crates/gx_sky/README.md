@@ -235,8 +235,9 @@ These fail:
   catalogued clouds. That is the dust columns, not the stars.
 - Brightest sector 330° (300° expected): l = 270° is 0.27 mag too faint and
   l = 330° 0.13 too bright. This holds for every luminosity-function seed.
-- The cosecant law (pending a Local Bubble follow-up to #49), the Coalsack
-  (#48) and the diffuse galactic light share (#57) are pending.
+- The cosecant law (excess high-latitude starlight, a follow-up to #49), the Coalsack
+  (too dark with its catalogued cloud in, a follow-up to #48) and the diffuse galactic
+  light share (#57) are pending.
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
 These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
@@ -249,7 +250,7 @@ everywhere, plus a weak age tilt, so the inner disc is about as young as the
 solar circle. The Ks scale length is 2.25 kpc against 2.51, at the range's
 edge: other luminosity-function seeds give 2.34 and 2.39, inside it.
 Face-on V dimming at R₀ is 0.18 against 0.02–0.15, because young light sits in
-the dust layer. The absorbed share, 0.14, is pending until #57.
+the dust layer. The absorbed share, 0.10, is pending until #57.
 
 **`other_galaxies`** measures Sol at seed 42 with 1024² faces. For the big four it
 measures integrated V, B − V and the 25 B mag arcsec⁻² isophote's radius against RC3. It
