@@ -119,7 +119,8 @@ pub fn rows() -> Vec<Row> {
         row("outside_color_bv", "Integrated B − V (Vega)", m(LandoltB) - m(LandoltV)),
         row("outside_color_gr", "Integrated g − r (AB)", m(SdssG) - m(SdssR)),
         row("outside_color_uv", "Integrated U − V (Vega)", m(LandoltU) - m(LandoltV)),
-        row("outside_color_nuv_r", "Integrated NUV − r (AB)", view.absolute(UltravioletBand::Nuv) - m(SdssR)),
+        row("outside_color_nuv_r", "Integrated NUV − r (AB)", view.absolute(UltravioletBand::Nuv) - m(SdssR))
+            .pending("the starlight is too blue in every colour (gx_sky's README, \"Why the starlight is too blue\"): the thin disc formed too many stars in the last billion years"),
         row("outside_scale_length_v", "Face-on V disc scale length, 5–11 kpc (kpc)", view.scale_length(LandoltV) / 1000.),
         row("outside_scale_length_ks", "Face-on Ks disc scale length, 5–11 kpc (kpc)", view.scale_length(TwoMassKs) / 1000.),
         row(

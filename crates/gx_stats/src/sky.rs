@@ -235,7 +235,6 @@ pub fn rows() -> Vec<Row> {
         rows.push(match l {
             30 => sector.pending("the plane's dust toward l 30–60° (follow-up): 0.6 mag brighter than Gaia's on average over ten draws of the clouds, whichever cloud size law is used"),
             0 | 330 => sector.pending("the plane's dust toward the inner Galaxy (follow-up): the medium packs it into too few, compact clouds, so half the sight lines to 2 kpc have A_V of only 1.6–2.1, against a mean of 3.6–4.7, and starlight comes through the gaps. The sky's old 2.8° dust grid spread those clouds into sheets that hid it"),
-            120 => sector.pending("the plane's dust toward the outer Galaxy (follow-up): median A_V 1.1 to 2 kpc, little more than the smooth layers' 0.9, leaves the sector 0.4 mag brighter than Gaia's, just outside its range once the sky resolves the clouds"),
             _ => sector,
         });
     }
@@ -244,10 +243,13 @@ pub fn rows() -> Vec<Row> {
     let centres = || (0..12).map(|k| k * 30);
     let brightest = centres().min_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
     let faintest = centres().max_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
-    rows.push(row("sky_brightest_l".into(), "Centre of brightest 60° plane sector (deg)".into(), brightest as f64));
+    rows.push(
+        row("sky_brightest_l".into(), "Centre of brightest 60° plane sector (deg)".into(), brightest as f64)
+            .pending("the plane's dust toward the inner Galaxy (see sky_longitude_000 and sky_longitude_030, both too bright): the window on the centre outshines Carina's"),
+    );
     rows.push(
         row("sky_faintest_l".into(), "Centre of faintest 60° plane sector (deg)".into(), faintest as f64)
-            .pending("the plane's dust toward l 120–150° (see sky_longitude_120): that sector is too bright, so the faintest window falls one step further on"),
+            .pending("the plane's dust toward l 120–150° (follow-up): median A_V 1.1 to 2 kpc, little more than the smooth layers' 0.9, leaves that sector near the bright end of its range, so the faintest window falls one step further on"),
     );
     rows.push(row("sky_polar_bv".into(), "Median integrated B − V, |b| > 60°".into(), colour(&sky.band(0., 360., 60., 90.))));
     rows.push(row("sky_plane_bv".into(), "Median integrated B − V, |b| < 5°".into(), colour(&plane)));
@@ -272,15 +274,14 @@ pub fn rows() -> Vec<Row> {
         mu(&sky.region(0., 10., 2., 8.)) - mu(&sky.region(-10., 10., -8., -2.)),
     ));
     let flanks = [sky.region(290., 297., -3., 3.), sky.region(308., 315., -3., 3.)].concat();
+    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the v33 model had 22.26, 21.63, 21.37.
+    // The clouds behind it fall by chance: ten draws give 0.31 ± 0.25 (−0.09 to 0.79), and neither the
+    // clouds' radii, heights nor clump share (#47 follow-ups) shifts that mean by more than 0.03 ± 0.04.
     rows.push(row(
         "sky_coalsack".into(),
         "Coalsack: l 300–305°, |b| < 3° minus the flanks (mag)".into(),
         mu(&sky.region(300., 305., -3., 3.)) - mu(&flanks),
-    )
-    // Gaia's map: 21.60 inside, 20.90 (Carina) and 21.38 (Centaurus) beside it; the model 22.26, 21.63, 21.37.
-    // The clouds behind it fall by chance: ten draws give 0.31 ± 0.25 (−0.09 to 0.79), and neither the
-    // clouds' radii, heights nor clump share (#47 follow-ups) shifts that mean by more than 0.03 ± 0.04.
-    .pending("where this galaxy's seeded clouds fall behind the catalogued Coalsack: 0.79 mag deep against 0.46, but 0.31 ± 0.25 over ten draws. Median A_V there is only 0.4 to 500 pc but 3.2 to 4 kpc (2.7–2.9 beside it)"));
+    ));
     rows.push(row("sky_integrated_v".into(), "Integrated V of all starlight (mag)".into(), sky.total_v()));
     rows.push(row("sky_scattered_share".into(), "Scattered starlight / starlight".into(), sky.flux(&sky.scattered_v) / sky.flux(&sky.v)));
     rows
