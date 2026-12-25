@@ -34,7 +34,7 @@ pub mod xray;
 pub use ultraviolet::UltravioletBand;
 pub use galaxies::{BackgroundGalaxy, CELL_COLUMNS, CELL_DEG2, CELL_ROWS, COUNTS, IGL, OtherGalaxies, background_galaxies, log_counts};
 pub use lines::LineBand;
-pub use nebulae::{HiiLines, LineChecks, WarmIonisedLines, hii_lines, line_checks, remnant_sii_halpha, warm_ionised_lines};
+pub use nebulae::{HiiLines, LineChecks, RimLines, WarmIonisedLines, hii_lines, line_checks, remnant_sii_halpha, rim_lines, warm_ionised_lines};
 pub use outside::{FaceOn, face_on};
 pub use starlight::{Starlight, YoungSource, point_heating_radius_pc};
 pub use photometry::{BANDS, absolute_magnitude, frequency_width_hz, zero_flux_w_m2, zero_radiance};

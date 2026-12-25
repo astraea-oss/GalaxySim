@@ -19,7 +19,7 @@ use std::f64::consts::{PI, TAU};
 
 /// Total mass per hydrogen mass: helium's share (μ = 1.37 per hydrogen nucleus). Filaments' line
 /// masses and cores' masses include helium, as their observers report them.
-pub(super) const TOTAL_PER_HYDROGEN: f64 = 1.37;
+pub(in crate::medium) const TOTAL_PER_HYDROGEN: f64 = 1.37;
 
 /// A clump smaller than this (pc) and larger than half of it holds one filament; so does a whole
 /// cloud between this and [`HOST_RADIUS_MIN_PC`]. Filaments are then 1.5–3 pc long in all but the
@@ -283,9 +283,9 @@ impl Filament {
 /// bends are square to `d`, so t is the position along `d` and any query finds the beads it meets
 /// directly.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Crest {
+pub(super) struct Crest {
     centre: [f64; 3],
-    half_length: f64,
+    pub(super) half_length: f64,
     /// d, e₁ and e₂.
     axes: [[f64; 3]; 3],
     bow: f64,
@@ -294,7 +294,7 @@ struct Crest {
 
 impl Crest {
     #[inline]
-    fn at(&self, t: f64) -> [f64; 3] {
+    pub(super) fn at(&self, t: f64) -> [f64; 3] {
         let side = 1.0 - t * t;
         let along = [t * self.half_length, self.bow * side * self.half_length, self.bend * t * side * self.half_length];
         std::array::from_fn(|i| self.centre[i] + along[0] * self.axes[0][i] + along[1] * self.axes[1][i] + along[2] * self.axes[2][i])
@@ -306,6 +306,11 @@ impl Crest {
         (d[0] * self.axes[0][0] + d[1] * self.axes[0][1] + d[2] * self.axes[0][2]) / self.half_length
     }
 
+    /// The position along the crest nearest `p`, a point on it.
+    pub(super) fn position(&self, p: [f64; 3]) -> f64 {
+        self.along(std::array::from_fn(|i| p[i] - self.centre[i]))
+    }
+
     /// Arc length, to second order in the bends (0.5% at the largest).
     fn length(&self) -> f64 {
         2.0 * self.half_length * (1.0 + (2.0 / 3.0) * self.bow * self.bow + 0.4 * self.bend * self.bend)
@@ -313,7 +318,7 @@ impl Crest {
 }
 
 /// Equally spaced spheres of one radius along the crest.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 struct Layer {
     radius: f64,
     /// Beads lie at |t| < `reach`, so that none passes the crest's ends.
@@ -335,15 +340,16 @@ impl Layer {
 }
 
 /// A filament ready to be integrated. `gas` is the template of its spheres' records.
+#[derive(Debug)]
 pub(super) struct Thread {
-    id: FilamentId,
-    gas: CloudRecord,
-    crest: Crest,
+    pub(super) id: FilamentId,
+    pub(super) gas: CloudRecord,
+    pub(super) crest: Crest,
     layers: [Layer; 3],
-    width: f64,
-    line_mass: f64,
+    pub(super) width: f64,
+    pub(super) line_mass: f64,
     critical: f64,
-    cores: Vec<PrestellarCore>,
+    pub(super) cores: Vec<PrestellarCore>,
 }
 
 /// The densest filament and core found at a point, with their hydrogen densities (cm⁻³).
@@ -514,6 +520,36 @@ impl Thread {
         let half = (0..3).map(|i| 0.5 * (axes[i][1] - axes[i][0]) * self.crest.axes[0][i].abs()).sum::<f64>() / self.crest.half_length;
         let t = self.crest.along(centre);
         self.sum(t - half, t + half, |sphere| sphere_box(sphere, bounds))
+    }
+
+    /// The filament without its cores.
+    pub fn smooth_copy(&self) -> Thread {
+        Thread { cores: Vec::new(), ..*self }
+    }
+
+    /// Radius (pc) at which the smooth filament's density reaches zero.
+    pub fn outer_radius(&self) -> f64 {
+        self.layers[2].radius
+    }
+
+    /// The spheres of its smooth gas whose centres lie at `low ≤ t < high` along the crest.
+    pub fn stretch(&self, low: f64, high: f64) -> impl Iterator<Item = CloudRecord> + '_ {
+        self.layers.iter().flat_map(move |layer| {
+            layer.beads(self.crest.half_length, low, high).filter(move |t| (low..high).contains(t)).map(|t| self.sphere(self.crest.at(t), layer.radius, layer.bead))
+        })
+    }
+
+    /// The part of [`Thread::stretch`] that may touch gas between `near` and `far` along the crest.
+    fn stretch_near(&self, low: f64, high: f64, near: f64, far: f64) -> impl Iterator<Item = CloudRecord> + '_ {
+        self.layers.iter().flat_map(move |layer| {
+            layer.beads(self.crest.half_length, near, far).filter(move |t| (low..high).contains(t)).map(|t| self.sphere(self.crest.at(t), layer.radius, layer.bead))
+        })
+    }
+
+    /// Hydrogen density (cm⁻³) at `p` of a stretch of its smooth gas.
+    pub fn stretch_density(&self, low: f64, high: f64, p: [f64; 3]) -> f64 {
+        let t = self.crest.along(std::array::from_fn(|i| p[i] - self.crest.centre[i]));
+        self.stretch_near(low, high, t, t).map(|sphere| sphere.density_at(p)).sum()
     }
 
     pub fn describe(self) -> Filament {

@@ -8,6 +8,11 @@
 //!   local O/H, at the share of the absorbed light reached from the inner face. A density-bounded
 //!   region absorbs only 1 − its leak fraction, so it stops short of the ionisation front and has no
 //!   [S II] rim; a radiation-bounded one reaches the front, its ionised rim.
+//! - **Ionised rims** (#51), on **pillars**, **cometary globules** and the **molecular clouds** leaked
+//!   light reaches: the same models at the rim's own flux and density, entered from the stars' side,
+//!   so [O III] glows on the outside and [S II] against the cloud. A rim's density fades as
+//!   (1 + cos θ)/2 away from its stars, and its light as the square of that. They absorb all the
+//!   ionising light falling on them.
 //! - **Halos and the diffuse layer**: warm ionised gas is clumped into clouds of density n/f, so its
 //!   emission measure is n²/f per unit length (Gaensler et al. 2008's filling factor, as the medium
 //!   gives it), but no cloud is denser than thermal pressure balance with the ISM allows (Wolfire et
@@ -29,7 +34,7 @@
 //!   regions and diffuse gas already light, add nothing.
 use crate::lines::{GRIDS, IONS, Ion, Ionisation, LINES, Line, abundances, h_alpha_emissivity, oxygen, ratios};
 use crate::{Bands, ExtinctionGrid, Shells, direction, index, solid_angle};
-use gx_galaxy::medium::{HiiRegion, HiiRegionId, Medium, Phase, Remnant, RemnantId, RemnantStage};
+use gx_galaxy::medium::{HiiRegion, HiiRegionId, IonisedRim, Medium, Phase, Remnant, RemnantId, RemnantStage};
 
 type Vec3 = [f64; 3];
 
@@ -150,8 +155,10 @@ impl<'a> Diffuse<'a> {
 // ---------------------------------------------------------------------------------------------
 // Discrete emitters.
 
-/// A spherically symmetric emitter: per line, volume emissivity 4πj (erg s⁻¹ cm⁻³) at radial nodes.
+/// A spherical emitter: per line, volume emissivity 4πj (erg s⁻¹ cm⁻³) at radial nodes, the same all
+/// round or, `lit` from one direction, falling as ((1 + cos θ)/2)² from there.
 struct Sphere {
+    lit: Option<Vec3>,
     centre: Vec3,
     radius: f64,
     inner: f64,
@@ -184,9 +191,11 @@ impl Sphere {
     /// Luminosity per line (erg s⁻¹).
     fn luminosity(&self) -> [f64; LINES] {
         let dr = (self.radius - self.inner) / self.nodes.len() as f64 * PC_CM;
+        // The mean of ((1 + cos θ)/2)² over the sphere.
+        let covered = if self.lit.is_some() { 1. / 3. } else { 1. };
         let mut out = [0.; LINES];
         for (r, e) in self.nodes.iter().zip(&self.emissivity) {
-            let shell = 4. * std::f64::consts::PI * (r * PC_CM).powi(2) * dr;
+            let shell = covered * 4. * std::f64::consts::PI * (r * PC_CM).powi(2) * dr;
             for (o, x) in out.iter_mut().zip(e) {
                 *o += x * shell;
             }
@@ -195,8 +204,26 @@ impl Sphere {
     }
 
     /// ∫ 4πj dl (erg s⁻¹ cm⁻²) along a chord at impact parameter b (pc) from s0 to s1 (pc from the
-    /// closest approach).
+    /// closest approach), lit all round.
     fn chord(&self, b: f64, s0: f64, s1: f64) -> [f64; LINES] {
+        self.integrate(b, s0, s1, |_| 1.)
+    }
+
+    /// The same along direction `u`, whose closest approach is at `foot` (pc from the centre), lit as
+    /// the sphere is.
+    fn sight(&self, foot: Vec3, u: Vec3, s0: f64, s1: f64) -> [f64; LINES] {
+        let dot = |a: Vec3, b: Vec3| (0..3).map(|k| a[k] * b[k]).sum::<f64>();
+        let b = dot(foot, foot).sqrt();
+        match self.lit {
+            None => self.chord(b, s0, s1),
+            Some(star) => {
+                let (across, along) = (dot(foot, star), dot(u, star));
+                self.integrate(b, s0, s1, |s| (0.5 + 0.5 * (across + s * along) / b.hypot(s).max(1e-12)).powi(2))
+            }
+        }
+    }
+
+    fn integrate(&self, b: f64, s0: f64, s1: f64, lit: impl Fn(f64) -> f64) -> [f64; LINES] {
         let mut out = [0.; LINES];
         if s1 <= s0 {
             return out;
@@ -206,8 +233,9 @@ impl Sphere {
         for k in 0..steps {
             let s = s0 + (k as f64 + 0.5) * ds;
             let e = self.at(b.hypot(s));
+            let weight = lit(s) * ds * PC_CM;
             for (o, x) in out.iter_mut().zip(e) {
-                *o += x * ds * PC_CM;
+                *o += x * weight;
             }
         }
         out
@@ -226,48 +254,97 @@ impl Sphere {
     }
 }
 
-/// An H II region's shell, binned by recombination share into the Cloudy model it matches.
-fn hii_sphere(r: &HiiRegion) -> Option<(Sphere, [f64; LINES], f64)> {
-    let (a, big_r, peak) = (r.shell_inner_radius_pc, r.radius_pc, r.shell_density);
-    if big_r <= a || peak <= 0. {
-        return None;
+/// Gas of the medium's shell profile lit by ionising stars.
+struct LitShell {
+    centre: Vec3,
+    inner: f64,
+    outer: f64,
+    /// Peak hydrogen density (cm⁻³).
+    peak: f64,
+    /// Ionising photons cm⁻² s⁻¹ on the face the light enters, and their stars' T_eff (K).
+    flux: f64,
+    temperature_k: f64,
+    /// Share of the light it absorbs.
+    absorbed: f64,
+    /// The direction the light comes from, if it enters from outside instead of from the centre.
+    lit: Option<Vec3>,
+}
+
+impl LitShell {
+    /// Its emission, binned by recombination share into the Cloudy model it matches, with its
+    /// luminosity per line and Hα-weighted temperature (K).
+    fn sphere(&self) -> Option<(Sphere, [f64; LINES], f64)> {
+        let (a, big_r, peak) = (self.inner, self.outer, self.peak);
+        if big_r <= a || peak <= 0. || self.flux <= 0. {
+            return None;
+        }
+        let norm = ((big_r * big_r - a * a) / 2.).powi(4);
+        let density = |x: f64| peak * ((x * x - a * a) * (big_r * big_r - x * x)).powi(2) / norm;
+        let nodes = gauss_nodes(a, big_r, NODES);
+        let weights: Vec<f64> = nodes.iter().map(|&x| density(x).powi(2) * x * x).collect();
+        let volume: f64 = nodes.iter().map(|&x| x * x).sum();
+        let total: f64 = weights.iter().sum();
+        let rms = (total / volume).sqrt();
+        let log_u = (self.flux / (rms * LIGHT_CM_S)).log10();
+        let galactic_radius = self.centre[0].hypot(self.centre[1]);
+        let bins = GRIDS.hii(self.temperature_k, log_u, oxygen(galactic_radius));
+        let edges: Vec<f64> = bins.iter().scan(0., |c, b| { *c += b[IONS + 1]; Some(*c) }).collect();
+        let abundance = abundances(galactic_radius);
+        let mut cumulative = 0.;
+        let mut temperature = (0., 0.);
+        let emissivity = nodes
+            .iter()
+            .zip(&weights)
+            .map(|(&x, &w)| {
+                let within = (cumulative + 0.5 * w) / total;
+                cumulative += w;
+                let q = self.absorbed * if self.lit.is_some() { 1. - within } else { within };
+                let bin = &bins[edges.partition_point(|&e| e < q).min(bins.len() - 1)];
+                let state = Ionisation { fractions: std::array::from_fn(|k| bin[k]), temperature: bin[IONS] };
+                let n = density(x);
+                let protons = n * state.fractions[Ion::HII as usize];
+                let electrons = n * (state.fractions[Ion::HII as usize] + HELIUM * state.fractions[Ion::HeII as usize]);
+                let h_alpha = protons * electrons * h_alpha_emissivity(state.temperature);
+                temperature.0 += h_alpha * x * x * state.temperature;
+                temperature.1 += h_alpha * x * x;
+                ratios(&state, electrons, abundance).map(|k| k * h_alpha)
+            })
+            .collect();
+        let sphere = Sphere { lit: self.lit, centre: self.centre, radius: big_r, inner: a, nodes, emissivity };
+        let luminosity = sphere.luminosity();
+        Some((sphere, luminosity, temperature.0 / temperature.1.max(f64::MIN_POSITIVE)))
     }
-    let norm = ((big_r * big_r - a * a) / 2.).powi(4);
-    let density = |x: f64| peak * ((x * x - a * a) * (big_r * big_r - x * x)).powi(2) / norm;
-    let nodes = gauss_nodes(a, big_r, NODES);
-    let weights: Vec<f64> = nodes.iter().map(|&x| density(x).powi(2) * x * x).collect();
-    let volume: f64 = nodes.iter().map(|&x| x * x).sum();
-    let rms = (weights.iter().sum::<f64>() / volume).sqrt();
-    let inner_cm = a.max(1e-3 * big_r) * PC_CM;
-    let log_u = (r.ionising_photons_per_s / (4. * std::f64::consts::PI * inner_cm * inner_cm * rms * LIGHT_CM_S)).log10();
-    let galactic_radius = r.centre_pc[0].hypot(r.centre_pc[1]);
-    let bins = GRIDS.hii(r.ionising_temperature_k, log_u, oxygen(galactic_radius));
-    let edges: Vec<f64> = bins.iter().scan(0., |c, b| { *c += b[IONS + 1]; Some(*c) }).collect();
-    let total: f64 = weights.iter().sum();
-    let absorbed = 1. - r.leak_fraction;
-    let abundance = abundances(galactic_radius);
-    let mut cumulative = 0.;
-    let mut temperature = (0., 0.);
-    let emissivity = nodes
-        .iter()
-        .zip(&weights)
-        .map(|(&x, &w)| {
-            let q = absorbed * (cumulative + 0.5 * w) / total;
-            cumulative += w;
-            let bin = &bins[edges.partition_point(|&e| e < q).min(bins.len() - 1)];
-            let state = Ionisation { fractions: std::array::from_fn(|k| bin[k]), temperature: bin[IONS] };
-            let n = density(x);
-            let protons = n * state.fractions[Ion::HII as usize];
-            let electrons = n * (state.fractions[Ion::HII as usize] + HELIUM * state.fractions[Ion::HeII as usize]);
-            let h_alpha = protons * electrons * h_alpha_emissivity(state.temperature);
-            temperature.0 += h_alpha * x * x * state.temperature;
-            temperature.1 += h_alpha * x * x;
-            ratios(&state, electrons, abundance).map(|k| k * h_alpha)
-        })
-        .collect();
-    let sphere = Sphere { centre: r.centre_pc, radius: big_r, inner: a, nodes, emissivity };
-    let luminosity = sphere.luminosity();
-    Some((sphere, luminosity, temperature.0 / temperature.1.max(f64::MIN_POSITIVE)))
+}
+
+/// An H II region's shell.
+fn hii_sphere(r: &HiiRegion) -> Option<(Sphere, [f64; LINES], f64)> {
+    let inner_cm = r.shell_inner_radius_pc.max(1e-3 * r.radius_pc) * PC_CM;
+    LitShell {
+        centre: r.centre_pc,
+        inner: r.shell_inner_radius_pc,
+        outer: r.radius_pc,
+        peak: r.shell_density,
+        flux: r.ionising_photons_per_s / (4. * std::f64::consts::PI * inner_cm * inner_cm),
+        temperature_k: r.ionising_temperature_k,
+        absorbed: 1. - r.leak_fraction,
+        lit: None,
+    }
+    .sphere()
+}
+
+/// The ionised rim of a pillar, globule or cloud.
+fn rim_sphere(r: &IonisedRim) -> Option<(Sphere, [f64; LINES], f64)> {
+    LitShell {
+        centre: r.centre_pc,
+        inner: r.radius_pc,
+        outer: r.outer_radius_pc,
+        peak: r.density,
+        flux: r.ionising_flux,
+        temperature_k: r.ionising_temperature_k,
+        absorbed: 1.,
+        lit: Some(r.toward_stars),
+    }
+    .sphere()
 }
 
 /// The halo of warm ionised gas an H II region's leaked light ionises: a (1 − r²/R²)² ball.
@@ -291,7 +368,7 @@ fn halo_sphere(m: &Medium, r: &HiiRegion, hardness: f64) -> Option<Sphere> {
             ratio.map(|k| k * h_alpha)
         })
         .collect();
-    Some(Sphere { centre: c, radius: big_r, inner: 0., nodes, emissivity })
+    Some(Sphere { lit: None, centre: c, radius: big_r, inner: 0., nodes, emissivity })
 }
 
 /// The cooling shell of a radiative supernova remnant.
@@ -305,7 +382,7 @@ fn remnant_sphere(r: &Remnant) -> Option<Sphere> {
     let volume = 4. / 3. * std::f64::consts::PI * (r.radius_pc.powi(3) - inner.powi(3)) * PC_CM.powi(3);
     let nodes = gauss_nodes(inner, r.radius_pc, 8);
     let emissivity = vec![per_gram.map(|e| e * swept / volume); nodes.len()];
-    Some(Sphere { centre: r.centre_pc, radius: r.radius_pc, inner, nodes, emissivity })
+    Some(Sphere { lit: None, centre: r.centre_pc, radius: r.radius_pc, inner, nodes, emissivity })
 }
 
 /// Line radiance (erg s⁻¹ cm⁻² sr⁻¹ per line, before extinction) a sphere adds to each texel it
@@ -327,7 +404,7 @@ fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
         let i = index(toward, n);
         return vec![(i, flux.map(|f| f / solid_angle(i, n)))];
     }
-    let profile = (!inside).then(|| sphere.profile());
+    let profile = (!inside && sphere.lit.is_none()).then(|| sphere.profile());
     let mut out = Vec::new();
     for i in crate::galaxies::texels_near(toward, angle + texel, n) {
         let u = direction(i, n);
@@ -343,8 +420,11 @@ fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
                 let t = x - k as f64;
                 std::array::from_fn(|l| p[k][l] * (1. - t) + p[k + 1][l] * t)
             }
-            // From the observer (at −along from the closest approach) to the far side.
-            None => sphere.chord(b, -along, (sphere.radius * sphere.radius - b * b).max(0.).sqrt()),
+            // From the near side, or the observer (at −along from the closest approach), to the far side.
+            None => {
+                let half = (sphere.radius * sphere.radius - b * b).max(0.).sqrt();
+                sphere.sight(std::array::from_fn(|k| along * u[k] - delta[k]), u, (-along).max(-half), half)
+            }
         };
         out.push((i, column.map(|c| c / four_pi)));
     }
@@ -363,21 +443,24 @@ fn splat(sphere: &Sphere, o: Vec3, n: usize) -> Vec<(usize, [f64; LINES])> {
     out
 }
 
-/// Add every H II region, halo and radiative remnant to the cubes, each dimmed by the dust in front
+/// Add every H II region, halo, ionised rim and radiative remnant to the cubes, each dimmed by the dust in front
 /// of its centre; the nearest distance (pc) to any of them.
 pub(crate) fn render(m: &Medium, o: Vec3, n: usize, bands: &Bands, grid: &ExtinctionGrid, shells: &Shells, cubes: &mut [Vec<f64>]) -> f64 {
     let hardness = leaked_temperature(m);
     let regions: Vec<HiiRegion> = m.hii_regions().collect();
     let remnants: Vec<Remnant> = m.remnants().collect();
-    let tasks = 2 * regions.len() + remnants.len();
+    let rims: Vec<IonisedRim> = m.ionised_rims().collect();
+    let tasks = 2 * regions.len() + remnants.len() + rims.len();
     let nb = bands.slots.len();
     let results = crate::galaxies::queue(tasks, |t| {
         let sphere = if t < regions.len() {
             hii_sphere(&regions[t]).map(|s| s.0)
         } else if t < 2 * regions.len() {
             halo_sphere(m, &regions[t - regions.len()], hardness)
-        } else {
+        } else if t < 2 * regions.len() + remnants.len() {
             remnant_sphere(&remnants[t - 2 * regions.len()])
+        } else {
+            rim_sphere(&rims[t - 2 * regions.len() - remnants.len()]).map(|s| s.0)
         };
         let Some(sphere) = sphere else { return (f64::INFINITY, Vec::new()) };
         let delta: Vec3 = std::array::from_fn(|k| sphere.centre[k] - o[k]);
@@ -497,6 +580,57 @@ pub fn hii_lines(m: &Medium) -> Vec<HiiLines> {
     .collect()
 }
 
+/// The lines of one **ionised rim**.
+#[derive(Clone, Copy, Debug)]
+pub struct RimLines {
+    pub rim: IonisedRim,
+    /// Hα luminosity (erg s⁻¹).
+    pub h_alpha_erg_s: f64,
+    /// Hα surface brightness (erg s⁻¹ cm⁻² sr⁻¹) of its lit face, seen from its stars, and at the
+    /// brightest place of its limb, seen from the side.
+    pub face_brightness: f64,
+    pub limb_brightness: f64,
+    /// Line ratios to Hα (energy units) of the whole rim.
+    pub s_ii: f64,
+    pub o_iii_5007: f64,
+}
+
+/// Every **ionised rim**'s lines, in the medium's order.
+pub fn rim_lines(m: &Medium) -> Vec<RimLines> {
+    let rims: Vec<IonisedRim> = m.ionised_rims().collect();
+    crate::galaxies::queue(rims.len(), |k| {
+        let (sphere, l, _) = rim_sphere(&rims[k])?;
+        let star = rims[k].toward_stars;
+        let ha = l[Line::HAlpha.index()];
+        let four_pi = 4. * std::f64::consts::PI;
+        let brightness = |foot: Vec3, u: Vec3, s0: f64, s1: f64| sphere.sight(foot, u, s0, s1)[Line::HAlpha.index()] / four_pi;
+        let face = brightness([0.; 3], star, sphere.inner, sphere.radius);
+        // Any direction square to the stars'.
+        let helper: Vec3 = if star[2].abs() < 0.7 { [0., 0., 1.] } else { [1., 0., 0.] };
+        let side: Vec3 = [star[1] * helper[2] - star[2] * helper[1], star[2] * helper[0] - star[0] * helper[2], star[0] * helper[1] - star[1] * helper[0]];
+        let length = side.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let side = side.map(|x| x / length);
+        let limb = (0..16)
+            .map(|k| {
+                let b = sphere.inner + (sphere.radius - sphere.inner) * (k as f64 + 0.5) / 16.;
+                let half = (sphere.radius * sphere.radius - b * b).max(0.).sqrt();
+                brightness(star.map(|x| x * b), side, -half, half)
+            })
+            .fold(0., f64::max);
+        Some(RimLines {
+            rim: rims[k],
+            h_alpha_erg_s: ha,
+            face_brightness: face,
+            limb_brightness: limb,
+            s_ii: (l[Line::SII6716.index()] + l[Line::SII6731.index()]) / ha,
+            o_iii_5007: l[Line::OIII5007.index()] / ha,
+        })
+    })
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
 /// The lines of the diffuse warm ionised gas at a point.
 #[derive(Clone, Copy, Debug)]
 pub struct WarmIonisedLines {
@@ -573,5 +707,58 @@ pub fn line_checks() -> LineChecks {
         h_alpha_over_h_beta: 1. / r[Line::HBeta.index()],
         o_iii_doublet: r[Line::OIII5007.index()] / r[Line::OIII4959.index()],
         s_ii_doublet: [doublet(1.), doublet(1e3), doublet(1e4)],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Energy (erg) of an Hα photon.
+    const H_ALPHA_ERG: f64 = 6.626_070_15e-27 * LIGHT_CM_S / 6562.8e-8;
+
+    #[test]
+    fn ionised_rims_glow_in_h_alpha_with_the_light_that_falls_on_them() {
+        let medium = Medium::shared(42);
+        let rims = rim_lines(&medium);
+        assert_eq!(rims.len(), medium.ionised_rims().count());
+        // Where the light is not so faint that it leaves the gas partly neutral.
+        let bright = |r: &&RimLines| r.rim.ionising_flux > 1e-4 * r.rim.density * LIGHT_CM_S;
+        for r in rims.iter().filter(bright).step_by(97) {
+            // Case B turns 0.45 of the ionising photons into Hα (Osterbrock & Ferland 2006); a rim fading as
+            // (1 + cos θ)/2 recombines its facing flux over 4π/3 r², r in the middle of the rim. Helium's
+            // electrons add 9%, and gas at 5000 K, in the metal-rich inner disc, recombines 1.5 times as
+            // fast as the 10⁴ K the density is set at: 0.74 at most.
+            let middle = 0.5 * (r.rim.radius_pc + r.rim.outer_radius_pc) * PC_CM;
+            let photons = r.rim.ionising_flux * 4. / 3. * std::f64::consts::PI * middle * middle;
+            let share = r.h_alpha_erg_s / H_ALPHA_ERG / photons;
+            assert!((0.4..0.74).contains(&share), "{share} Hα photons per ionising photon on {:?}", r.rim);
+            assert!(r.limb_brightness > r.face_brightness, "limb brightening on {:?}", r.rim);
+        }
+    }
+
+    #[test]
+    fn a_rim_s_image_faces_its_stars_and_keeps_its_flux() {
+        let medium = Medium::shared(42);
+        let rim = medium.ionised_rims().max_by(|a, b| a.radius_pc.total_cmp(&b.radius_pc)).unwrap();
+        let (sphere, luminosity, _) = rim_sphere(&rim).unwrap();
+        // From the side, near enough to resolve it.
+        let star = rim.toward_stars;
+        let helper: Vec3 = if star[2].abs() < 0.7 { [0., 0., 1.] } else { [1., 0., 0.] };
+        let side: Vec3 = [star[1] * helper[2] - star[2] * helper[1], star[2] * helper[0] - star[0] * helper[2], star[0] * helper[1] - star[1] * helper[0]];
+        let length = side.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let d = 5. * rim.radius_pc;
+        let from: Vec3 = std::array::from_fn(|k| rim.centre_pc[k] + d * side[k] / length);
+        let n = 128;
+        let (mut near, mut far, mut flux) = (0., 0., 0.);
+        for (i, lines) in splat(&sphere, from, n) {
+            let light = lines[Line::HAlpha.index()] * solid_angle(i, n);
+            let u = direction(i, n);
+            if (0..3).map(|k| u[k] * star[k]).sum::<f64>() > 0. { near += light } else { far += light }
+            flux += light;
+        }
+        assert!(near > 5. * far, "{near} on the stars' side against {far} behind");
+        let expected = luminosity[Line::HAlpha.index()] / (4. * std::f64::consts::PI * (d * PC_CM).powi(2));
+        assert!((flux / expected - 1.).abs() < 1e-9, "{flux} of {expected}");
     }
 }
