@@ -13,6 +13,7 @@ use gx_galaxy::{
     medium::Medium,
     model::{self, POPULATIONS},
     sampler::cell_births,
+    stellar::StellarGrid,
 };
 use std::sync::LazyLock;
 use scatter::Scattering;
@@ -401,11 +402,30 @@ impl AgeWindow {
     }
 }
 
-/// Share of mass draws that follow the IMF; the rest are log-uniform over [`BRIGHT_MASSES`].
+/// Shares of the mass draws that follow the IMF and that sample evolved stars ([`EVOLVED_SPAN`]); the
+/// rest are log-uniform over [`BRIGHT_MASSES`].
 const IMF_DRAWS: f64 = 0.2;
-/// Masses (M☉) the remaining draws cover: the turnoff, giants and massive stars, whose short
+const EVOLVED_DRAWS: f64 = 0.4;
+/// Masses (M☉) the log-uniform draws cover: the turnoff, giants and massive stars, whose short
 /// bright phases carry most of the light but too few IMF draws to sample them.
 const BRIGHT_MASSES: (f64, f64) = (0.5, 120.);
+/// The evolved draws: masses below the heaviest star still alive at the draw's age and [Fe/H], by a
+/// share of it log-uniform over this span. The tip of the giant branches fits in the last 0.1% of
+/// mass yet gives most of the near-infrared light: without these draws a thin-disc node's Ks light
+/// varied by 12–24% between sampling seeds.
+const EVOLVED_SPAN: (f64, f64) = (1e-6, 0.3);
+
+/// The heaviest star (M☉, within [`BRIGHT_MASSES`]) of this birth's age and [Fe/H] that is not yet a
+/// remnant.
+fn heaviest_living(birth: &mut Birth) -> f64 {
+    let (mut low, mut high) = BRIGHT_MASSES;
+    let grid = StellarGrid::get();
+    for _ in 0..32 {
+        birth.initial_mass = (low * high).sqrt();
+        if grid.pre_remnant_end_gyr(birth) > birth.age_gyr { low = birth.initial_mass } else { high = birth.initial_mass }
+    }
+    low
+}
 
 fn imf_density(mass: f64) -> f64 {
     let h = mass * 1e-6;
@@ -413,20 +433,29 @@ fn imf_density(mass: f64) -> f64 {
 }
 
 /// Mass and importance weight (stars it stands for, in draws) of stratified draw i of n: a share
-/// [`IMF_DRAWS`] stratified in the IMF and the rest stratified in log mass over [`BRIGHT_MASSES`],
-/// each weighted by the IMF over the mixture's density, so weighted sums are IMF averages.
-fn mass_draw(i: usize, n: usize, jitter: f64) -> (f64, f64) {
+/// [`IMF_DRAWS`] stratified in the IMF, a share [`EVOLVED_DRAWS`] just below `heaviest`
+/// ([`EVOLVED_SPAN`]) and the rest stratified in log mass over [`BRIGHT_MASSES`], each weighted by
+/// the IMF over the mixture's density, so weighted sums are IMF averages.
+fn mass_draw(i: usize, n: usize, jitter: f64, heaviest: f64) -> (f64, f64) {
     let imf_draws = (IMF_DRAWS * n as f64) as usize;
+    let evolved_draws = (EVOLVED_DRAWS * n as f64) as usize;
+    let bright_draws = n - imf_draws - evolved_draws;
     let (low, high) = BRIGHT_MASSES;
+    let (nearest, farthest) = EVOLVED_SPAN;
+    let stratum = |k: usize, of: usize| (k as f64 + jitter) / of as f64;
     let mass = if i < imf_draws {
-        model::initial_mass((i as f64 + jitter) / imf_draws as f64)
+        model::initial_mass(stratum(i, imf_draws))
+    } else if i < imf_draws + evolved_draws {
+        heaviest * (1. - nearest * (farthest / nearest).powf(stratum(i - imf_draws, evolved_draws)))
     } else {
-        low * (high / low).powf((i - imf_draws) as f64 / (n - imf_draws) as f64 + jitter / (n - imf_draws) as f64)
+        low * (high / low).powf(stratum(i - imf_draws - evolved_draws, bright_draws))
     };
-    let a = imf_draws as f64 / n as f64;
+    let share = |draws: usize| draws as f64 / n as f64;
     let bright = if (low..=high).contains(&mass) { 1. / (mass * (high / low).ln()) } else { 0. };
+    let below = heaviest - mass;
+    let evolved = if (nearest..=farthest).contains(&(below / heaviest)) { 1. / (below * (farthest / nearest).ln()) } else { 0. };
     let imf = imf_density(mass);
-    (mass, imf / (a * imf + (1. - a) * bright))
+    (mass, imf / (share(imf_draws) * imf + share(evolved_draws) * evolved + share(bright_draws) * bright))
 }
 
 /// A component's luminosity function. Masses are importance-sampled ([`mass_draw`]). Thin-disc nodes draw ages
@@ -447,17 +476,17 @@ fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64)
     }
     let mut samples = Vec::new();
     for i in 0..draws {
-        let (mass, weight) = mass_draw(i, draws, rng.random());
+        let jitter = rng.random();
         let age_gyr = match &window {
             Some(w) => w.age((order[i] as f64 + rng.random()) / draws as f64),
             None => model::sample_age(p, 0., 0., |_, _| rng.random()),
         };
-        let birth = Birth {
+        let mut birth = Birth {
             cell: [0; 3],
             population: p as u8,
             index: i as i64,
             position_pc: model::SUN,
-            initial_mass: mass,
+            initial_mass: 0.,
             age_gyr,
             feh: rng.gauss(profile.mean_feh, profile.sigma_feh) + iron,
             group_id: None,
@@ -466,6 +495,8 @@ fn luminosity_function(component: Component, node: Option<(f64, f64)>, key: i64)
             orbit: None,
             evolution: Default::default(),
         };
+        let (mass, weight) = mass_draw(i, draws, jitter, heaviest_living(&mut birth));
+        birth.initial_mass = mass;
         if let Some(m) = absolute_magnitudes(&birth) {
             samples.push((m, weight));
         }
@@ -1306,10 +1337,10 @@ mod tests {
 
     /// A thin-disc luminosity function stands for every star around its node, so its light per star
     /// must not hinge on which few massive or evolved stars its draws happen to hit: two independent
-    /// samplings of a node agree, to 10 % in U, B and V and 30 % in Ks (a few TP-AGB stars carry it).
+    /// samplings of a node agree, to 10 % in U, B, V and Ks.
     #[test]
     fn thin_disc_light_per_star_does_not_depend_on_the_sampling_seed() {
-        let bands = [(0, "U", 0.1), (1, "B", 0.1), (2, "V", 0.1), (7, "Ks", 0.3)];
+        let bands = [(0, "U", 0.1), (1, "B", 0.1), (2, "V", 0.1), (7, "Ks", 0.1)];
         for node in [(model::SUN[0], 0.), (6500., 150.), (15000., 150.), (10000., 400.)] {
             for component in [Component::Thin, Component::YoungThin] {
                 let (a, b) = (luminosity_function(component, Some(node), 1), luminosity_function(component, Some(node), 2));

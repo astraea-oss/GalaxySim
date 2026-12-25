@@ -41,15 +41,39 @@ fn galactic(l: f64, b: f64) -> [f64; 3] {
     [-b.cos() * l.cos(), b.cos() * l.sin(), b.sin()]
 }
 
-/// Integrated starlight in B and V from Sol (stars resolved by the bake added back, the dust-
+/// Integrated starlight in V and the colour bands from Sol (stars resolved by the bake added back, the dust-
 /// scattered light taken out, as in the Gaia and Hipparcos star map), sampled in Galactic
 /// coordinates on equal solid angle (uniform in longitude and sin latitude), and the scattered
 /// light in V.
 struct SolSky {
     n: usize,
-    b: Vec<f32>,
+    /// Integrated starlight in each of [`COLOUR_BANDS`].
+    colour: Vec<Vec<f32>>,
     v: Vec<f32>,
     scattered_v: Vec<f32>,
+}
+
+/// The bands Gaia's BP and RP light is made from.
+const COLOUR_BANDS: [Band; 6] = [Band::SdssU, Band::LandoltB, Band::LandoltV, Band::SdssR, Band::SdssI, Band::SdssZ];
+const V: usize = 2;
+/// Gaia EDR3 BP and RP flux (in units of a Vega zero-magnitude source) from the fluxes in
+/// [`COLOUR_BANDS`] (in units of each band's zero-magnitude source): non-negative least squares on the MIST
+/// v1.2 bolometric corrections (2800–30 000 K, log g −0.5 to 5.5, [Fe/H] −2 to +0.5, A_V 0–4),
+/// which they fit to 0.01 mag RMS in BP − RP. Linear in flux, so they hold for the summed light of any
+/// mixture of stars.
+const BP: [f64; 6] = [0.0776, 0.4043, 0.4012, 0.1664, 0., 0.];
+const RP: [f64; 6] = [0., 0., 0., 0.1391, 0.9, 0.3486];
+
+/// B − V as the Gaia star map of #7 measured it: the BP − RP colour of a pixel's *summed* light put
+/// through the relations for single stars of Gaia DR3 documentation Table 5.9, (G − V) − (G − B). The
+/// relations are curved, so on a mix of blue and red stars this reads redder than the light's own
+/// B − V, by about 0.13 mag for the solar neighbourhood's.
+fn gaia_b_minus_v(flux: [f64; 6]) -> f64 {
+    let sum = |weights: [f64; 6]| weights.iter().zip(flux).map(|(w, f)| w * f).sum::<f64>();
+    let x = -2.5 * (sum(BP) / sum(RP)).log10();
+    let g_minus_v = -0.02704 + x * (0.01424 + x * (-0.2156 + x * 0.01426));
+    let g_minus_b = 0.01448 + x * (-0.6874 + x * (-0.3604 + x * (0.06718 - x * 0.006061)));
+    g_minus_v - g_minus_b
 }
 
 /// Leinert et al. 1998 Table 2 via Nawar et al. 2010: S10(V) = 10^(−0.4(μ_V − 27.78)).
@@ -62,17 +86,16 @@ impl SolSky {
         // About Gaia's HEALPix level-5 pixels (1.8°) at the face centre.
         let n = 64;
         let mut r = request(42, n, SUN);
-        r.bands = vec![Band::LandoltB.into(), Band::LandoltV.into()];
+        r.bands = COLOUR_BANDS.iter().map(|&b| b.into()).collect();
         let sky = bake(&r);
         let scattered = sky.scattered_w_m2_sr.clone();
-        let mut cubes = sky.into_integrated().into_iter().zip(&scattered).map(|(c, s)| c.iter().zip(s).map(|(a, b)| a - b).collect::<Vec<f32>>());
-        let (b, v) = (cubes.next().unwrap(), cubes.next().unwrap());
-        Self { n, b, v, scattered_v: scattered[1].clone() }
+        let colour: Vec<Vec<f32>> = sky.into_integrated().into_iter().zip(&scattered).map(|(c, s)| c.iter().zip(s).map(|(a, b)| a - b).collect()).collect();
+        Self { n, v: colour[V].clone(), colour, scattered_v: scattered[V].clone() }
     }
     /// Texels sampled in longitude [l0, l1) and latitude [b0, b1] (degrees), each with its
-    /// V surface brightness (mag/arcsec²) and B − V.
+    /// V surface brightness (mag/arcsec²) and B − V ([`gaia_b_minus_v`]).
     fn region(&self, l0: f64, l1: f64, b0: f64, b1: f64) -> Vec<(f64, f64)> {
-        let (zero_b, zero_v) = (zero_radiance(Band::LandoltB).unwrap(), zero_radiance(Band::LandoltV).unwrap());
+        let zero = COLOUR_BANDS.map(|b| zero_radiance(b).unwrap());
         let (s0, s1) = (b0.to_radians().sin(), b1.to_radians().sin());
         let steps = ((l1 - l0) * 2.).round() as usize;
         let mut out = Vec::new();
@@ -81,8 +104,8 @@ impl SolSky {
             for j in 0..40 {
                 let b = (s0 + (s1 - s0) * (j as f64 + 0.5) / 40.).asin();
                 let t = index(galactic(l, b), self.n);
-                let (fb, fv) = (self.b[t] as f64 / zero_b, self.v[t] as f64 / zero_v);
-                out.push((-2.5 * fv.log10(), -2.5 * (fb / fv).log10()));
+                let flux: [f64; 6] = std::array::from_fn(|k| f64::from(self.colour[k][t]) / zero[k]);
+                out.push((-2.5 * flux[V].log10(), gaia_b_minus_v(flux)));
             }
         }
         out
@@ -293,4 +316,40 @@ fn every_sky_row_is_judged_and_the_brightness_profile_matches_gaia() {
     for row in &results {
         assert!(row["citation"].is_string() && row["rust"].is_number());
     }
+}
+
+/// The study's colour is right for a star and too red for a mixture of stars.
+#[test]
+fn gaia_colours_hold_for_single_stars_and_read_mixtures_too_red() {
+    // (mass, age): an A star, the Sun and a red giant of the solar neighbourhood.
+    let stars = [(2., 0.3), (1., 4.6), (1.36, 3.9)].map(|(initial_mass, age_gyr)| {
+        let birth = gx_galaxy::Birth {
+            cell: [0; 3],
+            population: 0,
+            index: 0,
+            position_pc: SUN,
+            initial_mass,
+            age_gyr,
+            feh: 0.,
+            group_id: None,
+            component: 0,
+            system_size: 1,
+            orbit: None,
+            evolution: Default::default(),
+        };
+        COLOUR_BANDS.map(|b| 10f64.powf(-0.4 * gx_sky::absolute_magnitude(&birth, b).unwrap()))
+    });
+    let b_minus_v = |f: [f64; 6]| -2.5 * (f[1] / f[V]).log10();
+    let [a, sun, giant] = stars;
+    assert!(b_minus_v(a) < 0.2 && b_minus_v(giant) > 0.9);
+    // Within the relations' own scatter (σ = 0.063 mag in G − B).
+    for f in [a, sun] {
+        assert!((gaia_b_minus_v(f) - b_minus_v(f)).abs() < 0.063, "{} vs {}", gaia_b_minus_v(f), b_minus_v(f));
+    }
+    // For this giant the Gaia relation reads about 0.15 mag bluer than MIST's B − V, yet for the A star
+    // and the giant with equal V light it reads redder.
+    assert!(gaia_b_minus_v(giant) < b_minus_v(giant));
+    let mix = std::array::from_fn(|k| a[k] / a[V] + giant[k] / giant[V]);
+    let excess = gaia_b_minus_v(mix) - b_minus_v(mix);
+    assert!((0.05..0.2).contains(&excess), "{excess}");
 }
