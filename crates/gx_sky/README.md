@@ -58,7 +58,7 @@ starlight grid if its seed has none yet; the 60 s budget covers the grid and a V
   the same power with 1.75× the big grains' far-infrared emissivity, so it
   emits colder. Each phase's dust counts as hydrogen at the table's
   dust-to-gas ratio, so the model's dust gradient shows.
-- **The starlight grid** (`Starlight::of(seed)`, ~90 s of CPU time to build on
+- **The starlight grid** (`Starlight::of(seed)`, ~160 s of CPU time to build on
   eight threads and about 260 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
   Its sources are the field luminosity functions plus every young group explicitly, with
   their ionising light reprocessed as Case B line light. It convolves them by
@@ -306,9 +306,9 @@ See [reference terms](../../data/README.md#sky-scorecard-references-adr-0003).
 The gallery in `reports/sky/index.html` uses fixed Sol seeds 42–61 and
 two exterior views at seed 42 (V band). The log stretch belongs only to the
 report. The timing in `reports/sky-budget.json` includes population synthesis
-and excludes file output. Starlight grid and V-only 6 × 1024² bake together took 63.8 s
-(25.2 + 38.6 s, 351 s of CPU time) on eight threads of an AMD Ryzen 9 7900X3D shared with other
-builds at load ≈ 30, the run in the report, and 80.7 s (357 s of CPU time) at load ≈ 50: over the
-60 s budget on a machine this busy, and not yet timed on an idle one.
+and excludes file output. Starlight grid and V-only 6 × 1024² bake together took 47.6 s
+(24.3 + 23.3 s, 347 s of CPU time) on eight threads of an AMD Ryzen 9 7900X3D that was otherwise
+nearly idle (load 4.5 at the start). A busy machine goes over the 60 s budget: before the grid's
+scattering orders were added it took 63.8 s at load ≈ 30 and 80.7 s at load ≈ 50.
 Each extra band adds marcher work. A mid-range eight-core machine still needs
 a fresh timing.
