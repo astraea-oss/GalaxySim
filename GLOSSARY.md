@@ -30,6 +30,10 @@ _Avoid_: absorption (it includes scattering), attenuation
 E(B−V), the difference between the **extinction** in B and in V on the extinction law's own scale, where A_V = R_V · E(B−V). Band extinctions taken at the effective wavelengths of the Landolt B and V filters differ by under 1% from it.
 _Avoid_: colour excess (in prose), E(B−V)_SFD (a map's scale, 1/0.884 of it)
 
+**Gas arms**:
+The spiral arms the gas lies on, one map shared by **molecular clouds**, the arms' **warm ionised gas**, **dust lanes** and the sources of **cosmic rays**: arms measured in the Milky Way, joined by inferred pieces where nothing is measured. The old stars' two broad arms are separate.
+_Avoid_: spiral arms (unqualified, when the stars' arms differ), four-arm pattern
+
 **Dust lane**:
 A dark band of **interstellar dust** along the inner edge of a spiral arm, about 300 pc inside the arm's gas ridge.
 _Avoid_: dust lane (for a **bar lane**), rift (for the nearby clouds seen from Sol)

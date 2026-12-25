@@ -1,5 +1,7 @@
 # v34 checks: star formation against the Milky Way (#65)
 
+Model 35 answers the question of the clouds' arms: `docs/adr/0009-gas-follows-the-measured-arms.md`.
+
 For the owner's sign-off; nothing here is signed off yet. Model version 34, measured again at `24ff4fc`
 with the dust resolved (`29b6cc6`) and the Phase 2b review's fixes; "#65" is the first measurement, at `ca7b4fa`,
 and v33 is `68ed660`. Nothing was retuned and the arm fallback was not used. The review put back published

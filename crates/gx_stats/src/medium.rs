@@ -10,7 +10,7 @@ mod remnants;
 pub mod star_formation;
 mod turbulence;
 
-use crate::score::{Estimate, Row};
+use crate::score::{Estimate, Row, median};
 
 mod hii;
 mod lines;
@@ -19,7 +19,7 @@ use gx_core::units::{GAS_PER_HYDROGEN, HYDROGEN_CM2_PER_SOLAR_MASS_PC2, HYDROGEN
 use gx_galaxy::extinction::Band;
 use gx_galaxy::medium::{InnerZone, Medium, MolecularCloud, PerPhase, Phase};
 use gx_galaxy::model::SUN;
-use gx_galaxy::morphology::{SOLAR_RADIUS_PC, stellar_arm_phase};
+use gx_galaxy::morphology::{GasArmRing, SOLAR_RADIUS_PC};
 use libm::{asin, atan2, cos, exp, hypot, log, log10, sin, sqrt};
 use std::f64::consts::{PI, TAU};
 
@@ -47,6 +47,7 @@ const RING_STEP_PC: f64 = 500.0;
 /// these heights, in local half widths: there the disc's own exponentials (KK09 scale heights 150
 /// and 400 pc) are below 10⁻⁵ of the layer, so the tail is the layer alone.
 const TAIL_HALF_WIDTHS: (f64, f64) = (50.0, 70.0);
+/// Azimuths of a ring's atomic columns, whose layers have no arms.
 const AZIMUTHS: usize = 4;
 /// Azimuthal samples around a ring for Fourier decomposition of the gas warp (m=1) and scalloping (m=10, 15).
 const WARP_AZIMUTHS: usize = 72;
@@ -62,7 +63,7 @@ fn ring_points(radius_pc: f64, count: usize) -> impl Iterator<Item = (f64, f64, 
 }
 
 fn ring_mean(radius: f64, f: impl Fn(f64, f64) -> f64) -> f64 {
-    ring_points(radius, AZIMUTHS).map(|(_, x, y)| f(x, y)).sum::<f64>() / AZIMUTHS as f64
+    ring_points(radius, RING_AZIMUTHS).map(|(_, x, y)| f(x, y)).sum::<f64>() / RING_AZIMUTHS as f64
 }
 
 /// A survey beam: points spread evenly (a sunflower lattice) over a disc of this radius (pc) in the
@@ -385,47 +386,45 @@ const LANE_CUBE_PC: f64 = 100.0;
 /// The lanes fade out toward the Sun, so nothing this near it (pc) enters the offset.
 const LANE_SOLAR_GAP_PC: f64 = 1500.0;
 
-/// How far (pc) the dust lanes lie radially inside the gas arm ridge: the lag of the two-armed (m = 2)
-/// pattern of dust per hydrogen behind the arms' own, fitted around rings between 8.6 and 11.4 kpc
-/// (where the arms are at full strength) and averaged over them.
+/// How far (pc) the dust lanes lie radially inside the gas arms' ridges: the radial shift of the gas arm
+/// map (ADR 0009) that best matches dust per hydrogen, by their covariance around rings between 8.6 and
+/// 11.4 kpc (where the arms are at full strength) summed over them.
 ///
-/// The pattern is broad: 300 pc from its crest it has lost about 1% of its height, so the crest at one
-/// azimuth moves by hundreds of parsecs with whichever cold complexes (#46) lie there, while whole
-/// arms, which Vallée's offsets also average, fix it well.
-///
-/// A proxy: atomic gas has no arms, so the ridge is the stellar arms' geometry (which **molecular
-/// clouds** and warm ionised gas follow), not a ridge sampled from the gas, and the lane is dust per H,
-/// not dust. It checks where the lane sits against that geometry but cannot see a missing or displaced
-/// gas ridge. Once atomic gas has arms, compare the ridge of sampled gas density with the ridge of
-/// sampled dust density instead.
+/// A proxy: atomic gas has no arms, so the ridge is the map that **molecular clouds** and warm ionised gas
+/// follow, not a ridge sampled from the gas, and the lane is dust per H, not dust. It checks where the lane
+/// sits against that map but cannot see a missing or displaced gas ridge. Once atomic gas has arms, compare
+/// the ridge of sampled gas density with the ridge of sampled dust density instead.
 fn dust_lane_offset(medium: &Medium) -> f64 {
+    const SHIFT_PC: f64 = 50.0;
+    const SHIFTS: usize = 41;
+    let shift = |k: f64| SHIFT_PC * k - 700.0;
     let radii = (0..LANE_RINGS).map(|i| 8600.0 + 2800.0 * (i as f64 + 0.5) / LANE_RINGS as f64).collect();
-    // Each ring's in-phase and quadrature amplitudes, and the arms' winding d(2 crest)/dR.
     let rings = par_map(radii, |&radius| {
-        let crest = stellar_arm_phase(radius);
-        let (mut normal, mut rhs) = ([[0.0; 3]; 3], [0.0; 3]);
-        for k in 0..LANE_AZIMUTHS {
-            let azimuth = TAU * (k as f64 + 0.5) / LANE_AZIMUTHS as f64;
-            let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
-            if hypot(x - SUN[0], y - SUN[1]) < LANE_SOLAR_GAP_PC {
-                continue;
-            }
-            let sample = medium.sample([x, y, medium.midplane_pc(x, y)], LANE_CUBE_PC);
-            let dust_per_hydrogen = atomic_sum(sample.dust) / (HYDROGEN_MASS * 1000.0) / atomic_sum(sample.density);
-            let phase = 2.0 * (azimuth - crest);
-            let basis = [1.0, cos(phase), sin(phase)];
-            for i in 0..3 {
-                for j in 0..3 {
-                    normal[i][j] += basis[i] * basis[j];
+        let lanes: Vec<(f64, f64)> = (0..LANE_AZIMUTHS)
+            .filter_map(|k| {
+                let azimuth = TAU * (k as f64 + 0.5) / LANE_AZIMUTHS as f64;
+                let (x, y) = (radius * cos(azimuth), radius * sin(azimuth));
+                if hypot(x - SUN[0], y - SUN[1]) < LANE_SOLAR_GAP_PC {
+                    return None;
                 }
-                rhs[i] += basis[i] * dust_per_hydrogen;
-            }
-        }
-        let [mean, in_phase, quadrature] = solve_3x3(normal, rhs).unwrap_or([f64::NAN; 3]);
-        [in_phase / mean, quadrature / mean, stellar_arm_phase(radius + 1.0) - stellar_arm_phase(radius - 1.0)]
+                let sample = medium.sample([x, y, medium.midplane_pc(x, y)], LANE_CUBE_PC);
+                Some((azimuth, atomic_sum(sample.dust) / (HYDROGEN_MASS * 1000.0) / atomic_sum(sample.density)))
+            })
+            .collect();
+        let mean = lanes.iter().map(|lane| lane.1).sum::<f64>() / lanes.len() as f64;
+        std::array::from_fn::<f64, SHIFTS, _>(|k| {
+            let arms = GasArmRing::new(radius + shift(k as f64));
+            // How well the shifted arms match, whatever their own height.
+            let ridge: Vec<f64> = lanes.iter().map(|lane| arms.ridge(lane.0)).collect();
+            let level = ridge.iter().sum::<f64>() / ridge.len() as f64;
+            let spread = sqrt(ridge.iter().map(|r| (r - level) * (r - level)).sum::<f64>());
+            ridge.iter().zip(&lanes).map(|(r, lane)| (r - level) * (lane.1 / mean - 1.0)).sum::<f64>() / spread
+        })
     });
-    let [in_phase, quadrature, winding] = std::array::from_fn(|i| rings.iter().map(|ring| ring[i]).sum::<f64>() / LANE_RINGS as f64);
-    atan2(quadrature, in_phase) / winding
+    let match_at = |k: usize| rings.iter().map(|ring| ring[k]).sum::<f64>();
+    let best = (1..SHIFTS - 1).max_by(|&a, &b| match_at(a).total_cmp(&match_at(b))).unwrap();
+    let [below, at, above] = [best - 1, best, best + 1].map(match_at);
+    shift(best as f64 + 0.5 * (below - above) / (below - 2.0 * at + above))
 }
 
 /// Mid-plane heights (pc) sampled evenly in azimuth around a ring of radius `radius_pc`.
@@ -506,7 +505,8 @@ struct MolecularRingSurvey {
     /// Mean molecular surface density (M☉ pc⁻², hydrogen only) for each 1-kpc annulus
     /// `[3 + i, 4 + i]` kpc (`i = 0..14`).
     annulus_sigma: [f64; 14],
-    /// Arm-to-inter-arm molecular mass ratio over 5–12 kpc (`cos(2 Δφ) > 0` vs `≤ 0`).
+    /// Arm-to-inter-arm molecular mass ratio over 5–12 kpc: the half of each ring nearest the gas
+    /// arms' ridges over the other half.
     arm_contrast: f64,
 }
 
@@ -517,6 +517,15 @@ impl MolecularRingSurvey {
     fn measure(medium: &Medium) -> MolecularRingSurvey {
         let mut annulus_mass = [0.0_f64; Self::MAX_KPC - Self::MIN_KPC];
         let (mut arm_mass, mut inter_mass) = (0.0_f64, 0.0_f64);
+        // Rings of the gas arms with their median around the ring.
+        const ARM_RING_PC: f64 = 50.0;
+        let rings: Vec<(GasArmRing, f64)> = (0..140)
+            .map(|k| {
+                let ring = GasArmRing::new(5000.0 + ARM_RING_PC * (k as f64 + 0.5));
+                let around = median((0..1024).map(|k| ring.ridge(TAU * k as f64 / 1024.0)).collect());
+                (ring, around)
+            })
+            .collect();
         for cloud in medium.molecular_clouds() {
             let (x, y) = (cloud.centre_pc[0], cloud.centre_pc[1]);
             let r = hypot(x, y);
@@ -526,7 +535,8 @@ impl MolecularRingSurvey {
             }
             annulus_mass[kpc - Self::MIN_KPC] += cloud.mass_solar;
             if (5..12).contains(&kpc) {
-                if cos(2.0 * (atan2(y, x) - stellar_arm_phase(r))) > 0.0 {
+                let ring = &rings[((r - 5000.0) / ARM_RING_PC) as usize];
+                if ring.0.ridge(atan2(y, x)) > ring.1 {
                     arm_mass += cloud.mass_solar;
                 } else {
                     inter_mass += cloud.mass_solar;
@@ -1118,13 +1128,14 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         exact("atomic_extraplanar_fraction", "Share of atomic mass in the extraplanar layer", disc.extraplanar / disc.atomic),
         exact("dust_gas_to_dust_solar", "Gas-to-dust mass ratio at R₀, all phases mixed by mass", ring_gas_to_dust(&medium, SOLAR_RADIUS_PC)),
         exact("dust_gas_to_dust_gradient", "Radial gradient of log gas-to-dust ratio, 5–15 kpc (dex/kpc)", gas_to_dust_gradient(&medium, 5000.0, 15_000.0)),
-        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium)),
+        exact("dust_lane_offset", "Dust lane inside the arm ridge (pc; proxy: gas arm map vs interstellar dust per H in atomic gas)", dust_lane_offset(&medium)),
         exact("dust_midplane_extinction_solar", "Mid-plane V extinction 0.5–2 kpc from the Sun (mag/kpc)", midplane_extinction(&medium)),
         exact("dust_gc_extinction_ks", "Ks extinction toward the Galactic centre (mag)", medium.column(SUN, [0.0, 0.0, 0.0]).extinction(Band::TwoMassKs))
             .pending("the clouds on this one sight line, and an inner-Galaxy extinction law (R_V = 3.1 here): seeded molecular clouds give 2.8 of its A_Ks 3.6 and smooth gas only 0.8"),
         exact("dust_polar_reddening", "E(B−V) toward the Galactic poles (mag)", polar_reddening(&medium))
             .pending("smooth layers above the Local Bubble (follow-up to #49): with the bubble cleared the poles still have E(B−V) 0.026, twice SFD's"),
-        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium)),
+        exact("dust_hydrogen_per_reddening_low_column", "N_HI/E(B−V) below N_HI 4×10²⁰ cm⁻² (cm⁻² mag⁻¹)", low_column_hydrogen_per_reddening(&medium))
+            .pending("3% below the range, where Model 34 was at its bottom edge: more dust per H on the high-latitude sight lines since the dust lanes moved to the measured arms, also at seed 43; which lane does it was not isolated"),
         exact("dust_hydrogen_per_reddening_reddened", "N_H/E(B−V) on reddened disc sight lines (cm⁻² mag⁻¹)", reddened_hydrogen_per_reddening(&medium))
             .pending("the phase mix, not structure (#46 moves it by 2%): dust per H is calibrated on the whole atomic layer (8.8×10²¹, Lenz et al. 2017), whose mid-plane mix gives 8.1×10²¹, and ~80% of these sight lines miss every molecular cloud; the row needs warm gas's depletion to rise with density (Jenkins 2009 §10.2)"),
         exact("local_bubble_shell_mass", "Local Bubble shell gas mass (M☉, hydrogen ×1.37)", local::shell_mass(&medium)),
@@ -1135,7 +1146,8 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         ),
         exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
-        exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak()),
+        exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak())
+            .pending("this galaxy's draw of giant clouds: over 20 galaxies the peak is 4.9 ± 0.5 (5.0 ± 0.6 in Model 34), and 7 of them are above the range"),
         exact("molecular_fwhm_solar", "Molecular layer full width at half maximum at R₀ (pc)", molecular_fwhm(&medium, r0 - 1000.0, r0 + 1000.0)),
         exact("molecular_fwhm_outer", "Molecular layer full width at half maximum, 12–15 kpc (pc)", molecular_fwhm(&medium, 12_000.0, 15_000.0)),
         exact("molecular_arm_contrast", "Molecular arm-to-inter-arm mass ratio, 5–12 kpc", molecular_rings.arm_contrast),

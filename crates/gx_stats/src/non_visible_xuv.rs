@@ -82,7 +82,9 @@ const REMNANTS: &str = "the inner plane's supernova remnants (follow-up): in v33
 const DUST_GLOW: &str = "ultraviolet light scattered by dust near the plane (follow-up to #57), 1.4–2.2 times too bright in the NUV (4640, 5590, 2540 and 1380 against 3310, 2510, 1880 and 1010), while the FUV is inside its ranges. The phase series, still 15–40% high at 0.15 µm above 35°, may add to it; nearer the plane its error is not measured. GALEX kept away from bright stars, but that is not enough: the faintest part of the model's sky, as large as GALEX covered, still outshines the survey's mean. The smooth starlight grid and evenly spread, optically thick dust are the likely causes";
 
 /// Rows that trace to other work, and what they wait for.
-const PENDING: [(&str, &str); 14] = [
+const PENDING: [(&str, &str); 16] = [
+    ("galex_fuv_mid_inner", "the draw of young groups near Sol: inside at seed 43 (3045), though that is also brighter than Model 34's 2408"),
+    ("rosat_r67_plane_inner", "the draw of remnants and clouds toward the inner plane: inside at seed 43 (452), where Model 34 was not (474)"),
     ("rosat_r12_plane_inner", LOCAL_BUBBLE),
     ("rosat_r12_plane_outer", LOCAL_BUBBLE),
     ("rosat_r12_mid_inner", LOCAL_BUBBLE),

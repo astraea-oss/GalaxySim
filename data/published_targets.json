@@ -278,14 +278,14 @@
     },
     {
       "key": "dust_lane_offset",
-      "label": "Dust lane inside the arm ridge (pc; proxy: stellar arms vs interstellar dust per H in atomic gas)",
+      "label": "Dust lane inside the arm ridge (pc; proxy: gas arm map vs interstellar dust per H in atomic gas)",
       "value": 300.0,
       "accepted": [
         200.0,
         400.0
       ],
       "citation": "Vallée 2016, ApJ 821, 53; Vallée 2017, arXiv:1711.05228; Vallée 2018, arXiv:1808.01379",
-      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the broad two-armed log spiral the gas shares with the stars (#37). Measured as the lag of the two-armed pattern of dust per hydrogen (100 pc cubes) behind the arms' own, fitted around 16 rings at 8.6–11.4 kpc outside 1.5 kpc of the Sun: the pattern is so broad that its crest at one azimuth, as the row first measured it, follows whichever cold complexes (#46) lie there. This is a proxy while the gas is axisymmetric: the ridge is the stellar arms' geometry, which the gas arms will share, and the lane is dust per hydrogen, so the row checks the lane against that geometry but cannot detect an absent or displaced gas ridge. Once gas has its own arms it becomes a comparison of the ridges of sampled gas and sampled dust density."
+      "note": "The hot-dust lane lies on the inner edge of every arm: 340 ± 56 pc inside the CO mid-arm (Vallée 2016), ~315 pc on average (Vallée 2018), closer to the Galactic centre than the CO tangent for every arm (Vallée 2017). One author's tangent catalogues with a large spread per arm, so ±100 pc (research/interstellar-dust.md on branch research/interstellar-dust). The gas arm ridge is the gas arm map of ADR 0009. Measured as the radial shift of that map that best matches dust per hydrogen (100 pc cubes), by their covariance around 16 rings at 8.6–11.4 kpc outside 1.5 kpc of the Sun. This is a proxy while atomic gas is axisymmetric: the row checks the lane against the map that places it, but cannot detect an absent or displaced gas ridge. Once atomic gas has arms it becomes a comparison of the ridges of sampled gas and sampled dust density. Until Model 34 the ridge was the stars' two-armed spiral and the row the lag of its m = 2 pattern."
     },
     {
       "key": "dust_midplane_extinction_solar",
@@ -428,7 +428,7 @@
         2.0
       ],
       "citation": "Colombo et al. 2022, A&A 658, A54 (SEDIGISM; arXiv:2110.06071)",
-      "note": "Molecular gas mass ratio between spiral arms and inter-arm regions is ≈ 1.5 ± 0.5 (Colombo et al. 2022; research/gas-phases.md on branch research/gas-phases). Measured over 5–12 kpc against the broad two-armed logarithmic spiral from vertical line queries integrated over the arm half divided by the inter-arm half. The range reaches 1, so this row cannot tell a galaxy with arms from one without: molecular_arm_mask_contrast can."
+      "note": "Colombo et al. 2022 (§5.3) put the mass in clouds in the arms at about 1.5 times that between them, over nominally 3–15 kpc within SEDIGISM's longitudes (−60° < l < 18°), and give no error; their Table 2 makes it 1.7 per area. The range, ± 0.5, and the radii here, 5–12 kpc, are this project's own choice. Measured on the gas arms of ADR 0009: the clouds in the half of each ring nearest the arms' ridges over those in the other half. The seeding is set to 1.5 on average, so the row checks that the clouds drawn keep it (until Model 34 the halves were those of the stars' two-armed spiral). The range reaches 1, so this row cannot tell a galaxy with arms from one without: molecular_arm_mask_contrast can."
     },
     {
       "key": "molecular_cloud_count",
@@ -527,7 +527,7 @@
         2600000000.0
       ],
       "citation": "Kalberla & Kerp 2009, ARA&A 47, 27, §3 (the Kalberla et al. 2007 mass model); Ferrière 2001, Rev. Mod. Phys. 73, 1031, Table I (arXiv:astro-ph/0106359)",
-      "note": "KK09 §3 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); it is an output of the Kalberla et al. 2007 dynamical mass model, which integrates to R ≤ 60 kpc and fixes its diffuse ionised gas from pre-2008 constraints (Kalberla 2003), not a measurement. Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium with her Σ = 1.42 m_p N (≳ 1.13×10⁹ M☉ hydrogen only). Range†: the spread of the two sources (research/gas-phases.md: † spans the sources' spread), from Ferrière's hydrogen-only lower bound to KK09 + 30%. (An earlier ±30% about KK09 alone left Ferrière's value outside.) Every pulsar-fitted electron component the medium takes (YMW16's thick disc, thin ring and spiral-arm gas, the last on the medium's two-armed gas spiral) integrates to ~1.2×10⁹ M☉ of hydrogen; KK09's 2×10⁹ would need a perpendicular column near NE2001's ~32 pc cm⁻³, above the 19–26 #37 scores. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
+      "note": "KK09 §3 give 2×10⁹ M☉ for the warm ionised medium beside 8×10⁹ M☉ of H I (the convention of atomic_mass, hydrogen only); it is an output of the Kalberla et al. 2007 dynamical mass model, which integrates to R ≤ 60 kpc and fixes its diffuse ionised gas from pre-2008 constraints (Kalberla 2003), not a measurement. Ferrière 2001 Table I gives ≳ 1.6×10⁹ M☉ including helium with her Σ = 1.42 m_p N (≳ 1.13×10⁹ M☉ hydrogen only). Range†: the spread of the two sources (research/gas-phases.md: † spans the sources' spread), from Ferrière's hydrogen-only lower bound to KK09 + 30%. (An earlier ±30% about KK09 alone left Ferrière's value outside.) Every pulsar-fitted electron component the medium takes (YMW16's thick disc, thin ring and spiral-arm gas, the last on the medium's gas arms) integrates to ~1.2×10⁹ M☉ of hydrogen; KK09's 2×10⁹ would need a perpendicular column near NE2001's ~32 pc cm⁻³, above the 19–26 #37 scores. Measured through the cube-average query over an 80 kpc cube about the Galactic centre."
     },
     {
       "key": "warm_ionised_perpendicular_column",
@@ -2927,7 +2927,7 @@
         4.41
       ],
       "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1: molecular gas, nominal contrasts, median and 16th–84th percentiles",
-      "note": "Their method, as young_star_arm_contrast: rings 500 pc wide, mean molecular gas per area inside each arm's log-spiral mask (1.5 kpc wide along the stellar arms) over that of the ring outside the masks, median over rings and arms, 20 seeds pooled. A galaxy without arms gives 1, outside the range. Other galaxies' spread, for want of the same measurement in the Milky Way: Colombo et al. 2022 class it as flocculent and give 1.5 ± 0.5 for its arm-to-inter-arm mass ratio (molecular_arm_contrast)."
+      "note": "Their method, as young_star_arm_contrast: rings 500 pc wide, mean molecular gas per area inside the arms' mask (1.5 kpc wide along the gas arms of ADR 0009, the inferred ones included) over that of the ring outside the masks, median over rings, 20 seeds pooled. A galaxy without arms gives 1, outside the range. Other galaxies' spread, for want of the same measurement in the Milky Way: Colombo et al. 2022 class it as flocculent and give about 1.5 for its arm-to-inter-arm mass ratio (molecular_arm_contrast)."
     },
     {
       "key": "young_star_arm_contrast",
@@ -2938,7 +2938,7 @@
         4.08
       ],
       "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Table 1 and Fig. 4: spirals that are not grand design, median and quartiles",
-      "note": "Their nominal method (§2.7): rings 500 pc wide, mean rate per area inside each arm's log-spiral mask (1–2 kpc wide along the stellar arms; 1.5 kpc here) over that of the ring outside the masks, median over rings and arms. Their rates are from Hα, so groups younger than 10 Myr. No such number is published for the Milky Way: Elia et al. 2022 (§3.5, Fig. 10) see the arms in star formation but give no ratio, and find the same star formation per gas in and between arms, while Colombo et al. 2022 put 1.5 times the gas in the arms and class the Milky Way as flocculent, not grand design, hence the class. Their 16th–84th percentiles (0.86–5.15) would pass a galaxy without arms; the quartiles do not. Grand-design spirals: 3.12 (1.53–6.30)."
+      "note": "Their nominal method (§2.7): rings 500 pc wide, mean rate per area inside each arm's mask (1–2 kpc wide; here 1.5 kpc along the gas arms of ADR 0009, all in one mask) over that of the ring outside it, median over rings. Their rates are from Hα, so groups younger than 10 Myr. No such number is published for the Milky Way: Elia et al. 2022 (§3.5, Fig. 10) see the arms in star formation but give no ratio, and find the same star formation per gas in and between arms, while Colombo et al. 2022 put 1.5 times the gas in the arms and class the Milky Way as flocculent, not grand design, hence the class. Their 16th–84th percentiles (0.86–5.15) would pass a galaxy without arms; the quartiles do not. Grand-design spirals: 3.12 (1.53–6.30)."
     },
     {
       "key": "young_star_ridge_contrast",
@@ -2949,7 +2949,7 @@
         4.08
       ],
       "citation": "Querejeta et al. 2024, A&A 687, A293 (arXiv:2405.05364), Fig. 4, on the arms of Lin et al. 2026 (arXiv:2609.34208), Table 3",
-      "note": "young_star_arm_contrast's method and range, with the masks (1.5 kpc wide) along the seven arms measured in the Milky Way instead of the model's own stellar arms, over the half of the disc on the Sun's side, where they are measured. Querejeta et al. mask each galaxy's own arms, seen in its near-infrared, CO and Hα images; for the Milky Way these are they. It checks where the young stars' arms lie, which young_star_arm_contrast cannot see."
+      "note": "young_star_arm_contrast's method and range, with the masks (1.5 kpc wide) along the seven arms measured in the Milky Way instead of all the model's gas arms, over the half of the disc on the Sun's side, where they are measured. Querejeta et al. mask each galaxy's own arms, seen in its near-infrared, CO and Hα images; for the Milky Way these are they. Since Model 35 clouds are seeded on these arms, so it checks that the clouds and groups drawn keep them, not where the arms are: the arm_tangent rows do that."
     },
     {
       "key": "bar_end_formation_near",
@@ -2994,6 +2994,72 @@
       ],
       "citation": "Chen et al. 2019, Nature Astronomy 3, 320 (arXiv:1902.00998), Table 1: 0.148 (R − 9.26) kpc; tolerance 15% (#37)",
       "note": "Their model, z = A sin(φ − φ_w), fitted to the young groups of the 1 kpc ring at 15 kpc; their power law gives 0.84. Cepheids are 20–250 Myr old and the groups 1–30: the sim's older Cepheids are field stars, which follow the stellar warp, itself Chen et al.'s fit, so only the groups' warp, inherited from the gas, is a test. Chen et al. find Cepheids and H I agree to 50 pc out to 15 kpc."
+    },
+    {
+      "key": "arm_tangent_scutum",
+      "label": "Longitude of the Scutum arm's tangent in molecular gas (°)",
+      "value": 30.7,
+      "accepted": [
+        30.5,
+        30.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "arm_tangent_sagittarius",
+      "label": "Longitude of the Sagittarius arm's tangent in molecular gas (°)",
+      "value": 49.4,
+      "accepted": [
+        49.2,
+        50.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "arm_tangent_carina",
+      "label": "Longitude of the Carina arm's tangent in molecular gas (°)",
+      "value": 283.8,
+      "accepted": [
+        282.0,
+        284.5
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
+    },
+    {
+      "key": "arm_tangent_centaurus_306",
+      "label": "Longitude of the Centaurus arm's tangent near 306° in molecular gas (°)",
+      "value": 305.5,
+      "accepted": [
+        304.3,
+        305.8
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Hou & Han list two peaks for this arm in every gas tracer; this is the first. In the arm map it is the Norma line that is seen end on here, at 305.0°, not Centaurus."
+    },
+    {
+      "key": "arm_tangent_centaurus_311",
+      "label": "Longitude of the Centaurus arm's tangent near 311° in molecular gas (°)",
+      "value": 311.2,
+      "accepted": [
+        309.1,
+        312.2
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input. Hou & Han list two peaks for this arm in every gas tracer; this is the second. The least independent of the six: Xu et al. 2023 placed this arm by its tangent, and Lin et al. assigned Cepheids to it from there."
+    },
+    {
+      "key": "arm_tangent_norma",
+      "label": "Longitude of the Norma arm's tangent in molecular gas (°)",
+      "value": 328.1,
+      "accepted": [
+        327.2,
+        329.3
+      ],
+      "citation": "Hou & Han 2015, MNRAS 454, 626 (arXiv:1508.04263), Table 1",
+      "note": "Hou & Han find it as the peak of the emission near the terminal velocity over a smooth baseline. Range: the lowest to the highest of their gas tracers (radio recombination lines, H II regions, methanol masers, CO, dense clumps, H I). Here: the clouds within 15 km/s of the terminal velocity on a flat 236 km/s rotation curve and 2° of the plane, their mass over distance squared, smoothed by 2.2° (the median CO bump), over the same clouds spread evenly around their rings, 20 seeds pooled; the highest peak between the halfway points to the neighbouring published tangents (beyond the outermost, as far as on its other side), no value if there is none. Independent of the arm map: Lin et al. 2026 fitted young Cepheids and state that tangents were not an input."
     },
     {
       "key": "pillar_count",

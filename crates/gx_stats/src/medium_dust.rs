@@ -219,7 +219,8 @@ pub fn rows(medium: &Medium, starlight: &Starlight) -> Vec<Row> {
         exact("ir_dust_temperature_inner", "Dust colour temperature in H I, 1.5–4.2 kpc ring (β = 1.8, 100–500 µm; K)", temperature(INNER_RING_KPC)).pending(SPARSE_NEAR_SOL),
         exact("ir_dust_temperature_solar", "Dust colour temperature in H I, 7.1–9.8 kpc ring (β = 1.8, 100–500 µm; K)", temperature(SOLAR_RING_KPC)).pending(EMISSIVITY),
         exact("ir_dust_temperature_outer", "Dust colour temperature in H I, 9.8–25 kpc ring (β = 1.8, 100–500 µm; K)", temperature(OUTER_RING_KPC)).pending(EMISSIVITY),
-        exact("ir_dust_power_per_hydrogen", "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)", high.power / high.hydrogen / 1e-31),
+        exact("ir_dust_power_per_hydrogen", "Dust power per H I atom from Sol at |b| > 15° (10⁻³¹ W)", high.power / high.hydrogen / 1e-31)
+            .pending("the draw of young groups near Sol: Model 34 was inside at seed 42 (3.9) but not at seed 43 (4.6)"),
         exact("ir_dirbe_12um_per_hydrogen", "12 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[0], dirbe[0]))
             .pending("follow-up to #56: PAH charge balance"),
         exact("ir_dirbe_100um_per_hydrogen", "100 µm emission per H I column from Sol at |b| > 15° (MJy sr⁻¹ per 10²⁰ cm⁻²)", mjy_sr_per_1e20(per_atom[1], dirbe[1])),

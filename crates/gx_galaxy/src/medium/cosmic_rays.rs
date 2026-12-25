@@ -36,15 +36,14 @@
 //!   electrons stay within ~1 kpc of the disc. The research note's catastrophic-loss sinh profile
 //!   was not adopted: at 3 GeV it falls 20–40% below the tent.
 //! - **Sources**: on the sim's own star formation, molecular gas over its depletion time
-//!   ([`clusters::disc_formation_rate`]) laid on the broad two-armed gas spiral
-//!   ([`morphology::gas_arm_profile`]) with the molecular clouds' arm amplitude (0.31). The central
+//!   ([`clusters::disc_formation_rate`]) laid on the gas arms (ADR 0009) as
+//!   the molecular clouds are ([`formation::arm_contrast`]). The central
 //!   molecular zone's star formation is left out: Fermi measures a CR density there below the
 //!   local one (Yang, Aharonian & Evoli 2016, PRD 93, 123007, arXiv:1602.04710 v1 Fig. 7), its
 //!   cosmic rays leaving in the Galactic-centre outflow. Diffusion smooths the sources: in the plane by a
 //!   Gaussian of width H/2 for protons, and for electrons by the smaller of that and half their loss
 //!   length λ_max. Smoothing the azimuthally symmetric part is a 1D Bessel-kernel integral,
-//!   tabulated once; the arms, a sinusoid in the arm phase, are smoothed exactly by e^{−k²σ²/2},
-//!   k = 2/(R sin p).
+//!   tabulated once; so is the arms' contrast, smoothed by the same Gaussian over the plane.
 //! - **The gradient problem**: diffusion from star formation alone falls far too steeply outward
 //!   (Acero et al. 2016, ApJS 223, 26, §5.4): smoothed by 3 kpc, the measured rate puts the 12–25 kpc
 //!   ring at a fifth of the local CR density, where Fermi measures about half. The spatial factor is
@@ -66,7 +65,7 @@
 use super::bubbles;
 use super::formation;
 use crate::clusters::disc_formation_rate;
-use crate::morphology::{self, SOLAR_RADIUS_PC};
+use crate::morphology::SOLAR_RADIUS_PC;
 use gx_core::quadrature::GAUSS_LEGENDRE_8;
 use libm::{atan2, cos, exp, fabs, hypot, log, pow, sqrt};
 use std::f64::consts::PI;
@@ -84,8 +83,6 @@ const LOSS_ENERGY_DENSITY: f64 = 0.45;
 const LOSS_RATE_PER_ENERGY_DENSITY: f64 = 1.0184e-16 * 3.155_76e13;
 /// Electron injection index of the Syrovatskii source.
 const ELECTRON_INJECTION_INDEX: f64 = 2.5;
-/// The amplitude of the sources' arm modulation: that of the clouds they are born in.
-const SOURCE_ARM_SHARE: f64 = formation::ARM_AMPLITUDE;
 /// The gradient floor: share f and scale length L (kpc).
 const FLOOR_SHARE: f64 = 0.88;
 const FLOOR_SCALE_KPC: f64 = 12.0;
@@ -199,15 +196,75 @@ fn source_table() -> &'static [[f64; TABLE_WIDTHS]] {
 /// Smoothed sources at radius `r` (kpc) for width `sigma` (kpc), bilinear in R and ln σ.
 fn smoothed(r: f64, sigma: f64) -> f64 {
     let table = source_table();
-    let (lo, hi) = TABLE_WIDTH_RANGE_KPC;
-    let s = (log(sigma.clamp(lo, hi) / lo) / log(hi / lo) * (TABLE_WIDTHS - 1) as f64).clamp(0.0, (TABLE_WIDTHS - 1) as f64);
-    let k = (s as usize).min(TABLE_WIDTHS - 2);
-    let ts = s - k as f64;
+    let (k, ts) = width_place(sigma);
     let x = (r / TABLE_RADIUS_STEP_KPC).clamp(0.0, (TABLE_RADII - 1) as f64);
     let i = (x as usize).min(TABLE_RADII - 2);
     let tx = x - i as f64;
     let at = |i: usize| table[i][k] * (1.0 - ts) + table[i][k + 1] * ts;
     at(i) * (1.0 - tx) + at(i + 1) * tx
+}
+
+/// The table of smoothed arms: a square about the centre with points every 0.25 kpc, out past the arms'
+/// end at 18.5 kpc by four times the widest smoothing.
+const ARM_STEP_KPC: f64 = 0.25;
+const ARM_SIDE: usize = 249;
+const ARM_REACH_KPC: f64 = 0.5 * ARM_STEP_KPC * (ARM_SIDE - 1) as f64;
+
+/// The arms' excess over their ring's mean, smoothed by a Gaussian of each [`table_width`] (kpc).
+fn arm_table() -> &'static [Vec<f64>] {
+    static TABLE: OnceLock<Vec<Vec<f64>>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        let at = |i: usize| (i as f64 * ARM_STEP_KPC - ARM_REACH_KPC) * 1000.0;
+        let arms: Vec<f64> = (0..ARM_SIDE * ARM_SIDE).map(|k| formation::arm_contrast(at(k % ARM_SIDE), at(k / ARM_SIDE)) - 1.0).collect();
+        (0..TABLE_WIDTHS)
+            .map(|k| {
+                let sigma = table_width(k) / ARM_STEP_KPC;
+                let reach = libm::ceil(4.0 * sigma) as i64;
+                let mut kernel: Vec<f64> = (-reach..=reach).map(|i| exp(-0.5 * (i * i) as f64 / (sigma * sigma))).collect();
+                let total: f64 = kernel.iter().sum();
+                kernel.iter_mut().for_each(|w| *w /= total);
+                // Along x, then along y; there are no arms beyond the square.
+                let along = |field: &[f64], stride: usize| -> Vec<f64> {
+                    (0..ARM_SIDE * ARM_SIDE)
+                        .map(|cell| {
+                            let i = (cell / stride % ARM_SIDE) as i64;
+                            (-reach..=reach)
+                                .zip(&kernel)
+                                .filter(|(shift, _)| (0..ARM_SIDE as i64).contains(&(i + shift)))
+                                .map(|(shift, w)| w * field[(cell as i64 + shift * stride as i64) as usize])
+                                .sum()
+                        })
+                        .collect()
+                };
+                along(&along(&arms, 1), ARM_SIDE)
+            })
+            .collect()
+    })
+}
+
+/// Smoothing width `sigma` (kpc) among the tables': the one below and the share of the next.
+fn width_place(sigma: f64) -> (usize, f64) {
+    let (lo, hi) = TABLE_WIDTH_RANGE_KPC;
+    let s = (log(sigma.clamp(lo, hi) / lo) / log(hi / lo) * (TABLE_WIDTHS - 1) as f64).clamp(0.0, (TABLE_WIDTHS - 1) as f64);
+    let k = (s as usize).min(TABLE_WIDTHS - 2);
+    (k, s - k as f64)
+}
+
+/// The smoothed arms' excess at (x, y) kpc for width `sigma` (kpc), linear in each.
+fn smoothed_arms(x: f64, y: f64, sigma: f64) -> f64 {
+    let (u, v) = ((x + ARM_REACH_KPC) / ARM_STEP_KPC, (y + ARM_REACH_KPC) / ARM_STEP_KPC);
+    let last = (ARM_SIDE - 1) as f64;
+    if !(0.0..last).contains(&u) || !(0.0..last).contains(&v) {
+        return 0.0;
+    }
+    let (i, j) = (u as usize, v as usize);
+    let (s, t) = (u - i as f64, v - j as f64);
+    let (k, share) = width_place(sigma);
+    let at = |table: &[f64]| {
+        let row = |j: usize| table[j * ARM_SIDE + i] * (1.0 - s) + table[j * ARM_SIDE + i + 1] * s;
+        row(j) * (1.0 - t) + row(j + 1) * t
+    };
+    at(&arm_table()[k]) * (1.0 - share) + at(&arm_table()[k + 1]) * share
 }
 
 /// Where a cosmic-ray query sits: cylindrical radius and azimuth (kpc, rad) and height above the
@@ -228,14 +285,7 @@ impl Place {
     /// normalisation at the Sun.
     fn planar(&self, sigma: f64) -> f64 {
         let r = self.radius;
-        let window = morphology::gas_arm_window(r * 1000.0);
-        let arms = if window > 0.0 {
-            let k = 2.0 / (r * libm::sin(morphology::GAS_ARM_PITCH));
-            let crest = morphology::stellar_arm_phase(r * 1000.0);
-            1.0 + SOURCE_ARM_SHARE * window * cos(2.0 * (self.azimuth - crest)) * exp(-0.5 * k * k * sigma * sigma)
-        } else {
-            1.0
-        };
+        let arms = 1.0 + smoothed_arms(r * cos(self.azimuth), r * libm::sin(self.azimuth), sigma);
         let sources = smoothed(r, sigma) / smoothed(SOLAR_RADIUS_KPC, sigma) * arms;
         let floor = exp(-(r - SOLAR_RADIUS_KPC) / FLOOR_SCALE_KPC);
         let edge = 1.0 / (1.0 + exp((r - HALO_RADIUS_KPC) / HALO_EDGE_KPC));

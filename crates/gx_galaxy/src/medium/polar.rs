@@ -7,7 +7,7 @@
 //! the ring's own centre the same transition lies along one axis. So the layers are split into exact
 //! parts, each integrated about its own centre and only where it is not 0: the disc without its solar
 //! fades, with hot halo gas, about the Galactic centre; what the fades change, within 1.5 kpc of the
-//! Sun, about the Sun for the complexes' share and about the Galactic centre for the arms' gas and
+//! Sun, about the Sun for the complexes' share and about the Galactic centre for
 //! the dust lanes, whose own radial structure is the sharper; and each structure of the bar region
 //! about the Galactic centre.
 //!
@@ -19,7 +19,7 @@
 //! earlier queries.
 
 use super::inner::SmoothPart;
-use super::{AtomicRing, Contents, DustRing, MidplaneRipples, PerPhase, Phase, Ring, SAMPLE_TOLERANCE, SOLAR_RADIUS_PC, SolarFades, WarpRing, dust_of, hot_halo_mean};
+use super::{AtomicRing, Contents, DustRing, MidplaneRipples, PerPhase, Phase, Ring, SAMPLE_TOLERANCE, SOLAR_RADIUS_PC, WarpRing, dust_of, hot_halo_mean};
 use crate::morphology;
 use gx_core::quadrature::{GAUSS_LEGENDRE_4, GAUSS_LEGENDRE_8, gauss_legendre};
 use libm::{atan2, ceil, cos, hypot, sin, sqrt};
@@ -32,19 +32,20 @@ const ARC_TOLERANCE: f64 = SAMPLE_TOLERANCE;
 const PANEL_MAX_DEPTH: u32 = 24;
 const ARC_MAX_DEPTH: u32 = 24;
 /// A whole circle not settled by this many points has narrow structure somewhere on it, which halving
-/// arcs finds.
-const CIRCLE_MAX_POINTS: usize = 1024;
+/// arcs finds. The gas arms' 512 azimuths take some 2000.
+const CIRCLE_MAX_POINTS: usize = 4096;
 /// Every solar fade is 1 at least this far (pc) from the Sun.
 const SOLAR_FADES_REACH_PC: f64 = 1500.0;
 const _: () = assert!(
     super::CATALOGUE_REACH_PC + super::CATALOGUE_REACH_FADE_PC <= SOLAR_FADES_REACH_PC
-        && super::WARM_IONISED_ARM_SOLAR_FADE_PC <= SOLAR_FADES_REACH_PC
         && super::DUST_LANE_SOLAR_FADE_PC <= SOLAR_FADES_REACH_PC
 );
 
-/// Radii (pc) at which the disc's panels start: its transitions, then panels doubling in width.
-const DISC_BREAKS_PC: [f64; 16] = [
-    1200.0, 2600.0, 5000.0, 6500.0, 8000.0, 10_000.0, 12_000.0, 15_000.0, 18_500.0, 22_000.0, 24_000.0, 27_000.0, 30_000.0, 35_000.0, 45_000.0, 70_000.0,
+/// Radii (pc) at which the disc's panels start: its transitions, then panels doubling in width. Where the
+/// arms run, panels are 1600 pc wide from 5 kpc, so that halving them lands on the rings of the gas arms'
+/// table, between which the map is a polynomial.
+const DISC_BREAKS_PC: [f64; 19] = [
+    1200.0, 2600.0, 5000.0, 6600.0, 8200.0, 9800.0, 11_400.0, 13_000.0, 14_600.0, 16_200.0, 17_800.0, 18_600.0, 22_000.0, 24_000.0, 27_000.0, 30_000.0, 35_000.0, 45_000.0, 70_000.0,
 ];
 
 /// Part of the smooth layers, integrated in polar coordinates about its own centre.
@@ -96,7 +97,7 @@ impl<'a> Layers for Disc<'a> {
 
     fn density(&self, (ring, midplane): &Self::Circle, phi: f64, at: [f64; 2]) -> Contents {
         let z = midplane.height(phi, at);
-        let gas = ring.gas(&ring.vertical_means(self.low - z, self.high - z), phi, SolarFades::NONE, self.arm_scale);
+        let gas = ring.gas(&ring.vertical_means(self.low - z, self.high - z), phi, 1.0, self.arm_scale);
         Contents { gas, dust: dust_of(gas, ring.dust.scale(phi, 1.0)) }
     }
 
@@ -136,11 +137,11 @@ fn solar_lane_fade(radius: f64, phi: f64) -> f64 {
     morphology::solar_fade(radius, phi, SOLAR_RADIUS_PC, super::DUST_LANE_SOLAR_FADE_PC)
 }
 
-/// What the solar fades of the spiral arms' ionised gas and of the dust lanes change, about the
-/// Galactic centre: both features' own radial structure is sharper than their fades.
-struct SolarArms<'a>(&'a Disc<'a>);
+/// What the solar fade of the dust lanes changes, about the Galactic centre: the lanes' own radial
+/// structure is sharper than their fade.
+struct SolarLanes<'a>(&'a Disc<'a>);
 
-impl<'a> Layers for SolarArms<'a> {
+impl<'a> Layers for SolarLanes<'a> {
     type Circle = (Ring, Midplane<'a>);
 
     fn circle(&self, radius: f64) -> Self::Circle {
@@ -150,13 +151,9 @@ impl<'a> Layers for SolarArms<'a> {
     fn density(&self, (ring, midplane): &Self::Circle, phi: f64, at: [f64; 2]) -> Contents {
         let z = midplane.height(phi, at);
         let means = ring.vertical_means(self.0.low - z, self.0.high - z);
-        let contents = |arms: f64, lane: f64| {
-            let gas = ring.gas(&means, phi, SolarFades { arms, ..SolarFades::NONE }, self.0.arm_scale);
-            Contents { gas, dust: dust_of(gas, ring.dust.scale(phi, lane)) }
-        };
-        let mut difference = contents(super::warm_ionised_arm_fade(at[0], at[1]), solar_lane_fade(hypot(at[0], at[1]), phi));
-        difference.add_scaled(contents(1.0, 1.0), -1.0);
-        difference
+        let gas = ring.gas(&means, phi, 1.0, self.0.arm_scale);
+        let lanes = ring.dust.scale(phi, solar_lane_fade(hypot(at[0], at[1]), phi)) - ring.dust.scale(phi, 1.0);
+        Contents { gas: PerPhase::default(), dust: dust_of(gas, lanes) }
     }
 }
 
@@ -191,17 +188,17 @@ pub(super) fn mean(ripples: &MidplaneRipples, arm_scale: f64, square: [f64; 4], 
     let solar = Reach(&disc);
     let solar = Region::new(&solar, about_sun, [0.0, reach], [1250.0], Spacing::pc(500.0));
     let near_sun = overlap(square, [SOLAR_RADIUS_PC - reach, SOLAR_RADIUS_PC + reach, -reach, reach]);
-    let solar_arms = SolarArms(&disc);
-    let solar_arms = Region::new(&solar_arms, near_sun, [SOLAR_RADIUS_PC - reach, SOLAR_RADIUS_PC + reach], [7200.0, 7800.0, 8400.0, 9000.0], Spacing::pc(100.0));
+    let solar_lanes = SolarLanes(&disc);
+    let solar_lanes = Region::new(&solar_lanes, near_sun, [SOLAR_RADIUS_PC - reach, SOLAR_RADIUS_PC + reach], [7200.0, 7800.0, 8400.0, 9000.0], Spacing::pc(100.0));
     let inner = SmoothPart::ALL.map(|part| Inner { disc: &disc, part });
     let inner = inner.each_ref().map(|layers| {
         let extent = layers.part.extent();
         Region::new(layers, overlap(square, extent.square), extent.radii, extent.breaks.iter().copied(), Spacing::pc(extent.scale_pc))
     });
     // Every part settles against the cube's mean of the whole.
-    let rough = inner.iter().fold(whole_disc.rough() + solar.rough() + solar_arms.rough(), |sum, region| sum + region.rough());
+    let rough = inner.iter().fold(whole_disc.rough() + solar.rough() + solar_lanes.rough(), |sum, region| sum + region.rough());
     let scale = rough * (1.0 / area);
-    let smooth = whole_disc.integral(scale) + solar.integral(scale) + solar_arms.integral(scale);
+    let smooth = whole_disc.integral(scale) + solar.integral(scale) + solar_lanes.integral(scale);
     inner.iter().fold(smooth, |sum, region| sum + region.integral(scale)) * (1.0 / area)
 }
 
@@ -223,8 +220,8 @@ impl Spacing {
     }
 }
 
-/// The disc's ripples are kiloparsecs long, and its warp and scalloping hold 15 waves at most.
-const DISC_SPACING: Spacing = Spacing { pc: 1500.0, most: 64.0 };
+/// The gas arms' ridges are Gaussians of 180 pc and wider; the disc's ripples, warp and scalloping are longer.
+const DISC_SPACING: Spacing = Spacing { pc: 400.0, most: 128.0 };
 
 /// A square (relative to the layers' centre) and the radii its panels start from.
 struct Region<'a, L: Layers> {
