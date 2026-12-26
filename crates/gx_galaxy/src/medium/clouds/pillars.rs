@@ -45,8 +45,9 @@ use crate::medium::hii::{HiiRegion, HiiRegionId, IONISED_SOUND_SPEED_KM_S, KM_S_
 use crate::medium::rims::{Bounded, IonisedRim, Rims, Boxed};
 use gx_core::units::{AU, GAS_PER_HYDROGEN, HYDROGEN_MASS, M_SUN, PC, PC_CM};
 use libm::{cos, exp, log, pow, sqrt};
+use std::collections::HashMap;
 use std::f64::consts::{PI, TAU};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 /// Diffuse ionising flux on surfaces the stars do not see, over the direct flux.
 const DIFFUSE_SHARE: f64 = 0.1;
@@ -237,15 +238,80 @@ pub(in crate::medium) struct ShadowPoint {
     pub taken: Option<(FilamentId, f64)>,
 }
 
-/// Every pillar, cometary globule and globulette of one galaxy seed.
+/// Conservative radial margin (pc) added to an H II region's radius so its bounding sphere
+/// encloses every shadow foot, filament stretch bead, globulette and ionised rim it produces.
+const REGION_BOUND_MARGIN_PC: f64 = 10.0;
+const REGION_BOUND_SCALE: f64 = 1.5;
+
+/// Maximum number of per-region pillar/shadow sets kept in memory at once.
+const MAX_CACHED_REGIONS: usize = 512;
+
+/// Batch size for parallel streaming across all regions (keeps peak RAM tiny while using all cores).
+const STREAM_BATCH_SIZE: usize = 128;
+
+/// Shadows, globulettes, ionised rims, pillars and globules belonging to one H II region.
 #[derive(Debug)]
-pub(in crate::medium) struct ShadowIndex {
-    shadows: Boxed<Shadow>,
-    scraps: Boxed<Scrap>,
+pub(in crate::medium) struct RegionShadows {
+    pub shadows: Vec<Shadow>,
+    pub scraps: Vec<Scrap>,
     pub rims: Rims,
-    /// In canonical order: by region, then index.
     pub pillars: Vec<Pillar>,
     pub globules: Vec<Globule>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct RegionEntry {
+    index: usize,
+    centre: [f64; 3],
+    radius: f64,
+}
+
+impl Bounded for RegionEntry {
+    fn bound(&self) -> ([f64; 3], f64) {
+        (self.centre, self.radius)
+    }
+}
+
+#[derive(Debug, Default)]
+struct RegionCache {
+    clock: u64,
+    entries: HashMap<usize, (u64, Arc<RegionShadows>)>,
+}
+
+impl RegionCache {
+    fn get(&mut self, index: usize) -> Option<Arc<RegionShadows>> {
+        let entry = self.entries.get_mut(&index)?;
+        self.clock += 1;
+        entry.0 = self.clock;
+        Some(Arc::clone(&entry.1))
+    }
+
+    fn insert(&mut self, index: usize, value: Arc<RegionShadows>) {
+        if self.entries.len() >= MAX_CACHED_REGIONS && !self.entries.contains_key(&index) {
+            let mut order: Vec<(u64, usize)> = self.entries.iter().map(|(&k, &(t, _))| (t, k)).collect();
+            let evict = order.len() / 2;
+            order.select_nth_unstable_by_key(evict, |&(t, _)| t);
+            for &(_, k) in &order[..evict] {
+                self.entries.remove(&k);
+            }
+        }
+        self.clock += 1;
+        self.entries.insert(index, (self.clock, value));
+    }
+}
+
+/// Lazy per-region index of pillars, cometary globules, globulettes and their ionised rims.
+///
+/// Only the spatial tree over H II regions is kept permanently (~2 MB); each region's shadows are
+/// built on demand and held in a bounded LRU cache so memory stays small even for large galaxies.
+#[derive(Debug)]
+pub(in crate::medium) struct ShadowIndex {
+    regions: Boxed<RegionEntry>,
+    cache: Mutex<RegionCache>,
+}
+
+pub(in crate::medium) fn region_bound(region: &HiiRegion) -> ([f64; 3], f64) {
+    (region.centre_pc, region.radius_pc * REGION_BOUND_SCALE + REGION_BOUND_MARGIN_PC)
 }
 
 /// Hydrogen density (cm⁻³) whose magnetic field holds up the recoil of ionised gas of density `ionised`
@@ -592,39 +658,29 @@ impl ShadowBody<'_> {
     }
 }
 
-impl ShadowIndex {
+fn build_region_shadows(clouds: &CloudIndex, region: &HiiRegion) -> RegionShadows {
+    let f = region_shadows(clouds, region);
+    RegionShadows {
+        shadows: f.shadows,
+        scraps: f.scraps,
+        rims: Rims::new(f.rims),
+        pillars: f.pillars,
+        globules: f.globules,
+    }
+}
+
+impl RegionShadows {
     pub fn bodies(&self) -> impl Iterator<Item = ShadowBody<'_>> {
         self.shadows.iter().map(ShadowBody::Shadow).chain(self.scraps.iter().map(ShadowBody::Scrap))
     }
 
-    /// Every region's shadows, on parallel threads; the result does not depend on how many.
-    pub fn build(clouds: &CloudIndex, regions: &[HiiRegion]) -> ShadowIndex {
-        let workers = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);
-        let mut found: Vec<(usize, Found)> = std::thread::scope(|scope| {
-            let handles: Vec<_> = (0..workers)
-                .map(|worker| scope.spawn(move || (worker..regions.len()).step_by(workers).map(|k| (k, region_shadows(clouds, &regions[k]))).collect::<Vec<_>>()))
-                .collect();
-            handles.into_iter().flat_map(|h| h.join().expect("pillar worker panicked")).collect()
-        });
-        found.sort_by_key(|f| f.0);
-        // Hundreds of thousands of each: made to measure, or half of them would hold nothing.
-        let count = |of: fn(&Found) -> usize| found.iter().map(|(_, f)| of(f)).sum::<usize>();
-        let (mut shadows, mut scraps) = (Vec::with_capacity(count(|f| f.shadows.len())), Vec::with_capacity(count(|f| f.scraps.len())));
-        let (mut pillars, mut globules) = (Vec::with_capacity(count(|f| f.pillars.len())), Vec::with_capacity(count(|f| f.globules.len())));
-        let mut rims = Vec::with_capacity(count(|f| f.rims.len()));
-        for (_, f) in found {
-            shadows.extend(f.shadows);
-            scraps.extend(f.scraps);
-            rims.extend(f.rims);
-            pillars.extend(f.pillars);
-            globules.extend(f.globules);
-        }
-        ShadowIndex { shadows: Boxed::new(shadows), scraps: Boxed::new(scraps), rims: Rims::new(rims), pillars, globules }
-    }
-
-    pub fn point(&self, p: [f64; 3]) -> ShadowPoint {
-        let mut out = ShadowPoint::default();
-        for s in self.shadows.at(p) {
+    fn point(&self, p: [f64; 3], out: &mut ShadowPoint) {
+        for s in &self.shadows {
+            let (c, r) = s.bound;
+            let d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+            if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] >= r * r {
+                continue;
+            }
             let row = s.row_density(p);
             let taken = s.thread.stretch_density(s.stretch.0, s.stretch.1, p);
             out.gas.add_scaled(row + s.foot().density_at(p) - taken, s.dust_per_h());
@@ -633,43 +689,171 @@ impl ShadowIndex {
                 out.globule = out.globule.or(s.globule);
             }
             if taken > 0.0 {
-                // Several shadows may share one filament's gas.
                 let before = out.taken.filter(|t| t.0 == s.thread.id).map_or(0.0, |t| t.1);
                 if before > 0.0 || out.taken.is_none_or(|t| taken > t.1) {
                     out.taken = Some((s.thread.id, before + taken));
                 }
             }
         }
-        for s in self.scraps.at(p) {
-            out.gas.add_scaled(s.gas.density_at(p), s.gas.dust_per_h);
-            out.globule = Some(s.id);
+        for s in &self.scraps {
+            let (c, r) = s.bound();
+            let d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+            if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < r * r {
+                out.gas.add_scaled(s.gas.density_at(p), s.gas.dust_per_h);
+                out.globule = Some(s.id);
+            }
+        }
+    }
+
+    fn column(&self, from: [f64; 3], dir: [f64; 3], length: f64, out: &mut GasDust) {
+        for s in &self.shadows {
+            let (c, r) = s.bound;
+            let d = [c[0] - from[0], c[1] - from[1], c[2] - from[2]];
+            let t = (d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2]).clamp(0.0, length);
+            let off = [d[0] - t * dir[0], d[1] - t * dir[1], d[2] - t * dir[2]];
+            if off[0] * off[0] + off[1] * off[1] + off[2] * off[2] < r * r {
+                out.add_scaled(s.change(|sphere| sphere.chord_integral(from, dir, length)), s.dust_per_h());
+            }
+        }
+        for s in &self.scraps {
+            let (c, r) = s.bound();
+            let d = [c[0] - from[0], c[1] - from[1], c[2] - from[2]];
+            let t = (d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2]).clamp(0.0, length);
+            let off = [d[0] - t * dir[0], d[1] - t * dir[1], d[2] - t * dir[2]];
+            if off[0] * off[0] + off[1] * off[1] + off[2] * off[2] < r * r {
+                out.add_scaled(s.gas.chord_integral(from, dir, length), s.gas.dust_per_h);
+            }
+        }
+    }
+
+    fn box_integral(&self, lo: [f64; 3], hi: [f64; 3], bounds: Bounds3, out: &mut GasDust) {
+        for s in &self.shadows {
+            let (c, r) = s.bound;
+            if !(0..3).all(|k| c[k] + r > lo[k] && c[k] - r < hi[k]) {
+                continue;
+            }
+            let whole = (0..3).all(|k| lo[k] <= c[k] - r && hi[k] >= c[k] + r);
+            out.add_scaled(if whole { s.net } else { s.change(|sphere| sphere_box(sphere, bounds)) }, s.dust_per_h());
+        }
+        for s in &self.scraps {
+            let (c, r) = s.bound();
+            if (0..3).all(|k| c[k] + r > lo[k] && c[k] - r < hi[k]) {
+                out.add_scaled(sphere_box(&s.gas, bounds), s.gas.dust_per_h);
+            }
+        }
+    }
+}
+
+impl ShadowIndex {
+    /// Build only the spatial tree over H II regions; each region's shadows are computed on demand.
+    pub fn new(regions: &[HiiRegion]) -> ShadowIndex {
+        let entries: Vec<RegionEntry> = regions
+            .iter()
+            .enumerate()
+            .map(|(index, region)| {
+                let (centre, radius) = region_bound(region);
+                RegionEntry { index, centre, radius }
+            })
+            .collect();
+        ShadowIndex { regions: Boxed::new(entries), cache: Mutex::new(RegionCache::default()) }
+    }
+
+    /// One region's shadows, cached in the bounded LRU.
+    pub fn get(&self, region_index: usize, clouds: &CloudIndex, regions: &[HiiRegion]) -> Arc<RegionShadows> {
+        if let Some(cached) = self.cache.lock().expect("shadow cache lock").get(region_index) {
+            return cached;
+        }
+        let built = Arc::new(build_region_shadows(clouds, &regions[region_index]));
+        self.cache.lock().expect("shadow cache lock").insert(region_index, Arc::clone(&built));
+        built
+    }
+
+    /// Stream every region's shadows in canonical order, computed in small parallel batches so peak
+    /// memory stays bounded without losing multi-core throughput.
+    pub fn stream_regions<'a>(clouds: &'a CloudIndex, regions: &'a [HiiRegion]) -> impl Iterator<Item = RegionShadows> + 'a {
+        let workers = std::thread::available_parallelism().map_or(4, |n| n.get()).min(16);
+        let mut next = 0usize;
+        let mut batch: std::vec::IntoIter<RegionShadows> = Vec::new().into_iter();
+        std::iter::from_fn(move || loop {
+            if let Some(item) = batch.next() {
+                return Some(item);
+            }
+            if next >= regions.len() {
+                return None;
+            }
+            let end = (next + STREAM_BATCH_SIZE).min(regions.len());
+            let slice = &regions[next..end];
+            next = end;
+            let mut found: Vec<(usize, RegionShadows)> = std::thread::scope(|scope| {
+                let handles: Vec<_> = (0..workers.min(slice.len()))
+                    .map(|worker| {
+                        scope.spawn(move || {
+                            (worker..slice.len())
+                                .step_by(workers.min(slice.len()))
+                                .map(|k| (k, build_region_shadows(clouds, &slice[k])))
+                                .collect::<Vec<_>>()
+                        })
+                    })
+                    .collect();
+                handles.into_iter().flat_map(|h| h.join().expect("pillar worker panicked")).collect()
+            });
+            found.sort_by_key(|f| f.0);
+            batch = found.into_iter().map(|(_, rs)| rs).collect::<Vec<_>>().into_iter();
+        })
+    }
+
+    pub fn pillar(&self, id: PillarId, clouds: &CloudIndex, regions: &[HiiRegion]) -> Option<Pillar> {
+        let idx = regions.iter().position(|r| r.id == id.hii_region())?;
+        self.get(idx, clouds, regions).pillars.iter().copied().find(|p| p.id == id)
+    }
+
+    pub fn point(&self, p: [f64; 3], clouds: &CloudIndex, regions: &[HiiRegion]) -> ShadowPoint {
+        let mut out = ShadowPoint::default();
+        for entry in self.regions.at(p) {
+            self.get(entry.index, clouds, regions).point(p, &mut out);
+        }
+        out
+    }
+
+    pub fn rim_point(&self, p: [f64; 3], clouds: &CloudIndex, regions: &[HiiRegion]) -> GasDust {
+        let mut out = GasDust::default();
+        for entry in self.regions.at(p) {
+            out = out.add(self.get(entry.index, clouds, regions).rims.point(p));
         }
         out
     }
 
     /// ∫ n_H ds (cm⁻³ pc) along the line.
-    pub fn column(&self, from: [f64; 3], dir: [f64; 3], length: f64) -> GasDust {
+    pub fn column(&self, from: [f64; 3], dir: [f64; 3], length: f64, clouds: &CloudIndex, regions: &[HiiRegion]) -> GasDust {
         let mut out = GasDust::default();
-        for s in self.shadows.along(from, dir, length) {
-            out.add_scaled(s.change(|sphere| sphere.chord_integral(from, dir, length)), s.dust_per_h());
+        for entry in self.regions.along(from, dir, length) {
+            self.get(entry.index, clouds, regions).column(from, dir, length, &mut out);
         }
-        for s in self.scraps.along(from, dir, length) {
-            out.add_scaled(s.gas.chord_integral(from, dir, length), s.gas.dust_per_h);
+        out
+    }
+
+    pub fn rim_column(&self, from: [f64; 3], dir: [f64; 3], length: f64, clouds: &CloudIndex, regions: &[HiiRegion]) -> GasDust {
+        let mut out = GasDust::default();
+        for entry in self.regions.along(from, dir, length) {
+            out = out.add(self.get(entry.index, clouds, regions).rims.column(from, dir, length));
         }
         out
     }
 
     /// ∫ n_H dV (cm⁻³ pc³) over the box.
-    pub fn box_integral(&self, lo: [f64; 3], hi: [f64; 3]) -> GasDust {
+    pub fn box_integral(&self, lo: [f64; 3], hi: [f64; 3], clouds: &CloudIndex, regions: &[HiiRegion]) -> GasDust {
         let bounds = Bounds3 { x: [lo[0], hi[0]], y: [lo[1], hi[1]], z: [lo[2], hi[2]] };
         let mut out = GasDust::default();
-        for s in self.shadows.in_box(lo, hi) {
-            let (c, r) = s.bound;
-            let whole = (0..3).all(|k| lo[k] <= c[k] - r && hi[k] >= c[k] + r);
-            out.add_scaled(if whole { s.net } else { s.change(|sphere| sphere_box(sphere, bounds)) }, s.dust_per_h());
+        for entry in self.regions.in_box(lo, hi) {
+            self.get(entry.index, clouds, regions).box_integral(lo, hi, bounds, &mut out);
         }
-        for s in self.scraps.in_box(lo, hi) {
-            out.add_scaled(sphere_box(&s.gas, bounds), s.gas.dust_per_h);
+        out
+    }
+
+    pub fn rim_box_integral(&self, lo: [f64; 3], hi: [f64; 3], clouds: &CloudIndex, regions: &[HiiRegion]) -> GasDust {
+        let mut out = GasDust::default();
+        for entry in self.regions.in_box(lo, hi) {
+            out = out.add(self.get(entry.index, clouds, regions).rims.box_integral(lo, hi));
         }
         out
     }
@@ -682,16 +866,32 @@ mod tests {
     #[test]
     fn shadows_rims_and_globulettes_hold_just_what_the_filaments_lost() {
         let medium = crate::medium::Medium::new(42);
-        let index = medium.shadows();
-        assert!(!index.shadows.items().is_empty() && !index.scraps.items().is_empty());
-        for s in index.shadows.items() {
-            let change = s.change(|sphere| sphere.total_h_vol);
-            assert!((change - s.net).abs() < 1e-9 * s.row().map(|r| r.total_h_vol).sum::<f64>().max(s.foot.2), "{change} against {}", s.net);
-            assert!(s.foot.2 >= 0.0 && s.row.1 > 0.0);
+        let regions = medium.hii_index().regions();
+        let (mut shadow_count, mut scrap_count) = (0usize, 0usize);
+        let (mut lost, mut scraps, mut rims) = (0.0, 0.0, 0.0);
+        for (region, rs) in regions.iter().zip(ShadowIndex::stream_regions(medium.cloud_index(), regions)) {
+            let (rc, rr) = region_bound(region);
+            shadow_count += rs.shadows.len();
+            scrap_count += rs.scraps.len();
+            for s in &rs.shadows {
+                let (sc, sr) = s.bound;
+                assert!(distance(sc, rc) + sr <= rr, "shadow exceeds region bound: {} + {} > {}", distance(sc, rc), sr, rr);
+                let change = s.change(|sphere| sphere.total_h_vol);
+                assert!((change - s.net).abs() < 1e-9 * s.row().map(|r| r.total_h_vol).sum::<f64>().max(s.foot.2), "{change} against {}", s.net);
+                assert!(s.foot.2 >= 0.0 && s.row.1 > 0.0);
+                lost += s.net;
+            }
+            for s in &rs.scraps {
+                let (sc, sr) = s.bound();
+                assert!(distance(sc, rc) + sr <= rr, "scrap exceeds region bound");
+                scraps += s.gas.total_h_vol;
+            }
+            for r in rs.rims.rims() {
+                assert!(distance(r.centre_pc, rc) + r.outer_radius_pc <= rr, "rim exceeds region bound");
+                rims += r.mass_solar() * HYDROGEN_CM3_PC3_PER_SOLAR_MASS;
+            }
         }
-        let lost: f64 = index.shadows.items().iter().map(|s| s.net).sum();
-        let scraps: f64 = index.scraps.items().iter().map(|s| s.gas.total_h_vol).sum();
-        let rims: f64 = index.rims.rims().iter().map(|r| r.mass_solar() * HYDROGEN_CM3_PC3_PER_SOLAR_MASS).sum();
+        assert!(shadow_count > 0 && scrap_count > 0);
         assert!((lost + scraps + rims).abs() < 1e-9 * (scraps + rims), "{lost} lost, {scraps} in globulettes, {rims} in rims");
     }
 

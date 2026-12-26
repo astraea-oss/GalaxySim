@@ -20,7 +20,7 @@ mod hierarchy;
 mod pillars;
 
 pub(super) use complexes::Population;
-pub(super) use pillars::{ShadowBody, ShadowIndex};
+pub(super) use pillars::{RegionShadows, ShadowIndex, region_bound};
 pub use pillars::{Pillar, PillarId};
 pub use filaments::{CRITICAL_LINE_MASS, Filament, FilamentId, PrestellarCore, PrestellarCoreId};
 use filaments::{DenseHit, StarFormation};
