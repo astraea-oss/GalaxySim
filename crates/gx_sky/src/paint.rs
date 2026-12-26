@@ -97,14 +97,20 @@ pub(crate) struct Painter<'a> {
     glows_by_tile: ByTile,
     lights: Lights,
     lights_by_tile: ByTile,
+    /// First shell index marched (for distance-layer bakes; 0 for a full bake).
+    start_shell: usize,
+    /// Whether to include other galaxies and the extragalactic background floor.
+    include_galaxies: bool,
     /// Hydrogen (m⁻²) whose dust, at the emission table's dust-to-gas ratio, gives 1 mag of A_V.
     hydrogen_per_av: f64,
 }
 
-/// A cube per requested band: all light, and the scattered starlight in it.
+/// A cube per requested band: all light, the scattered starlight in it, and the layer's dust
+/// transmittance (0..=1) through the marched shells.
 pub(crate) struct Painted {
     pub light: Vec<Vec<f64>>,
     pub scattered: Vec<Vec<f64>>,
+    pub transmittance: Vec<Vec<f64>>,
 }
 
 /// One tile as it is painted.
@@ -134,6 +140,8 @@ impl<'a> Painter<'a> {
         (starlight, scattering): (&'a Starlight, Option<&'a Scattering>),
         glows: Glows,
         lights: Lights,
+        start_shell: usize,
+        include_galaxies: bool,
     ) -> Self {
         // The ratio is the same for any dust.
         let column = m.column(model::SUN, [0.; 3]);
@@ -152,6 +160,8 @@ impl<'a> Painter<'a> {
             glows,
             lights_by_tile: ByTile::new(n, lights.lights.iter().map(|l| l.texel as usize)),
             lights,
+            start_shell,
+            include_galaxies,
             hydrogen_per_av: grams_per_av / (dust_to_hydrogen_mass_ratio() * 1.673_557_5e-24) * 1e4,
         }
     }
@@ -159,7 +169,7 @@ impl<'a> Painter<'a> {
     pub fn paint(&self) -> Painted {
         let texels = 6 * self.n * self.n;
         let cubes = || vec![vec![0.; texels]; self.bands.slots.len()];
-        let painted = Mutex::new(Painted { light: cubes(), scattered: cubes() });
+        let painted = Mutex::new(Painted { light: cubes(), scattered: cubes(), transmittance: cubes() });
         let mut tasks = tiles(self.n);
         parallel_with(&mut tasks, CellStructures::new, |structures, _, &mut (tile, mirror)| {
             let mut sides = vec![self.side(tile)];
@@ -172,6 +182,7 @@ impl<'a> Painter<'a> {
                     for b in 0..side.light.len() {
                         painted.light[b][i] = f64::from(side.light[b][t]);
                         painted.scattered[b][i] = f64::from(side.scattered[b][t]);
+                        painted.transmittance[b][i] = f64::from(side.before[b][t]);
                     }
                 }
             }
@@ -202,7 +213,7 @@ impl<'a> Painter<'a> {
             [a, b] => (0..a.tile.len()).map(|t| b.tile.find(mirrored(a.tile.texel(t, self.n), self.n), self.n).unwrap()).collect(),
             _ => Vec::new(),
         };
-        for k in 0..edges.len() {
+        for k in self.start_shell..edges.len() {
             for side in sides.iter_mut() {
                 self.dim(side, k);
                 self.gas_and_dust(side, k);
@@ -421,10 +432,12 @@ impl<'a> Painter<'a> {
                 }
             }
         }
-        let light = &mut side.light;
-        paint_lights(self.bands, &self.lights, &self.lights_by_tile, side.tile, &side.dust, edges, |_, t, values| {
-            light.iter_mut().zip(values).for_each(|(l, v)| l[t] += *v as f32);
-        });
+        if self.include_galaxies {
+            let light = &mut side.light;
+            paint_lights(self.bands, &self.lights, &self.lights_by_tile, side.tile, &side.dust, edges, |_, t, values| {
+                light.iter_mut().zip(values).for_each(|(l, v)| l[t] += *v as f32);
+            });
+        }
     }
 }
 

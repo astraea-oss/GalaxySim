@@ -66,6 +66,9 @@ pub(crate) struct Light {
 }
 
 impl Light {
+    pub(crate) fn empty() -> Self {
+        Self { layer: Layer::Background, texel: 0, distance: f64::INFINITY, radiance: [0.; STARLIT], h_alpha: 0. }
+    }
     fn new(layer: Layer, i: usize, distance: f64, radiance: &[f64; STARLIT]) -> Self {
         Self { layer, texel: i as u32, distance, radiance: radiance.map(|r| r as f32), h_alpha: 0. }
     }
