@@ -127,7 +127,7 @@ impl Layers for Reach<'_> {
         let z = Midplane::new(self.0.ripples, radius).height(phi, [x, y]);
         let ring = AtomicRing::new(radius);
         let [cold, warm] = ring.complexes(self.0.low - z, self.0.high - z);
-        let gas = PerPhase([kept * cold, kept * warm, 0.0, 0.0, 0.0, 0.0]);
+        let gas = PerPhase([kept * cold, kept * warm, 0.0, 0.0, 0.0, 0.0, 0.0]);
         let lane_fade = solar_lane_fade(radius, phi);
         Contents { gas, dust: dust_of(gas, DustRing::new(radius).scale(phi, lane_fade)) }
     }

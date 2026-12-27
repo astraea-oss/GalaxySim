@@ -17,12 +17,9 @@
 //!   (Bolatto, Wolfire & Leroy 2013, ARA&A 51, 207, abstract), the factor the medium's molecular
 //!   surface densities were built with (Nakanishi & Sofue 2006, Miville-Deschênes et al. 2017),
 //!   so inside the solar circle the sky gives back the CO those masses came from. It is 3–10× lower
-//!   at R ≈ 0–1.5 kpc (Bolatto et al. §IV; ¹⁄₁₀ here) and rises outward, to 3.7×10²⁰ at 11 kpc
-//!   (Roman-Duval et al. 2016, ApJ 818, 144, via research/gas-phases.md), an e-folding of 4.6 kpc beyond R₀.
-//!   The rise is the **CO-dark** fraction of molecular gas growing outward (Pineda et al. 2013,
-//!   A&A 554, A103: ~20% at 4 kpc to ~80% at 10 kpc, ~30% Galaxy-wide): with CO-bright gas keeping
-//!   its own conversion, X_CO = X_bright/(1 − f_dark), so [`co_dark_fraction`] is the share of
-//!   molecular gas this conversion treats as dark, taking Pineda's Galaxy-wide 30% inside R₀.
+//!   at R ≈ 0–1.5 kpc (Bolatto et al. §IV; ¹⁄₁₀ here). **CO-dark gas** is a phase of the medium and
+//!   gives no CO, so X_CO does not rise outward for the clouds that do: Miville-Deschênes et al.
+//!   weighed them with one X_CO everywhere. Counting all the molecular gas it does rise.
 //! - **Continuum**: synchrotron of the cosmic-ray leptons in the field (see `cosmic`), free-free
 //!   emission and absorption of the diffuse warm ionised gas (in the optical's clouds, no denser than pressure balance), hot gas
 //!   and, on their own, H II regions, whose gas is taken out of the diffuse layer's (Rybicki & Lightman 1979 eq. 5.14b with Draine 2011 eq. 10.9's Gaunt factor;
@@ -60,7 +57,6 @@ use cosmic::{LeptonSpectrum, Leptons, ProtonRatio};
 use gx_galaxy::clusters::{group_surface_density, groups_in_sphere};
 use gx_galaxy::medium::{Medium, Phase, RemnantKind};
 use gx_galaxy::model::SUN;
-use gx_galaxy::morphology::SOLAR_RADIUS_PC;
 use gx_galaxy::nebulae::{emission_nebula, massive_members};
 use gx_galaxy::stellar::StellarGrid;
 use gx_core::{PerSeed, units::PC_CM};
@@ -153,29 +149,17 @@ pub struct RadioBake {
     pub validity_pc: f64,
 }
 
-/// Share of molecular gas without CO that the conversion [`x_co`] implies at radius `r_pc`
-/// relative to CO-bright gas at the solar circle's 30% (Pineda et al. 2013's Galaxy-wide share).
-pub fn co_dark_fraction(r_pc: f64) -> f64 {
-    let bright = (1.0 - LOCAL_CO_DARK) * X_CO_DISC;
-    if r_pc < CMZ_X_CO_RADIUS_PC {
-        return LOCAL_CO_DARK;
-    }
-    (1.0 - bright / x_co(r_pc)).max(LOCAL_CO_DARK)
-}
-const LOCAL_CO_DARK: f64 = 0.3;
 const X_CO_DISC: f64 = 2.0e20;
-const X_CO_SCALE_PC: f64 = 4600.0;
 const CMZ_X_CO_RADIUS_PC: f64 = 1500.0;
 /// X_CO near the centre over the disc's: ¹⁄₁₀, the low end of Bolatto et al.'s 3–10× lower that
 /// the medium's central molecular zone implies (3.5×10⁷ M☉ of H₂ against Dame et al.'s W_CO there,
 /// as Dahmen et al. 1998 found).
 const CMZ_X_CO_SHARE: f64 = 0.1;
 
-/// CO-to-H₂ conversion X_CO (cm⁻² per K km s⁻¹) at Galactocentric radius `r_pc`.
+/// CO-to-H₂ conversion X_CO (cm⁻² per K km s⁻¹) of CO-bright gas at Galactocentric radius `r_pc`.
 pub fn x_co(r_pc: f64) -> f64 {
     let centre = CMZ_X_CO_SHARE + (1.0 - CMZ_X_CO_SHARE) / (1.0 + exp(-(r_pc - CMZ_X_CO_RADIUS_PC) / 250.0));
-    let outward = exp((r_pc - SOLAR_RADIUS_PC).max(0.0) / X_CO_SCALE_PC);
-    X_CO_DISC * centre * outward
+    X_CO_DISC * centre
 }
 
 /// Energy density of dust emission at the Sun (eV cm⁻³): Draine 2011, Physics of the Interstellar

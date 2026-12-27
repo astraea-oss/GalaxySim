@@ -83,7 +83,8 @@ pub(in crate::medium) struct Shape {
 pub(in crate::medium) fn shape(phase: Phase) -> Shape {
     match phase {
         Phase::Molecular => Shape { share: 0.776_019, floor_radius_pc: 0.05, spread: MASS_SPREAD },
-        Phase::ColdAtomic => Shape { share: 0.588_112, floor_radius_pc: 0.25, spread: MASS_SPREAD },
+        // CO-dark gas splits as the catalogued clouds' envelopes do.
+        Phase::ColdAtomic | Phase::CoDark => Shape { share: 0.588_112, floor_radius_pc: 0.25, spread: MASS_SPREAD },
         Phase::WarmAtomic => Shape { share: 0.511_981, floor_radius_pc: 3.0, spread: MASS_SPREAD },
         Phase::WarmIonised => Shape { share: 0.574_679, floor_radius_pc: 1.6, spread: MASS_SPREAD },
         Phase::HotDisc | Phase::HotHalo => Shape { share: 0.0, floor_radius_pc: f64::INFINITY, spread: 0.0 },

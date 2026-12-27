@@ -33,10 +33,11 @@ fn every_texel_holds_the_medium_s_own_column() {
             .map(|&d| {
                 let i = index(d, n);
                 let (face, row, column) = (i / n / n, i / n % n, i % n);
-                let mean = (0..16)
+                // 8 × 8 lines: where clumps are smaller than a texel, 4 × 4 are themselves 10% out.
+                let mean = (0..64)
                     .map(|q| {
-                        let d = direction((face * 4 * n + 4 * row + q / 4) * 4 * n + 4 * column + q % 4, 4 * n);
-                        m.column(SUN, std::array::from_fn(|k| SUN[k] + TO_PC * d[k])).extinction(Band::LandoltV) / 16.
+                        let d = direction((face * 8 * n + 8 * row + q / 8) * 8 * n + 8 * column + q % 8, 8 * n);
+                        m.column(SUN, std::array::from_fn(|k| SUN[k] + TO_PC * d[k])).extinction(Band::LandoltV) / 64.
                     })
                     .sum::<f64>();
                 (f64::from(cube[i]) / mean - 1.).abs()

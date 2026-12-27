@@ -4,6 +4,8 @@
 //! its smooth layer, which `medium.rs` lowers by the same share, so the phase's mass is kept on
 //! average and every query stays an exact integral (ADR 0004).
 //!
+//! **CO-dark gas** has no smooth layer: its complexes hold all of it (ADR 0010).
+//!
 //! Complexes are seeded per 500 pc tile like molecular clouds, each population under its own stage
 //! name, so retuning one never moves another or the molecular clouds.
 

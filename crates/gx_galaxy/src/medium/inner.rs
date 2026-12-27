@@ -559,7 +559,7 @@ impl SmoothPart {
 
 /// The bar region's gas by phase, its atomic gas split like the disc's.
 fn split_phases(atomic: f64, ionised: f64) -> PerPhase {
-    PerPhase([COLD_SHARE * atomic, (1.0 - COLD_SHARE) * atomic, 0.0, ionised, 0.0, 0.0])
+    PerPhase([COLD_SHARE * atomic, (1.0 - COLD_SHARE) * atomic, 0.0, ionised, 0.0, 0.0, 0.0])
 }
 
 /// Density (H cm⁻³) of each phase of the bar region's own smooth gas above (x, y): every

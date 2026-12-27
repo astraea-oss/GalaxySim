@@ -52,7 +52,7 @@ pub enum Bubble {
 /// Local Bubble factor J_LB (Yao, Manchester & Wang 2017, Table 2), the electron density pulsar
 /// dispersion measures ask of the cavity. Hot gas is what fills the cavity and stays whole (hot
 /// disc gas there already sits at the bubble's interior density; see `HOT_CAVITY_DENSITY`).
-const CAVITY_KEEP: [f64; PHASES] = [0.005, 0.005, 1.0, 0.48, 1.0, 1.0];
+const CAVITY_KEEP: [f64; PHASES] = [0.005, 0.005, 1.0, 0.48, 1.0, 1.0, 1.0];
 /// Bubble lattice spacing (pc) and the reach of its geometry from the Sun (pc).
 const BUBBLE_SPACING_PC: f64 = 10.0;
 /// Inside this distance the map has no data and the cavity is assumed (O'Neill et al. 2024 §3.2).

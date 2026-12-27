@@ -299,6 +299,83 @@
       "note": "Indebetouw+05 fit red-clump stars at l ≈ 284° and find c_K = 0.15 ± 0.1 mag/kpc, which G23's A_V/A_Ks = 9.39 turns into 1.41 ± 0.94 in V; the range is that ±1σ. It includes the 'c_V ≃ 0.7 mag/kpc' they quote as often used for the average disc. Provisional until an offline reduction of Bayestar19 (CC0) or Edenhofer 2024 (CC BY 4.0) gives a median over longitudes (research notes for #40, §5). Measured as the median over eight longitudes at b = 0 of the line-query V extinction gained between 0.5 and 2 kpc, beyond the Local Bubble."
     },
     {
+      "key": "dust_plane_extinction_000",
+      "label": "Median K_s extinction to 3 kpc, l 0–30°, |b| < 2.5° (mag)",
+      "value": 0.413,
+      "accepted": [
+        0.268,
+        0.558
+      ],
+      "citation": "Marshall et al. 2006, A&A 453, 635 (arXiv:astro-ph/0604427), their table 1 via VizieR J/A+A/453/635",
+      "note": "Our median over the 2499 of their 15′ sight lines in the sector, each read at 3 kpc by straight lines between their distance bins. The range, ±35%, is this project's choice: near dense clouds their stars are the ones the dust lets through, so their high columns are low, which moves a median less than a mean. The medium is measured on an even grid of lines in the same sector."
+    },
+    {
+      "key": "dust_plane_extinction_030",
+      "label": "Median K_s extinction to 3 kpc, l 30–60°, |b| < 2.5° (mag)",
+      "value": 0.449,
+      "accepted": [
+        0.292,
+        0.606
+      ],
+      "citation": "Marshall et al. 2006, A&A 453, 635 (arXiv:astro-ph/0604427), their table 1 via VizieR J/A+A/453/635",
+      "note": "Our median over the 2520 of their 15′ sight lines in the sector, each read at 3 kpc by straight lines between their distance bins. The range, ±35%, is this project's choice: near dense clouds their stars are the ones the dust lets through, so their high columns are low, which moves a median less than a mean. The medium is measured on an even grid of lines in the same sector."
+    },
+    {
+      "key": "dust_plane_extinction_060",
+      "label": "Median K_s extinction to 3 kpc, l 60–100°, |b| < 2.5° (mag)",
+      "value": 0.326,
+      "accepted": [
+        0.212,
+        0.44
+      ],
+      "citation": "Marshall et al. 2006, A&A 453, 635 (arXiv:astro-ph/0604427), their table 1 via VizieR J/A+A/453/635",
+      "note": "Our median over the 3359 of their 15′ sight lines in the sector, each read at 3 kpc by straight lines between their distance bins. The range, ±35%, is this project's choice: near dense clouds their stars are the ones the dust lets through, so their high columns are low, which moves a median less than a mean. The medium is measured on an even grid of lines in the same sector."
+    },
+    {
+      "key": "dust_plane_extinction_260",
+      "label": "Median K_s extinction to 3 kpc, l 260–300°, |b| < 2.5° (mag)",
+      "value": 0.242,
+      "accepted": [
+        0.157,
+        0.327
+      ],
+      "citation": "Marshall et al. 2006, A&A 453, 635 (arXiv:astro-ph/0604427), their table 1 via VizieR J/A+A/453/635",
+      "note": "Our median over the 3360 of their 15′ sight lines in the sector, each read at 3 kpc by straight lines between their distance bins. The range, ±35%, is this project's choice: near dense clouds their stars are the ones the dust lets through, so their high columns are low, which moves a median less than a mean. The medium is measured on an even grid of lines in the same sector."
+    },
+    {
+      "key": "dust_plane_extinction_300",
+      "label": "Median K_s extinction to 3 kpc, l 300–330°, |b| < 2.5° (mag)",
+      "value": 0.337,
+      "accepted": [
+        0.219,
+        0.455
+      ],
+      "citation": "Marshall et al. 2006, A&A 453, 635 (arXiv:astro-ph/0604427), their table 1 via VizieR J/A+A/453/635",
+      "note": "Our median over the 2520 of their 15′ sight lines in the sector, each read at 3 kpc by straight lines between their distance bins. The range, ±35%, is this project's choice: near dense clouds their stars are the ones the dust lets through, so their high columns are low, which moves a median less than a mean. The medium is measured on an even grid of lines in the same sector."
+    },
+    {
+      "key": "dust_plane_extinction_330",
+      "label": "Median K_s extinction to 3 kpc, l 330–360°, |b| < 2.5° (mag)",
+      "value": 0.405,
+      "accepted": [
+        0.263,
+        0.547
+      ],
+      "citation": "Marshall et al. 2006, A&A 453, 635 (arXiv:astro-ph/0604427), their table 1 via VizieR J/A+A/453/635",
+      "note": "Our median over the 2520 of their 15′ sight lines in the sector, each read at 3 kpc by straight lines between their distance bins. The range, ±35%, is this project's choice: near dense clouds their stars are the ones the dust lets through, so their high columns are low, which moves a median less than a mean. The medium is measured on an even grid of lines in the same sector."
+    },
+    {
+      "key": "co_dark_mass",
+      "label": "CO-dark hydrogen mass (M☉, hydrogen only)",
+      "value": 510000000.0,
+      "accepted": [
+        360000000.0,
+        670000000.0
+      ],
+      "citation": "Pineda et al. 2013, A&A 554, A103 (arXiv:1304.7770), Table 2 and §5.2.1",
+      "note": "0.7×10⁹ M☉ with helium, 28% of the molecular gas, ±30%; hydrogen alone is that over 1.37. The medium's surface density is read off their Fig. 21, so this checks its ends and the catalogued hole around Sol, not an independent measurement."
+    },
+    {
       "key": "dust_gc_extinction_ks",
       "label": "Ks extinction toward the Galactic centre (mag)",
       "value": 2.42,

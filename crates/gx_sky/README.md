@@ -68,7 +68,8 @@ starlight grid if its seed has none yet; the 60 s budget covers the grid and a V
   eight threads and about 260 MB; the last two seeds used stay cached) bins the model's own stars into five bands from 912 Å to 10 µm.
   Its sources are the field luminosity functions plus every young group explicitly, with
   their ionising light reprocessed as Case B line light. It convolves them by
-  FFT with a kernel dimmed by the medium's diffuse dust at the solar circle.
+  FFT with a kernel dimmed by the medium's diffuse dust at the solar circle (not its molecular
+  or CO-dark clouds, between which light leaks).
   The fine grid is 125 pc (±16 kpc × ±2 kpc) and the coarse grid 500 pc beyond it.
   U is the absorbed power relative to Mathis, Mezger & Panagia 1983, scaled
   to 1 at the Sun (`raw_solar_intensity` keeps the unscaled value, 1.40 for
@@ -281,20 +282,19 @@ These fail:
   stars. Those are curved, so a mix of blue and red stars reads too red: the model's
   solar column has B − V 0.51 but reads 0.64. The rest is the stars' ages: see
   "Why the starlight is too blue" below.
-- The plane toward l 330–60° is 0.6–0.8 mag too bright (pending), so the brightest sector is 0°
-  (300° expected). l 120–150° is 0.35 mag too bright too, 0.05 inside its range, which leaves the faintest
-  sector nearly a tie between 150° (expected) and 180° (the model's, pending). The medium packs the inner
-  plane's dust into few, compact clouds: half the sight lines to 2 kpc there have A_V of only 1.6–2.1,
-  against a mean of 3.6–4.7, and starlight comes through the gaps.
+- The plane toward l 330–60° is 0.3–0.6 mag too bright: l 30–60° and 330–360° miss their ranges by 0.22 and
+  0.08 mag (pending), so the brightest sector is 330° (300° expected). CO-dark gas (Model 36, ADR 0010) took
+  0.13–0.21 mag off, by filling the gaps between the clouds. Toward l 30–60° the median K_s extinction to
+  3 kpc is now 0.35 mag against Marshall et al. 2006's 0.45 (0.27 before).
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
 These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
 R₀, the Ks arm/interarm ratio and the bulge/bar light share.
-These fail. NUV − r is 2.61 against 3.60, U − V 0.62 against 1.11, B − V 0.62 against 0.80
-(Bland-Hawthorn & Gerhard 2016 give 0.73), g − r 0.51 against 0.73
+These fail. NUV − r is 2.62 against 3.60, U − V 0.63 against 1.11, B − V 0.62 against 0.80
+(Bland-Hawthorn & Gerhard 2016 give 0.73), g − r 0.52 against 0.73
 (Licquia et al. 2015: 0.68), and M_B is 0.04 mag beyond the bright end of its range: see
-"Why the starlight is too blue". Face-on V dimming at R₀ is 0.17 against 0.02–0.15, because
-young light sits in the dust layer. It does not depend on the star-formation history.
+"Why the starlight is too blue". Face-on V dimming at R₀ is 0.19 against 0.02–0.15
+(0.17 before CO-dark gas), because young light sits in the dust layer. It does not depend on the star-formation history.
 
 ### Why the starlight is too blue
 
