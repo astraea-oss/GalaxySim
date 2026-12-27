@@ -388,14 +388,19 @@ fn cell_emissivities(layout: &Layout, xy: usize, z: usize, light: &[[f64; CHANNE
     out
 }
 
-/// A_V of a column without its molecular clouds' dust: clouds cover little of the sky, so light
-/// leaks between them (their own absorption is the self-shielding below).
+/// A_V of a column without its clouds' dust, molecular and CO-dark: light leaks between clouds (the
+/// molecular ones' own absorption is the self-shielding below). At the solar circle's mid-plane
+/// (seed 42) CO-dark dust averages 0.66 mag kpc⁻¹ but dims the FUV by only as much as 0.26 of even
+/// dust would, and molecular dust 0.87 by 0.06; within 1 kpc of Sol, where the light that lights
+/// its sky comes from, there is no CO-dark dust outside the catalogued clouds. Leaving both out
+/// thus dims the light too little away from Sol, by about a quarter of the attenuation.
 fn diffuse_av(c: &gx_galaxy::medium::Column) -> f64 {
     let total = c.dust.total();
     if total <= 0. {
         return 0.;
     }
-    c.extinction(gx_galaxy::extinction::Band::LandoltV) * (total - c.dust[gx_galaxy::medium::Phase::Molecular]) / total
+    let clouds = c.dust[gx_galaxy::medium::Phase::Molecular] + c.dust[gx_galaxy::medium::Phase::CoDark];
+    c.extinction(gx_galaxy::extinction::Band::LandoltV) * (total - clouds) / total
 }
 
 /// Dust optics in one channel with the transport correction: the share of the extinction that removes

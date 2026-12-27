@@ -479,6 +479,9 @@ continuations: molecular clouds, the arms' warm ionised gas, dust lanes and
 cosmic-ray sources ([ADR 0009](../docs/adr/0009-gas-follows-the-measured-arms.md)).
 Young groups form in the clouds. The diffuse disc keeps its two arms.
 
+Model 36 adds CO-dark gas ([ADR 0010](../docs/adr/0010-co-dark-gas-is-its-own-phase.md)).
+It changes extinction and the sky, not the stars.
+
 Model 20 reduces recent group formation along the near-side Perseus lull.
 The strongest part of the reduction lies at Galactic longitudes 64°–76°,
 where Zhang et al. (2013) report weak CO. It tapers over the wider

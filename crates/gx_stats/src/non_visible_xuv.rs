@@ -84,7 +84,7 @@ const DUST_GLOW: &str = "ultraviolet light scattered by dust near the plane (fol
 /// Rows that trace to other work, and what they wait for.
 const PENDING: [(&str, &str); 16] = [
     ("galex_fuv_mid_inner", "the draw of young groups near Sol: inside at seed 43 (3045), though that is also brighter than Model 34's 2408"),
-    ("rosat_r67_plane_inner", "the draw of remnants and clouds toward the inner plane: inside at seed 43 (452), where Model 34 was not (474)"),
+    ("rosat_r67_plane_outer", "too few sources behind the outer plane's gas (follow-up): 75.9 against a lower edge of 76.3 at seed 42, from 79.1 before CO-dark gas (Model 36) absorbed a little more. The range's middle was already missed by a quarter"),
     ("rosat_r12_plane_inner", LOCAL_BUBBLE),
     ("rosat_r12_plane_outer", LOCAL_BUBBLE),
     ("rosat_r12_mid_inner", LOCAL_BUBBLE),

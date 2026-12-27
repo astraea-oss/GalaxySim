@@ -233,8 +233,8 @@ pub fn rows() -> Vec<Row> {
         // before #47's follow-ups, which covered 33% of this sector rather than 21%, dimmed it by only
         // 0.05 ± 0.01 mag, so the miss is older; heights and the clumps' share do not matter.
         rows.push(match l {
-            30 => sector.pending("the plane's dust toward l 30–60° (follow-up): 0.6 mag brighter than Gaia's on average over ten draws of the clouds, whichever cloud size law is used"),
-            0 | 330 => sector.pending("the plane's dust toward the inner Galaxy (follow-up): the medium packs it into too few, compact clouds, so half the sight lines to 2 kpc have A_V of only 1.6–2.1, against a mean of 3.6–4.7, and starlight comes through the gaps. The sky's old 2.8° dust grid spread those clouds into sheets that hid it"),
+            30 => sector.pending("the plane's dust toward l 30–60° (follow-up): CO-dark gas (Model 36) took off 0.15 mag, but the median extinction to 3 kpc is still a fifth below Marshall et al. 2006's"),
+            330 => sector.pending("the plane's starlight toward l 330–360° (follow-up): 0.08 mag past its range at seed 42, although the extinction to 3 kpc there is no longer low"),
             _ => sector,
         });
     }
@@ -245,7 +245,7 @@ pub fn rows() -> Vec<Row> {
     let faintest = centres().max_by(|a, b| window(*a).total_cmp(&window(*b))).unwrap();
     rows.push(
         row("sky_brightest_l".into(), "Centre of brightest 60° plane sector (deg)".into(), brightest as f64)
-            .pending("the plane's dust toward the inner Galaxy (see sky_longitude_000 and sky_longitude_030, both too bright): the window on the centre outshines Carina's"),
+            .pending("the plane's dust toward the inner Galaxy (see sky_longitude_330 and sky_longitude_030, both too bright): the window beside the centre outshines Carina's"),
     );
     rows.push(
         row("sky_faintest_l".into(), "Centre of faintest 60° plane sector (deg)".into(), faintest as f64)

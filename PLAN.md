@@ -295,6 +295,9 @@ you've signed off.
   with the spread of Lee et al. 2016 and normalised so all dense gas together forms 1.7 M☉ yr⁻¹ (Lada
   et al. 2010). A cloud first splits into 48 clumps that fill it evenly, which gives its column PDF a
   lognormal body; the molecular statistics #46 left pending are now in range, with 11 new rows.
+- CO-dark gas (Model 36, ADR 0010): the molecular hydrogen CO surveys miss, at Pineda et al. 2013's
+  surface density, in complexes the size of the nearby clouds' envelopes. It fills the gaps between the
+  inner plane's clouds, scored against Marshall et al. 2006's extinction to 3 kpc in six sectors.
 - Molecular clouds follow the measured size at a given mass, R = 31 pc (M / 10⁵ M☉)^0.37 above 2×10⁴ M☉
   (our fit to Miville-Deschênes et al. 2017's catalogue), not their M = 36.7 R^2.2 inverted, which made
   10⁷ M☉ clouds 300 pc in radius. They stay round: the catalogue shows no flattening up to 130 pc. A

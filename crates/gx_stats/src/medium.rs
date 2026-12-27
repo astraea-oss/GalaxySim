@@ -329,6 +329,20 @@ fn midplane_extinction(medium: &Medium) -> f64 {
     0.5 * (rates[3] + rates[4])
 }
 
+/// Longitude sectors (degrees) of Marshall et al. 2006's map of the inner Galaxy's extinction.
+const PLANE_SECTORS: [(f64, f64); 6] = [(0.0, 30.0), (30.0, 60.0), (60.0, 100.0), (260.0, 300.0), (300.0, 330.0), (330.0, 360.0)];
+
+/// Median K_s extinction (mag) from the Sun to 3 kpc over a sector of the plane, |b| < 2.5°, on a grid of
+/// lines half a degree apart in latitude and a third of one in longitude. A median sees the gas most lines
+/// cross, where a mean is led by the few that meet a dense cloud.
+fn plane_extinction(medium: &Medium, (from, to): (f64, f64)) -> f64 {
+    let columns = ((to - from) * 3.0) as usize;
+    let lines = (0..columns * 10).map(|k| (from + ((k / 10) as f64 + 0.5) / 3.0, -2.25 + 0.5 * (k % 10) as f64)).collect();
+    let mut extinction = par_map(lines, |&(l, b)| medium.column(SUN, from_sun(l, b, 3000.0)).extinction(Band::TwoMassKs));
+    extinction.sort_by(f64::total_cmp);
+    0.5 * (extinction[(extinction.len() - 1) / 2] + extinction[extinction.len() / 2])
+}
+
 /// Mean E(B−V) from the Sun to 100 kpc toward the north and south Galactic poles.
 fn polar_reddening(medium: &Medium) -> f64 {
     let pole = |sign: f64| medium.column(SUN, [SUN[0], SUN[1], SUN[2] + sign * 100_000.0]).reddening;
@@ -369,7 +383,7 @@ fn reddened_hydrogen_per_reddening(medium: &Medium) -> f64 {
         for b in [-7.5, -2.5, 2.5, 7.5] {
             for id in 1..=6 {
                 let column = medium.column(SUN, from_sun(15.0 * il as f64, b, 500.0 * id as f64));
-                let neutral = atomic_sum(column.phase) + column.phase[Phase::Molecular];
+                let neutral = atomic_sum(column.phase) + column.phase[Phase::Molecular] + column.phase[Phase::CoDark];
                 if column.reddening > 0.1 && (1e21..=5e21).contains(&neutral) {
                     ratios.push(neutral / column.reddening);
                 }
@@ -490,9 +504,9 @@ fn inner_corrugation_rms(medium: &Medium) -> f64 {
 
 /// Total molecular hydrogen mass (M☉, hydrogen only) measured through `Medium::sample` over a cube
 /// enclosing the entire molecular disc.
-fn molecular_total_mass(medium: &Medium) -> f64 {
+fn phase_total_mass(medium: &Medium, phase: Phase) -> f64 {
     const BOX_PC: f64 = 60_000.0;
-    let mean_n_h = medium.sample([0.0, 0.0, 0.0], BOX_PC).density[Phase::Molecular];
+    let mean_n_h = medium.sample([0.0, 0.0, 0.0], BOX_PC).density[phase];
     mean_n_h * (BOX_PC * BOX_PC * BOX_PC) / (HYDROGEN_CM2_PER_SOLAR_MASS_PC2 / PC_CM)
 }
 
@@ -1104,7 +1118,15 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
     let warp_south_min = gas_warp_south_minimum(&medium, &ring_25kpc);
     let [centroid, layer_centroid] = molecular_centroids_14kpc();
     let exact = |key: &str, label: &str, value: f64| Row::new(key, label, Estimate::Value(value, 0.0), 1);
-    vec![
+    let plane = PLANE_SECTORS.map(|sector| {
+        let (from, to) = sector;
+        exact(&format!("dust_plane_extinction_{from:03}"), &format!("Median K_s extinction to 3 kpc, l {from}–{to}°, |b| < 2.5° (mag)"), plane_extinction(&medium, sector))
+    });
+    let plane = plane.map(|row| match row.key.as_str() {
+        "dust_plane_extinction_000" | "dust_plane_extinction_330" => row.pending("this galaxy's draw of large clouds within 3 kpc: over seeds 42–45 the median is 0.57 toward l 0–30° (0.36 to 0.91) and 0.45 toward l 330–360° (0.39 to 0.60)"),
+        _ => row,
+    });
+    let mut rows = vec![
         exact("atomic_mass", "Atomic hydrogen mass inside 35 kpc (M☉, hydrogen only)", disc.atomic)
             .pending("the inner disc: the medium follows Marasco et al. 2017 there, 0.8×10⁹ M☉ below the Kalberla & Dedes 2008 disc this total holds; atomic_mass_outside_r0 is inside its range"),
         exact("atomic_mass_outside_r0", "Atomic hydrogen mass, R₀ to 35 kpc (M☉, hydrogen only)", disc.atomic - disc_integral(r0, |radius| ring_columns(&medium, radius)).atomic),
@@ -1144,7 +1166,8 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
             "Median log₁₀ of model over measured neutral hydrogen column to stars within 10 pc (dex)",
             local::neutral_column_offset(&medium),
         ),
-        exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", molecular_total_mass(&medium)),
+        exact("molecular_mass", "Molecular hydrogen mass (M☉, hydrogen only)", phase_total_mass(&medium, Phase::Molecular)),
+        exact("co_dark_mass", "CO-dark hydrogen mass (M☉, hydrogen only)", phase_total_mass(&medium, Phase::CoDark)),
         exact("molecular_scale_length", "Molecular surface-density scale length, 3–17 kpc (kpc)", molecular_rings.scale_length(3, 17)),
         exact("molecular_ring_peak_surface_density", "Molecular-ring peak surface density, 4–6 kpc (M☉ pc⁻², hydrogen only)", molecular_rings.ring_peak())
             .pending("this galaxy's draw of giant clouds: over 20 galaxies the peak is 4.9 ± 0.5 (5.0 ± 0.6 in Model 34), and 7 of them are above the range"),
@@ -1202,7 +1225,9 @@ fn disc_rows(medium: &Medium) -> Vec<Row> {
         ),
         exact("hot_halo_mass_50kpc", "Hot halo hydrogen mass within 50 kpc (M☉, hydrogen only)", hot_halo_mass_50kpc(&medium)),
         exact("hot_filling_factor_local", "Hot gas volume filling factor at the Sun", medium.sample(SUN, 0.0).filling_factor[Phase::HotDisc]),
-    ]
+    ];
+    rows.extend(plane);
+    rows
 }
 
 #[cfg(test)]
@@ -1240,6 +1265,13 @@ mod tests {
             "dust_gas_to_dust_gradient",
             "dust_lane_offset",
             "dust_midplane_extinction_solar",
+            "dust_plane_extinction_000",
+            "dust_plane_extinction_030",
+            "dust_plane_extinction_060",
+            "dust_plane_extinction_260",
+            "dust_plane_extinction_300",
+            "dust_plane_extinction_330",
+            "co_dark_mass",
             "dust_gc_extinction_ks",
             "dust_polar_reddening",
             "dust_hydrogen_per_reddening_low_column",

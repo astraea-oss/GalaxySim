@@ -43,7 +43,7 @@ Dust in a debris disc around a star, left over from planet formation and seen as
 _Avoid_: dust (unqualified), circumstellar dust
 
 **Gas phase**:
-One of the six states the gas of the **interstellar medium** is divided into: **cold atomic gas**, **warm atomic gas**, **molecular gas**, **warm ionised gas**, **hot disc gas** and **hot halo gas**.
+One of the seven states the gas of the **interstellar medium** is divided into: **cold atomic gas**, **warm atomic gas**, **molecular gas**, **warm ionised gas**, **hot disc gas**, **hot halo gas** and **CO-dark gas**.
 _Avoid_: ISM phase, component (for a phase)
 
 **Atomic gas**:
@@ -59,7 +59,7 @@ The **gas phase** of diffuse neutral hydrogen at several thousand kelvin.
 _Avoid_: WNM (in prose), warm neutral medium
 
 **Molecular gas**:
-The **gas phase** of molecular hydrogen, which exists only inside **molecular clouds**.
+The **gas phase** of molecular hydrogen that shines in CO, which exists only inside **molecular clouds**.
 _Avoid_: H2 (in prose), CO gas
 
 **Molecular cloud**:
@@ -79,7 +79,7 @@ A cluster or association born over the last 30 Myr at a **prestellar core** of a
 _Avoid_: young cluster (for the whole class), nursery
 
 **Complex**:
-A seeded sphere of **cold atomic**, **warm atomic** or **warm ionised gas** that holds a share of its phase and splits into ever smaller clumps down to the phase's smallest turbulent scale, carrying that phase's turbulent structure.
+A seeded sphere of **cold atomic**, **warm atomic**, **warm ionised** or **CO-dark gas** that holds a share of its phase (all of it, for CO-dark gas) and splits into ever smaller clumps down to the phase's smallest turbulent scale, carrying that phase's turbulent structure.
 _Avoid_: cloud (for atomic or ionised gas), clump (for the whole)
 
 **Filament**:
@@ -143,7 +143,7 @@ The two lobes of gamma-ray-bright **cosmic rays** and hot gas reaching about 8 k
 _Avoid_: Fermi lobes, gamma-ray bubbles
 
 **CO-dark gas**:
-**Molecular gas** whose carbon is not yet in CO, so CO emission misses it; about 30% of the molecular gas near the Sun and more in the outer galaxy.
+The **gas phase** of molecular hydrogen whose carbon is not yet in CO, so CO emission misses it; it lies in **complexes** outside the **molecular clouds**, about 30% of the galaxy's molecular hydrogen and more in the outer galaxy.
 _Avoid_: dark gas (unqualified)
 
 **eROSITA bubbles**:

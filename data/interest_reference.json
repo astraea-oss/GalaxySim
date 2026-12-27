@@ -12869,7 +12869,7 @@
     "generator": {
       "histories": 2,
       "implementation": "rust",
-      "model": 35,
+      "model": 36,
       "moons": 3,
       "outer": 5,
       "planets": 9,

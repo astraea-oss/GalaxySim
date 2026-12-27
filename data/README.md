@@ -298,6 +298,15 @@ Nothing is bundled: every number is a published constant written into the code w
 * **Bubbles**: Predehl et al. 2020, Miller & Bregman 2016 and Ackermann et al. 2014, quoted
   (`bubbles.rs`).
 
+## Inner-plane extinction and CO-dark gas (ADR 0010)
+
+* **Extinction to 3 kpc:** Marshall et al. 2006 (A&A 453, 635), their table 1 from VizieR
+  (J/A+A/453/635). Nothing is bundled but the medians of six sectors in `published_targets.json`.
+  To reproduce: read every sight line with |b| < 2.5° at 3 kpc, by straight lines between its
+  distance bins, and take the median of each 30° sector.
+* **CO-dark gas:** Pineda et al. 2013 (A&A 554, A103), surface density read off their Fig. 21 and
+  mass from Table 2, quoted.
+
 ## Radio and γ-ray surveys (#60, ADR 0003)
 
 Nothing is bundled. The `non_visible_bands` rows in `published_targets.json` are region means of

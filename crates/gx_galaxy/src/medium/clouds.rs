@@ -347,7 +347,7 @@ fn molecular_arm_window(radius: f64) -> f64 {
 }
 
 /// The gas arms' contrast for molecular cloud seeding, with exact unit ring mean.
-fn molecular_arm_contrast(radius: f64, azimuth: f64) -> f64 {
+pub(super) fn molecular_arm_contrast(radius: f64, azimuth: f64) -> f64 {
     let window = molecular_arm_window(radius);
     if window == 0.0 {
         return 1.0;
@@ -376,7 +376,7 @@ pub(super) fn seeding_bound([x0, y0]: [f64; 2], side: f64) -> f64 {
 /// Height (pc) about the gas mid-plane of the centre of a cloud far smaller than the molecular layer is
 /// thick, drawn at (x, y).
 pub(super) fn centre_offset(rng: &mut Rng, x: f64, y: f64) -> f64 {
-    let sigma_z = cloud_centre_sigma_z(hypot(x, y), 0.0);
+    let sigma_z = centre_sigma_z(hypot(x, y), 0.0);
     rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z)
 }
 
@@ -447,7 +447,7 @@ fn cloud_radius(mass_solar: f64) -> f64 {
 
 /// Vertical dispersion (pc) of the centres of molecular clouds of radius `cloud_radius_pc` at
 /// galactocentric `radius`.
-fn cloud_centre_sigma_z(radius: f64, cloud_radius_pc: f64) -> f64 {
+pub(super) fn centre_sigma_z(radius: f64, cloud_radius_pc: f64) -> f64 {
     let r = radius.min(CENTRE_SIGMA_Z_CAP_RADIUS_PC) / SOLAR_RADIUS_PC;
     let r2 = r * r;
     let layer = LAYER_SIGMA_Z_BASE_PC + LAYER_SIGMA_Z_FLARE_PC * r2 * r2;
@@ -1301,7 +1301,7 @@ fn seeded_clouds(seed: u64, tx: i32, ty: i32, midplane_pc: &impl Fn(f64, f64) ->
         let mass_solar = law.sample(rng.random());
         let scatter = rng.gauss(0.0, RADIUS_LOG_SCATTER).clamp(-RADIUS_LOG_SCATTER_CLAMP, RADIUS_LOG_SCATTER_CLAMP);
         let radius_pc = cloud_radius(mass_solar) * exp(scatter);
-        let sigma_z = cloud_centre_sigma_z(radius, radius_pc);
+        let sigma_z = centre_sigma_z(radius, radius_pc);
         let dz = rng.gauss(0.0, sigma_z).clamp(-CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z, CENTRE_SIGMA_Z_MAX_SIGMAS * sigma_z);
         let centre = [x, y, midplane_pc(x, y) + dz];
         let id = MolecularCloudId::seeded(tx, ty, index as u32);

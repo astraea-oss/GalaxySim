@@ -61,6 +61,10 @@
 //! molecular discs are cleared inside ~1.2 kpc, and the molecular disc keeps only a low floor in the
 //! 1.3–3 kpc depression. A dense warm ionised disc (YMW16's Galactic-centre component) sits on the
 //! central molecular zone.
+//!
+//! **CO-dark gas** (ADR 0010) is the molecular hydrogen CO surveys miss, all of it in complexes, over
+//! 3.5–13 kpc ([`co_dark_surface_density`]).
+//!
 //! Temperatures, ionisation state and filling factors are derived from phase, density and height
 //! at query time (see `State`), never stored.
 //!
@@ -110,7 +114,7 @@
 //! - The layer flares by e^{(R−R₀)/9.8 kpc}, KK09 §3.1.4's flare of the half width at half maximum,
 //!   softened on the axis and held flat beyond 35 kpc where the fit ends.
 //! - By mass, 28% of atomic gas is cold, 20% thermally unstable and 52% warm (Murray et al. 2018,
-//!   ApJS 238, 14; arXiv:1806.06065). The six gas phases have no unstable phase, so unstable gas
+//!   ApJS 238, 14; arXiv:1806.06065). The gas phases have no unstable phase, so unstable gas
 //!   (250–1000 K) counts as warm atomic gas. The cold share is the same at every radius: Dickey et
 //!   al. 2009 (ApJ 693, 1250) find the ratio of 21 cm absorption to emission roughly constant out to
 //!   25 kpc, and KK09 §5.2 conclude the cold-to-warm mixture is constant throughout the Galaxy. It
@@ -282,7 +286,7 @@ use std::f64::consts::{FRAC_1_SQRT_2, TAU};
 use std::ops::{Add, Index, Mul};
 use std::sync::{Arc, OnceLock};
 
-/// A **gas phase** the medium holds: the six of `GLOSSARY.md`.
+/// A **gas phase** the medium holds: the seven of `GLOSSARY.md`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Phase {
     ColdAtomic,
@@ -291,14 +295,16 @@ pub enum Phase {
     WarmIonised,
     HotDisc,
     HotHalo,
+    /// **CO-dark gas**: molecular hydrogen outside the CO-bright clouds.
+    CoDark,
 }
 
 impl Phase {
     pub const ALL: [Phase; PHASES] =
-        [Phase::ColdAtomic, Phase::WarmAtomic, Phase::Molecular, Phase::WarmIonised, Phase::HotDisc, Phase::HotHalo];
+        [Phase::ColdAtomic, Phase::WarmAtomic, Phase::Molecular, Phase::WarmIonised, Phase::HotDisc, Phase::HotHalo, Phase::CoDark];
 }
 
-const PHASES: usize = 6;
+const PHASES: usize = 7;
 
 /// One value for each gas phase.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -560,7 +566,7 @@ const GAS_TO_DUST_INNER_LIMIT_PC: f64 = 4000.0;
 /// gas fully depleted (F* = 1).
 /// Warm ionised gas carries a third of warm atomic gas's (West, Gaensler & Miville-Deschênes 2023),
 /// and hot disc and hot halo gas none: grains sputter at ~10⁶ K.
-pub(super) const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42, 1.0, 0.42 / 3.0, 0.0, 0.0];
+pub(super) const DUST_PER_HYDROGEN: [f64; PHASES] = [1.0, 0.42, 1.0, 0.42 / 3.0, 0.0, 0.0, 1.0];
 /// N_HI/E(B−V) (cm⁻² mag⁻¹) of the solar circle's atomic layer as a whole (Lenz et al. 2017).
 const ATOMIC_HYDROGEN_PER_REDDENING: f64 = 8.8e21;
 /// The same for fully depleted gas at R₀: the atomic layer's dust per H is its mass-weighted mean.
@@ -910,6 +916,7 @@ impl Ring {
             0.0,
             smooth + arm_scale * arms - self.ionised.complexes(&means.ionised),
             means.hot_disc,
+            0.0,
             0.0,
         ])
     }
@@ -1275,7 +1282,7 @@ fn laplace(h: f64, u: f64, v: f64) -> f64 {
     if u < 0.5 { -magnitude } else { magnitude }
 }
 
-fn complex_populations() -> [Population; 3] {
+fn complex_populations() -> [Population; 4] {
     [
         Population {
             phase: Phase::ColdAtomic,
@@ -1332,7 +1339,43 @@ fn complex_populations() -> [Population; 3] {
             local_density: |x, y, dz| warm_ionised_thick_mean(x, y, dz, dz),
             catalogued_near_sol: false,
         },
+        Population {
+            phase: Phase::CoDark,
+            stage: b"co-dark complexes",
+            kind: 11,
+            radius_pc: CO_DARK_RADIUS_PC,
+            mean_mass_solar: CO_DARK_MASS_SOLAR,
+            surface_density: co_dark_surface_density,
+            height: |x, y, u, v| {
+                clouds::centre_sigma_z(hypot(x, y), CO_DARK_RADIUS_PC) * sqrt(-2.0 * log1p(-v)) * cos(TAU * u)
+            },
+            // Every one keeps the size measured near Sol.
+            local_density: |_, _, _| 1.0,
+            catalogued_near_sol: true,
+        },
     ]
+}
+
+/// **CO-dark gas**: molecular hydrogen whose carbon is still C⁺, which CO surveys miss, so it is in none
+/// of the clouds seeded from them. Pineda et al. 2013 (A&A 554, A103, Fig. 21) measure it in [C II]: 1.1 to
+/// 2.2 M☉ pc⁻² with helium in every ring from 4.7 to 11 kpc, 1.54 on average (1.13 of hydrogen), against
+/// none inside 3.5 kpc and 0.4 at 12.6 kpc. Their uncertainty is 30%.
+const CO_DARK_SURFACE_DENSITY: f64 = 1.54 / GAS_PER_HYDROGEN;
+const CO_DARK_INNER_PC: (f64, f64) = (3500.0, 4750.0);
+const CO_DARK_OUTER_PC: (f64, f64) = (10_500.0, 13_000.0);
+/// Radius (pc) and hydrogen mass (M☉) of its complexes: the medians, by atomic mass, of the catalogued
+/// clouds' envelopes within 1.2 kpc of Sol (`data/catalogued_clouds.json`), the diffuse gas around the
+/// CO-bright clouds that a dust map does see.
+const CO_DARK_RADIUS_PC: f64 = 14.7;
+const CO_DARK_MASS_SOLAR: f64 = 2340.0;
+
+/// Surface density (M☉ pc⁻², hydrogen only) of CO-dark gas at (x, y). It follows the gas arms as the
+/// CO-bright clouds do, and near Sol the catalogued clouds hold it.
+fn co_dark_surface_density(x: f64, y: f64) -> f64 {
+    let radius = hypot(x, y);
+    let rise = morphology::smooth_transition((radius - CO_DARK_INNER_PC.0) / (CO_DARK_INNER_PC.1 - CO_DARK_INNER_PC.0));
+    let fall = morphology::smooth_transition((CO_DARK_OUTER_PC.1 - radius) / (CO_DARK_OUTER_PC.1 - CO_DARK_OUTER_PC.0));
+    CO_DARK_SURFACE_DENSITY * rise * fall * clouds::molecular_arm_contrast(radius, atan2(y, x)) * catalogue_fade(x, y)
 }
 
 /// Radial metallicity factor for interstellar dust per H, relative to R₀ (Giannetti et al. 2017,
@@ -1370,6 +1413,8 @@ pub fn cloud_hydrogen_per_reddening(x: f64, y: f64) -> f64 {
 /// warm atomic gas warms from ~5600 K at the plane to 8000 K high above it.
 const COLD_ATOMIC_TEMPERATURE: f64 = 80.0;
 const MOLECULAR_TEMPERATURE: f64 = 15.0;
+/// CO-dark gas: what Pineda et al. 2013 (§5.2.1) take to turn [C II] into its column.
+const CO_DARK_TEMPERATURE: f64 = 100.0;
 const WARM_NEUTRAL_TEMPERATURE: f64 = 8000.0;
 const UNSTABLE_TEMPERATURE: f64 = 500.0;
 const UNSTABLE_SHARE: f64 = 0.20;
@@ -1401,8 +1446,8 @@ const HOT_CAVITY_DENSITY: f64 = 4.68e-3 / 1.2;
 /// The fraction of each phase's hydrogen that is ionised: typical values in the cold and warm
 /// neutral media (Wolfire et al. 2003, ApJ 587, 278: x_e ~ 10⁻³ and ~ 10⁻²) and in molecular clouds
 /// (~10⁻⁷, Dalgarno 2006, PNAS 103, 12269); warm ionised gas 0.95 (H⁺/H ≳ 0.9, Reynolds et al. 1998);
-/// hot gas fully ionised.
-const IONISED_FRACTION: PerPhase = PerPhase([5e-4, 0.02, 1e-7, 0.95, 1.0, 1.0]);
+/// hot gas fully ionised; in CO-dark gas the carbon alone is ionised (Sofia et al. 2004: 1.6×10⁻⁴ per H).
+const IONISED_FRACTION: PerPhase = PerPhase([5e-4, 0.02, 1e-7, 0.95, 1.0, 1.0, 1.5e-4]);
 
 /// Warm ionised filling factor at height `z_rel` above the gas mid-plane.
 fn warm_ionised_filling(z_rel: f64) -> f64 {
@@ -1454,8 +1499,8 @@ impl State {
         let molecular = if central { inner::CMZ_MOLECULAR_TEMPERATURE } else { MOLECULAR_TEMPERATURE };
         let hot_halo = bubbles::halo_temperature(gas[Phase::HotHalo], bubble, HOT_HALO_TEMPERATURE);
         State {
-            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, molecular, wim, HOT_DISC_TEMPERATURE, hot_halo]),
-            filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0]),
+            temperature: PerPhase([COLD_ATOMIC_TEMPERATURE, warm, molecular, wim, HOT_DISC_TEMPERATURE, hot_halo, CO_DARK_TEMPERATURE]),
+            filling_factor: PerPhase([1.0, 1.0, if in_molecular_cloud { 1.0 } else { 0.0 }, wim_filling, hot_filling, 1.0, if gas[Phase::CoDark] > 0.0 { 1.0 } else { 0.0 }]),
         }
     }
 }
@@ -1538,7 +1583,7 @@ impl Contents {
         self.dust.0[Phase::WarmIonised as usize] += stream.ionised_dust;
     }
 
-    /// Molecular gas lives only in clouds (ADR 0001; the smooth layers hold none); catalogued
+    /// Molecular gas lives only in clouds (ADR 0001) and CO-dark gas in complexes (the smooth layers hold neither); catalogued
     /// clouds' atomic envelopes and the diffuse phases' complexes add to the smooth layers.
     fn add_clouds(&mut self, clouds: CloudGas) {
         for (k, p) in clouds.phase.iter().enumerate() {
