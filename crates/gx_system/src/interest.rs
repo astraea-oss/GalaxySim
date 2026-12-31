@@ -133,7 +133,7 @@ pub fn traits() -> &'static [Trait] {
                 "merger_product",
                 "merger product",
                 "stellar merger product",
-                stars(|st| matches!(s(&st["binary_state"]), "merger product" | "contact merger" | "envelope merger")),
+                stars(|st| matches!(s(&st["binary_state"]), "merger product" | "contact merger" | "envelope merger" | "supernova collision")),
                 false,
             ),
             t("xray_binary", "X-ray binary", "X-ray binary", system(|r| arr(&r["stars"]).iter().any(|st| s(&st["binary_state"]) == "X-ray binary")), false),

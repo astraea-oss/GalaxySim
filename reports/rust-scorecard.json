@@ -2713,9 +2713,9 @@
       "label": "M-dwarf candidate share within 25 pc",
       "matched": true,
       "python": 0.7468839645343843,
-      "rust": 0.7497647949550185,
+      "rust": 0.7497699010392728,
       "rust_seeds": 96,
-      "standard_error": 0.0015564294440007312,
+      "standard_error": 0.001555033157005673,
       "tolerance": 0.014937679290687686
     },
     "molecular_arm_contrast": {
@@ -2970,9 +2970,9 @@
       "label": "Objects per system with a star as primary, 20 pc",
       "matched": true,
       "python": 1.3493094894294495,
-      "rust": 1.3228518737022052,
+      "rust": 1.3228890365078112,
       "rust_seeds": 96,
-      "standard_error": 0.0030446966999928844,
+      "standard_error": 0.003051959404669829,
       "tolerance": 0.02698618978858899
     },
     "og_counts_r14": {
@@ -5020,7 +5020,7 @@
       "python": 5710.5,
       "rust": 5635.0,
       "rust_seeds": 96,
-      "standard_error": 26.003236739063098,
+      "standard_error": 26.01102836616243,
       "tolerance": 114.21000000000001
     },
     "tail_decline": {
@@ -5393,10 +5393,10 @@
       "label": "White-dwarf share of stars within 25 pc",
       "matched": true,
       "python": 0.04764373368554932,
-      "rust": 0.048445017477286696,
+      "rust": 0.04843615010204028,
       "rust_seeds": 96,
-      "standard_error": 0.0008452106034335475,
-      "tolerance": 0.0025356318103006426
+      "standard_error": 0.0008450667866943447,
+      "tolerance": 0.002535200360083034
     },
     "white_dwarfs_40pc": {
       "accepted": [
@@ -5408,10 +5408,10 @@
       "label": "White dwarfs within 40 pc",
       "matched": true,
       "python": 1077.3333333333333,
-      "rust": 1114.5833333333333,
+      "rust": 1114.6666666666667,
       "rust_seeds": 12,
-      "standard_error": 33.132491529456324,
-      "tolerance": 99.39747458836896
+      "standard_error": 33.09002107810593,
+      "tolerance": 99.27006323431777
     },
     "wmap23_mid_outer": {
       "accepted": [

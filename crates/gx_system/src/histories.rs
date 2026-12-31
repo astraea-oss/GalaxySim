@@ -139,75 +139,71 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
             format!("Star {letter}")
         }
     };
-    let mut logged_pair_outcomes: Vec<Outcome> = Vec::new();
+    let mut logged_pair_events: Vec<(Outcome, u8)> = Vec::new();
     for (birth, star) in members.iter().zip(stars) {
         let name = star_label(birth.component);
         let ev = birth.evolution;
-        if let Some(outcome) = ev.last_outcome {
-            match outcome {
+        for rec in ev.events.iter().flatten() {
+            let t_myr = (rec.time_gyr * 1000.0).min(age_myr);
+            let pair_key = (rec.outcome, rec.pair_id);
+            match rec.outcome {
                 Outcome::Merger => {
-                    if let Some(r) = ev.rejuvenated.filter(|r| birth.age_gyr >= r.from_gyr) {
-                        let extra = if is_blue_straggler(birth, star, grid) { ", rejuvenating into a blue straggler" } else { "" };
-                        events.push((r.from_gyr * 1000.0, format!("{name} absorbed its close companion in a main-sequence merger{extra}")));
-                    }
+                    let extra = if is_blue_straggler(birth, star, grid) { ", rejuvenating into a blue straggler" } else { "" };
+                    events.push((t_myr, format!("{name} absorbed its close companion in a main-sequence merger{extra}")));
                 }
                 Outcome::ContactMerger => {
-                    if let Some(r) = ev.rejuvenated.filter(|r| birth.age_gyr >= r.from_gyr) {
-                        let extra = if is_blue_straggler(birth, star, grid) { ", rejuvenating into a blue straggler" } else { "" };
-                        events.push((r.from_gyr * 1000.0, format!("{name} spiralled into contact with its companion and merged at the Darwin instability{extra}")));
-                    }
+                    let extra = if is_blue_straggler(birth, star, grid) { ", rejuvenating into a blue straggler" } else { "" };
+                    events.push((t_myr, format!("{name} spiralled into contact with its companion and merged at the Darwin instability{extra}")));
                 }
                 Outcome::EnvelopeMerger => {
-                    if let Some(s) = ev.stripped.filter(|s| birth.age_gyr >= s.from_gyr) {
-                        events.push((s.from_gyr * 1000.0, format!("{name} swelled into a giant and swallowed its companion inside a common envelope")));
+                    if ev.stripped.is_some() || matches!(star.kind, Kind::NeutronStar | Kind::BlackHole) {
+                        events.push((t_myr, format!("{name} swallowed its companion inside a common envelope")));
                     }
                 }
+                Outcome::SupernovaCollision => {
+                    events.push((t_myr, format!("{name} collapsed in a supernova whose kick drove it directly into its companion, destroying the companion")));
+                }
                 Outcome::CommonEnvelope => {
-                    if let Some(s) = ev.stripped.filter(|s| birth.age_gyr >= s.from_gyr) {
-                        events.push((s.from_gyr * 1000.0, format!("{name} engulfed its companion in a common envelope, stripping to its core on a tight orbit")));
+                    if ev.stripped.is_some() {
+                        events.push((t_myr, format!("{name} engulfed its companion in a common envelope, stripping to its core on a tight orbit")));
                     }
                 }
                 Outcome::StableTransfer => {
-                    if let Some(s) = ev.stripped.filter(|s| birth.age_gyr >= s.from_gyr) {
-                        events.push((s.from_gyr * 1000.0, format!("{name} transferred its envelope to its companion and was stripped to its core")));
-                    } else if let Some(r) = ev.rejuvenated.filter(|r| birth.age_gyr >= r.from_gyr)
-                        && is_blue_straggler(birth, star, grid)
-                    {
-                        events.push((r.from_gyr * 1000.0, format!("{name} gained mass from its companion and was rejuvenated into a blue straggler")));
+                    if ev.stripped.is_some() {
+                        events.push((t_myr, format!("{name} transferred its envelope to its companion and was stripped to its core")));
+                    } else if is_blue_straggler(birth, star, grid) {
+                        events.push((t_myr, format!("{name} gained mass from its companion and was rejuvenated into a blue straggler")));
                     }
                 }
                 Outcome::Transferring => {
-                    if !logged_pair_outcomes.contains(&outcome) {
-                        logged_pair_outcomes.push(outcome);
-                        events.push((age_myr, "A close pair in the system is undergoing active mass transfer (an Algol-type semi-detached binary)".into()));
+                    if !logged_pair_events.contains(&pair_key) {
+                        logged_pair_events.push(pair_key);
+                        events.push((t_myr, "A close pair in the system is undergoing active mass transfer (an Algol-type semi-detached binary)".into()));
                     }
                 }
                 Outcome::Contact => {
-                    if !logged_pair_outcomes.contains(&outcome) {
-                        logged_pair_outcomes.push(outcome);
-                        let t = ev.rejuvenated.map_or(age_myr, |r| r.from_gyr * 1000.0);
-                        events.push((t.min(age_myr), "Orbital decay brought a close pair into contact (a W UMa contact binary)".into()));
+                    if !logged_pair_events.contains(&pair_key) {
+                        logged_pair_events.push(pair_key);
+                        events.push((t_myr, "Orbital decay brought a close pair into contact (a W UMa contact binary)".into()));
                     }
                 }
                 Outcome::Cataclysmic => {
-                    if !logged_pair_outcomes.contains(&outcome) {
-                        logged_pair_outcomes.push(outcome);
-                        let t = ev.rejuvenated.map_or(age_myr, |r| r.from_gyr * 1000.0);
-                        events.push((t.min(age_myr), "Orbital decay brought a star into contact with its white-dwarf companion, forming a cataclysmic variable".into()));
+                    if !logged_pair_events.contains(&pair_key) {
+                        logged_pair_events.push(pair_key);
+                        events.push((t_myr, "Orbital decay brought a star into contact with its white-dwarf companion, forming a cataclysmic variable".into()));
                     }
                 }
                 Outcome::SupernovaBound => {
-                    if !logged_pair_outcomes.contains(&outcome) {
-                        logged_pair_outcomes.push(outcome);
-                        let t = grid.collapse(birth).map_or(age_myr, |(c, _)| c * 1000.0);
-                        events.push((t.min(age_myr), "A massive member collapsed in a supernova; the pair survived bound on a kicked orbit".into()));
+                    if !logged_pair_events.contains(&pair_key) {
+                        logged_pair_events.push(pair_key);
+                        events.push((t_myr, "A massive member collapsed in a supernova; the pair survived bound on a kicked orbit".into()));
                     }
                 }
                 Outcome::SupernovaDisrupted => {}
                 Outcome::XrayBinary => {
-                    if !logged_pair_outcomes.contains(&outcome) {
-                        logged_pair_outcomes.push(outcome);
-                        events.push((age_myr, "A compact remnant in the system is accreting from its close companion as an X-ray binary".into()));
+                    if !logged_pair_events.contains(&pair_key) {
+                        logged_pair_events.push(pair_key);
+                        events.push((t_myr, "A compact remnant in the system is accreting from its close companion as an X-ray binary".into()));
                     }
                 }
             }

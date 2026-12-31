@@ -91,6 +91,17 @@ impl Kind {
     }
 }
 
+/// One dated binary-evolution interaction recorded on a star (Phase 5b.6).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InteractionRecord {
+    pub outcome: crate::binary::Outcome,
+    /// System age when the interaction began (or occurred, Gyr).
+    pub time_gyr: f64,
+    /// Pair identifier (min original component of the two participants), so independent pairs in
+    /// quadruples are not collapsed together in system history logs.
+    pub pair_id: u8,
+}
+
 /// What a star's companions did to it, in system time (Phase 5b). Before `from_gyr` the star
 /// evolves alone, so evolving it at a past age stays right.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -100,10 +111,24 @@ pub struct Evolution {
     /// The last interaction this star took part in (its pair's state today for contact,
     /// semi-detached, cataclysmic and X-ray binary pairs).
     pub last_outcome: Option<crate::binary::Outcome>,
+    /// Dated interaction history on this star (up to 4 events in chronological order).
+    pub events: [Option<InteractionRecord>; 4],
     /// s-process material caught from an AGB companion's wind (Phase 5b.4).
     pub accreted: Option<Accreted>,
     /// A companion's supernova unbound the pair, launching this star as a runaway (Phase 5b.5).
     pub runaway: Option<Runaway>,
+}
+
+impl Evolution {
+    pub fn push_event(&mut self, record: InteractionRecord) {
+        for slot in &mut self.events {
+            if slot.is_none() {
+                *slot = Some(record);
+                return;
+            }
+        }
+        self.events[3] = Some(record);
+    }
 }
 
 /// From system age `from_gyr`, this star is a runaway whose companion collapsed in a supernova
@@ -112,7 +137,12 @@ pub struct Evolution {
 pub struct Runaway {
     pub from_gyr: f64,
     pub speed_km_s: f64,
-    pub companion_mass: f64,
+    /// Pre-supernova mass (M☉) of the departed star (stripped core or unstripped progenitor).
+    pub presupernova_mass: f64,
+    /// Compact remnant mass (M☉) of the departed star.
+    pub remnant_mass: f64,
+    /// Original component index of the departed star in the birth hierarchy.
+    pub original_component: u8,
     pub black_hole: bool,
 }
 

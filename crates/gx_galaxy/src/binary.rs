@@ -60,8 +60,8 @@ pub fn first_overflow(history: &RadiusHistory, donor: f64, feh: f64, other: f64,
 
 use crate::multiplicity::DAYS_PER_YEAR;
 use crate::sampler::Birth;
-use crate::stellar::{Evolution, Rejuvenated, Runaway, StellarGrid, Stripped};
-use gx_core::rng::draw;
+use crate::stellar::{Evolution, InteractionRecord, Rejuvenated, Runaway, StellarGrid, Stripped};
+use gx_core::rng::{draw, subkey};
 use libm::{cos, sin, sqrt};
 use std::f64::consts::TAU;
 
@@ -116,6 +116,8 @@ pub enum Outcome {
     SupernovaBound,
     /// A member collapsed in a supernova; the kick unbound the pair (survivor is a runaway).
     SupernovaDisrupted,
+    /// A member collapsed in a supernova whose kick drove it directly into its companion.
+    SupernovaCollision,
     /// A neutron star or black hole accreting from a close companion today (X-ray binary).
     XrayBinary,
 }
@@ -138,6 +140,8 @@ struct Body {
     /// Effective age = system age − shift.
     shift: f64,
     birth_mass: f64,
+    /// Original component index in the birth hierarchy (preserved across swaps/removals).
+    orig_component: u8,
     evolution: Evolution,
     stripped: bool,
     /// Already collapsed to a neutron star or black hole.
@@ -205,19 +209,49 @@ fn collapse_event(body: &Body, feh: f64) -> Option<(f64, f64, bool)> {
     Some((t_sn, rem, is_bh))
 }
 
-/// 3D Maxwellian natal kick (km/s) from Hobbs et al. (2005), scaled by 1.4 M☉ / M for black holes.
-fn natal_kick(key: &[u8; 16], index: u64, draw_n: u64, remnant_mass: f64, is_bh: bool) -> [f64; 3] {
+/// 3D Maxwellian natal kick (km/s) from Hobbs et al. (2005), scaled by 1.4 M☉ / M for black holes,
+/// plus a deterministic mean anomaly (rad) for the pre-supernova orbital phase, drawn from a
+/// per-system, per-explosion subkey.
+fn natal_kick_and_phase(key: &[u8; 16], index: u64, draw_n: u64, remnant_mass: f64, is_bh: bool) -> ([f64; 3], f64) {
+    let sn_key = subkey(key, b"sn-kick", &[index as i64, draw_n as i64]);
     let sigma = if is_bh { NS_KICK_SIGMA_KMS * (NEUTRON_STAR_MASS / remnant_mass).min(1.0) } else { NS_KICK_SIGMA_KMS };
-    let base = index.wrapping_mul(16).wrapping_add(draw_n.wrapping_mul(4));
     let pair = |offset: u64| {
-        let u1 = (1.0 - draw(key, b"sn-kick", base + offset)).max(1e-15);
-        let u2 = draw(key, b"sn-kick", base + offset + 1);
+        let u1 = (1.0 - draw(&sn_key, b"v", offset)).max(1e-15);
+        let u2 = draw(&sn_key, b"v", offset + 1);
         let r = sigma * sqrt(-2.0 * log(u1));
         (r * cos(TAU * u2), r * sin(TAU * u2))
     };
     let (wx, wy) = pair(0);
     let (wz, _) = pair(2);
-    [wx, wy, wz]
+    let mean_anomaly = TAU * draw(&sn_key, b"phase", 0);
+    ([wx, wy, wz], mean_anomaly)
+}
+
+/// Solve Kepler's equation `M = E - e sin(E)` for eccentric anomaly `E` using Newton–Raphson.
+fn eccentric_anomaly(mean_anomaly: f64, e: f64) -> f64 {
+    if e <= 0.0 {
+        return mean_anomaly;
+    }
+    let mut ea = mean_anomaly + e * sin(mean_anomaly);
+    for _ in 0..12 {
+        let f = ea - e * sin(ea) - mean_anomaly;
+        let df = 1.0 - e * cos(ea);
+        ea -= f / df.max(1e-12);
+    }
+    ea
+}
+
+/// Current radius (au) of a body at system age `t` (0 for compact/stripped cores).
+fn current_radius_au(body: &Body, t: f64, feh: f64) -> f64 {
+    if body.stripped || body.collapsed {
+        return 0.0;
+    }
+    let eff_age = (t - body.shift).max(1e-4);
+    let r_rsun = StellarGrid::get()
+        .evolve(&Birth::single(body.mass, eff_age, feh))
+        .radius()
+        .unwrap_or_else(|| zams_radius(body.mass));
+    r_rsun / SOLAR_RADII_PER_AU
 }
 
 /// Stars evolve in pairs: each innermost pair of single stars is followed from birth to `age_gyr`
@@ -230,7 +264,18 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
     let history = RadiusHistory::get();
     let mut bodies: Vec<Body> = masses
         .iter()
-        .map(|&m| Body { mass: m, shift: 0.0, birth_mass: m, evolution: Evolution::default(), stripped: false, collapsed: false, busy: false, last: 0.0 })
+        .enumerate()
+        .map(|(i, &m)| Body {
+            mass: m,
+            shift: 0.0,
+            birth_mass: m,
+            orig_component: i as u8,
+            evolution: Evolution::default(),
+            stripped: false,
+            collapsed: false,
+            busy: false,
+            last: 0.0,
+        })
         .collect();
     let mut events = Vec::new();
     let mut kick_n = 0u64;
@@ -285,28 +330,46 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 decayed = Some((t, f, o, a_now));
             }
         }
-        // 1. Supernova in a pair (Phase 5b.5): mass loss + natal kick.
+        // 1. Supernova in a pair (Phase 5b.5): mass loss + natal kick on actual eccentric orbit.
         if let Some((t_sn, e, c, rem, is_bh)) = sn
             && decayed.is_none_or(|x| t_sn <= x.0)
             && next.is_none_or(|x| t_sn <= x.0)
         {
             let (lo, k) = (e.min(c), e.max(c));
+            let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
             let (me, mc) = (bodies[e].mass, bodies[c].mass);
+            let m0 = me + mc;
             let a0 = orbits[k - 1].semimajor_au;
-            let v_orb = sqrt(GM_SUN_AU_KMS2 * (me + mc) / a0);
-            let [wx, wy, wz] = natal_kick(key, index, kick_n, rem, is_bh);
+            let e0 = orbits[k - 1].eccentricity.clamp(0.0, 0.9999);
+            let ([wx, wy, wz], mean_anomaly) = natal_kick_and_phase(key, index, kick_n, rem, is_bh);
             kick_n += 1;
-            let v2 = wx * wx + (v_orb + wy) * (v_orb + wy) + wz * wz;
+            let ea = eccentric_anomaly(mean_anomaly, e0);
+            let one_minus_ecos = (1.0 - e0 * cos(ea)).max(1e-9);
+            let r0 = a0 * one_minus_ecos;
+            let h0 = sqrt(GM_SUN_AU_KMS2 * m0 * a0 * (1.0 - e0 * e0).max(0.0));
+            let v_t = h0 / r0;
+            let v_r = sqrt(GM_SUN_AU_KMS2 * m0 / a0) * (e0 * sin(ea)) / one_minus_ecos;
+            let (vrx, vty, vz) = (v_r + wx, v_t + wy, wz);
+            let v2 = vrx * vrx + vty * vty + vz * vz;
             let mf = rem + mc;
-            let energy = 0.5 * v2 - GM_SUN_AU_KMS2 * mf / a0;
+            let energy = 0.5 * v2 - GM_SUN_AU_KMS2 * mf / r0;
             let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
             let mut event = Interaction { outcome: Outcome::SupernovaBound, time_gyr: t_sn, group: 3, donor_mass: me, accretor_mass: mc };
             if energy >= 0.0 {
                 // Unbound: the remnant leaves the system and the companion becomes a runaway.
                 event.outcome = Outcome::SupernovaDisrupted;
-                let speed = v_orb * me / (me + mc);
-                bodies[c].evolution.runaway = Some(Runaway { from_gyr: t_sn, speed_km_s: speed, companion_mass: me, black_hole: is_bh });
+                let v_rel_0 = sqrt(v_r * v_r + v_t * v_t);
+                let speed = v_rel_0 * me / m0;
+                bodies[c].evolution.runaway = Some(Runaway {
+                    from_gyr: t_sn,
+                    speed_km_s: speed,
+                    presupernova_mass: me,
+                    remnant_mass: rem,
+                    original_component: bodies[e].orig_component,
+                    black_hole: is_bh,
+                });
                 bodies[c].evolution.last_outcome = Some(Outcome::SupernovaDisrupted);
+                bodies[c].evolution.push_event(InteractionRecord { outcome: Outcome::SupernovaDisrupted, time_gyr: t_sn, pair_id });
                 bodies[c].last = t_sn;
                 if e == lo {
                     bodies.swap(lo, k);
@@ -315,30 +378,32 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 remove(masses, orbits, &mut bodies, k, &before);
             } else {
                 let a_f = -GM_SUN_AU_KMS2 * mf / (2.0 * energy);
-                let h2 = a0 * a0 * ((v_orb + wy) * (v_orb + wy) + wz * wz);
-                let e_f = sqrt((1.0 - h2 / (GM_SUN_AU_KMS2 * mf * a_f)).max(0.0)).min(0.999);
-                let companion_r = if bodies[c].stripped { 0.0 } else { zams_radius(mc) / SOLAR_RADII_PER_AU };
+                let h2 = r0 * r0 * (vty * vty + vz * vz);
+                let e_phys = sqrt((1.0 - h2 / (GM_SUN_AU_KMS2 * mf * a_f)).max(0.0));
+                let r_peri = a_f * (1.0 - e_phys);
+                let companion_r = current_radius_au(&bodies[c], t_sn, feh);
                 bodies[e].mass = rem;
                 bodies[e].stripped = true;
                 bodies[e].collapsed = true;
                 bodies[e].last = t_sn;
                 bodies[c].last = t_sn;
-                if a_f * (1.0 - e_f) <= companion_r {
-                    // Direct post-kick collision: companion is engulfed by the compact remnant.
-                    event.outcome = Outcome::EnvelopeMerger;
+                if r_peri <= companion_r {
+                    // Direct post-kick collision: companion is destroyed by the compact remnant.
+                    event.outcome = Outcome::SupernovaCollision;
                     if e != lo {
                         bodies.swap(lo, k);
                         masses.swap(lo, k);
                     }
                     remove(masses, orbits, &mut bodies, k, &before);
-                    tag(&mut bodies, lo, k, event.outcome);
+                    tag(&mut bodies, lo, k, event.outcome, t_sn, pair_id);
                 } else {
+                    let e_f = e_phys.min(0.999);
                     let orbit = &mut orbits[k - 1];
                     orbit.semimajor_au = a_f;
                     orbit.eccentricity = e_f;
                     orbit.period_days = DAYS_PER_YEAR * sqrt(a_f * a_f * a_f / mf);
                     widen_around(orbits, &bodies, &before, lo, k + 1);
-                    tag(&mut bodies, lo, k, event.outcome);
+                    tag(&mut bodies, lo, k, event.outcome, t_sn, pair_id);
                 }
             }
             events.push(event);
@@ -349,6 +414,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             && next.is_none_or(|x| t < x.0)
         {
             let (lo, k) = (f.min(o), f.max(o));
+            let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
             let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
             let mut event = Interaction { outcome: Outcome::Contact, time_gyr: t, group: 0, donor_mass: bodies[f].mass, accretor_mass: bodies[o].mass };
             if bodies[o].stripped {
@@ -365,8 +431,13 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                         widen_around(orbits, &bodies, &before, lo, k + 1);
                     }
                     None => {
-                        event.outcome = Outcome::Merger;
-                        merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
+                        if bodies[o].collapsed {
+                            event.outcome = Outcome::EnvelopeMerger;
+                            compact_merger(masses, orbits, &mut bodies, o, f, t, &before);
+                        } else {
+                            event.outcome = Outcome::Merger;
+                            merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
+                        }
                     }
                 }
             } else if bodies[f].mass / bodies[o].mass > critical_mass_ratio(bodies[f].mass, 0, 0.0) {
@@ -394,7 +465,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 }
             }
             let _ = a_now;
-            tag(&mut bodies, lo, k, event.outcome);
+            tag(&mut bodies, lo, k, event.outcome, event.time_gyr, pair_id);
             events.push(event);
             continue;
         }
@@ -409,10 +480,17 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
         let mut event = Interaction { outcome: Outcome::Merger, time_gyr: t, group: g, donor_mass: md, accretor_mass: ma };
         let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
         let (lo, k) = (d.min(c), d.max(c));
+        let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
         if md / ma > critical_mass_ratio(md, g, core) {
             if g == 0 {
-                // Main-sequence merger, rejuvenated.
-                merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
+                if bodies[c].collapsed {
+                    // Unstable case-A overflow onto an NS/BH keeps the compact remnant intact.
+                    event.outcome = Outcome::EnvelopeMerger;
+                    compact_merger(masses, orbits, &mut bodies, c, d, t, &before);
+                } else {
+                    // Main-sequence merger, rejuvenated.
+                    merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
+                }
             } else {
                 // Common envelope (α λ formalism).
                 let envelope = md - core;
@@ -479,7 +557,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 widen_around(orbits, &bodies, &before, lo, k + 1);
             }
         }
-        tag(&mut bodies, lo, k, event.outcome);
+        tag(&mut bodies, lo, k, event.outcome, event.time_gyr, pair_id);
         events.push(event);
     }
     wind_pollution(orbits, &mut bodies, history, age_gyr, feh);
@@ -671,15 +749,28 @@ fn cataclysmic(white_dwarf: f64, donor: f64, t0: f64, t1: f64) -> Option<(f64, f
 }
 
 /// Record the outcome on the pair's survivors (after a merger only `lo` remains).
-fn tag(bodies: &mut [Body], lo: usize, k: usize, outcome: Outcome) {
+fn tag(bodies: &mut [Body], lo: usize, k: usize, outcome: Outcome, time_gyr: f64, pair_id: u8) {
     for i in [lo, k] {
         if let Some(b) = bodies.get_mut(i) {
-            if i == k && matches!(outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::ContactMerger) {
+            if i == k && matches!(outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::ContactMerger | Outcome::SupernovaCollision) {
                 continue;
             }
             b.evolution.last_outcome = Some(outcome);
+            b.evolution.push_event(InteractionRecord { outcome, time_gyr, pair_id });
         }
     }
+}
+
+/// Unstable merger onto a collapsed compact remnant (NS/BH): the compact object survives intact
+/// (never reset to a main-sequence star) and the donor is destroyed.
+fn compact_merger(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, bodies: &mut Vec<Body>, compact_idx: usize, donor_idx: usize, t: f64, before: &[f64]) {
+    let (lo, k) = (compact_idx.min(donor_idx), compact_idx.max(donor_idx));
+    bodies[compact_idx].last = t;
+    if compact_idx != lo {
+        bodies.swap(lo, k);
+        masses.swap(lo, k);
+    }
+    remove(masses, orbits, bodies, k, before);
 }
 
 /// Two main-sequence stars (or one around a white dwarf) merge at `t`: one star of 90% of the mass,
@@ -693,10 +784,11 @@ fn merge_pair(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, bodies: &mut Vec<B
     let effective = MERGER_MIXING * t_ms(m3) * (m1 * burnt(&bodies[lo]) + m2 * burnt(&bodies[k])) / m3;
     let shift = t - effective;
     let birth_mass = bodies[lo].birth_mass.max(bodies[k].birth_mass);
+    let orig_component = bodies[lo].orig_component;
     let mut evolution = bodies[lo].evolution;
     evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: m3, shift_gyr: shift });
     evolution.stripped = None;
-    bodies[lo] = Body { mass: m3, shift, birth_mass, evolution, stripped: false, collapsed: false, busy: false, last: t };
+    bodies[lo] = Body { mass: m3, shift, birth_mass, orig_component, evolution, stripped: false, collapsed: false, busy: false, last: t };
     remove(masses, orbits, bodies, k, before);
 }
 
@@ -786,11 +878,12 @@ fn wind_xray_binaries(orbits: &[Orbit], bodies: &mut [Body], events: &mut Vec<In
         }
         for (c, d) in [(lo, k), (k, lo)] {
             if bodies[c].collapsed && !bodies[d].stripped && !bodies[d].collapsed && bodies[d].mass >= COLLAPSE_MASS {
-                bodies[lo].evolution.last_outcome = Some(Outcome::XrayBinary);
-                bodies[k].evolution.last_outcome = Some(Outcome::XrayBinary);
+                let t_xrb = bodies[c].last.min(age_gyr);
+                let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
+                tag(bodies, lo, k, Outcome::XrayBinary, t_xrb, pair_id);
                 events.push(Interaction {
                     outcome: Outcome::XrayBinary,
-                    time_gyr: bodies[c].last.min(age_gyr),
+                    time_gyr: t_xrb,
                     group: 0,
                     donor_mass: bodies[d].mass,
                     accretor_mass: bodies[c].mass,
@@ -968,6 +1061,62 @@ mod tests {
             }
         }
         assert!(xrb > 5, "expected bound BH+O/B pairs to form XRBs, got {xrb}/100");
+    }
+
+    #[test]
+    fn eccentric_kick_and_compact_merger_and_departed_identity_invariants() {
+        let grid = StellarGrid::get();
+        // 1. Eccentricity + orbital phase changes pre-SN separation/velocity and runaway speed.
+        let mut speeds_circ = Vec::new();
+        let mut speeds_ecc = Vec::new();
+        for i in 0..40u64 {
+            let (mut m, mut o) = (vec![15.0, 10.0], vec![orbit(vec![0], 50.0, 25.0)]);
+            let (ev, _) = evolve_system(&mut m, &mut o, 0.02, 0.0, &TEST_KEY, 2000 + i);
+            if let Some(r) = ev[0].runaway {
+                speeds_circ.push(r.speed_km_s);
+                assert_eq!(r.original_component, 0, "departed star was original component 0");
+                assert!((r.remnant_mass - NEUTRON_STAR_MASS).abs() < 1e-9);
+                assert!(r.presupernova_mass >= 14.0);
+            }
+            let mut o_ecc = vec![Orbit { host: vec![0], period_days: DAYS_PER_YEAR * libm::sqrt(50.0f64.powi(3) / 25.0), semimajor_au: 50.0, eccentricity: 0.8 }];
+            let mut m_ecc = vec![15.0, 10.0];
+            let (ev_e, _) = evolve_system(&mut m_ecc, &mut o_ecc, 0.02, 0.0, &TEST_KEY, 2000 + i);
+            if let Some(r) = ev_e[0].runaway {
+                speeds_ecc.push(r.speed_km_s);
+            }
+        }
+        assert!(speeds_circ.len() > 20 && speeds_ecc.len() > 20);
+        // Circular orbit has constant runaway speed; eccentric orbit produces a spread of speeds.
+        let span = |v: &[f64]| v.iter().copied().fold(f64::NEG_INFINITY, f64::max) - v.iter().copied().fold(f64::INFINITY, f64::min);
+        assert!(span(&speeds_circ) < 1e-6, "circular runaway speed should be constant");
+        assert!(span(&speeds_ecc) > 5.0, "eccentric runaway speed should vary with orbital phase: {}", span(&speeds_ecc));
+
+        // 2. Bound SN followed by XRB retains BOTH dated events in `Evolution::events`.
+        let mut saw_both = false;
+        for i in 0..100u64 {
+            let (mut m, mut o) = (vec![35.0, 15.0], vec![orbit(vec![0], 0.25, 50.0)]);
+            let (ev, _) = evolve_system(&mut m, &mut o, 0.007, 0.0, &TEST_KEY, 1000 + i);
+            if ev.len() == 2 && ev[0].last_outcome == Some(Outcome::XrayBinary) {
+                let outcomes: Vec<Outcome> = ev[0].events.iter().flatten().map(|r| r.outcome).collect();
+                assert!(outcomes.contains(&Outcome::SupernovaBound), "missing SupernovaBound in {outcomes:?}");
+                assert!(outcomes.contains(&Outcome::XrayBinary), "missing XrayBinary in {outcomes:?}");
+                saw_both = true;
+                break;
+            }
+        }
+        assert!(saw_both, "expected at least one bound SN -> XRB retaining both events");
+
+        // 3. Unstable merger onto a collapsed NS/BH keeps the compact remnant (never resets to MS).
+        for i in 0..50u64 {
+            let (mut m, mut o) = (vec![15.0, 5.0], vec![orbit(vec![0], 0.3, 20.0)]);
+            let (ev, events) = evolve_system(&mut m, &mut o, 0.5, 0.0, &TEST_KEY, 3000 + i);
+            if m.len() == 1 && events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
+                let mut b = Birth::single(m[0], 0.5, 0.0);
+                b.evolution = ev[0];
+                let star = grid.evolve(&b);
+                assert!(matches!(star.kind, crate::stellar::Kind::NeutronStar | crate::stellar::Kind::BlackHole), "post-SN merger became {:?}", star.kind);
+            }
+        }
     }
 
     /// Merging the inner pair of a triple and of a two-pairs quadruple keeps a valid hierarchy.

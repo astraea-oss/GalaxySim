@@ -80,9 +80,9 @@ fn neighbourhood_rows() -> Value {
 fn o_stars(samples: u64) -> Value {
     let (lo, hi, total) = (imf_cdf(15.0), imf_cdf(60.0), imf_cdf(IMF_EDGES[7]));
     let (mut systems, mut interact, mut merge, mut on_ms, mut first) = (0.0, 0.0, 0.0, 0.0, 0.0f64);
-    let (mut sn_disrupted, mut sn_bound, mut xrb) = (0.0f64, 0.0f64, 0.0f64);
+    let (mut first_sn_disrupted, mut first_sn_bound, mut first_sn_collision, mut xrb) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
     let mut runaway_speeds: Vec<f64> = Vec::new();
-    let mut by_outcome = [0.0; 11];
+    let mut by_outcome = [0.0; 12];
     for index in 0..samples {
         let k = key(42, b"outcomes o stars", &[index as i64]);
         let mass = initial_mass((lo + draw(&k, b"mass", 0) * (hi - lo)) / total);
@@ -96,19 +96,26 @@ fn o_stars(samples: u64) -> Value {
         let Some(mut plan) = plan else { continue };
         systems += 1.0;
         let (ev, events) = evolve_system(&mut plan.masses, &mut plan.orbits, 0.05, 0.0, &k, index);
-        if let Some(e) = events.iter().find(|e| !matches!(e.outcome, Outcome::SupernovaBound | Outcome::SupernovaDisrupted | Outcome::XrayBinary)) {
+        if let Some(e) = events.iter().find(|e| {
+            !matches!(e.outcome, Outcome::SupernovaBound | Outcome::SupernovaDisrupted | Outcome::SupernovaCollision | Outcome::XrayBinary)
+        }) {
             interact += 1.0;
             first += 1.0;
             on_ms += f64::from(e.group == 0);
         }
-        if events.iter().any(|e| matches!(e.outcome, Outcome::Merger | Outcome::EnvelopeMerger)) {
+        if events.iter().any(|e| matches!(e.outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::SupernovaCollision)) {
             merge += 1.0;
         }
-        if events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted) {
-            sn_disrupted += 1.0;
-        }
-        if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
-            sn_bound += 1.0;
+        // Count first supernova outcome per system without double-counting double-SN systems.
+        if let Some(first_sn) = events.iter().find(|e| {
+            matches!(e.outcome, Outcome::SupernovaBound | Outcome::SupernovaDisrupted | Outcome::SupernovaCollision)
+        }) {
+            match first_sn.outcome {
+                Outcome::SupernovaDisrupted => first_sn_disrupted += 1.0,
+                Outcome::SupernovaBound => first_sn_bound += 1.0,
+                Outcome::SupernovaCollision => first_sn_collision += 1.0,
+                _ => {}
+            }
         }
         if events.iter().any(|e| e.outcome == Outcome::XrayBinary) {
             xrb += 1.0;
@@ -123,14 +130,15 @@ fn o_stars(samples: u64) -> Value {
         }
     }
     runaway_speeds.sort_by(f64::total_cmp);
-    let sn_total = (sn_disrupted + sn_bound).max(1.0);
+    let sn_total = (first_sn_disrupted + first_sn_bound + first_sn_collision).max(1.0);
     json!({
         "systems": systems,
         "interact": interact / systems,
         "merge": merge / systems,
         "first_interaction_on_main_sequence": on_ms / first.max(1.0),
-        "supernova_disrupted_share_of_sn_pairs": sn_disrupted / sn_total,
-        "supernova_bound_share_of_sn_pairs": sn_bound / sn_total,
+        "first_sn_disrupted_share": first_sn_disrupted / sn_total,
+        "first_sn_bound_share": first_sn_bound / sn_total,
+        "first_sn_collision_share": first_sn_collision / sn_total,
         "xrb_share_of_o_systems": xrb / systems,
         "runaway_median_km_s": runaway_speeds.get(runaway_speeds.len() / 2),
         "interactions_per_system": {
@@ -138,6 +146,7 @@ fn o_stars(samples: u64) -> Value {
             "merged inside a common envelope": by_outcome[2] / systems, "stable transfer": by_outcome[3] / systems,
             "supernova bound": by_outcome[Outcome::SupernovaBound as usize] / systems,
             "supernova disrupted": by_outcome[Outcome::SupernovaDisrupted as usize] / systems,
+            "supernova collision": by_outcome[Outcome::SupernovaCollision as usize] / systems,
             "x-ray binary": by_outcome[Outcome::XrayBinary as usize] / systems,
         },
         "sana_2012": {"interact": "0.71 ± 0.08", "merge": "0.20–0.30", "first_interaction_on_main_sequence": "over half"},
@@ -260,14 +269,16 @@ fn galaxy_xrb_estimate(samples: u64) -> Value {
             continue;
         }
         let (ev, events) = evolve_system(&mut plan.masses, &mut plan.orbits, age, 0.0, &k, index);
-        if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
+        let disrupted = events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted);
+        if disrupted {
+            disrupted_sn += 1.0;
+        } else if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) && plan.masses.len() >= 2 {
             bound_sn += 1.0;
         }
-        if events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted) {
-            disrupted_sn += 1.0;
-        }
-        if ev.iter().any(|e| e.last_outcome == Some(Outcome::XrayBinary)) {
-            if plan.masses.iter().any(|&m| m >= 8.0) && age < 0.1 {
+        if let Some(xrb_ev) = events.iter().rev().find(|e| e.outcome == Outcome::XrayBinary)
+            && ev.iter().any(|e| e.last_outcome == Some(Outcome::XrayBinary))
+        {
+            if xrb_ev.donor_mass >= 8.0 {
                 hmxb += 1.0;
             } else {
                 lmxb += 1.0;

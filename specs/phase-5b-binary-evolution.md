@@ -298,22 +298,25 @@ No scorecard row, interest trait or galaxy-wide number moves; barium enters the 
 
 **5b.5 Supernovae in pairs (`gx_galaxy::binary`, `gx_galaxy::stellar::Runaway`).**
 - **Kicks:** 3D Maxwellian with σ = 265 km s⁻¹ (Hobbs et al. 2005), scaled by 1.4 M☉ / M for black
-  holes, drawn from a dedicated keyed `sn-kick` stream.
-- **Disrupted vs bound:** unbound pairs split — the compact remnant leaves the system and the
-  surviving companion is recorded as a runaway (`Evolution::runaway`) with its pre-SN orbital speed;
-  young-group supernova remnants (`gx_galaxy::medium::remnants`) still record the departed star's
-  core-collapse explosion so SNR counts are preserved. Bound pairs take the kicked `(a_f, e_f)`
-  orbit (or merge if pericentre falls inside the companion).
+  holes, applied to the actual pre-supernova eccentric `(r, v)` at a deterministic orbital phase
+  drawn from a per-system, per-explosion `sn-kick` subkey.
+- **Disrupted, bound, and collision:** unbound pairs split — the compact remnant leaves the system
+  and the surviving companion is recorded as a runaway (`Evolution::runaway`, carrying the departed
+  progenitor's pre-collapse mass, remnant mass, and original component); young-group supernova
+  remnants (`gx_galaxy::medium::remnants`) use those fields directly without linking to the
+  surviving runaway. Bound pairs take the kicked `(a_f, e_f)` orbit, or record
+  `Outcome::SupernovaCollision` if the physical pericentre falls inside the companion's current
+  radius. Unstable mergers onto collapsed remnants keep the compact object intact.
 - **X-ray binaries:** bound NS/BH pairs become `Outcome::XrayBinary` when a close companion fills
   its Roche lobe (via nuclear expansion or orbital decay) or when a massive companion (≥ 8 M☉)
   orbits within 300 days (wind-fed HMXB).
 - **`gx_stats outcomes` (Model 37):**
   - O-star primaries (15–60 M☉, 20,000 systems): **68.3%** interact, **25.1%** merge (Sana et al.
-    2012: 71 ± 8%, 20–30%); **89.6%** of supernova pairs disrupt, **10.4%** stay bound; median
-    runaway speed **7.6 km s⁻¹**.
+    2012: 71 ± 8%, 20–30%); first-supernova shares **90.2%** disrupted, **9.6%** bound, **0.14%**
+    direct collision; median runaway speed **7.3 km s⁻¹**.
   - Galaxy-wide expected counts (50,000 massive pairs scaled to 5 × 10¹⁰ M☉): ~2.9 × 10⁸ disrupted
-    pairs / runaways over the disc's history, ~1.5 × 10⁷ bound NS/BH pairs, and ~10⁴ active X-ray
-    binaries (1 in 50,000 massive pairs active today; 0 within 100 pc).
+    pairs / runaways over the disc's history, ~7.9 × 10⁶ surviving bound NS/BH pairs, and ~3 × 10⁴
+    active X-ray binaries (3 in 50,000 massive pairs active today; 0 within 100 pc).
 
 **5b.6 In the game (`gx_system::record`, `histories`, `interest`).**
 - **Record fields** (`SYSTEM_VIEW_VERSION = 3`): each star row exposes `binary_state`,

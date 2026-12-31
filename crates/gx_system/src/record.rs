@@ -257,6 +257,7 @@ pub fn binary_state_name(outcome: Outcome) -> &'static str {
         Outcome::Cataclysmic => "cataclysmic variable",
         Outcome::SupernovaBound => "supernova binary",
         Outcome::SupernovaDisrupted => "runaway",
+        Outcome::SupernovaCollision => "supernova collision",
         Outcome::XrayBinary => "X-ray binary",
     }
 }
@@ -275,8 +276,12 @@ pub fn is_blue_straggler(birth: &Birth, star: &Star, grid: &StellarGrid) -> bool
 }
 
 /// Surface [Ba/Fe] (dex) from AGB wind accretion, mixed through the convective envelope (80% of a
-/// giant's mass, 20% of a dwarf's).
+/// giant's mass, 20% of a dwarf's). Restricted to living hydrogen-burning / giant stars (never
+/// awarded to compact remnants or brown dwarfs).
 pub fn barium_dex(birth: &Birth, star: &Star) -> Option<f64> {
+    if !matches!(star.kind, Kind::O | Kind::B | Kind::A | Kind::F | Kind::G | Kind::K | Kind::M | Kind::Evolved) {
+        return None;
+    }
     let acc = birth.evolution.accreted.filter(|a| birth.age_gyr >= a.from_gyr)?;
     let mixed = if star.kind == Kind::Evolved { 0.8 * star.mass } else { 0.2 * star.mass };
     Some(acc.barium_dex(mixed))
@@ -401,17 +406,26 @@ mod tests {
 
     #[test]
     fn binary_evolution_fields_logs_and_traits_appear_in_records() {
-        use gx_galaxy::stellar::{Accreted, Evolution, Rejuvenated, Runaway};
+        use gx_galaxy::binary::{Outcome, evolve_system};
+        use gx_galaxy::multiplicity::{DAYS_PER_YEAR, Orbit};
+        use gx_galaxy::stellar::{Accreted, Evolution, InteractionRecord, Rejuvenated, Runaway};
         let grid = StellarGrid::get();
-        // A 10 Gyr merger product of 1.3 M☉ rejuvenated at 8 Gyr: still on the main sequence even
-        // though a lone 1.3 M☉ star is already a white dwarf at 10 Gyr → blue straggler + merger.
+        // 1. Synthetic blue-straggler merger + barium + runaway record.
         let mut birth = Birth::single(0.9, 10.0, 0.0);
         birth.evolution = Evolution {
             rejuvenated: Some(Rejuvenated { from_gyr: 8.0, mass: 1.3, shift_gyr: 7.5 }),
             stripped: None,
             last_outcome: Some(Outcome::Merger),
+            events: [Some(InteractionRecord { outcome: Outcome::Merger, time_gyr: 8.0, pair_id: 0 }), None, None, None],
             accreted: Some(Accreted { from_gyr: 5.0, mass: 0.1, agb_ba_dex: 1.0 }),
-            runaway: Some(Runaway { from_gyr: 0.01, speed_km_s: 45.0, companion_mass: 15.0, black_hole: false }),
+            runaway: Some(Runaway {
+                from_gyr: 0.01,
+                speed_km_s: 45.0,
+                presupernova_mass: 15.0,
+                remnant_mass: 1.4,
+                original_component: 1,
+                black_hole: false,
+            }),
         };
         let rec = system_record(42, &[birth], grid);
         let st = &rec["stars"][0];
@@ -427,5 +441,35 @@ mod tests {
         for key in ["merger_product", "blue_straggler", "barium_star", "runaway_star"] {
             assert!(traits.contains_key(key), "missing trait {key} in {:?}", traits.keys().collect::<Vec<_>>());
         }
+
+        // 2. White dwarfs must NOT receive barium_dex / barium_star traits.
+        let mut wd_birth = Birth::single(2.0, 10.0, 0.0);
+        wd_birth.evolution.accreted = Some(Accreted { from_gyr: 1.0, mass: 0.1, agb_ba_dex: 1.0 });
+        let wd_star = grid.evolve(&wd_birth);
+        assert_eq!(wd_star.kind, Kind::WhiteDwarf);
+        assert_eq!(barium_dex(&wd_birth, &wd_star), None);
+        let wd_rec = system_record(42, &[wd_birth], grid);
+        assert_eq!(wd_rec["stars"][0]["barium_star"], false);
+        assert!(!crate::interest::system_traits(&wd_rec, None).contains_key("barium_star"));
+
+        // 3. Generator-to-record integration: evolve_system -> Birth -> system_record -> histories & traits.
+        let (mut m, mut o) = (
+            vec![1.0, 0.3],
+            vec![Orbit { host: vec![0], period_days: DAYS_PER_YEAR * libm::sqrt(1.0 / 1.3), semimajor_au: 1.0, eccentricity: 0.0 }],
+        );
+        let (ev, _) = evolve_system(&mut m, &mut o, 13.0, 0.0, &[0u8; 16], 1);
+        let mut b0 = Birth::single(m[0], 13.0, 0.0);
+        b0.system_size = 2;
+        b0.evolution = ev[0];
+        let mut b1 = Birth::single(m[1], 13.0, 0.0);
+        b1.component = 1;
+        b1.system_size = 2;
+        b1.orbit = Some(o[0].clone());
+        b1.evolution = ev[1];
+        let ce_rec = system_record(42, &[b0, b1], grid);
+        assert_eq!(ce_rec["stars"][0]["binary_state"], "post-common-envelope binary");
+        assert!(crate::interest::system_traits(&ce_rec, None).contains_key("post_common_envelope"));
+        let ce_log: Vec<&str> = ce_rec["history"].as_array().unwrap().iter().filter_map(|e| e["text"].as_str()).collect();
+        assert!(ce_log.iter().any(|l| l.contains("common envelope")), "{ce_log:?}");
     }
 }

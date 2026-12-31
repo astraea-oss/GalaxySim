@@ -547,6 +547,9 @@ struct Death {
     collapse_gyr: f64,
     birth: Birth,
     kind: Kind,
+    /// Present for a disrupted binary's departed remnant (Phase 5b.5):
+    /// `(presupernova_mass, remnant_mass, original_component)`.
+    departed: Option<(f64, f64, u8)>,
 }
 
 struct GroupDeaths {
@@ -577,14 +580,20 @@ fn group_deaths(seed: u64, tiles_x: std::ops::Range<i64>, half: i64) -> Vec<Grou
                 let mut deaths: Vec<Death> = Vec::new();
                 for birth in member_births(&group, 8.0) {
                     if let Some((collapse_gyr, kind)) = grid.collapse(&birth) {
-                        deaths.push(Death { collapse_gyr, birth: birth.clone(), kind });
+                        deaths.push(Death { collapse_gyr, birth: birth.clone(), kind, departed: None });
                     }
                     // A disrupted binary's remnant left the system (Phase 5b.5), but its supernova
-                    // still exploded in this group at `runaway.from_gyr`.
+                    // still exploded in this group at `runaway.from_gyr`. Preserve its own
+                    // pre-collapse mass, remnant mass and original component without linking it
+                    // to the surviving runaway companion.
                     if let Some(runaway) = birth.evolution.runaway.filter(|r| r.from_gyr <= group.age_gyr) {
                         let kind = if runaway.black_hole { Kind::BlackHole } else { Kind::NeutronStar };
-                        let departed = Birth { initial_mass: runaway.companion_mass, evolution: Default::default(), ..birth };
-                        deaths.push(Death { collapse_gyr: runaway.from_gyr, birth: departed, kind });
+                        deaths.push(Death {
+                            collapse_gyr: runaway.from_gyr,
+                            birth,
+                            kind,
+                            departed: Some((runaway.presupernova_mass, runaway.remnant_mass, runaway.original_component)),
+                        });
                     }
                 }
                 if deaths.is_empty() {
@@ -749,11 +758,19 @@ impl RemnantIndex {
                     let sound = sqrt(IONISED_PARTICLES_PER_H * K_B * bubble.interior_temperature_k / (GAS_PER_HYDROGEN * M_H_G));
                     (Ambient { n_h: bubble.interior_density_cm3, sound: hypot(sound, TURBULENT_SPEED), zeta: ambient.zeta }, bubble.radius_cm)
                 });
-                let presupernova = presupernova_mass(grid, &death.birth, death.collapse_gyr);
                 let star = death.birth.system_id();
-                let compact_mass = if death.kind == Kind::NeutronStar { NEUTRON_STAR_SOLAR } else { grid.evolve(&death.birth).mass };
+                let (presupernova, compact_mass, spin_component, linked_star) = match death.departed {
+                    Some((pre_m, rem_m, orig_comp)) => (pre_m, rem_m, orig_comp, None),
+                    None => (
+                        presupernova_mass(grid, &death.birth, death.collapse_gyr),
+                        if death.kind == Kind::NeutronStar { NEUTRON_STAR_SOLAR } else { grid.evolve(&death.birth).mass },
+                        death.birth.component,
+                        Some((star, death.birth.component)),
+                    ),
+                };
                 let spin = (death.kind == Kind::NeutronStar).then(|| {
-                    spin_down(&subkey(&key(group.seed, b"pulsar spin", &star), b"component", &[death.birth.component as i64]), ago_yr * YEAR)
+                    let domain: &[u8] = if death.departed.is_some() { b"departed-component" } else { b"component" };
+                    spin_down(&subkey(&key(group.seed, b"pulsar spin", &star), domain, &[spin_component as i64]), ago_yr * YEAR)
                 });
                 candidates.push(Explosion {
                     source: RemnantId::KIND_GROUP,
@@ -761,7 +778,7 @@ impl RemnantIndex {
                     centre: death.birth.position_pc,
                     ago_yr,
                     ejecta_solar: (presupernova - compact_mass).max(1.0),
-                    compact: Some(CompactObject { kind: death.kind, mass_solar: compact_mass, star: Some((star, death.birth.component)), spin_down_erg_s: spin.map(|s| s.0) }),
+                    compact: Some(CompactObject { kind: death.kind, mass_solar: compact_mass, star: linked_star, spin_down_erg_s: spin.map(|s| s.0) }),
                     wind_erg: spin.map(|s| s.1),
                     inside,
                 });
