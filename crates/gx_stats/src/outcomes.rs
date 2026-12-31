@@ -198,7 +198,18 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
             }
             algol += f64::from(state(Outcome::Transferring).is_some());
             merged += f64::from(state(Outcome::ContactMerger).is_some());
-            bound_sn_pairs += f64::from(state(Outcome::SupernovaBound).is_some());
+            // Count intact innermost pairs that share the same SupernovaBound event_id.
+            for (lo, k_sub, hi) in star_subsystems(&members) {
+                if k_sub - lo == 1
+                    && hi - k_sub == 1
+                    && members[lo].evolution.events.iter().flatten().any(|a| {
+                        a.outcome == Outcome::SupernovaBound
+                            && members[k_sub].evolution.events.iter().flatten().any(|b| b.outcome == Outcome::SupernovaBound && b.event_id == a.event_id)
+                    })
+                {
+                    bound_sn_pairs += 1.0;
+                }
+            }
             xrb_count += f64::from(state(Outcome::XrayBinary).is_some());
             if let Some(i) = state(Outcome::Cataclysmic) {
                 cv += 1.0;
@@ -270,14 +281,17 @@ fn galaxy_xrb_estimate(samples: u64) -> Value {
         }
         let (ev, events) = evolve_system(&mut plan.masses, &mut plan.orbits, age, 0.0, &k, index);
         disrupted_sn += events.iter().filter(|e| e.outcome == Outcome::SupernovaDisrupted).count() as f64;
-        // Count surviving bound SN pairs per innermost pair in the remaining hierarchy (handles
-        // triples and quadruples without conflating a disrupted pair with a surviving pair).
+        // Count surviving bound SN pairs per innermost pair in the remaining hierarchy where both
+        // current members share the same SupernovaBound `event_id` (prevents a survivor from an
+        // earlier disrupted/merged inner pair carrying its old bound tag into a new tertiary pair).
         let host_range = |c: usize| if c == 0 { (0, 0) } else { (plan.orbits[c - 1].host[0] as usize, plan.orbits[c - 1].host.len()) };
         for (lo, k_sub, hi) in gx_core::hierarchy::subsystems(host_range, plan.masses.len()) {
             if k_sub - lo == 1
                 && hi - k_sub == 1
-                && (ev[lo].events.iter().flatten().any(|r| r.outcome == Outcome::SupernovaBound)
-                    || ev[k_sub].events.iter().flatten().any(|r| r.outcome == Outcome::SupernovaBound))
+                && ev[lo].events.iter().flatten().any(|a| {
+                    a.outcome == Outcome::SupernovaBound
+                        && ev[k_sub].events.iter().flatten().any(|b| b.outcome == Outcome::SupernovaBound && b.event_id == a.event_id)
+                })
             {
                 bound_sn += 1.0;
             }

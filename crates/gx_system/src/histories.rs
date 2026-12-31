@@ -139,14 +139,12 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
             format!("Star {letter}")
         }
     };
-    let mut logged_pair_events: Vec<(Outcome, u8, i64)> = Vec::new();
+    let mut logged_event_ids: Vec<u16> = Vec::new();
     for (birth, star) in members.iter().zip(stars) {
         let name = star_label(birth.component);
         let ev = birth.evolution;
         for rec in ev.events.iter().flatten() {
             let t_myr = (rec.time_gyr * 1000.0).min(age_myr);
-            let time_bucket = (rec.time_gyr * 1e6).round() as i64;
-            let pair_key = (rec.outcome, rec.pair_id, time_bucket);
             match rec.outcome {
                 Outcome::Merger => {
                     let extra = if is_blue_straggler(birth, star, grid) { ", rejuvenating into a blue straggler" } else { "" };
@@ -158,7 +156,9 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
                 }
                 Outcome::EnvelopeMerger => {
                     if rec.is_donor {
-                        events.push((t_myr, format!("{name} swallowed its companion inside a common envelope")));
+                        events.push((t_myr, format!("{name} swelled into a giant and swallowed its companion inside a common envelope")));
+                    } else {
+                        events.push((t_myr, format!("{name} spiralled into its companion and merged, leaving the compact remnant behind")));
                     }
                 }
                 Outcome::SupernovaCollision => {
@@ -177,33 +177,33 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
                     }
                 }
                 Outcome::Transferring => {
-                    if !logged_pair_events.contains(&pair_key) {
-                        logged_pair_events.push(pair_key);
+                    if !logged_event_ids.contains(&rec.event_id) {
+                        logged_event_ids.push(rec.event_id);
                         events.push((t_myr, "A close pair in the system is undergoing active mass transfer (an Algol-type semi-detached binary)".into()));
                     }
                 }
                 Outcome::Contact => {
-                    if !logged_pair_events.contains(&pair_key) {
-                        logged_pair_events.push(pair_key);
+                    if !logged_event_ids.contains(&rec.event_id) {
+                        logged_event_ids.push(rec.event_id);
                         events.push((t_myr, "Orbital decay brought a close pair into contact (a W UMa contact binary)".into()));
                     }
                 }
                 Outcome::Cataclysmic => {
-                    if !logged_pair_events.contains(&pair_key) {
-                        logged_pair_events.push(pair_key);
+                    if !logged_event_ids.contains(&rec.event_id) {
+                        logged_event_ids.push(rec.event_id);
                         events.push((t_myr, "Orbital decay brought a star into contact with its white-dwarf companion, forming a cataclysmic variable".into()));
                     }
                 }
                 Outcome::SupernovaBound => {
-                    if !logged_pair_events.contains(&pair_key) {
-                        logged_pair_events.push(pair_key);
+                    if !logged_event_ids.contains(&rec.event_id) {
+                        logged_event_ids.push(rec.event_id);
                         events.push((t_myr, "A massive member collapsed in a supernova; the pair survived bound on a kicked orbit".into()));
                     }
                 }
                 Outcome::SupernovaDisrupted => {}
                 Outcome::XrayBinary => {
-                    if !logged_pair_events.contains(&pair_key) {
-                        logged_pair_events.push(pair_key);
+                    if !logged_event_ids.contains(&rec.event_id) {
+                        logged_event_ids.push(rec.event_id);
                         events.push((t_myr, "A compact remnant in the system is accreting from its close companion as an X-ray binary".into()));
                     }
                 }

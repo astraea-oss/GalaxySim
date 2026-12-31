@@ -97,9 +97,9 @@ pub struct InteractionRecord {
     pub outcome: crate::binary::Outcome,
     /// System age when the interaction began (or occurred, Gyr).
     pub time_gyr: f64,
-    /// Pair identifier (min original component of the two participants), so independent pairs in
-    /// quadruples are not collapsed together in system history logs.
-    pub pair_id: u8,
+    /// Monotonic event ID within the system's evolution: both participants of the same event share
+    /// one `event_id`, while every distinct event (including a second SN in the same pair) gets its own.
+    pub event_id: u16,
     /// Whether this star was the donor / exploding star in this specific interaction.
     pub is_donor: bool,
 }

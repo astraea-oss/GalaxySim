@@ -293,6 +293,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
         .collect();
     let mut events = Vec::new();
     let mut kick_n = 0u64;
+    let mut next_event_id = 0u16;
     for _ in 0..3 * masses.len() {
         let n = bodies.len();
         let mut next: Option<(f64, usize, usize, usize, f64)> = None; // time, donor, accretor, group, lobe
@@ -350,7 +351,8 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             && next.is_none_or(|x| t_sn <= x.0)
         {
             let (lo, k) = (e.min(c), e.max(c));
-            let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
+            let event_id = next_event_id;
+            next_event_id = next_event_id.saturating_add(1);
             let (me, mc) = (bodies[e].mass, bodies[c].mass);
             let m0 = me + mc;
             let a0 = orbits[k - 1].semimajor_au;
@@ -383,7 +385,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     black_hole: is_bh,
                 });
                 bodies[c].evolution.last_outcome = Some(Outcome::SupernovaDisrupted);
-                bodies[c].evolution.push_event(InteractionRecord { outcome: Outcome::SupernovaDisrupted, time_gyr: t_sn, pair_id, is_donor: false });
+                bodies[c].evolution.push_event(InteractionRecord { outcome: Outcome::SupernovaDisrupted, time_gyr: t_sn, event_id, is_donor: false });
                 bodies[c].last = t_sn;
                 if e == lo {
                     bodies.swap(lo, k);
@@ -409,7 +411,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                         masses.swap(lo, k);
                     }
                     remove(masses, orbits, &mut bodies, k, &before);
-                    tag(&mut bodies, lo, k, lo, event.outcome, t_sn, pair_id);
+                    tag(&mut bodies, lo, k, Some(lo), event.outcome, t_sn, event_id);
                 } else {
                     let e_f = e_phys.min(0.999);
                     let orbit = &mut orbits[k - 1];
@@ -417,7 +419,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     orbit.eccentricity = e_f;
                     orbit.period_days = DAYS_PER_YEAR * sqrt(a_f * a_f * a_f / mf);
                     widen_around(orbits, &bodies, &before, lo, k + 1);
-                    tag(&mut bodies, lo, k, e, event.outcome, t_sn, pair_id);
+                    tag(&mut bodies, lo, k, Some(e), event.outcome, t_sn, event_id);
                 }
             }
             events.push(event);
@@ -428,9 +430,11 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             && next.is_none_or(|x| t < x.0)
         {
             let (lo, k) = (f.min(o), f.max(o));
-            let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
+            let event_id = next_event_id;
+            next_event_id = next_event_id.saturating_add(1);
             let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
             let mut event = Interaction { outcome: Outcome::Contact, time_gyr: t, group: 0, donor_mass: bodies[f].mass, accretor_mass: bodies[o].mass };
+            let mut donor_tag = Some(f);
             if bodies[o].stripped {
                 // Cataclysmic variable (white dwarf) or low-mass X-ray binary (NS/BH).
                 match cataclysmic(bodies[o].mass, bodies[f].mass, t, age_gyr) {
@@ -447,9 +451,11 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     None => {
                         if bodies[o].collapsed {
                             event.outcome = Outcome::EnvelopeMerger;
+                            donor_tag = None; // surviving compact remnant was the accretor, not the donor
                             compact_merger(masses, orbits, &mut bodies, o, f, t, &before);
                         } else {
                             event.outcome = Outcome::Merger;
+                            donor_tag = Some(lo);
                             merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
                         }
                     }
@@ -457,6 +463,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             } else if bodies[f].mass / bodies[o].mass > critical_mass_ratio(bodies[f].mass, 0, 0.0) {
                 // Unstable from the start: the pair merges.
                 event.outcome = Outcome::Merger;
+                donor_tag = Some(lo);
                 merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
             } else {
                 // A contact binary, merging at the Darwin instability.
@@ -465,6 +472,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 if let Some(tm) = merged_at {
                     event.outcome = Outcome::ContactMerger;
                     event.time_gyr = tm;
+                    donor_tag = Some(lo);
                     merge_pair(masses, orbits, &mut bodies, lo, k, tm, history, feh, &before);
                 } else {
                     let heavy = if bodies[lo].mass >= bodies[k].mass { lo } else { k };
@@ -479,7 +487,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 }
             }
             let _ = a_now;
-            tag(&mut bodies, lo, k, f, event.outcome, event.time_gyr, pair_id);
+            tag(&mut bodies, lo, k, donor_tag, event.outcome, event.time_gyr, event_id);
             events.push(event);
             continue;
         }
@@ -494,15 +502,19 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
         let mut event = Interaction { outcome: Outcome::Merger, time_gyr: t, group: g, donor_mass: md, accretor_mass: ma };
         let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
         let (lo, k) = (d.min(c), d.max(c));
-        let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
+        let event_id = next_event_id;
+        next_event_id = next_event_id.saturating_add(1);
+        let mut donor_tag = Some(d);
         if md / ma > critical_mass_ratio(md, g, core) {
             if g == 0 {
                 if bodies[c].collapsed {
                     // Unstable case-A overflow onto an NS/BH keeps the compact remnant intact.
                     event.outcome = Outcome::EnvelopeMerger;
+                    donor_tag = None; // surviving compact remnant was the accretor, not the donor
                     compact_merger(masses, orbits, &mut bodies, c, d, t, &before);
                 } else {
                     // Main-sequence merger, rejuvenated.
+                    donor_tag = Some(lo);
                     merge_pair(masses, orbits, &mut bodies, lo, k, t, history, feh, &before);
                 }
             } else {
@@ -523,6 +535,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     widen_around(orbits, &bodies, &before, lo, k + 1);
                 } else {
                     event.outcome = Outcome::EnvelopeMerger;
+                    donor_tag = Some(lo);
                     if d != lo {
                         bodies.swap(lo, k);
                         masses.swap(lo, k);
@@ -571,11 +584,11 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 widen_around(orbits, &bodies, &before, lo, k + 1);
             }
         }
-        tag(&mut bodies, lo, k, d, event.outcome, event.time_gyr, pair_id);
+        tag(&mut bodies, lo, k, donor_tag, event.outcome, event.time_gyr, event_id);
         events.push(event);
     }
     wind_pollution(orbits, &mut bodies, history, age_gyr, feh);
-    wind_xray_binaries(orbits, &mut bodies, &mut events, age_gyr);
+    wind_xray_binaries(orbits, &mut bodies, &mut events, age_gyr, &mut next_event_id);
     (bodies.iter().map(|b| b.evolution).collect(), events)
 }
 
@@ -763,7 +776,7 @@ fn cataclysmic(white_dwarf: f64, donor: f64, t0: f64, t1: f64) -> Option<(f64, f
 }
 
 /// Record the outcome on the pair's survivors (after a merger only `lo` remains).
-fn tag(bodies: &mut [Body], lo: usize, k: usize, donor: usize, outcome: Outcome, time_gyr: f64, pair_id: u8) {
+fn tag(bodies: &mut [Body], lo: usize, k: usize, donor: Option<usize>, outcome: Outcome, time_gyr: f64, event_id: u16) {
     let merged = matches!(outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::ContactMerger | Outcome::SupernovaCollision);
     for i in [lo, k] {
         if let Some(b) = bodies.get_mut(i) {
@@ -771,7 +784,7 @@ fn tag(bodies: &mut [Body], lo: usize, k: usize, donor: usize, outcome: Outcome,
                 continue;
             }
             b.evolution.last_outcome = Some(outcome);
-            b.evolution.push_event(InteractionRecord { outcome, time_gyr, pair_id, is_donor: merged || i == donor });
+            b.evolution.push_event(InteractionRecord { outcome, time_gyr, event_id, is_donor: donor == Some(i) });
         }
     }
 }
@@ -883,7 +896,7 @@ fn wind_pollution(orbits: &[Orbit], bodies: &mut [Body], history: &RadiusHistory
 
 /// Close bound pairs of a neutron star or black hole with a living massive star (≥ 8 M☉, P ≤ 300 d)
 /// accrete from the companion's stellar wind as high-mass X-ray binaries (Phase 5b.5).
-fn wind_xray_binaries(orbits: &[Orbit], bodies: &mut [Body], events: &mut Vec<Interaction>, age_gyr: f64) {
+fn wind_xray_binaries(orbits: &[Orbit], bodies: &mut [Body], events: &mut Vec<Interaction>, age_gyr: f64, next_event_id: &mut u16) {
     for (lo, k, hi) in gx_core::hierarchy::subsystems(|c| host_range(orbits, c), bodies.len()) {
         if k - lo != 1 || hi - k != 1 || bodies[lo].busy || bodies[k].busy {
             continue;
@@ -894,8 +907,9 @@ fn wind_xray_binaries(orbits: &[Orbit], bodies: &mut [Body], events: &mut Vec<In
         for (c, d) in [(lo, k), (k, lo)] {
             if bodies[c].collapsed && !bodies[d].stripped && !bodies[d].collapsed && bodies[d].mass >= COLLAPSE_MASS {
                 let t_xrb = bodies[c].last.min(age_gyr);
-                let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
-                tag(bodies, lo, k, d, Outcome::XrayBinary, t_xrb, pair_id);
+                let event_id = *next_event_id;
+                *next_event_id = next_event_id.saturating_add(1);
+                tag(bodies, lo, k, Some(d), Outcome::XrayBinary, t_xrb, event_id);
                 events.push(Interaction {
                     outcome: Outcome::XrayBinary,
                     time_gyr: t_xrb,

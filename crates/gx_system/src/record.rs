@@ -416,7 +416,7 @@ mod tests {
             rejuvenated: Some(Rejuvenated { from_gyr: 8.0, mass: 1.3, shift_gyr: 7.5 }),
             stripped: None,
             last_outcome: Some(Outcome::Merger),
-            events: [Some(InteractionRecord { outcome: Outcome::Merger, time_gyr: 8.0, pair_id: 0, is_donor: true }), None, None, None],
+            events: [Some(InteractionRecord { outcome: Outcome::Merger, time_gyr: 8.0, event_id: 0, is_donor: true }), None, None, None],
             accreted: Some(Accreted { from_gyr: 5.0, mass: 0.1, agb_ba_dex: 1.0 }),
             runaway: Some(Runaway {
                 from_gyr: 0.01,

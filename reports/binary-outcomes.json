@@ -2,7 +2,7 @@
   "cataclysmic_variables_100pc": {
     "algols_per_seed": 10.0,
     "barium_giants_share_of_g_k_giants": 0.009808102345415778,
-    "bound_sn_pairs": 24.0,
+    "bound_sn_pairs": 34.0,
     "cataclysmic_period_hours": {
       "longest": 4.055100948901617,
       "median": 3.191110613547508,
@@ -25,7 +25,7 @@
     "fgk_stars_per_seed": 77660.0,
     "g_k_giants": 2345.0,
     "galaxy_wide_expected": {
-      "bound_sn_pairs": 4201970.0,
+      "bound_sn_pairs": 5952790.0,
       "runaways": 241438175.0,
       "xray_binaries": 0.0
     },
@@ -45,7 +45,7 @@
   "contact_binaries_and_algols_50pc": {
     "algols_per_seed": 1.5,
     "barium_giants_share_of_g_k_giants": 0.010250569476082005,
-    "bound_sn_pairs": 7.0,
+    "bound_sn_pairs": 10.0,
     "cataclysmic_period_hours": {
       "longest": 3.805343867173293,
       "median": 3.020302450066053,
@@ -68,7 +68,7 @@
     "fgk_stars_per_seed": 10182.5,
     "g_k_giants": 878.0,
     "galaxy_wide_expected": {
-      "bound_sn_pairs": 3117581.0,
+      "bound_sn_pairs": 4453688.0,
       "runaways": 228919551.0,
       "xray_binaries": 0.0
     },
@@ -86,7 +86,7 @@
     "xray_binaries": 0.0
   },
   "galaxy_wide_massive_pairs": {
-    "galaxy_wide_expected_bound_sn_pairs": 9899710.0,
+    "galaxy_wide_expected_bound_sn_pairs": 9602123.0,
     "galaxy_wide_expected_disrupted_sn_pairs": 371913644.0,
     "galaxy_wide_expected_hmxb": 9920.0,
     "galaxy_wide_expected_lmxb": 19839.0,
