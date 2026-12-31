@@ -57,6 +57,17 @@
       "note": "Log-interpolated between the digitised 4.8 and 5.1 kpc points (Python Model 11 benchmark). Range ±20% (model choice). The model averages opposite sides arithmetically, as the Python benchmark did; at or inside 5 kpc the arms are negligible, so the two sides agree."
     },
     {
+      "key": "along_across_12kpc",
+      "label": "Density along ÷ across the bar at 12 kpc",
+      "value": 1.03,
+      "accepted": [
+        0.95,
+        1.1
+      ],
+      "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
+      "note": "Bar-taper check against Portail et al. (2017) Fig. 21, which is a barred dynamical model without spiral arms. Measured on the bar plus axisymmetric disc (without the 2-arm stellar spiral, whose 15.6° pitch winds 179.65° between 5 and 12 kpc and places both crests on the bar axis; #36). Range is a model choice."
+    },
+    {
       "key": "bar_mass",
       "label": "Long-bar stellar mass (M☉)",
       "value": 5400000000.0,

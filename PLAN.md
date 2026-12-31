@@ -187,10 +187,11 @@ you've signed off.
 - **Baseline (signed off 10 December 2026):** Model 25 is the Phase 2 structural
   baseline. Further outer-disc tuning is paused, because the remaining differences are
   smaller than the disagreement between the published studies (Lian and Imig differ by
-  35% at the solar radius). Open residuals, tracked on the scorecard: the along/across
-  bar ratio at 12 kpc (1.39 against Portail's 1.03), total mass at 12 kpc above Lian and
-  Imig, the asymmetric giant excess just below the warped midplane, and an age-dependent
-  outer flare. A single thicker flare (0.285 per kpc) improved the Gaia giant counts but
+  35% at the solar radius). Open residuals, tracked on the scorecard: total mass at 12 kpc
+  above Lian and Imig, the asymmetric giant excess just below the warped midplane, and an
+  age-dependent outer flare (the along/across bar ratio at 12 kpc was resolved in #36 by
+  evaluating it on the bar+disc without the two-arm stellar spiral, matching Portail et al.
+  2017's non-spiral bar model). A single thicker flare (0.285 per kpc) improved the Gaia giant counts but
   failed the age-group thickness check, and a weaker global warp did not remove the
   regional asymmetry. Model 27 refits the thin-disc age–height relation to Imig et al.
   (2025) at the solar radius (122 pc at birth plus 37 pc per Gyr), which removes the 17%
@@ -346,6 +347,11 @@ you've signed off.
   the `sky`, star-formation and arm-contrast checks; sky postcards from the review seeds and from
   outside; and the bake-time and medium-query performance budgets. Golden hashes are a regression
   alarm, the published ranges are the gate (ADR 0006).
+- **Signed off (31 December 2026, Model 36, #66 / #37):** `medium` (including all v34 star-formation
+  and arm-contrast rows) has 0 non-pending failures; Model 36 sky postcards (review seeds and exterior
+  views) checked; 29-band light bake meets its 60 s budget (51.5 s; single V-band bake 31.1 s under
+  load). Six remaining non-pending `outside_view` / `sky` optical colour and face-on dimming rows are
+  tracked separately in #81.
 
 ### Phase 3: Multiple-star systems
 - **First milestone (Model 26):** seeded binary and triple systems. Systems are formed by

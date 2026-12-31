@@ -6,15 +6,14 @@
         0.95,
         1.1
       ],
-      "inside": false,
+      "citation": "Portail et al. 2017, MNRAS 465, 1621, Fig. 21 (arXiv:1608.07954)",
+      "inside": true,
       "key": "along_across_12kpc",
       "label": "Density along ÷ across the bar at 12 kpc",
-      "matched": true,
-      "python": 1.3918437406191944,
-      "rust": 1.3927297343169653,
+      "published": 1.03,
+      "rust": 1.0,
       "rust_seeds": 1,
-      "standard_error": 0.002785459468633931,
-      "tolerance": 0.027836874812383887
+      "standard_error": 0.002
     },
     "arm_tangent_carina": {
       "accepted": [

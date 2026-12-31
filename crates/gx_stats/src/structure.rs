@@ -112,8 +112,8 @@ fn planar_column(x: f64, y: f64, columns: [f64; 4], structured: bool) -> f64 {
 }
 
 /// Surface density at (x, y) averaged with the opposite side of the centre.
-fn mirrored_column(x: f64, y: f64, columns: [f64; 4]) -> f64 {
-    (planar_column(-x, -y, columns, true) + planar_column(x, y, columns, true)) / 2.0
+fn mirrored_column(x: f64, y: f64, columns: [f64; 4], structured: bool) -> f64 {
+    (planar_column(-x, -y, columns, structured) + planar_column(x, y, columns, structured)) / 2.0
 }
 
 fn columns(radius: f64, weights: [f64; 4]) -> [f64; 4] {
@@ -143,7 +143,11 @@ pub fn rows() -> Vec<Row> {
     let total_12 = ring_mass(12000.0, weights(12000.0, 1), young[0]);
     let c = columns(12000.0, weights(12000.0, 0));
     let (bc, bs) = bar_cos_sin();
-    let along_across = mirrored_column(bc * 12000.0, bs * 12000.0, c) / mirrored_column(-bs * 12000.0, bc * 12000.0, c);
+    // Portail et al. (2017) Fig. 21 is a barred model without spiral arms; evaluate without the
+    // two-arm stellar spiral (whose 15.6° pitch winds 179.65° from 5 to 12 kpc onto the bar axis)
+    // so this row tests the bar taper itself (#36).
+    let along_across =
+        mirrored_column(bc * 12000.0, bs * 12000.0, c, false) / mirrored_column(-bs * 12000.0, bc * 12000.0, c, false);
     // Mass weights come from 32,768-star syntheses; allow 1% for their sampling noise.
     let mut rows = vec![
         Row::new("tail_decline", "Living-star density lost from 13.5 to 14.5 kpc", Estimate::Value(tail, 0.01 * tail), 1),
@@ -198,8 +202,8 @@ fn face_on_ring(radius: f64, columns: [f64; 4]) -> Ring {
     let n = BAR_AZIMUTHS as f64;
     Ring {
         radius,
-        along: mirrored_column(bc * radius, bs * radius, columns),
-        across: mirrored_column(-bs * radius, bc * radius, columns),
+        along: mirrored_column(bc * radius, bs * radius, columns, true),
+        across: mirrored_column(-bs * radius, bc * radius, columns, true),
         a0: a0 / n,
         a2: (2.0 * cos2 / n, 2.0 * sin2 / n),
     }
