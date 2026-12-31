@@ -139,13 +139,14 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
             format!("Star {letter}")
         }
     };
-    let mut logged_pair_events: Vec<(Outcome, u8)> = Vec::new();
+    let mut logged_pair_events: Vec<(Outcome, u8, i64)> = Vec::new();
     for (birth, star) in members.iter().zip(stars) {
         let name = star_label(birth.component);
         let ev = birth.evolution;
         for rec in ev.events.iter().flatten() {
             let t_myr = (rec.time_gyr * 1000.0).min(age_myr);
-            let pair_key = (rec.outcome, rec.pair_id);
+            let time_bucket = (rec.time_gyr * 1e6).round() as i64;
+            let pair_key = (rec.outcome, rec.pair_id, time_bucket);
             match rec.outcome {
                 Outcome::Merger => {
                     let extra = if is_blue_straggler(birth, star, grid) { ", rejuvenating into a blue straggler" } else { "" };
@@ -156,7 +157,7 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
                     events.push((t_myr, format!("{name} spiralled into contact with its companion and merged at the Darwin instability{extra}")));
                 }
                 Outcome::EnvelopeMerger => {
-                    if ev.stripped.is_some() || matches!(star.kind, Kind::NeutronStar | Kind::BlackHole) {
+                    if rec.is_donor {
                         events.push((t_myr, format!("{name} swallowed its companion inside a common envelope")));
                     }
                 }
@@ -164,12 +165,12 @@ pub fn system_log(seed: u64, members: &[Birth], stars: &[gx_galaxy::stellar::Sta
                     events.push((t_myr, format!("{name} collapsed in a supernova whose kick drove it directly into its companion, destroying the companion")));
                 }
                 Outcome::CommonEnvelope => {
-                    if ev.stripped.is_some() {
+                    if rec.is_donor {
                         events.push((t_myr, format!("{name} engulfed its companion in a common envelope, stripping to its core on a tight orbit")));
                     }
                 }
                 Outcome::StableTransfer => {
-                    if ev.stripped.is_some() {
+                    if rec.is_donor {
                         events.push((t_myr, format!("{name} transferred its envelope to its companion and was stripped to its core")));
                     } else if is_blue_straggler(birth, star, grid) {
                         events.push((t_myr, format!("{name} gained mass from its companion and was rejuvenated into a blue straggler")));

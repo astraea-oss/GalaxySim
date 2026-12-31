@@ -85,7 +85,7 @@
 
 use super::catalogue::{galactocentric, heliocentric};
 use super::{IONISED_FRACTION, Medium, State};
-use crate::clusters::{GROUP_TILE_PC, formation_rate, group_max_drift_pc, groups_in_tile, member_births};
+use crate::clusters::{GROUP_TILE_PC, formation_rate, group_max_drift_pc, groups_in_tile, massive_system_births};
 use crate::model::{BULGE_SCALES_PC, DISCS, YOUNG_GROUP_AGE_GYR, bar_cos_sin, disk_flare_factors, imf_cdf, initial_mass, thin_disc_iron_offset};
 use crate::sampler::{Birth, SystemId};
 use crate::stellar::{Kind, StellarGrid};
@@ -578,7 +578,7 @@ fn group_deaths(seed: u64, tiles_x: std::ops::Range<i64>, half: i64) -> Vec<Grou
                     continue;
                 }
                 let mut deaths: Vec<Death> = Vec::new();
-                for birth in member_births(&group, 8.0) {
+                for birth in massive_system_births(&group, 8.0) {
                     if let Some((collapse_gyr, kind)) = grid.collapse(&birth) {
                         deaths.push(Death { collapse_gyr, birth: birth.clone(), kind, departed: None });
                     }

@@ -184,3 +184,19 @@ fn the_expected_density_is_the_drawn_one() {
     drawn += all_groups().iter().filter(|g| (9000.0..12_000.0).contains(&radius(g.birthplace_pc))).count() as f64;
     assert!((drawn / expected - 1.0).abs() < 0.1, "{drawn} groups of {expected}");
 }
+
+#[test]
+fn massive_system_births_preserves_low_mass_runaways_from_disrupted_supernovae() {
+    use gx_galaxy::clusters::{massive_system_births, member_births};
+    let mut saw_low_mass_runaway = false;
+    for group in all_groups().iter().filter(|g| g.age_gyr >= 0.01 && g.target_mass >= 1000.0).take(150) {
+        let strict = member_births(group, 8.0);
+        let with_runaways = massive_system_births(group, 8.0);
+        assert!(strict.iter().all(|b| b.initial_mass >= 8.0));
+        if with_runaways.iter().any(|b| b.initial_mass < 8.0 && b.evolution.runaway.is_some()) {
+            saw_low_mass_runaway = true;
+            break;
+        }
+    }
+    assert!(saw_low_mass_runaway, "expected at least one young group with a < 8 M☉ runaway from a disrupted massive binary");
+}

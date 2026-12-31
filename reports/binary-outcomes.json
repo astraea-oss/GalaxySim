@@ -86,8 +86,8 @@
     "xray_binaries": 0.0
   },
   "galaxy_wide_massive_pairs": {
-    "galaxy_wide_expected_bound_sn_pairs": 7905880.0,
-    "galaxy_wide_expected_disrupted_sn_pairs": 288103376.0,
+    "galaxy_wide_expected_bound_sn_pairs": 9899710.0,
+    "galaxy_wide_expected_disrupted_sn_pairs": 371913644.0,
     "galaxy_wide_expected_hmxb": 9920.0,
     "galaxy_wide_expected_lmxb": 19839.0,
     "galaxy_wide_expected_xrb": 29759.0,

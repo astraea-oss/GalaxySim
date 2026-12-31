@@ -252,6 +252,17 @@ pub fn groups_in_sphere(seed: u64, center: [f64; 3], radius: f64) -> Vec<YoungGr
 
 /// The group's members (Plummer sphere truncated at four scale radii), down to `minimum_mass`.
 pub fn member_births(group: &YoungGroup, minimum_mass: f64) -> Vec<Birth> {
+    member_births_filtered(group, minimum_mass, false)
+}
+
+/// As [`member_births`], also retaining low-mass runaway survivors whose massive (`≥ minimum_mass`)
+/// companion exploded and left the system (Phase 5b.5), so supernova-remnant seeding never drops
+/// disrupted massive binaries with low-mass companions.
+pub fn massive_system_births(group: &YoungGroup, minimum_mass: f64) -> Vec<Birth> {
+    member_births_filtered(group, minimum_mass, true)
+}
+
+fn member_births_filtered(group: &YoungGroup, minimum_mass: f64, keep_runaways: bool) -> Vec<Birth> {
     let mut rng = Rng::from_key(key(group.member_seed, b"group members", &[]));
     let member_key = key(group.member_seed, b"group systems", &[]);
     let mut remaining = group.target_mass;
@@ -290,7 +301,11 @@ pub fn member_births(group: &YoungGroup, minimum_mass: f64) -> Vec<Birth> {
                 orbit: None,
                 evolution: Default::default(),
             };
-            out.extend(system_members(birth, &member_key, index as u64).into_iter().filter(|m| m.initial_mass >= minimum_mass));
+            out.extend(
+                system_members(birth, &member_key, index as u64)
+                    .into_iter()
+                    .filter(|m| m.initial_mass >= minimum_mass || (keep_runaways && m.evolution.runaway.is_some())),
+            );
         }
         remaining -= mass;
         index += 1;

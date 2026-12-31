@@ -63,7 +63,7 @@ use crate::sampler::Birth;
 use crate::stellar::{Evolution, InteractionRecord, Rejuvenated, Runaway, StellarGrid, Stripped};
 use gx_core::rng::{draw, subkey};
 use libm::{cos, sin, sqrt};
-use std::f64::consts::TAU;
+use std::f64::consts::{PI, TAU};
 
 /// Pair evolution on (the generator) or off (before/after comparisons in `gx_stats` only).
 pub static PAIR_EVOLUTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
@@ -227,18 +227,32 @@ fn natal_kick_and_phase(key: &[u8; 16], index: u64, draw_n: u64, remnant_mass: f
     ([wx, wy, wz], mean_anomaly)
 }
 
-/// Solve Kepler's equation `M = E - e sin(E)` for eccentric anomaly `E` using Newton–Raphson.
+/// Solve Kepler's equation `M = E - e sin(E)` for eccentric anomaly `E` using bracketed
+/// Newton–Raphson with bisection fallback, guaranteed to converge for all `0 <= e < 1`.
 fn eccentric_anomaly(mean_anomaly: f64, e: f64) -> f64 {
-    if e <= 0.0 {
-        return mean_anomaly;
+    let m_norm = mean_anomaly.rem_euclid(TAU);
+    if e <= 0.0 || m_norm == 0.0 {
+        return m_norm;
     }
-    let mut ea = mean_anomaly + e * sin(mean_anomaly);
-    for _ in 0..12 {
-        let f = ea - e * sin(ea) - mean_anomaly;
+    let mirror = m_norm > PI;
+    let m = if mirror { TAU - m_norm } else { m_norm };
+    let (mut lo, mut hi) = (0.0, PI);
+    let mut ea = (m + e * sin(m)).clamp(lo, hi);
+    for _ in 0..40 {
+        let f = ea - e * sin(ea) - m;
+        if f.abs() < 1e-13 {
+            break;
+        }
+        if f < 0.0 {
+            lo = ea;
+        } else {
+            hi = ea;
+        }
         let df = 1.0 - e * cos(ea);
-        ea -= f / df.max(1e-12);
+        let next = if df > 1e-12 { ea - f / df } else { 0.5 * (lo + hi) };
+        ea = if next > lo && next < hi { next } else { 0.5 * (lo + hi) };
     }
-    ea
+    if mirror { TAU - ea } else { ea }
 }
 
 /// Current radius (au) of a body at system age `t` (0 for compact/stripped cores).
@@ -369,7 +383,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     black_hole: is_bh,
                 });
                 bodies[c].evolution.last_outcome = Some(Outcome::SupernovaDisrupted);
-                bodies[c].evolution.push_event(InteractionRecord { outcome: Outcome::SupernovaDisrupted, time_gyr: t_sn, pair_id });
+                bodies[c].evolution.push_event(InteractionRecord { outcome: Outcome::SupernovaDisrupted, time_gyr: t_sn, pair_id, is_donor: false });
                 bodies[c].last = t_sn;
                 if e == lo {
                     bodies.swap(lo, k);
@@ -395,7 +409,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                         masses.swap(lo, k);
                     }
                     remove(masses, orbits, &mut bodies, k, &before);
-                    tag(&mut bodies, lo, k, event.outcome, t_sn, pair_id);
+                    tag(&mut bodies, lo, k, lo, event.outcome, t_sn, pair_id);
                 } else {
                     let e_f = e_phys.min(0.999);
                     let orbit = &mut orbits[k - 1];
@@ -403,7 +417,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     orbit.eccentricity = e_f;
                     orbit.period_days = DAYS_PER_YEAR * sqrt(a_f * a_f * a_f / mf);
                     widen_around(orbits, &bodies, &before, lo, k + 1);
-                    tag(&mut bodies, lo, k, event.outcome, t_sn, pair_id);
+                    tag(&mut bodies, lo, k, e, event.outcome, t_sn, pair_id);
                 }
             }
             events.push(event);
@@ -465,7 +479,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 }
             }
             let _ = a_now;
-            tag(&mut bodies, lo, k, event.outcome, event.time_gyr, pair_id);
+            tag(&mut bodies, lo, k, f, event.outcome, event.time_gyr, pair_id);
             events.push(event);
             continue;
         }
@@ -557,7 +571,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 widen_around(orbits, &bodies, &before, lo, k + 1);
             }
         }
-        tag(&mut bodies, lo, k, event.outcome, event.time_gyr, pair_id);
+        tag(&mut bodies, lo, k, d, event.outcome, event.time_gyr, pair_id);
         events.push(event);
     }
     wind_pollution(orbits, &mut bodies, history, age_gyr, feh);
@@ -749,14 +763,15 @@ fn cataclysmic(white_dwarf: f64, donor: f64, t0: f64, t1: f64) -> Option<(f64, f
 }
 
 /// Record the outcome on the pair's survivors (after a merger only `lo` remains).
-fn tag(bodies: &mut [Body], lo: usize, k: usize, outcome: Outcome, time_gyr: f64, pair_id: u8) {
+fn tag(bodies: &mut [Body], lo: usize, k: usize, donor: usize, outcome: Outcome, time_gyr: f64, pair_id: u8) {
+    let merged = matches!(outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::ContactMerger | Outcome::SupernovaCollision);
     for i in [lo, k] {
         if let Some(b) = bodies.get_mut(i) {
-            if i == k && matches!(outcome, Outcome::Merger | Outcome::EnvelopeMerger | Outcome::ContactMerger | Outcome::SupernovaCollision) {
+            if i == k && merged {
                 continue;
             }
             b.evolution.last_outcome = Some(outcome);
-            b.evolution.push_event(InteractionRecord { outcome, time_gyr, pair_id });
+            b.evolution.push_event(InteractionRecord { outcome, time_gyr, pair_id, is_donor: merged || i == donor });
         }
     }
 }
@@ -880,7 +895,7 @@ fn wind_xray_binaries(orbits: &[Orbit], bodies: &mut [Body], events: &mut Vec<In
             if bodies[c].collapsed && !bodies[d].stripped && !bodies[d].collapsed && bodies[d].mass >= COLLAPSE_MASS {
                 let t_xrb = bodies[c].last.min(age_gyr);
                 let pair_id = bodies[lo].orig_component.min(bodies[k].orig_component);
-                tag(bodies, lo, k, Outcome::XrayBinary, t_xrb, pair_id);
+                tag(bodies, lo, k, d, Outcome::XrayBinary, t_xrb, pair_id);
                 events.push(Interaction {
                     outcome: Outcome::XrayBinary,
                     time_gyr: t_xrb,
@@ -1106,17 +1121,32 @@ mod tests {
         }
         assert!(saw_both, "expected at least one bound SN -> XRB retaining both events");
 
-        // 3. Unstable merger onto a collapsed NS/BH keeps the compact remnant (never resets to MS).
-        for i in 0..50u64 {
-            let (mut m, mut o) = (vec![15.0, 5.0], vec![orbit(vec![0], 0.3, 20.0)]);
-            let (ev, events) = evolve_system(&mut m, &mut o, 0.5, 0.0, &TEST_KEY, 3000 + i);
-            if m.len() == 1 && events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
-                let mut b = Birth::single(m[0], 0.5, 0.0);
+        // 3. Kepler solver converges to < 1e-12 even at extreme eccentricity e = 0.999, small M.
+        for &(m_anom, ecc) in &[(0.00488, 0.999), (0.0001, 0.9999), (PI - 0.001, 0.999), (TAU - 0.00488, 0.999)] {
+            let ea = eccentric_anomaly(m_anom, ecc);
+            let residual = (ea - ecc * sin(ea) - m_anom).abs();
+            assert!(residual < 1e-12, "Kepler residual {residual:e} at M={m_anom}, e={ecc}");
+        }
+
+        // 4. Unstable merger onto a collapsed NS/BH keeps the compact remnant (never resets to MS).
+        // Use a tight 35 + 15 M☉ pair at 0.25 au evolved to 0.05 Gyr so the rejuvenated massive
+        // companion later overflows onto the collapsed BH and triggers a compact merger.
+        let mut saw_compact_merger = false;
+        for i in 0..200u64 {
+            let (mut m, mut o) = (vec![35.0, 15.0], vec![orbit(vec![0], 0.25, 50.0)]);
+            let (ev, events) = evolve_system(&mut m, &mut o, 0.05, 0.0, &TEST_KEY, 1000 + i);
+            if m.len() == 1
+                && events.iter().any(|e| e.outcome == Outcome::SupernovaBound)
+                && events.iter().any(|e| matches!(e.outcome, Outcome::EnvelopeMerger | Outcome::SupernovaCollision))
+            {
+                saw_compact_merger = true;
+                let mut b = Birth::single(m[0], 0.05, 0.0);
                 b.evolution = ev[0];
                 let star = grid.evolve(&b);
                 assert!(matches!(star.kind, crate::stellar::Kind::NeutronStar | crate::stellar::Kind::BlackHole), "post-SN merger became {:?}", star.kind);
             }
         }
+        assert!(saw_compact_merger, "expected at least one post-SN compact merger to be exercised");
     }
 
     /// Merging the inner pair of a triple and of a two-pairs quadruple keeps a valid hierarchy.

@@ -100,6 +100,8 @@ pub struct InteractionRecord {
     /// Pair identifier (min original component of the two participants), so independent pairs in
     /// quadruples are not collapsed together in system history logs.
     pub pair_id: u8,
+    /// Whether this star was the donor / exploding star in this specific interaction.
+    pub is_donor: bool,
 }
 
 /// What a star's companions did to it, in system time (Phase 5b). Before `from_gyr` the star

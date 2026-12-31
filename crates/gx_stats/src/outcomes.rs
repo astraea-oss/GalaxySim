@@ -269,11 +269,18 @@ fn galaxy_xrb_estimate(samples: u64) -> Value {
             continue;
         }
         let (ev, events) = evolve_system(&mut plan.masses, &mut plan.orbits, age, 0.0, &k, index);
-        let disrupted = events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted);
-        if disrupted {
-            disrupted_sn += 1.0;
-        } else if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) && plan.masses.len() >= 2 {
-            bound_sn += 1.0;
+        disrupted_sn += events.iter().filter(|e| e.outcome == Outcome::SupernovaDisrupted).count() as f64;
+        // Count surviving bound SN pairs per innermost pair in the remaining hierarchy (handles
+        // triples and quadruples without conflating a disrupted pair with a surviving pair).
+        let host_range = |c: usize| if c == 0 { (0, 0) } else { (plan.orbits[c - 1].host[0] as usize, plan.orbits[c - 1].host.len()) };
+        for (lo, k_sub, hi) in gx_core::hierarchy::subsystems(host_range, plan.masses.len()) {
+            if k_sub - lo == 1
+                && hi - k_sub == 1
+                && (ev[lo].events.iter().flatten().any(|r| r.outcome == Outcome::SupernovaBound)
+                    || ev[k_sub].events.iter().flatten().any(|r| r.outcome == Outcome::SupernovaBound))
+            {
+                bound_sn += 1.0;
+            }
         }
         if let Some(xrb_ev) = events.iter().rev().find(|e| e.outcome == Outcome::XrayBinary)
             && ev.iter().any(|e| e.last_outcome == Some(Outcome::XrayBinary))

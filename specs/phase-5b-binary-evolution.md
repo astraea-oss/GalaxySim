@@ -314,8 +314,8 @@ No scorecard row, interest trait or galaxy-wide number moves; barium enters the 
   - O-star primaries (15–60 M☉, 20,000 systems): **68.3%** interact, **25.1%** merge (Sana et al.
     2012: 71 ± 8%, 20–30%); first-supernova shares **90.2%** disrupted, **9.6%** bound, **0.14%**
     direct collision; median runaway speed **7.3 km s⁻¹**.
-  - Galaxy-wide expected counts (50,000 massive pairs scaled to 5 × 10¹⁰ M☉): ~2.9 × 10⁸ disrupted
-    pairs / runaways over the disc's history, ~7.9 × 10⁶ surviving bound NS/BH pairs, and ~3 × 10⁴
+  - Galaxy-wide expected counts (50,000 massive pairs scaled to 5 × 10¹⁰ M☉): ~3.7 × 10⁸ disrupted
+    pairs / runaways over the disc's history, ~9.9 × 10⁶ surviving bound NS/BH pairs, and ~3 × 10⁴
     active X-ray binaries (3 in 50,000 massive pairs active today; 0 within 100 pc).
 
 **5b.6 In the game (`gx_system::record`, `histories`, `interest`).**
