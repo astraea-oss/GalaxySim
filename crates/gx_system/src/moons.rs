@@ -4,7 +4,7 @@
 //! to the system age (Barnes & O'Brien 2002) and are lost at the Roche or stability limit
 //! (Domingos et al. 2006).
 
-use crate::belts::Belt;
+use crate::belts::{Belt, Composition};
 use crate::outer::SystemBodies;
 use crate::planets::Planet;
 use crate::worlds::{AU_M, EARTH_KG, EARTH_M, G, Host, SUN_KG, World, YEAR_S, derive, host_for, tidal_heat_flux, tides, world_key};
@@ -131,11 +131,12 @@ fn migrate(a_birth: f64, moon_kg: f64, planet_kg: f64, planet_r: f64, corotation
     (x > 0.0).then(|| pow(x, 1.0 / 6.5))
 }
 
-/// Outer-belt planetesimal supply weight (0 if no surviving outer belt; 1.0 for a 0.01 M⊕ Kuiper belt).
-fn outer_belt_weight(belts: &[Belt], snow_au: f64) -> f64 {
+/// Outer-belt icy planetesimal supply weight in formation coordinates (0 if no surviving icy/mixed
+/// outer belt beyond the birth snow line; 1.0 for a 0.01 M⊕ Kuiper belt).
+fn outer_belt_weight(belts: &[Belt], snow_au: f64, widening: f64) -> f64 {
     let mut best = 0.0_f64;
     for b in belts {
-        if b.outer_au > snow_au && b.mass_earth > 0.0 {
+        if b.composition != Composition::Rocky && (b.outer_au / widening) > snow_au && b.mass_earth > 0.0 {
             let w = pow((b.mass_earth / KUIPER_REF_EARTH).max(1e-4), 0.25).clamp(0.5, 2.0);
             if w > best {
                 best = w;
@@ -143,6 +144,15 @@ fn outer_belt_weight(belts: &[Belt], snow_au: f64) -> f64 {
         }
     }
     best
+}
+
+/// True when two adjacent surviving regular moons have a period ratio within 5% of 2:1 or 3:2.
+fn is_mmr_pair(p_inner: f64, p_outer: f64) -> bool {
+    if p_inner <= 0.0 || p_outer <= p_inner {
+        return false;
+    }
+    let ratio = p_outer / p_inner;
+    (1.90..=2.10).contains(&ratio) || (1.425..=1.575).contains(&ratio)
 }
 
 /// Local planetesimal density at `a_p_au` from the host's surviving belts (1.0 inside a 4e-4 M⊕ belt).
@@ -177,6 +187,10 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
     let a_p = planet.semimajor_au * AU_M;
     let star_kg = host.mass.max(1e-6) * SUN_KG;
     let hill = a_p * cbrt(mp / (3.0 * star_kg));
+    let widening = host.widening();
+    let a_birth_au = planet.semimajor_au / widening;
+    let birth_star_kg = host.birth_mass.max(1e-6) * SUN_KG;
+    let hill_birth = (a_birth_au * AU_M) * cbrt(mp / (3.0 * birth_star_kg));
     let giant = matches!(world.bulk, "gas giant" | "sub-Saturn");
     let ice_giant = world.bulk == "ice giant";
     let (q, k2, _, _) = tides(giant || ice_giant);
@@ -184,28 +198,29 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
     let corotation = cbrt(G * mp * spin_s * spin_s / (4.0 * PI * PI));
     let age_s = host.age_gyr * 1e9 * YEAR_S;
     let snow_au = host.snow_line_au();
-    let a_birth_au = planet.semimajor_au / host.widening();
     let formed_beyond_snow = a_birth_au > snow_au;
     let outer_limit = stability_limit(hill, planet.eccentricity, 0.0, false);
+    let outer_limit_birth = stability_limit(hill_birth, planet.eccentricity, 0.0, false);
     let stable = (roche_rp(rho_p, density("rocky")), outer_limit / rp);
-    let outer_belt = outer_belt_weight(belts, snow_au);
+    let outer_belt = outer_belt_weight(belts, snow_au, widening);
 
-    // (origin, mass kg, birth a m, composition, retrograde, eccentricity)
-    let mut births: Vec<(&'static str, f64, f64, &'static str, bool, f64)> = Vec::new();
+    // (origin, mass kg, birth a m, composition, retrograde, eccentricity, coupled_chain)
+    let mut births: Vec<(&'static str, f64, f64, &'static str, bool, f64, bool)> = Vec::new();
     let mut formed: Vec<&'static str> = Vec::new();
     let mut disrupted_regular: u64 = 0;
     let mut impact_spin = None;
+    let mut coupled_regular_chain = false;
     if giant || ice_giant {
         // 1. Regular moons from the circumplanetary disc (Canup & Ward 2006; Batygin & Morbidelli 2020).
         let r_cav = rng.uniform(CPD_CAVITY_RP.0, CPD_CAVITY_RP.1) * rp;
-        let r_disc = (CPD_TRUNCATION_HILL * hill).min(outer_limit);
+        let r_disc = (CPD_TRUNCATION_HILL * hill_birth).min(outer_limit_birth);
         if r_disc > CPD_MIN_RATIO * r_cav {
             let (mean, scatter) = if ice_giant { ICE_GIANT_MOON_RATIO } else { GIANT_MOON_RATIO };
             let budget = mp * pow(10.0, rng.gauss(mean, scatter));
             let resonant = r_disc >= CPD_RESONANT_RATIO * r_cav;
             let mut remaining = budget;
             let mut a = r_cav;
-            let mut regular: Vec<(&'static str, f64, f64, &'static str, bool, f64)> = Vec::new();
+            let mut regular: Vec<(&'static str, f64, f64, &'static str, bool, f64, bool)> = Vec::new();
             while a <= r_disc && regular.len() < MAX_REGULAR_MOONS && remaining > 0.08 * budget {
                 let frac = rng.uniform(0.14, 0.42);
                 let mass = if regular.len() + 1 == MAX_REGULAR_MOONS || remaining <= 0.25 * budget {
@@ -216,7 +231,7 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
                 remaining = (remaining - mass).max(0.0);
                 let composition = if formed_beyond_snow && a / rp > ICY_MOON_RP { "icy" } else { "rocky" };
                 let e = rng.uniform(0.0005, 0.002);
-                regular.push(("regular", mass, a, composition, false, e));
+                regular.push(("regular", mass, a, composition, false, e, false));
                 formed.push("regular");
                 a *= if resonant {
                     if rng.random() < 0.7 { MMR_2_1_A } else { MMR_3_2_A }
@@ -225,6 +240,10 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
                 };
             }
             if resonant && regular.len() >= 3 {
+                coupled_regular_chain = regular[0].2 > corotation;
+                for m in &mut regular {
+                    m.6 = coupled_regular_chain;
+                }
                 for m in regular.iter_mut().take(2) {
                     m.5 = rng.uniform(FORCED_E_RANGE.0, FORCED_E_RANGE.1);
                 }
@@ -234,14 +253,15 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
         // 2. Triton-like binary-exchange capture (Agnor & Hamilton 2006).
         if (ice_giant || planet.mass_earth < TRITON_MAX_MASS_EARTH) && formed_beyond_snow {
             let disc_factor = if outer_belt > 0.0 { outer_belt } else { 0.15 };
-            let hill_ratio = (hill / NEPTUNE_HILL_M).clamp(0.05, 4.0);
+            let hill_ratio = (hill_birth / NEPTUNE_HILL_M).clamp(0.05, 4.0);
             let radial_decay = pow((a_birth_au / 30.0).max(0.25), -0.25);
             let lambda_triton = TRITON_LAMBDA_NEPTUNE * hill_ratio * disc_factor * radial_decay;
             if rng.random() < 1.0 - exp(-lambda_triton) {
                 // Capture disrupts pre-existing regular moons (Neptune/Triton).
                 disrupted_regular = births.len() as u64;
                 births.clear();
-                births.push(("captured retrograde", mp * TRITON_RATIO, rng.uniform(10.0, 20.0) * rp, "icy", true, 0.0));
+                coupled_regular_chain = false;
+                births.push(("captured retrograde", mp * TRITON_RATIO, rng.uniform(10.0, 20.0) * rp, "icy", true, 0.0, false));
                 formed.push("captured retrograde");
             }
         }
@@ -255,7 +275,7 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
             if (MOON_FORMING_ANGLE_DEG.0..=MOON_FORMING_ANGLE_DEG.1).contains(&degrees) && speed <= MOON_FORMING_SPEED && gamma >= MOON_FORMING_RATIO {
                 let (lo, hi) = IMPACT_MOON_RATIO;
                 let ratio = pow(10.0, log10(lo) + rng.random() * (log10(hi) - log10(lo)));
-                births.push(("impact", mp * ratio, rng.uniform(IMPACT_MOON_RP.0, IMPACT_MOON_RP.1) * rp, "rocky", false, 0.01));
+                births.push(("impact", mp * ratio, rng.uniform(IMPACT_MOON_RP.0, IMPACT_MOON_RP.1) * rp, "rocky", false, 0.01, false));
                 formed.push("impact");
                 // Spin from the impact's angular momentum, no faster than break-up.
                 let (target, impactor) = (mp / (1.0 + gamma), mp * gamma / (1.0 + gamma));
@@ -275,14 +295,44 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
         for _ in 0..n_captured {
             let mass = mp * pow(10.0, rng.uniform(-9.0, -7.0));
             let a = rng.uniform(2.5, 7.0) * rp;
-            births.push(("captured", mass, a, comp, false, rng.uniform(0.0, 0.02)));
+            births.push(("captured", mass, a, comp, false, rng.uniform(0.0, 0.02), false));
             formed.push("captured");
         }
     }
 
-    let (mut moons, mut lost) = (Vec::new(), disrupted_regular);
+    // Coupled resonant chain migration: locked outward-migrating regular chains conserve their
+    // mean-motion period ratios under the combined tidal torque (Peale & Lee 2002; Lainey et al. 2009).
+    let chain_scale = if coupled_regular_chain && !births.is_empty() {
+        let a0 = births[0].2;
+        let mut m_eff = 0.0;
+        let mut torque_eff = 0.0;
+        let mut valid_birth = true;
+        for &(_, mass, a_birth, composition, retrograde, e, _) in &births {
+            let roche = roche_rp(rho_p, density(composition)) * rp;
+            let limit = stability_limit(hill, planet.eccentricity, e, retrograde);
+            if a_birth < roche.max(1.05 * rp) || a_birth > limit {
+                valid_birth = false;
+                break;
+            }
+            let r = a_birth / a0;
+            m_eff += mass * sqrt(r);
+            torque_eff += mass * mass / pow(r, 6.0);
+        }
+        if valid_birth && m_eff > 0.0 {
+            migrate(a0, torque_eff / m_eff, mp, rp, corotation, age_s, q, k2, false).map(|a0_now| a0_now / a0)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+
+    // Survive migration and collect orbital parameters before finalizing resonant tidal heating.
+    // (origin, mass, a_now, radius, period_h, e, composition)
+    let mut survivors: Vec<(&'static str, f64, f64, f64, f64, f64, &'static str)> = Vec::new();
+    let mut lost = disrupted_regular;
     let mut youngest_ring: Option<(f64, &'static str)> = None; // (age Gyr, composition of the moon)
-    for &(origin, mass, a_birth, composition, retrograde, e) in &births {
+    for &(origin, mass, a_birth, composition, retrograde, e, in_chain) in &births {
         let rho_m = density(composition);
         let roche = roche_rp(rho_p, rho_m) * rp;
         let limit = stability_limit(hill, planet.eccentricity, e, retrograde);
@@ -294,7 +344,12 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
         if let Some(spin) = impact_spin.filter(|_| origin == "impact" && world.spin != "tidally locked") {
             co = cbrt(G * mp * spin * spin / (4.0 * PI * PI));
         }
-        let a_now = match migrate(a_birth, mass, mp, rp, co, age_s, q, k2, retrograde) {
+        let migrated = if in_chain && let Some(scale) = chain_scale {
+            Some(a_birth * scale)
+        } else {
+            migrate(a_birth, mass, mp, rp, co, age_s, q, k2, retrograde)
+        };
+        let a_now = match migrated {
             Some(a) if a >= roche.max(rp) && a <= limit => a,
             fate => {
                 lost += 1;
@@ -312,6 +367,25 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
         };
         let radius = cbrt(3.0 * mass / (4.0 * PI * rho_m));
         let period = 2.0 * PI * sqrt(a_now * a_now * a_now / (G * (mp + mass))) / 3600.0;
+        survivors.push((origin, mass, a_now, radius, period, e, composition));
+    }
+
+    // Drop forced eccentricity if a regular moon is no longer part of a surviving MMR pair.
+    let reg_indices: Vec<usize> = survivors.iter().enumerate().filter(|(_, s)| s.0 == "regular").map(|(i, _)| i).collect();
+    let mut in_surviving_mmr = vec![false; survivors.len()];
+    for pair in reg_indices.windows(2) {
+        let (i, j) = (pair[0], pair[1]);
+        if is_mmr_pair(survivors[i].4, survivors[j].4) {
+            in_surviving_mmr[i] = true;
+            in_surviving_mmr[j] = true;
+        }
+    }
+
+    let mut moons = Vec::with_capacity(survivors.len());
+    for (idx, (origin, mass, a_now, radius, period, mut e, composition)) in survivors.into_iter().enumerate() {
+        if origin == "regular" && e >= FORCED_E_RANGE.0 && !in_surviving_mmr[idx] {
+            e = 0.001;
+        }
         // Moon despinning under the planet's tides (rocky priors); almost always locked.
         let (mq, mk2, inertia, _) = tides(false);
         let omega0 = 2.0 * PI / (12.0 * 3600.0);
@@ -338,36 +412,35 @@ pub fn moons_for(seed: u64, planet: &Planet, world: &World, host: &Host, belts: 
     if (giant || ice_giant) && stability_limit(hill, planet.eccentricity, 0.0, true) / rp > 100.0 {
         irregular = rng.poisson(if giant { 30.0 } else { 10.0 });
     }
-    // 4. Rings: a moon torn apart at the Roche limit makes one, bright while young if the moon was
-    // icy (Phase 5c.4); cold belted giants also form young bright icy rings from close-pass icy
-    // planetesimal / Centaur Roche disruptions (Dones 1991; Hyodo et al. 2017); giants otherwise
-    // keep a faint ring of impact debris.
+    // 4. Rings: evaluate both young Roche-disrupted moons (Phase 5c.4) and close-pass icy
+    // planetesimal / Centaur Roche disruptions on cold belted giants (Dones 1991; Hyodo et al. 2017)
+    // independently, so a young rocky disruption does not suppress an icy Centaur ring.
     let (mut rings, mut ring_outer) = ("none", None);
     let ice_roche = roche_rp(rho_p, density("ice"));
     let cold_ice = world.equilibrium_k.unwrap_or(1e9) < 150.0;
     let young = youngest_ring.filter(|(age, _)| *age < RING_BRIGHT_GYR);
-    if let Some((_, composition)) = young {
+    let young_bright = young.is_some_and(|(_, comp)| comp != "rocky" && cold_ice);
+    let centaur_bright = if (giant || ice_giant) && cold_ice && outer_belt > 0.0 {
+        let r_roche_m = ice_roche * rp;
+        let v_esc_sq = 2.0 * G * mp / r_roche_m;
+        let v_orb_sq = G * star_kg / a_p.max(1.0);
+        let sigma = r_roche_m * r_roche_m * (1.0 + v_esc_sq / v_orb_sq);
+        let exposure = (host.age_gyr / RING_BRIGHT_GYR).clamp(0.0, 1.0);
+        let lambda_ring = (SATURN_RING_LAMBDA * (sigma / SATURN_RING_SIGMA_M2) * outer_belt * exposure).min(0.8);
+        rng.random() < 1.0 - exp(-lambda_ring)
+    } else {
+        false
+    };
+    if young_bright || centaur_bright {
+        rings = "bright";
+        ring_outer = Some(ice_roche.min(2.3));
+    } else if let Some((_, composition)) = young {
         let icy = composition != "rocky";
-        rings = if icy && cold_ice { "bright" } else { "faint" };
+        rings = "faint";
         ring_outer = Some(if icy { ice_roche.min(2.3) } else { roche_rp(rho_p, density("rocky")).min(1.8) });
     } else if giant || ice_giant {
-        if cold_ice && outer_belt > 0.0 {
-            let r_roche_m = ice_roche * rp;
-            let v_esc_sq = 2.0 * G * mp / r_roche_m;
-            let v_orb_sq = G * star_kg / a_p.max(1.0);
-            let sigma = r_roche_m * r_roche_m * (1.0 + v_esc_sq / v_orb_sq);
-            let lambda_ring = (SATURN_RING_LAMBDA * (sigma / SATURN_RING_SIGMA_M2) * outer_belt).min(0.8);
-            if rng.random() < 1.0 - exp(-lambda_ring) {
-                rings = "bright";
-                ring_outer = Some(ice_roche.min(2.3));
-            } else {
-                rings = "faint";
-                ring_outer = Some(ice_roche.min(1.8));
-            }
-        } else {
-            rings = "faint";
-            ring_outer = Some(ice_roche.min(1.8));
-        }
+        rings = "faint";
+        ring_outer = Some(ice_roche.min(1.8));
     }
     MoonSystem { moons, rings, ring_outer_rp: ring_outer, irregular_moons: irregular, lost_moons: lost, stable_rp: stable, formed }
 }
@@ -465,18 +538,32 @@ mod tests {
         let j_world = derive(1, &jupiter, &host);
         let mut total_moons = 0usize;
         let mut with_forced_e = 0usize;
+        let mut saw_rocky_inner = false;
+        let mut saw_icy_outer = false;
         let n = 200;
         for seed in 0..n {
             let ms = moons_for(seed, &jupiter, &j_world, &host, &[]);
+            assert_eq!(ms.formed.len(), ms.moons.len() + ms.lost_moons as usize, "moon accounting mismatch");
             assert!(ms.moons.iter().all(|m| m.origin == "regular"));
             total_moons += ms.moons.len();
-            if ms.moons.iter().any(|m| m.eccentricity >= FORCED_E_RANGE.0) {
+            let has_forced = ms.moons.iter().any(|m| m.eccentricity >= FORCED_E_RANGE.0);
+            if has_forced {
                 with_forced_e += 1;
+                // Forced eccentricity requires a surviving MMR pair after 4.5 Gyr of tidal migration.
+                let has_mmr = ms.moons.windows(2).any(|w| is_mmr_pair(w[0].period_hours, w[1].period_hours));
+                assert!(has_mmr, "forced eccentricity survived without a surviving MMR pair (seed {seed})");
+            }
+            if ms.moons.iter().any(|m| m.composition == "rocky") {
+                saw_rocky_inner = true;
+            }
+            if ms.moons.iter().any(|m| m.composition == "icy") {
+                saw_icy_outer = true;
             }
         }
         let mean_moons = total_moons as f64 / n as f64;
         assert!((2.5..=6.0).contains(&mean_moons), "Jupiter mean regular moons {mean_moons:.2}");
         assert!(with_forced_e as f64 / n as f64 > 0.7, "expected resonant forced eccentricity on most wide Jupiters, got {with_forced_e}/{n}");
+        assert!(saw_rocky_inner && saw_icy_outer, "expected both rocky inner and icy outer moons around Jupiter");
 
         let hot_jup = planet_fixture(318.0, 11.2, 0.05, Population::Giant);
         let hj_world = derive(1, &hot_jup, &host);
@@ -485,11 +572,12 @@ mod tests {
             let ms = moons_for(seed, &hot_jup, &hj_world, &host, &kuiper);
             assert!(ms.moons.is_empty(), "hot Jupiter should form no regular moons");
             assert_ne!(ms.rings, "bright", "hot Jupiter should never have bright icy rings");
+            assert_eq!(ms.formed.len(), ms.moons.len() + ms.lost_moons as usize);
         }
     }
 
     #[test]
-    fn saturn_bright_rings_require_outer_belt() {
+    fn saturn_bright_rings_require_outer_icy_belt_and_cold_temperature() {
         let host = sun_host();
         let saturn = planet_fixture(95.16, 9.14, 9.537, Population::Giant);
         let s_world = derive(1, &saturn, &host);
@@ -500,6 +588,24 @@ mod tests {
         let rate = belted_bright as f64 / n as f64;
         assert!((0.08..=0.25).contains(&rate), "Saturn belted bright ring rate {rate:.3} outside 0.08..0.25");
         assert!(beltless_bright < belted_bright / 5, "beltless Saturn had {beltless_bright} vs belted {belted_bright}");
+
+        // Warm giant above 150 K cannot hold bright icy rings even with an outer belt.
+        let mut warm_world = s_world.clone();
+        warm_world.equilibrium_k = Some(160.0);
+        let warm_bright = (0..200).filter(|&s| moons_for(s, &saturn, &warm_world, &host, &kuiper).rings == "bright").count();
+        assert_eq!(warm_bright, 0, "giants above 150 K should not have bright icy rings");
+
+        // Young host (< 0.4 Gyr) gets proportionally reduced exposure.
+        let mut young_host = host.clone();
+        young_host.age_gyr = 0.04;
+        let young_bright = (0..n).filter(|&s| moons_for(s, &saturn, &s_world, &young_host, &kuiper).rings == "bright").count();
+        assert!(young_bright < belted_bright / 3, "0.04 Gyr host had {young_bright} vs 4.5 Gyr {belted_bright}");
+
+        // Widened rocky inner belt around an evolved host must not qualify as an icy outer supply.
+        let mut wd_host = host.clone();
+        wd_host.mass = 0.5; // widening = 2.0
+        let widened_rocky = vec![belt_fixture(3.0, 4.5, 0.01, BeltKind::Warm, Composition::Rocky)];
+        assert_eq!(outer_belt_weight(&widened_rocky, wd_host.snow_line_au(), wd_host.widening()), 0.0);
     }
 
     #[test]
@@ -510,17 +616,23 @@ mod tests {
         let kuiper = vec![belt_fixture(30.0, 50.0, 0.01, BeltKind::Main, Composition::Icy)];
         let n = 1000;
         let mut tritons = 0usize;
+        let mut surviving_tritons = 0usize;
         for seed in 0..n {
             let ms = moons_for(seed, &neptune, &n_world, &host, &kuiper);
+            assert_eq!(ms.formed.len(), ms.moons.len() + ms.lost_moons as usize, "moon accounting mismatch");
             let has_triton = ms.formed.contains(&"captured retrograde");
             if has_triton {
                 tritons += 1;
                 assert!(ms.moons.iter().all(|m| m.origin != "regular"), "Triton capture must clear regular moons");
                 assert!(ms.lost_moons > 0, "cleared regular moons should be counted in lost_moons");
+                if ms.moons.iter().any(|m| m.origin == "captured retrograde") {
+                    surviving_tritons += 1;
+                }
             }
         }
         let rate = tritons as f64 / n as f64;
         assert!((0.18..=0.35).contains(&rate), "Neptune Triton capture rate {rate:.3} outside 0.18..0.35");
+        assert!(surviving_tritons > tritons / 2, "expected most captured Tritons to survive migration ({surviving_tritons}/{tritons})");
     }
 
     #[test]
@@ -532,12 +644,38 @@ mod tests {
         let v_world = derive(1, &venus, &host);
         let asteroid_belt = vec![belt_fixture(2.1, 3.3, 4e-4, BeltKind::Warm, Composition::Rocky)];
         let n = 1000;
-        let mars_captured: usize = (0..n).map(|s| moons_for(s, &mars, &m_world, &host, &asteroid_belt).formed.iter().filter(|&&o| o == "captured").count()).sum();
+        let mut mars_captured = 0usize;
+        let mut mars_surviving = 0usize;
+        for s in 0..n {
+            let ms = moons_for(s, &mars, &m_world, &host, &asteroid_belt);
+            assert_eq!(ms.formed.len(), ms.moons.len() + ms.lost_moons as usize);
+            let formed_cap = ms.formed.iter().filter(|&&o| o == "captured").count();
+            assert!(formed_cap <= MAX_SMALL_CAPTURED as usize, "small capture cap exceeded: {formed_cap}");
+            mars_captured += formed_cap;
+            for m in ms.moons.iter().filter(|m| m.origin == "captured") {
+                mars_surviving += 1;
+                assert_eq!(m.composition, "rocky", "inner-system small capture should be rocky");
+                let ratio = m.mass_earth / mars.mass_earth;
+                assert!((0.99e-9..=1.01e-7).contains(&ratio), "small capture mass ratio {ratio:e} out of bounds");
+            }
+        }
         let venus_captured: usize = (0..n).map(|s| moons_for(s, &venus, &v_world, &host, &[]).formed.iter().filter(|&&o| o == "captured").count()).sum();
         let mars_mean = mars_captured as f64 / n as f64;
         let venus_mean = venus_captured as f64 / n as f64;
         assert!(mars_mean > 0.8, "Mars mean captured moons {mars_mean:.2} too low");
+        assert!(mars_surviving > 0, "expected surviving small captured moons around Mars");
         assert!(venus_mean < 0.1, "beltless Venus mean captured moons {venus_mean:.3} too high");
         assert!(mars_mean > 10.0 * venus_mean, "Mars ({mars_mean:.2}) should greatly exceed beltless Venus ({venus_mean:.3})");
+
+        // Beyond the snow line, small captured moons are icy.
+        let cold_rock = planet_fixture(0.5, 0.8, 10.0, Population::Small);
+        let cr_world = derive(1, &cold_rock, &host);
+        let outer_belt = vec![belt_fixture(8.0, 15.0, 0.01, BeltKind::Main, Composition::Icy)];
+        let icy_surviving: usize = (0..200)
+            .flat_map(|s| moons_for(s, &cold_rock, &cr_world, &host, &outer_belt).moons)
+            .filter(|m| m.origin == "captured")
+            .inspect(|m| assert_eq!(m.composition, "icy"))
+            .count();
+        assert!(icy_surviving > 0, "expected icy small captures beyond snow line");
     }
 }

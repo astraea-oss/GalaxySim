@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 pub const INTEREST_SCHEMA_VERSION: u32 = 1;
-pub const SCORER_VERSION: u32 = 3;
+pub const SCORER_VERSION: u32 = 4;
 const DECAY: f64 = 0.1;
 const INCLUDE_BELOW: f64 = 0.1;
 const EXTREME_QUANTILE: f64 = 0.999;
@@ -223,7 +223,13 @@ pub fn traits() -> &'static [Trait] {
                 planets(|p, _| giant(p) && s(&p["habitable_zone"]) == "conservative" && s(&p["rings"]) != "none"),
                 true,
             ),
-            t("many_moons", "many moons", "planet with 4 or more large moons", planets(|p, _| arr(&p["moons"]).len() >= 4), true),
+            t(
+                "many_moons",
+                "many moons",
+                "planet with 4 or more large moons",
+                planets(|p, _| arr(&p["moons"]).iter().filter(|m| s(&m["origin"]) != "captured").count() >= 4),
+                true,
+            ),
             t("impact_moon", "impact moon", "large moon from a giant impact (Moon-like)", moons(|m, _| s(&m["origin"]) == "impact"), true),
             t("volcanic_moon", "heated moon", "volcanic moon", moons(|m, _| m["volcanic"].as_bool() == Some(true)), true),
             t("heated_icy_moon", "heated moon", "tidally heated icy moon", moons(|m, _| m["volcanic"].as_bool() == Some(true) && s(&m["composition"]) == "icy"), true),

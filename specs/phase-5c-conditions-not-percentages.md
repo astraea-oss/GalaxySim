@@ -386,28 +386,29 @@ captures) and closes the 5c.4 bright-ring gap on giants.
   disruption at rate `λ_ring` scaling with `R_roche² (1 + v_esc² / v_orb²)` anchored to Saturn
   (`λ_ring,Saturn = 0.15` over `0.4 Gyr`; Dones 1991; Hyodo et al. 2017).
 
-**Results** (55,112 reference systems in `data/interest_reference.json`, `moon_model = 4` vs `3`):
+**Results** (55,112 reference systems in `data/interest_reference.json`, `moon_model = 4`,
+`scorer = 4` vs `moon_model = 3`, `scorer = 3`):
 
 | Metric / trait | Moon model 3 | Moon model 4 | Notes |
 |---|---|---|---|
-| `world_galilean` (scorecard) | 0.0583 | 0.0560 | inside (closer to Python 0.0419) |
-| `world_rings` (scorecard) | 0.0000 | 0.0042 | inside, match (`1.08σ`) |
-| `bright_rings` | 1.88% (1,034) | 13.61% (7,499) | cold belted giants now form young bright rings |
-| `many_moons` | 35.36% (19,489) | 49.09% (27,052) | wide CPDs pack 3–6 regular moons |
-| `volcanic_moon` | 3.15% (1,735) | 9.35% (5,151) | resonant chains drive Io-like tidal heating |
-| `heated_icy_moon` | 0.22% (120) | 0.83% (460) | resonant forced `e` beyond `8 R_p` |
-| `retrograde_moon` | 13.94% (7,680) | 12.71% (7,004) | belt- & Hill-driven Triton capture |
-| `big_moon` | 3.69% (2,032) | 2.51% (1,381) | budget split across packed chains |
+| `world_galilean` (scorecard) | 0.0583 | 0.0559 | inside (closer to Python 0.0419) |
+| `world_rings` (scorecard) | 0.0000 | 0.0037 | inside, match (`0.94σ`) |
+| `bright_rings` | 1.88% (1,034) | 13.25% (7,303) | cold belted giants form young bright rings |
+| `many_moons` (excl. tiny captures) | 35.36% (19,489) | 44.05% (24,275) | wide CPDs pack 3–6 large regular moons |
+| `volcanic_moon` | 3.15% (1,735) | 18.24% (10,050) | coupled resonant chains stay close & heated |
+| `heated_icy_moon` | 0.22% (120) | 0.71% (394) | resonant forced `e` beyond `8 R_p` |
+| `retrograde_moon` | 13.94% (7,680) | 12.56% (6,924) | belt- & birth-Hill-driven Triton capture |
+| `big_moon` | 3.69% (2,032) | 2.50% (1,377) | budget split across packed chains |
 | `hz_giant_moon` | 1.09% (600) | 0.95% (523) | tighter `0.35 R_Hill` CPDs at 1 au |
 | `impact_moon` / `ringed_hz_giant` | 2.34% / 1.61% | 2.34% / 1.61% | unchanged (0-system diff) |
 
-- *Held-out interest (329,780 systems):* notable `0.0106` (target `0.01`), remarkable `0.00118`
-  (target `0.001`) — match.
-- *Solar System checks (unit tests in `moons.rs`):* Jupiter forms a resonant multi-moon chain
-  (3–6 moons, forced `e`); hot Jupiter at `0.05 au` forms zero regular moons and zero bright rings;
-  Saturn with outer belt has `~14%` bright-ring rate vs near-zero without a belt; Neptune has
-  `~26%` Triton capture rate and clears regular moons on capture; Mars next to an asteroid belt
-  averages `~1.2` captured small moons vs `< 0.05` on beltless Venus.
+- *Solar System checks (unit tests in `moons.rs`):* Jupiter forms a coupled resonant multi-moon
+  chain preserving `2:1` / `3:2` period ratios and rocky/icy split over 4.5 Gyr; hot Jupiter at
+  `0.05 au` forms zero regular moons and zero bright rings; Saturn with an icy outer belt has
+  `~14%` bright-ring rate vs near-zero without a belt, zero above 150 K, and age-clamped exposure
+  below `0.4 Gyr`; Neptune has `~26%` Triton capture rate, clears regular moons on capture, and
+  satisfies exact `formed.len() == moons.len() + lost_moons` accounting; Mars next to an asteroid
+  belt averages `~1.2` captured rocky small moons vs `< 0.05` on beltless Venus.
 
 ## 5. What changes in the game
 
