@@ -81,6 +81,15 @@ pub(crate) fn asymmetry(lambda: f64) -> f64 {
     optics(lambda, |r| r.2)
 }
 
+/// Effective face-on attenuation factor `τ_* / τ_ext = sqrt((1 − ω)(1 − ω g))` at `lambda` µm
+/// (Rybicki & Lightman §1.7 with Draine 2003 albedo ω and asymmetry g), accounting for dust
+/// scattering returning photons into the face-on beam.
+pub(crate) fn effective_attenuation_factor(lambda: f64) -> f64 {
+    let w = albedo(lambda);
+    let g = asymmetry(lambda);
+    ((1. - w) * (1. - w * g)).max(0.).sqrt()
+}
+
 /// Analytic boost of light by every order of dust scattering: light that interacts with dust
 /// (with probability p before escaping) is scattered with probability ω, and the scattered light,
 /// taken as isotropic, interacts again with the same probability, so the orders sum to
@@ -187,7 +196,21 @@ pub(crate) fn e2(x: f64) -> f64 {
 /// blackbodies at each star's temperature; light shortward of the Lyman limit counts towards the
 /// total but is not absorbed by dust.
 pub fn face_on(seed: u64, bands: &[impl Into<crate::SkyBand> + Copy], pixel_pc: f64, half_width_pc: f64) -> FaceOn {
-    let bands = Bands::new(&bands.iter().map(|&b| b.into()).collect::<Vec<crate::SkyBand>>());
+    let sky_bands: Vec<crate::SkyBand> = bands.iter().map(|&b| b.into()).collect();
+    let bands = Bands::new(&sky_bands);
+    let effective_attenuation: Vec<f64> = sky_bands
+        .iter()
+        .zip(&bands.relative_extinction)
+        .map(|(&sb, &r)| {
+            let lambda = match sb {
+                crate::SkyBand::Optical(b) => b.wavelength_um(),
+                crate::SkyBand::Ultraviolet(b) => b.wavelength_um(),
+                crate::SkyBand::Infrared(b) => b.wavelength_um(),
+                crate::SkyBand::Line(_) => 0.55,
+            };
+            r * effective_attenuation_factor(lambda)
+        })
+        .collect();
     let m = Medium::shared(seed);
     let width = (2. * half_width_pc / pixel_pc).round() as usize;
     let offsets = offsets();
@@ -241,7 +264,7 @@ pub fn face_on(seed: u64, bands: &[impl Into<crate::SkyBand> + Copy], pixel_pc: 
                     if density <= 0. || lf.magnitudes.is_empty() {
                         continue;
                     }
-                    for (b, (slot, r)) in bands.slots.iter().zip(&bands.relative_extinction).enumerate() {
+                    for (b, (slot, r)) in bands.slots.iter().zip(&effective_attenuation).enumerate() {
                         let slot = slot.expect("the face-on view holds starlight only");
                         let light = 100. * density * ds * lf.prefix(slot).last().unwrap();
                         // Mean transmission of light emitted uniformly through the segment.
@@ -270,5 +293,23 @@ pub fn face_on(seed: u64, bands: &[impl Into<crate::SkyBand> + Copy], pixel_pc: 
         intrinsic_w_m2_sr: (0..nb).map(|b| pixels.iter().map(|p| p.1[b]).collect()).collect(),
         absorbed_fraction: absorbed / total,
         ..view
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn effective_attenuation_matches_draine_optics() {
+        // V band (~0.55 µm): ω ≈ 0.677, g ≈ 0.538 -> sqrt(0.323 * 0.636) ≈ 0.453.
+        let v = effective_attenuation_factor(Band::LandoltV.wavelength_um());
+        assert!((0.43..=0.48).contains(&v), "V effective attenuation factor {v:.4} out of range");
+        // Ks band (~2.16 µm): lower albedo (~0.43) -> weaker scattering return, closer to pure extinction.
+        let ks = effective_attenuation_factor(Band::TwoMassKs.wavelength_um());
+        assert!(ks > v && (0.70..=0.78).contains(&ks), "Ks effective attenuation factor {ks:.4} out of range");
+        // Mid-IR (5.6 µm): ω ≈ 0.106 -> near pure absorption (~0.95).
+        let mir = effective_attenuation_factor(5.6);
+        assert!(mir > 0.90 && mir <= 1.0, "5.6 µm effective attenuation factor {mir:.4} out of range");
     }
 }

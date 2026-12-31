@@ -288,13 +288,14 @@ These fail:
   3 kpc is now 0.35 mag against Marshall et al. 2006's 0.45 (0.27 before).
 
 **`outside_view`** renders seed 42 face-on at 250 pc pixels over ±20 kpc.
-These pass: M_B, M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
-R₀, the Ks arm/interarm ratio and the bulge/bar light share.
-These fail. NUV − r is 2.62 against 3.60, U − V 0.63 against 1.11, B − V 0.62 against 0.80
-(Bland-Hawthorn & Gerhard 2016 give 0.73), g − r 0.52 against 0.73
-(Licquia et al. 2015: 0.68), and M_B is 0.04 mag beyond the bright end of its range: see
-"Why the starlight is too blue". Face-on V dimming at R₀ is 0.19 against 0.02–0.15
-(0.17 before CO-dark gas), because young light sits in the dust layer. It does not depend on the star-formation history.
+These pass: M_V and M_Ks, the V scale length and the B/Ks ratio, face-on μ_B, μ_V and μ_I at
+R₀, face-on V dimming at R₀ (0.097 mag vs 0.02–0.15, using Rybicki & Lightman effective optical
+depth `τ_* = τ_ext √((1 − ω)(1 − ω g))` with Draine 2003 dust scattering), the Ks arm/interarm
+ratio, the absorbed luminosity share, and the bulge/bar light share.
+These fail: NUV − r is 2.55 against 3.60, U − V 0.60 against 1.11, B − V 0.60 against 0.80
+(Bland-Hawthorn & Gerhard 2016 give 0.73), g − r 0.50 against 0.73
+(Licquia et al. 2015: 0.68), and M_B is 0.10 mag beyond the bright end of its range: see
+"Why the starlight is too blue".
 
 ### Why the starlight is too blue
 
