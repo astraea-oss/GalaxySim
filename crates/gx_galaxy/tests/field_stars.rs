@@ -1,6 +1,6 @@
 //! Field stars of the discs, stellar halo and bulge do not depend on the interstellar medium (ADR
-//! 0006): only the young lineage does. Their hashes here were taken before young groups were born from
-//! molecular gas (v34) and must survive any change to the medium.
+//! 0006): only the young lineage does. Re-baselined at Model 37 when Phase 5b.5 (supernovae in
+//! pairs) added natal kicks and disrupted massive binaries; must survive any change to the medium.
 
 use gx_galaxy::model::SUN;
 use gx_galaxy::{Birth, neighbourhood};
@@ -8,14 +8,14 @@ use gx_galaxy::{Birth, neighbourhood};
 /// Where, how far around (pc), and the field objects there by population with the hash of every one's
 /// place, mass, age, metallicity and orbit, summed over the seeds.
 const PLACES: [(&str, [f64; 3], f64, [usize; 4], u64); 8] = [
-    ("the Sun", SUN, 30.0, [32445, 4195, 186, 0], 0x7ec4a9afe6e4b2ae),
-    ("above the Sun", [SUN[0], 0.0, 900.0], 60.0, [14124, 12405, 1364, 0], 0xefb8b5b8c8e114dc),
-    ("the molecular ring", [-3800.0, 3000.0, 0.0], 20.0, [57251, 14751, 205, 0], 0x2066f33294be6b9),
-    ("the bar's end", [4450.0, 2270.0, 10.0], 20.0, [52979, 13964, 199, 50646], 0xa7964f99bb7b130f),
-    ("the bulge", [500.0, 300.0, 200.0], 8.0, [1574, 684, 718, 32747], 0xd519e506a9f48401),
-    ("the central molecular zone", [0.0, 150.0, 0.0], 3.0, [188, 49, 50, 2228], 0xac3139ea9483ea8c),
-    ("the warped outer disc", [0.0, 13_500.0, 700.0], 120.0, [137351, 2068, 2688, 0], 0x91070255ed6421ae),
-    ("the stellar halo", [3000.0, -9000.0, 7000.0], 250.0, [0, 667, 20626, 0], 0x402972434b14b859),
+    ("the Sun", SUN, 30.0, [32387, 4178, 186, 0], 0xcfe787db67c2effd),
+    ("above the Sun", [SUN[0], 0.0, 900.0], 60.0, [14098, 12387, 1363, 0], 0x4aaa800c3d0b49ad),
+    ("the molecular ring", [-3800.0, 3000.0, 0.0], 20.0, [57153, 14733, 205, 0], 0xb1d120ed2dadfaea),
+    ("the bar's end", [4450.0, 2270.0, 10.0], 20.0, [52883, 13929, 199, 50558], 0x9f0ccd1a44c54bd3),
+    ("the bulge", [500.0, 300.0, 200.0], 8.0, [1573, 683, 718, 32694], 0x1c97ff9fde3df1a0),
+    ("the central molecular zone", [0.0, 150.0, 0.0], 3.0, [188, 49, 50, 2222], 0xb6a36f12a16eb9a5),
+    ("the warped outer disc", [0.0, 13_500.0, 700.0], 120.0, [137100, 2067, 2683, 0], 0xd2a5660cc998a3a),
+    ("the stellar halo", [3000.0, -9000.0, 7000.0], 250.0, [0, 666, 20592, 0], 0xf61929f9c5406b61),
 ];
 const SEEDS: [u64; 3] = [42, 1, 7_000_001];
 

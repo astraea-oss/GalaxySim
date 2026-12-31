@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 pub const INTEREST_SCHEMA_VERSION: u32 = 1;
-pub const SCORER_VERSION: u32 = 2;
+pub const SCORER_VERSION: u32 = 3;
 const DECAY: f64 = 0.1;
 const INCLUDE_BELOW: f64 = 0.1;
 const EXTREME_QUANTILE: f64 = 0.999;
@@ -111,6 +111,33 @@ pub fn traits() -> &'static [Trait] {
                 system(move |r| arr(&r["stars"]).iter().any(|st| s(&st["kind"]) == "White dwarf") && arr(&r["stars"]).iter().any(|st| !remnant(s(&st["kind"])))),
                 false,
             ),
+            t("contact_binary", "contact binary", "contact binary (W UMa)", system(|r| arr(&r["stars"]).iter().any(|st| s(&st["binary_state"]) == "contact binary")), false),
+            t("algol", "Algol", "Algol-type semi-detached binary", system(|r| arr(&r["stars"]).iter().any(|st| s(&st["binary_state"]) == "Algol")), false),
+            t("blue_straggler", "blue straggler", "blue straggler", stars(|st| st["blue_straggler"].as_bool() == Some(true)), false),
+            t(
+                "post_common_envelope",
+                "post-common-envelope binary",
+                "post-common-envelope binary",
+                system(|r| arr(&r["stars"]).iter().any(|st| s(&st["binary_state"]) == "post-common-envelope binary")),
+                false,
+            ),
+            t(
+                "cataclysmic_variable",
+                "cataclysmic variable",
+                "cataclysmic variable",
+                system(|r| arr(&r["stars"]).iter().any(|st| s(&st["binary_state"]) == "cataclysmic variable")),
+                false,
+            ),
+            t("barium_star", "barium star", "barium star", stars(|st| st["barium_star"].as_bool() == Some(true)), false),
+            t(
+                "merger_product",
+                "merger product",
+                "stellar merger product",
+                stars(|st| matches!(s(&st["binary_state"]), "merger product" | "contact merger" | "envelope merger")),
+                false,
+            ),
+            t("xray_binary", "X-ray binary", "X-ray binary", system(|r| arr(&r["stars"]).iter().any(|st| s(&st["binary_state"]) == "X-ray binary")), false),
+            t("runaway_star", "runaway star", "runaway star from a disrupted supernova pair", stars(|st| !st["runaway_km_s"].is_null()), false),
             t("metal_poor", "metallicity", "metal-poor stars (iron below a third of the Sun's)", system(|r| f(&r["feh"]) < -0.5), false),
             t("metal_rich", "metallicity", "metal-rich stars (iron twice the Sun's)", system(|r| f(&r["feh"]) > 0.3), false),
             t("very_old", "very old", "older than 10 billion years", system(|r| f(&r["age_gyr"]) > 10.0), false),

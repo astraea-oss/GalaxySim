@@ -104,9 +104,9 @@ pub fn system_members(birth: Birth, key: &[u8; 16], index: u64) -> Vec<Birth> {
     if plan.masses.len() == 1 {
         return vec![birth];
     }
-    // Phase 5b.2: pairs interact between birth and today.
+    // Phase 5b.2–5b.5: pairs interact between birth and today.
     let evolutions = if crate::binary::PAIR_EVOLUTION.load(std::sync::atomic::Ordering::Relaxed) {
-        crate::binary::evolve_system(&mut plan.masses, &mut plan.orbits, birth.age_gyr, birth.feh).0
+        crate::binary::evolve_system(&mut plan.masses, &mut plan.orbits, birth.age_gyr, birth.feh, key, index).0
     } else {
         vec![Default::default(); plan.masses.len()]
     };

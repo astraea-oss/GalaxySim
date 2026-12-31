@@ -75,11 +75,14 @@ fn neighbourhood_rows() -> Value {
     })
 }
 
-/// O-star primaries (15–60 M☉) over their whole lives (Sana et al. 2012).
+/// O-star primaries (15–60 M☉) over their whole lives (Sana et al. 2012) and first-supernova
+/// disruption / XRB outcomes (Phase 5b.5).
 fn o_stars(samples: u64) -> Value {
     let (lo, hi, total) = (imf_cdf(15.0), imf_cdf(60.0), imf_cdf(IMF_EDGES[7]));
     let (mut systems, mut interact, mut merge, mut on_ms, mut first) = (0.0, 0.0, 0.0, 0.0, 0.0f64);
-    let mut by_outcome = [0.0; 8];
+    let (mut sn_disrupted, mut sn_bound, mut xrb) = (0.0f64, 0.0f64, 0.0f64);
+    let mut runaway_speeds: Vec<f64> = Vec::new();
+    let mut by_outcome = [0.0; 11];
     for index in 0..samples {
         let k = key(42, b"outcomes o stars", &[index as i64]);
         let mass = initial_mass((lo + draw(&k, b"mass", 0) * (hi - lo)) / total);
@@ -92,8 +95,8 @@ fn o_stars(samples: u64) -> Value {
         }
         let Some(mut plan) = plan else { continue };
         systems += 1.0;
-        let (_, events) = evolve_system(&mut plan.masses, &mut plan.orbits, 0.05, 0.0);
-        if let Some(e) = events.first() {
+        let (ev, events) = evolve_system(&mut plan.masses, &mut plan.orbits, 0.05, 0.0, &k, index);
+        if let Some(e) = events.iter().find(|e| !matches!(e.outcome, Outcome::SupernovaBound | Outcome::SupernovaDisrupted | Outcome::XrayBinary)) {
             interact += 1.0;
             first += 1.0;
             on_ms += f64::from(e.group == 0);
@@ -101,18 +104,41 @@ fn o_stars(samples: u64) -> Value {
         if events.iter().any(|e| matches!(e.outcome, Outcome::Merger | Outcome::EnvelopeMerger)) {
             merge += 1.0;
         }
+        if events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted) {
+            sn_disrupted += 1.0;
+        }
+        if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
+            sn_bound += 1.0;
+        }
+        if events.iter().any(|e| e.outcome == Outcome::XrayBinary) {
+            xrb += 1.0;
+        }
+        for e in &ev {
+            if let Some(r) = e.runaway {
+                runaway_speeds.push(r.speed_km_s);
+            }
+        }
         for e in &events {
             by_outcome[e.outcome as usize] += 1.0;
         }
     }
+    runaway_speeds.sort_by(f64::total_cmp);
+    let sn_total = (sn_disrupted + sn_bound).max(1.0);
     json!({
         "systems": systems,
         "interact": interact / systems,
         "merge": merge / systems,
         "first_interaction_on_main_sequence": on_ms / first.max(1.0),
+        "supernova_disrupted_share_of_sn_pairs": sn_disrupted / sn_total,
+        "supernova_bound_share_of_sn_pairs": sn_bound / sn_total,
+        "xrb_share_of_o_systems": xrb / systems,
+        "runaway_median_km_s": runaway_speeds.get(runaway_speeds.len() / 2),
         "interactions_per_system": {
             "main-sequence merger": by_outcome[0] / systems, "common envelope survived": by_outcome[1] / systems,
             "merged inside a common envelope": by_outcome[2] / systems, "stable transfer": by_outcome[3] / systems,
+            "supernova bound": by_outcome[Outcome::SupernovaBound as usize] / systems,
+            "supernova disrupted": by_outcome[Outcome::SupernovaDisrupted as usize] / systems,
+            "x-ray binary": by_outcome[Outcome::XrayBinary as usize] / systems,
         },
         "sana_2012": {"interact": "0.71 ± 0.08", "merge": "0.20–0.30", "first_interaction_on_main_sequence": "over half"},
     })
@@ -124,6 +150,7 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
     let grid = StellarGrid::get();
     let (mut fgk, mut contact, mut algol, mut cv, mut merged) = (0.0, 0.0, 0.0, 0.0, 0.0);
     let (mut gk_giants, mut barium_giants, mut strong_barium) = (0.0, 0.0, 0.0);
+    let (mut runaways, mut bound_sn_pairs, mut xrb_count, mut total_mass_msun) = (0.0, 0.0, 0.0, 0.0);
     let mut by_age = [[0.0f64; 2]; 3]; // (contact, FGK) for < 2, 2–5, > 5 Gyr
     let mut periods: Vec<f64> = Vec::new();
     let mut cv_periods_h: Vec<f64> = Vec::new();
@@ -134,6 +161,10 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
             let bin = if age < 2.0 { 0 } else if age < 5.0 { 1 } else { 2 };
             let now: Vec<_> = members.iter().map(|b| grid.evolve(b)).collect();
             for (b, s) in members.iter().zip(&now) {
+                total_mass_msun += s.mass;
+                if b.evolution.runaway.is_some() {
+                    runaways += 1.0;
+                }
                 if s.kind == Kind::Evolved && s.temperature.is_some_and(|t| (3900.0..5600.0).contains(&t)) {
                     gk_giants += 1.0;
                     // A giant's convective envelope holds about 80% of its mass (provisional).
@@ -158,6 +189,8 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
             }
             algol += f64::from(state(Outcome::Transferring).is_some());
             merged += f64::from(state(Outcome::ContactMerger).is_some());
+            bound_sn_pairs += f64::from(state(Outcome::SupernovaBound).is_some());
+            xrb_count += f64::from(state(Outcome::XrayBinary).is_some());
             if let Some(i) = state(Outcome::Cataclysmic) {
                 cv += 1.0;
                 if let Some(o) = members[i].orbit.as_ref() {
@@ -169,6 +202,8 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
     periods.sort_by(f64::total_cmp);
     cv_periods_h.sort_by(f64::total_cmp);
     let volume = 4.0 / 3.0 * std::f64::consts::PI * radius_pc.powi(3) * seeds_n;
+    // Scale local count to a 5×10¹⁰ M☉ Milky Way stellar mass for galaxy-wide expected counts.
+    let galaxy_scale = 5.0e10 / total_mass_msun.max(1.0);
     json!({
         "radius_pc": radius_pc, "seeds": seeds_n,
         "fgk_stars_per_seed": fgk / seeds_n,
@@ -184,9 +219,71 @@ fn decay_rows(radius_pc: f64, seeds: std::ops::Range<u64>) -> Value {
         "cataclysmic_variables": cv,
         "cataclysmic_variables_per_pc3": cv / volume,
         "cataclysmic_period_hours": {"shortest": cv_periods_h.first(), "median": cv_periods_h.get(cv_periods_h.len() / 2), "longest": cv_periods_h.last()},
+        "runaways": runaways,
+        "bound_sn_pairs": bound_sn_pairs,
+        "xray_binaries": xrb_count,
+        "galaxy_wide_expected": {
+            "runaways": (runaways * galaxy_scale).round(),
+            "bound_sn_pairs": (bound_sn_pairs * galaxy_scale).round(),
+            "xray_binaries": (xrb_count * galaxy_scale).round(),
+        },
         "targets": {"contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)", "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
                     "shortest_contact_period_days": "about 0.22 (Rucinski 2007)", "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
                     "barium_giants_share_of_g_k_giants": "0.010 ± 0.005, [Ba/Fe] ≥ 0.25 (MacConnell et al. 1972; Jorissen et al. 1998; de Castro et al. 2016)"},
+    })
+}
+
+/// Estimate galaxy-wide active X-ray binaries (HMXBs and LMXBs) by sampling massive-primary
+/// systems (`8–60 M☉`) at random ages over the disc's 10 Gyr history and scaling to a 5×10¹⁰ M☉
+/// Milky Way stellar mass (1.2×10⁹ massive stars born over 10 Gyr at the IMF's 0.0044 share).
+fn galaxy_xrb_estimate(samples: u64) -> Value {
+    let (lo, hi, total) = (imf_cdf(8.0), imf_cdf(60.0), imf_cdf(IMF_EDGES[7]));
+    let massive_share = (hi - lo) / total;
+    // Mean birth mass per IMF object is ~0.35 M☉; 5×10¹⁰ M☉ of formed stars ≈ 1.43×10¹¹ objects.
+    let galaxy_massive_systems = (5.0e10 / 0.35) * massive_share;
+    let (mut hmxb, mut lmxb, mut bound_sn, mut disrupted_sn) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let mut tested = 0.0f64;
+    for index in 0..samples {
+        let k = key(42, b"outcomes galaxy xrb", &[index as i64]);
+        let mass = initial_mass((lo + draw(&k, b"mass", 0) * (hi - lo)) / total);
+        let age = draw(&k, b"age", 0) * 10.0;
+        let mut plan = None;
+        for attempt in 0..1000u64 {
+            if let Some(p) = system_plan(mass, &k, index * 1000 + attempt) {
+                plan = Some(p);
+                break;
+            }
+        }
+        let Some(mut plan) = plan else { continue };
+        tested += 1.0;
+        if plan.masses.len() < 2 {
+            continue;
+        }
+        let (ev, events) = evolve_system(&mut plan.masses, &mut plan.orbits, age, 0.0, &k, index);
+        if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
+            bound_sn += 1.0;
+        }
+        if events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted) {
+            disrupted_sn += 1.0;
+        }
+        if ev.iter().any(|e| e.last_outcome == Some(Outcome::XrayBinary)) {
+            if plan.masses.iter().any(|&m| m >= 8.0) && age < 0.1 {
+                hmxb += 1.0;
+            } else {
+                lmxb += 1.0;
+            }
+        }
+    }
+    let scale = galaxy_massive_systems / tested.max(1.0);
+    json!({
+        "massive_systems_sampled": tested,
+        "hmxb_in_sample": hmxb,
+        "lmxb_in_sample": lmxb,
+        "galaxy_wide_expected_hmxb": (hmxb * scale).round(),
+        "galaxy_wide_expected_lmxb": (lmxb * scale).round(),
+        "galaxy_wide_expected_xrb": ((hmxb + lmxb) * scale).round(),
+        "galaxy_wide_expected_bound_sn_pairs": (bound_sn * scale).round(),
+        "galaxy_wide_expected_disrupted_sn_pairs": (disrupted_sn * scale).round(),
     })
 }
 
@@ -201,6 +298,7 @@ pub fn report() -> Value {
             "targets": {"white_dwarfs_with_a_companion": "about 0.25 (Toonen et al. 2017)", "double_white_dwarfs_wider_than_10_au": "about 0.017 resolved (Toonen et al. 2017)",
                         "white_dwarfs_below_0_45_msun": "about 0.10 (Liebert et al. 2005)", "sirius_like_share_of_white_dwarfs": "about 0.08 (Holberg et al. 2013)"}},
         "o_star_primaries_15_60": o_stars(20_000),
+        "galaxy_wide_massive_pairs": galaxy_xrb_estimate(50_000),
         "contact_binaries_and_algols_50pc": decay_rows(50.0, 42..48),
         "cataclysmic_variables_100pc": decay_rows(100.0, 42..44),
     })

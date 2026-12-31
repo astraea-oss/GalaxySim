@@ -399,9 +399,11 @@ you've signed off.
   "postcards".
 
 ### Phase 5: Interest tuning
-- **Phase 5a (first version built):** interest scores calibrated against 55,683 systems near the Sun,
+- **Phase 5a (first version built):** interest scores calibrated against 55,112 systems near the Sun,
   with reasons, a Notable systems map layer, postcards and a regional report. See
-  `specs/phase-5-interest.md`. Binary evolution and quadruples follow as Phase 5b (`specs/phase-5b-binary-evolution.md`; 5b.0 interaction census done).
+  `specs/phase-5-interest.md`. Binary evolution and quadruples are complete through 5b.6 at Model 37
+  (`specs/phase-5b-binary-evolution.md`: companion cascade, pair interactions, orbital decay, barium
+  stars, supernovae in pairs, X-ray binaries, system records, log lines, and interest traits).
 - Interest scoring for each body and system (rarity, extremes, unusual combinations).
 - Tune uncertain event rates within the bounds the literature allows.
 - **Output:** interest-score histograms by region. How many notable finds a player meets per

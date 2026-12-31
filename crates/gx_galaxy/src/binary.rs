@@ -59,8 +59,11 @@ pub fn first_overflow(history: &RadiusHistory, donor: f64, feh: f64, other: f64,
 // --- Phase 5b.2: interaction outcomes -----------------------------------------------------
 
 use crate::multiplicity::DAYS_PER_YEAR;
-use crate::stellar::{Evolution, Rejuvenated, Stripped};
-use libm::sqrt;
+use crate::sampler::Birth;
+use crate::stellar::{Evolution, Rejuvenated, Runaway, StellarGrid, Stripped};
+use gx_core::rng::draw;
+use libm::{cos, sin, sqrt};
+use std::f64::consts::TAU;
 
 /// Pair evolution on (the generator) or off (before/after comparisons in `gx_stats` only).
 pub static PAIR_EVOLUTION: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
@@ -82,6 +85,14 @@ const CASE_A_CORE: (f64, f64) = (0.1, 0.15);
 const HELIUM_STAR_SHARE: f64 = 0.1;
 /// Stars at least this massive at birth end in core collapse.
 const COLLAPSE_MASS: f64 = 8.0;
+/// Stars at least this massive collapse to a black hole rather than a neutron star.
+const BLACK_HOLE_MASS: f64 = 25.0;
+/// 1D dispersion (km/s) of the neutron-star natal kick Maxwellian (Hobbs et al. 2005).
+const NS_KICK_SIGMA_KMS: f64 = 265.0;
+/// Neutron-star mass (M☉) used for kicks and post-supernova orbits.
+const NEUTRON_STAR_MASS: f64 = 1.4;
+/// Maximum orbital period (days) for a wind-fed high-mass X-ray binary (Liu et al. 2006).
+const HMXB_WIND_MAX_PERIOD_DAYS: f64 = 300.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Outcome {
@@ -101,6 +112,12 @@ pub enum Outcome {
     ContactMerger,
     /// Orbital decay brought a main-sequence or brown-dwarf donor into contact with a white dwarf.
     Cataclysmic,
+    /// A member collapsed in a supernova; the pair survived bound on a kicked orbit.
+    SupernovaBound,
+    /// A member collapsed in a supernova; the kick unbound the pair (survivor is a runaway).
+    SupernovaDisrupted,
+    /// A neutron star or black hole accreting from a close companion today (X-ray binary).
+    XrayBinary,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -123,6 +140,8 @@ struct Body {
     birth_mass: f64,
     evolution: Evolution,
     stripped: bool,
+    /// Already collapsed to a neutron star or black hole.
+    collapsed: bool,
     busy: bool,
     /// System age of its last interaction.
     last: f64,
@@ -164,22 +183,62 @@ fn host_range(orbits: &[Orbit], k: usize) -> (usize, usize) {
     if k == 0 { (0, 0) } else { (orbits[k - 1].host[0] as usize, orbits[k - 1].host.len()) }
 }
 
+/// When (system age, Gyr) `body` collapses to a neutron star or black hole, its remnant mass (M☉)
+/// and whether it is a black hole.
+fn collapse_event(body: &Body, feh: f64) -> Option<(f64, f64, bool)> {
+    if body.collapsed {
+        return None;
+    }
+    if body.stripped {
+        let t_sn = body.evolution.stripped?.collapse_gyr?;
+        let is_bh = body.birth_mass >= BLACK_HOLE_MASS;
+        let rem = if is_bh { body.mass } else { NEUTRON_STAR_MASS };
+        return Some((t_sn.max(body.last), rem, is_bh));
+    }
+    if body.mass < COLLAPSE_MASS {
+        return None;
+    }
+    let life = StellarGrid::get().pre_remnant_end_gyr(&Birth::single(body.mass, 1.0, feh));
+    let t_sn = (body.shift + life).max(body.last);
+    let is_bh = body.mass >= BLACK_HOLE_MASS;
+    let rem = if is_bh { body.mass * 0.2 } else { NEUTRON_STAR_MASS };
+    Some((t_sn, rem, is_bh))
+}
+
+/// 3D Maxwellian natal kick (km/s) from Hobbs et al. (2005), scaled by 1.4 M☉ / M for black holes.
+fn natal_kick(key: &[u8; 16], index: u64, draw_n: u64, remnant_mass: f64, is_bh: bool) -> [f64; 3] {
+    let sigma = if is_bh { NS_KICK_SIGMA_KMS * (NEUTRON_STAR_MASS / remnant_mass).min(1.0) } else { NS_KICK_SIGMA_KMS };
+    let base = index.wrapping_mul(16).wrapping_add(draw_n.wrapping_mul(4));
+    let pair = |offset: u64| {
+        let u1 = (1.0 - draw(key, b"sn-kick", base + offset)).max(1e-15);
+        let u2 = draw(key, b"sn-kick", base + offset + 1);
+        let r = sigma * sqrt(-2.0 * log(u1));
+        (r * cos(TAU * u2), r * sin(TAU * u2))
+    };
+    let (wx, wy) = pair(0);
+    let (wz, _) = pair(2);
+    [wx, wy, wz]
+}
+
 /// Stars evolve in pairs: each innermost pair of single stars is followed from birth to `age_gyr`
-/// through Roche-lobe overflow and its outcome (§2.2–2.4 of the Phase 5b spec), up to three times
-/// per star. Mergers remove a component (hosts renumbered); orbits shrink, widen or circularise;
-/// orbits around a pair widen adiabatically as it loses mass. `masses` stay birth masses.
+/// through Roche-lobe overflow, orbital decay, supernovae and their outcomes (§2.2–2.6 of the
+/// Phase 5b spec), up to three times per star. Mergers and disrupted supernovae remove a component
+/// (hosts renumbered); orbits shrink, widen, circularise or receive kicks; orbits around a pair
+/// widen adiabatically as it loses mass. `masses` stay birth masses.
 /// Returns each remaining component's evolution and the interactions in order.
-pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f64, feh: f64) -> (Vec<Evolution>, Vec<Interaction>) {
+pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f64, feh: f64, key: &[u8; 16], index: u64) -> (Vec<Evolution>, Vec<Interaction>) {
     let history = RadiusHistory::get();
     let mut bodies: Vec<Body> = masses
         .iter()
-        .map(|&m| Body { mass: m, shift: 0.0, birth_mass: m, evolution: Evolution::default(), stripped: false, busy: false, last: 0.0 })
+        .map(|&m| Body { mass: m, shift: 0.0, birth_mass: m, evolution: Evolution::default(), stripped: false, collapsed: false, busy: false, last: 0.0 })
         .collect();
     let mut events = Vec::new();
+    let mut kick_n = 0u64;
     for _ in 0..3 * masses.len() {
         let n = bodies.len();
         let mut next: Option<(f64, usize, usize, usize, f64)> = None; // time, donor, accretor, group, lobe
         let mut decayed: Option<(f64, usize, usize, f64)> = None; // time, filler, other, a (au)
+        let mut sn: Option<(f64, usize, usize, f64, bool)> = None; // time, exploder, companion, remnant_mass, is_bh
         for (lo, k, hi) in gx_core::hierarchy::subsystems(|c| host_range(orbits, c), n) {
             if k - lo != 1 || hi - k != 1 || bodies[lo].busy || bodies[k].busy {
                 continue;
@@ -187,6 +246,12 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             let a = circularised_au(&orbits[k - 1]);
             let mut nuclear = age_gyr;
             for (d, c) in [(lo, k), (k, lo)] {
+                if let Some((t_sn, rem, is_bh)) = collapse_event(&bodies[d], feh) {
+                    nuclear = nuclear.min(t_sn);
+                    if t_sn <= age_gyr && sn.is_none_or(|x| t_sn < x.0) {
+                        sn = Some((t_sn, d, c, rem, is_bh));
+                    }
+                }
                 if bodies[d].stripped {
                     continue;
                 }
@@ -198,13 +263,13 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                     }
                 }
             }
-            // Orbital decay first? Main-sequence pairs, and main-sequence stars around white dwarfs.
+            // Orbital decay first? Main-sequence pairs, and main-sequence stars around compact remnants.
             let t0 = bodies[lo].last.max(bodies[k].last);
             let on_ms = |b: &Body| !b.stripped && t0 - b.shift < main_sequence_gyr(history, b.mass, feh);
-            let white_dwarf = |b: &Body| b.stripped && b.evolution.stripped.is_some_and(|x| x.collapse_gyr.is_none());
+            let compact = |b: &Body| b.collapsed || (b.stripped && b.evolution.stripped.is_some_and(|x| x.collapse_gyr.is_none()));
             let (p, q) = (&bodies[lo], &bodies[k]);
             let ms = [on_ms(p), on_ms(q)];
-            if !((ms[0] && ms[1]) || (ms[0] && white_dwarf(q)) || (ms[1] && white_dwarf(p))) {
+            if !((ms[0] && ms[1]) || (ms[0] && compact(q)) || (ms[1] && compact(p))) {
                 continue;
             }
             let ms_end = [p, q].iter().zip(ms).filter(|(_, m)| *m).map(|(b, _)| b.shift + main_sequence_gyr(history, b.mass, feh)).fold(f64::INFINITY, f64::min);
@@ -220,6 +285,66 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
                 decayed = Some((t, f, o, a_now));
             }
         }
+        // 1. Supernova in a pair (Phase 5b.5): mass loss + natal kick.
+        if let Some((t_sn, e, c, rem, is_bh)) = sn
+            && decayed.is_none_or(|x| t_sn <= x.0)
+            && next.is_none_or(|x| t_sn <= x.0)
+        {
+            let (lo, k) = (e.min(c), e.max(c));
+            let (me, mc) = (bodies[e].mass, bodies[c].mass);
+            let a0 = orbits[k - 1].semimajor_au;
+            let v_orb = sqrt(GM_SUN_AU_KMS2 * (me + mc) / a0);
+            let [wx, wy, wz] = natal_kick(key, index, kick_n, rem, is_bh);
+            kick_n += 1;
+            let v2 = wx * wx + (v_orb + wy) * (v_orb + wy) + wz * wz;
+            let mf = rem + mc;
+            let energy = 0.5 * v2 - GM_SUN_AU_KMS2 * mf / a0;
+            let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
+            let mut event = Interaction { outcome: Outcome::SupernovaBound, time_gyr: t_sn, group: 3, donor_mass: me, accretor_mass: mc };
+            if energy >= 0.0 {
+                // Unbound: the remnant leaves the system and the companion becomes a runaway.
+                event.outcome = Outcome::SupernovaDisrupted;
+                let speed = v_orb * me / (me + mc);
+                bodies[c].evolution.runaway = Some(Runaway { from_gyr: t_sn, speed_km_s: speed, companion_mass: me, black_hole: is_bh });
+                bodies[c].evolution.last_outcome = Some(Outcome::SupernovaDisrupted);
+                bodies[c].last = t_sn;
+                if e == lo {
+                    bodies.swap(lo, k);
+                    masses.swap(lo, k);
+                }
+                remove(masses, orbits, &mut bodies, k, &before);
+            } else {
+                let a_f = -GM_SUN_AU_KMS2 * mf / (2.0 * energy);
+                let h2 = a0 * a0 * ((v_orb + wy) * (v_orb + wy) + wz * wz);
+                let e_f = sqrt((1.0 - h2 / (GM_SUN_AU_KMS2 * mf * a_f)).max(0.0)).min(0.999);
+                let companion_r = if bodies[c].stripped { 0.0 } else { zams_radius(mc) / SOLAR_RADII_PER_AU };
+                bodies[e].mass = rem;
+                bodies[e].stripped = true;
+                bodies[e].collapsed = true;
+                bodies[e].last = t_sn;
+                bodies[c].last = t_sn;
+                if a_f * (1.0 - e_f) <= companion_r {
+                    // Direct post-kick collision: companion is engulfed by the compact remnant.
+                    event.outcome = Outcome::EnvelopeMerger;
+                    if e != lo {
+                        bodies.swap(lo, k);
+                        masses.swap(lo, k);
+                    }
+                    remove(masses, orbits, &mut bodies, k, &before);
+                    tag(&mut bodies, lo, k, event.outcome);
+                } else {
+                    let orbit = &mut orbits[k - 1];
+                    orbit.semimajor_au = a_f;
+                    orbit.eccentricity = e_f;
+                    orbit.period_days = DAYS_PER_YEAR * sqrt(a_f * a_f * a_f / mf);
+                    widen_around(orbits, &bodies, &before, lo, k + 1);
+                    tag(&mut bodies, lo, k, event.outcome);
+                }
+            }
+            events.push(event);
+            continue;
+        }
+        // 2. Orbital decay into contact, a cataclysmic variable, or a low-mass X-ray binary.
         if let Some((t, f, o, a_now)) = decayed
             && next.is_none_or(|x| t < x.0)
         {
@@ -227,10 +352,10 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             let before: Vec<f64> = bodies.iter().map(|b| b.mass).collect();
             let mut event = Interaction { outcome: Outcome::Contact, time_gyr: t, group: 0, donor_mass: bodies[f].mass, accretor_mass: bodies[o].mass };
             if bodies[o].stripped {
-                // A cataclysmic variable: the donor shrinks under angular-momentum loss.
+                // Cataclysmic variable (white dwarf) or low-mass X-ray binary (NS/BH).
                 match cataclysmic(bodies[o].mass, bodies[f].mass, t, age_gyr) {
                     Some((donor_now, a_today)) => {
-                        event.outcome = Outcome::Cataclysmic;
+                        event.outcome = if bodies[o].collapsed { Outcome::XrayBinary } else { Outcome::Cataclysmic };
                         let b = bodies[f];
                         bodies[f].evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: donor_now, shift_gyr: b.shift });
                         bodies[f].mass = donor_now;
@@ -321,7 +446,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
             };
             let t_end = t + duration;
             if t_end > age_gyr {
-                event.outcome = Outcome::Transferring;
+                event.outcome = if bodies[c].collapsed { Outcome::XrayBinary } else { Outcome::Transferring };
                 bodies[d].busy = true;
                 bodies[c].busy = true;
             } else {
@@ -358,6 +483,7 @@ pub fn evolve_system(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, age_gyr: f6
         events.push(event);
     }
     wind_pollution(orbits, &mut bodies, history, age_gyr, feh);
+    wind_xray_binaries(orbits, &mut bodies, &mut events, age_gyr);
     (bodies.iter().map(|b| b.evolution).collect(), events)
 }
 
@@ -570,7 +696,7 @@ fn merge_pair(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, bodies: &mut Vec<B
     let mut evolution = bodies[lo].evolution;
     evolution.rejuvenated = Some(Rejuvenated { from_gyr: t, mass: m3, shift_gyr: shift });
     evolution.stripped = None;
-    bodies[lo] = Body { mass: m3, shift, birth_mass, evolution, stripped: false, busy: false, last: t };
+    bodies[lo] = Body { mass: m3, shift, birth_mass, evolution, stripped: false, collapsed: false, busy: false, last: t };
     remove(masses, orbits, bodies, k, before);
 }
 
@@ -648,6 +774,33 @@ fn wind_pollution(orbits: &[Orbit], bodies: &mut [Body], history: &RadiusHistory
     }
 }
 
+/// Close bound pairs of a neutron star or black hole with a living massive star (≥ 8 M☉, P ≤ 300 d)
+/// accrete from the companion's stellar wind as high-mass X-ray binaries (Phase 5b.5).
+fn wind_xray_binaries(orbits: &[Orbit], bodies: &mut [Body], events: &mut Vec<Interaction>, age_gyr: f64) {
+    for (lo, k, hi) in gx_core::hierarchy::subsystems(|c| host_range(orbits, c), bodies.len()) {
+        if k - lo != 1 || hi - k != 1 || bodies[lo].busy || bodies[k].busy {
+            continue;
+        }
+        if orbits[k - 1].period_days > HMXB_WIND_MAX_PERIOD_DAYS {
+            continue;
+        }
+        for (c, d) in [(lo, k), (k, lo)] {
+            if bodies[c].collapsed && !bodies[d].stripped && !bodies[d].collapsed && bodies[d].mass >= COLLAPSE_MASS {
+                bodies[lo].evolution.last_outcome = Some(Outcome::XrayBinary);
+                bodies[k].evolution.last_outcome = Some(Outcome::XrayBinary);
+                events.push(Interaction {
+                    outcome: Outcome::XrayBinary,
+                    time_gyr: bodies[c].last.min(age_gyr),
+                    group: 0,
+                    donor_mass: bodies[d].mass,
+                    accretor_mass: bodies[c].mass,
+                });
+                break;
+            }
+        }
+    }
+}
+
 /// Semimajor-axis factor for stable transfer from `donor` down to `core`, the accretor keeping
 /// `gain`; lost mass leaves with the accretor's specific orbital angular momentum (isotropic
 /// re-emission): d ln a = −2 (dM_d/M_d) [1 − β q − (1 − β)(q + ½) q/(1 + q)], q = M_d/M_a.
@@ -709,6 +862,8 @@ fn remove(masses: &mut Vec<f64>, orbits: &mut Vec<Orbit>, bodies: &mut Vec<Body>
 mod tests {
     use super::*;
 
+    const TEST_KEY: [u8; 16] = [0u8; 16];
+
     fn orbit(host: Vec<u8>, a: f64, total: f64) -> Orbit {
         Orbit { host, period_days: DAYS_PER_YEAR * libm::sqrt(a * a * a / total), semimajor_au: a, eccentricity: 0.0 }
     }
@@ -717,13 +872,13 @@ mod tests {
     fn pair_outcomes() {
         // 5 + 1 M☉ main-sequence pair 0.05 au apart: unstable case A, one rejuvenated star.
         let (mut m, mut o) = (vec![5.0, 1.0], vec![orbit(vec![0], 0.05, 6.0)]);
-        let (ev, events) = evolve_system(&mut m, &mut o, 1.0, 0.0);
+        let (ev, events) = evolve_system(&mut m, &mut o, 1.0, 0.0, &TEST_KEY, 0);
         assert_eq!(events[0].outcome, Outcome::Merger);
         assert_eq!((m.len(), o.len()), (1, 0));
         assert!((ev[0].rejuvenated.unwrap().mass - 5.4).abs() < 1e-9);
         // 1 + 0.3 M☉ at 1 au, 13 Gyr: the giant engulfs the red dwarf; a short-period white dwarf pair.
         let (mut m, mut o) = (vec![1.0, 0.3], vec![orbit(vec![0], 1.0, 1.3)]);
-        let (ev, events) = evolve_system(&mut m, &mut o, 13.0, 0.0);
+        let (ev, events) = evolve_system(&mut m, &mut o, 13.0, 0.0, &TEST_KEY, 1);
         assert_eq!(events[0].outcome, Outcome::CommonEnvelope, "{events:?}");
         let core = ev[0].stripped.unwrap().mass;
         assert!((0.2..0.5).contains(&core), "core {core}");
@@ -731,12 +886,12 @@ mod tests {
         // 3 + 2.5 M☉ at 0.2 au, donor crossing the gap: stable transfer (an Algol), the companion gains
         // mass and the orbit widens. A 1.2 M☉ giant donor onto 1.0 M☉ would be unstable instead.
         let (mut m, mut o) = (vec![3.0, 2.5], vec![orbit(vec![0], 0.2, 5.5)]);
-        let (ev, events) = evolve_system(&mut m, &mut o, 0.45, 0.0);
+        let (ev, events) = evolve_system(&mut m, &mut o, 0.45, 0.0, &TEST_KEY, 2);
         assert_eq!(events[0].outcome, Outcome::StableTransfer, "{events:?}");
         assert!(ev[1].rejuvenated.unwrap().mass > 2.5 && o[0].semimajor_au > 0.2, "{o:?}");
         // Wide pairs never interact.
         let (mut m, mut o) = (vec![1.0, 0.5], vec![orbit(vec![0], 100.0, 1.5)]);
-        assert!(evolve_system(&mut m, &mut o, 13.0, 0.0).1.is_empty());
+        assert!(evolve_system(&mut m, &mut o, 13.0, 0.0, &TEST_KEY, 3).1.is_empty());
     }
 
     #[test]
@@ -744,7 +899,7 @@ mod tests {
         let period_au = |p_days: f64, total: f64| libm::cbrt(total * (p_days / DAYS_PER_YEAR).powi(2));
         // 1.0 + 0.8 M☉ on a 2-day orbit: magnetic braking brings them into contact within a few Gyr.
         let (mut m, mut o) = (vec![1.0, 0.8], vec![orbit(vec![0], period_au(2.0, 1.8), 1.8)]);
-        let (_, events) = evolve_system(&mut m, &mut o, 9.0, 0.0);
+        let (_, events) = evolve_system(&mut m, &mut o, 9.0, 0.0, &TEST_KEY, 4);
         assert!(matches!(events[0].outcome, Outcome::Contact | Outcome::ContactMerger), "{events:?}");
         let started = events[0].time_gyr;
         assert!(started > 0.0 && started < 9.0);
@@ -753,7 +908,7 @@ mod tests {
         }
         // 0.2 + 0.15 M☉ fully convective dwarfs on 2 days: no braking, no contact.
         let (mut m, mut o) = (vec![0.2, 0.15], vec![orbit(vec![0], period_au(2.0, 0.35), 0.35)]);
-        assert!(evolve_system(&mut m, &mut o, 12.0, 0.0).1.is_empty());
+        assert!(evolve_system(&mut m, &mut o, 12.0, 0.0, &TEST_KEY, 5).1.is_empty());
         // Unequal pairs end at the Darwin instability.
         let (merged, _, _, _) = contact(1.0, 0.3, 1.0, 13.0);
         assert!(merged.is_some());
@@ -769,14 +924,50 @@ mod tests {
         // 2 M☉ + 1.5 M☉ on 15 au: the AGB star never overflows; its companion catches enough wind to
         // be a barium star once mixed through a giant's envelope; at 200 au it does not.
         let (mut m, mut o) = (vec![2.0, 1.5], vec![orbit(vec![0], 15.0, 3.5)]);
-        let (ev, events) = evolve_system(&mut m, &mut o, 2.0, 0.0);
+        let (ev, events) = evolve_system(&mut m, &mut o, 2.0, 0.0, &TEST_KEY, 6);
         assert!(events.is_empty(), "{events:?}");
         let acc = ev[1].accreted.expect("wind caught");
         assert!(acc.barium_dex(0.8 * 1.5) >= 0.25, "[Ba/Fe] {}", acc.barium_dex(1.2));
         let (mut m, mut o) = (vec![2.0, 1.5], vec![orbit(vec![0], 200.0, 3.5)]);
-        let (ev, _) = evolve_system(&mut m, &mut o, 2.0, 0.0);
+        let (ev, _) = evolve_system(&mut m, &mut o, 2.0, 0.0, &TEST_KEY, 7);
         assert!(ev[1].accreted.is_none_or(|a| a.barium_dex(1.2) < 0.25));
         assert_eq!(agb_barium(1.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn supernovae_in_pairs_disrupt_most_and_make_runaways_and_xrbs() {
+        // Wide 15 + 10 M☉ pair (50 au, no pre-SN overflow): Hobbs 265 km/s kicks unbind nearly
+        // every pair and launch the 10 M☉ companion as a runaway.
+        let (mut disrupted, mut bound) = (0, 0);
+        for i in 0..200u64 {
+            let (mut m, mut o) = (vec![15.0, 10.0], vec![orbit(vec![0], 50.0, 25.0)]);
+            let (ev, events) = evolve_system(&mut m, &mut o, 0.02, 0.0, &TEST_KEY, i);
+            if events.iter().any(|e| e.outcome == Outcome::SupernovaDisrupted) {
+                disrupted += 1;
+                assert_eq!(m.len(), 1);
+                assert!(ev[0].runaway.is_some_and(|r| r.speed_km_s > 1.0 && !r.black_hole));
+            } else if events.iter().any(|e| e.outcome == Outcome::SupernovaBound) {
+                bound += 1;
+                if !events.iter().any(|e| matches!(e.outcome, Outcome::Merger | Outcome::EnvelopeMerger)) {
+                    assert_eq!(m.len(), 2);
+                }
+            }
+        }
+        assert!(disrupted > 160, "expected most wide NS pairs to disrupt, got {disrupted}/200 (bound {bound})");
+        // Tight 35 + 15 M☉ pair (0.25 au, at 7 Myr — after the 35 M☉ primary strips and collapses
+        // to a BH, while the rejuvenated companion is still alive): black hole kick is scaled down
+        // by 1.4/M_bh, so bound pairs become high-mass X-ray binaries.
+        let mut xrb = 0;
+        for i in 0..100u64 {
+            let (mut m, mut o) = (vec![35.0, 15.0], vec![orbit(vec![0], 0.25, 50.0)]);
+            let (ev, events) = evolve_system(&mut m, &mut o, 0.007, 0.0, &TEST_KEY, 1000 + i);
+            if events.iter().any(|e| e.outcome == Outcome::XrayBinary) {
+                xrb += 1;
+                assert_eq!(m.len(), 2);
+                assert!(ev.iter().all(|e| e.last_outcome == Some(Outcome::XrayBinary)));
+            }
+        }
+        assert!(xrb > 5, "expected bound BH+O/B pairs to form XRBs, got {xrb}/100");
     }
 
     /// Merging the inner pair of a triple and of a two-pairs quadruple keeps a valid hierarchy.
@@ -784,7 +975,7 @@ mod tests {
     fn mergers_renumber_hosts() {
         let (mut m, mut o) = (vec![5.0, 1.0, 0.5, 0.4], vec![orbit(vec![0], 0.05, 6.0), orbit(vec![0, 1], 200.0, 6.9), orbit(vec![2], 0.5, 0.9)]);
         let a_wide = o[1].semimajor_au;
-        evolve_system(&mut m, &mut o, 1.0, 0.0);
+        evolve_system(&mut m, &mut o, 1.0, 0.0, &TEST_KEY, 8);
         assert_eq!(m.len(), 3);
         assert_eq!(o[1].host, vec![1]);
         assert!(gx_core::hierarchy::valid(|k| host_range(&o, k), 3));

@@ -11,13 +11,14 @@ use crate::rogues::ROGUE_MODEL_VERSION;
 use crate::worlds::{WORLD_MODEL_VERSION, World, host_for, hz_limit};
 use gx_core::rng::{draw, key};
 use gx_galaxy::Birth;
+use gx_galaxy::binary::Outcome;
 use gx_galaxy::model::{MODEL_VERSION, SUN};
 use gx_galaxy::sampler::distance;
 use gx_galaxy::stellar::{Kind, Star, StellarGrid};
 use serde_json::{Value, json};
 use std::f64::consts::PI;
 
-pub const SYSTEM_VIEW_VERSION: u32 = 2;
+pub const SYSTEM_VIEW_VERSION: u32 = 3;
 const LETTERS: [&str; 12] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
 
 /// Versions of every generator stage (Rust implementation).
@@ -244,6 +245,43 @@ fn median(values: &mut [f64]) -> f64 {
     if n % 2 == 1 { values[n / 2] } else { 0.5 * (values[n / 2 - 1] + values[n / 2]) }
 }
 
+pub fn binary_state_name(outcome: Outcome) -> &'static str {
+    match outcome {
+        Outcome::Merger => "merger product",
+        Outcome::CommonEnvelope => "post-common-envelope binary",
+        Outcome::EnvelopeMerger => "envelope merger",
+        Outcome::StableTransfer => "mass transfer survivor",
+        Outcome::Transferring => "Algol",
+        Outcome::Contact => "contact binary",
+        Outcome::ContactMerger => "contact merger",
+        Outcome::Cataclysmic => "cataclysmic variable",
+        Outcome::SupernovaBound => "supernova binary",
+        Outcome::SupernovaDisrupted => "runaway",
+        Outcome::XrayBinary => "X-ray binary",
+    }
+}
+
+/// True when a rejuvenated star is still on the main sequence even though a lone star of the same
+/// mass at the system's age would already have evolved off it.
+pub fn is_blue_straggler(birth: &Birth, star: &Star, grid: &StellarGrid) -> bool {
+    let Some(r) = birth.evolution.rejuvenated.filter(|r| birth.age_gyr >= r.from_gyr) else {
+        return false;
+    };
+    if !matches!(star.kind, Kind::O | Kind::B | Kind::A | Kind::F | Kind::G | Kind::K | Kind::M) {
+        return false;
+    }
+    let lone = grid.evolve(&Birth::single(r.mass, birth.age_gyr, birth.feh));
+    matches!(lone.kind, Kind::Evolved | Kind::WhiteDwarf | Kind::NeutronStar | Kind::BlackHole)
+}
+
+/// Surface [Ba/Fe] (dex) from AGB wind accretion, mixed through the convective envelope (80% of a
+/// giant's mass, 20% of a dwarf's).
+pub fn barium_dex(birth: &Birth, star: &Star) -> Option<f64> {
+    let acc = birth.evolution.accreted.filter(|a| birth.age_gyr >= a.from_gyr)?;
+    let mixed = if star.kind == Kind::Evolved { 0.8 * star.mass } else { 0.2 * star.mass };
+    Some(acc.barium_dex(mixed))
+}
+
 pub fn id_text(parts: &[i64]) -> String {
     parts.iter().map(i64::to_string).collect::<Vec<_>>().join(":")
 }
@@ -303,11 +341,23 @@ pub fn system_record(seed: u64, members: &[Birth], grid: &StellarGrid) -> Value 
                 json!({"host": o.host, "semimajor_au": o.semimajor_au, "eccentricity": o.eccentricity, "period_days": o.period_days,
                        "elements": {"i": 0.0, "node": 0.0, "peri": peri, "m0": m0}, "display": display(0.0, peri, m0)})
             });
+            let binary_state = birth.evolution.last_outcome.map(binary_state_name);
+            let blue_straggler = is_blue_straggler(birth, star, grid);
+            let ba_dex = barium_dex(birth, star);
+            let barium_star = ba_dex.is_some_and(|d| d >= 0.25);
+            let runaway_km_s = birth.evolution.runaway.filter(|r| birth.age_gyr >= r.from_gyr).map(|r| r.speed_km_s);
+            let rejuvenated_from_gyr = birth.evolution.rejuvenated.filter(|r| birth.age_gyr >= r.from_gyr).map(|r| r.from_gyr);
+            let stripped_from_gyr = birth.evolution.stripped.filter(|s| birth.age_gyr >= s.from_gyr).map(|s| s.from_gyr);
             json!({"component": birth.component, "letter": LETTERS[birth.component as usize], "id": birth.id_text(),
                    "kind": star.kind.name(), "name": star_name(star.kind),
                    "birth_mass": birth.initial_mass, "mass": star.mass, "temperature": star.temperature,
                    "luminosity": star.luminosity, "radius_rsun": star.radius(),
-                   "separation_au": birth.orbit.as_ref().map(|o| o.semimajor_au), "orbit": orbit})
+                   "separation_au": birth.orbit.as_ref().map(|o| o.semimajor_au), "orbit": orbit,
+                   "binary_state": binary_state, "blue_straggler": blue_straggler,
+                   "barium_dex": ba_dex, "barium_star": barium_star,
+                   "runaway_km_s": runaway_km_s,
+                   "rejuvenated_from_gyr": rejuvenated_from_gyr,
+                   "stripped_from_gyr": stripped_from_gyr})
         })
         .collect();
     let lead = &members[0];
@@ -347,5 +397,35 @@ mod tests {
         }
         assert_eq!(designation("", 0), "b");
         assert_eq!(designation("AB", 2), "AB d");
+    }
+
+    #[test]
+    fn binary_evolution_fields_logs_and_traits_appear_in_records() {
+        use gx_galaxy::stellar::{Accreted, Evolution, Rejuvenated, Runaway};
+        let grid = StellarGrid::get();
+        // A 10 Gyr merger product of 1.3 M☉ rejuvenated at 8 Gyr: still on the main sequence even
+        // though a lone 1.3 M☉ star is already a white dwarf at 10 Gyr → blue straggler + merger.
+        let mut birth = Birth::single(0.9, 10.0, 0.0);
+        birth.evolution = Evolution {
+            rejuvenated: Some(Rejuvenated { from_gyr: 8.0, mass: 1.3, shift_gyr: 7.5 }),
+            stripped: None,
+            last_outcome: Some(Outcome::Merger),
+            accreted: Some(Accreted { from_gyr: 5.0, mass: 0.1, agb_ba_dex: 1.0 }),
+            runaway: Some(Runaway { from_gyr: 0.01, speed_km_s: 45.0, companion_mass: 15.0, black_hole: false }),
+        };
+        let rec = system_record(42, &[birth], grid);
+        let st = &rec["stars"][0];
+        assert_eq!(st["binary_state"], "merger product");
+        assert_eq!(st["blue_straggler"], true);
+        assert_eq!(st["barium_star"], true);
+        assert_eq!(st["runaway_km_s"], 45.0);
+        let log: Vec<&str> = rec["history"].as_array().unwrap().iter().filter_map(|e| e["text"].as_str()).collect();
+        assert!(log.iter().any(|l| l.contains("blue straggler")), "{log:?}");
+        assert!(log.iter().any(|l| l.contains("runaway")), "{log:?}");
+        assert!(log.iter().any(|l| l.contains("barium star")), "{log:?}");
+        let traits = crate::interest::system_traits(&rec, None);
+        for key in ["merger_product", "blue_straggler", "barium_star", "runaway_star"] {
+            assert!(traits.contains_key(key), "missing trait {key} in {:?}", traits.keys().collect::<Vec<_>>());
+        }
     }
 }

@@ -98,10 +98,22 @@ pub struct Evolution {
     pub rejuvenated: Option<Rejuvenated>,
     pub stripped: Option<Stripped>,
     /// The last interaction this star took part in (its pair's state today for contact,
-    /// semi-detached and cataclysmic pairs).
+    /// semi-detached, cataclysmic and X-ray binary pairs).
     pub last_outcome: Option<crate::binary::Outcome>,
     /// s-process material caught from an AGB companion's wind (Phase 5b.4).
     pub accreted: Option<Accreted>,
+    /// A companion's supernova unbound the pair, launching this star as a runaway (Phase 5b.5).
+    pub runaway: Option<Runaway>,
+}
+
+/// From system age `from_gyr`, this star is a runaway whose companion collapsed in a supernova
+/// and left the system (Phase 5b.5).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Runaway {
+    pub from_gyr: f64,
+    pub speed_km_s: f64,
+    pub companion_mass: f64,
+    pub black_hole: bool,
 }
 
 /// From system age `from_gyr` the star carries `mass` (M☉) of an AGB companion's wind whose

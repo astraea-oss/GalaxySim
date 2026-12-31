@@ -574,10 +574,19 @@ fn group_deaths(seed: u64, tiles_x: std::ops::Range<i64>, half: i64) -> Vec<Grou
                 if group.age_gyr < 0.003 {
                     continue;
                 }
-                let mut deaths: Vec<Death> = member_births(&group, 8.0)
-                    .into_iter()
-                    .filter_map(|birth| grid.collapse(&birth).map(|(collapse_gyr, kind)| Death { collapse_gyr, birth, kind }))
-                    .collect();
+                let mut deaths: Vec<Death> = Vec::new();
+                for birth in member_births(&group, 8.0) {
+                    if let Some((collapse_gyr, kind)) = grid.collapse(&birth) {
+                        deaths.push(Death { collapse_gyr, birth: birth.clone(), kind });
+                    }
+                    // A disrupted binary's remnant left the system (Phase 5b.5), but its supernova
+                    // still exploded in this group at `runaway.from_gyr`.
+                    if let Some(runaway) = birth.evolution.runaway.filter(|r| r.from_gyr <= group.age_gyr) {
+                        let kind = if runaway.black_hole { Kind::BlackHole } else { Kind::NeutronStar };
+                        let departed = Birth { initial_mass: runaway.companion_mass, evolution: Default::default(), ..birth };
+                        deaths.push(Death { collapse_gyr: runaway.from_gyr, birth: departed, kind });
+                    }
+                }
                 if deaths.is_empty() {
                     continue;
                 }

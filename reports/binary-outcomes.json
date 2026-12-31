@@ -1,7 +1,8 @@
 {
   "cataclysmic_variables_100pc": {
-    "algols_per_seed": 11.0,
-    "barium_giants_share_of_g_k_giants": 0.009641342074816815,
+    "algols_per_seed": 10.0,
+    "barium_giants_share_of_g_k_giants": 0.009808102345415778,
+    "bound_sn_pairs": 22.0,
     "cataclysmic_period_hours": {
       "longest": 4.055100948901617,
       "median": 3.191110613547508,
@@ -9,34 +10,42 @@
     },
     "cataclysmic_variables": 63.0,
     "cataclysmic_variables_per_pc3": 7.520071061092056e-6,
-    "contact_binaries": 452.0,
-    "contact_binaries_per_fgk_star": 0.0029087539335748715,
+    "contact_binaries": 451.0,
+    "contact_binaries_per_fgk_star": 0.002903645330345991,
     "contact_binaries_per_fgk_star_by_age": {
-      "2_to_5_gyr": 0.002991683120923832,
-      "over_5_gyr": 0.004195936070906605,
-      "under_2_gyr": 0.0019735166793990325
+      "2_to_5_gyr": 0.002989238740534077,
+      "over_5_gyr": 0.0041939588143819805,
+      "under_2_gyr": 0.0019617224880382777
     },
-    "contact_mergers_today_per_fgk_star": 0.0014929887446667482,
+    "contact_mergers_today_per_fgk_star": 0.0014936712120626828,
     "contact_period_days": {
       "median": 0.3337698869044854,
       "shortest": 0.2614680434441952
     },
-    "fgk_stars_per_seed": 77696.5,
-    "g_k_giants": 2593.0,
+    "fgk_stars_per_seed": 77661.0,
+    "g_k_giants": 2345.0,
+    "galaxy_wide_expected": {
+      "bound_sn_pairs": 3854538.0,
+      "runaways": 240207794.0,
+      "xray_binaries": 0.0
+    },
     "radius_pc": 100.0,
+    "runaways": 1371.0,
     "seeds": 2.0,
-    "strong_barium_giants_share": 0.004627844195912071,
+    "strong_barium_giants_share": 0.004690831556503198,
     "targets": {
       "barium_giants_share_of_g_k_giants": "0.010 ± 0.005, [Ba/Fe] ≥ 0.25 (MacConnell et al. 1972; Jorissen et al. 1998; de Castro et al. 2016)",
       "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
       "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
       "contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)",
       "shortest_contact_period_days": "about 0.22 (Rucinski 2007)"
-    }
+    },
+    "xray_binaries": 0.0
   },
   "contact_binaries_and_algols_50pc": {
-    "algols_per_seed": 1.6666666666666667,
-    "barium_giants_share_of_g_k_giants": 0.005192107995846314,
+    "algols_per_seed": 1.5,
+    "barium_giants_share_of_g_k_giants": 0.010250569476082005,
+    "bound_sn_pairs": 7.0,
     "cataclysmic_period_hours": {
       "longest": 3.805343867173293,
       "median": 3.020302450066053,
@@ -45,56 +54,80 @@
     "cataclysmic_variables": 20.0,
     "cataclysmic_variables_per_pc3": 6.366197723675814e-6,
     "contact_binaries": 152.0,
-    "contact_binaries_per_fgk_star": 0.002487969358693161,
+    "contact_binaries_per_fgk_star": 0.0024879286357312384,
     "contact_binaries_per_fgk_star_by_age": {
-      "2_to_5_gyr": 0.002862943105512467,
-      "over_5_gyr": 0.003098661378284581,
-      "under_2_gyr": 0.0018254553928613042
+      "2_to_5_gyr": 0.0028596682784796964,
+      "over_5_gyr": 0.0031025068255150163,
+      "under_2_gyr": 0.00182552629534685
     },
-    "contact_mergers_today_per_fgk_star": 0.0014240350934625332,
+    "contact_mergers_today_per_fgk_star": 0.0014240117849251166,
     "contact_period_days": {
       "median": 0.3364321034119678,
       "shortest": 0.26272483250349377
     },
-    "fgk_stars_per_seed": 10182.333333333334,
-    "g_k_giants": 963.0,
+    "fgk_stars_per_seed": 10182.5,
+    "g_k_giants": 878.0,
+    "galaxy_wide_expected": {
+      "bound_sn_pairs": 3117594.0,
+      "runaways": 228029742.0,
+      "xray_binaries": 0.0
+    },
     "radius_pc": 50.0,
+    "runaways": 512.0,
     "seeds": 6.0,
-    "strong_barium_giants_share": 0.0010384215991692627,
+    "strong_barium_giants_share": 0.003416856492027335,
     "targets": {
       "barium_giants_share_of_g_k_giants": "0.010 ± 0.005, [Ba/Fe] ≥ 0.25 (MacConnell et al. 1972; Jorissen et al. 1998; de Castro et al. 2016)",
       "by_age": "about 0.001 at 0.8 Gyr rising to 0.003–0.004 at 5–7 Gyr (Rucinski 1998)",
       "cataclysmic_variables_per_pc3": "4.8e-6 (+0.6, −0.8) (Pala et al. 2020)",
       "contact_binaries_per_fgk_star": "about 0.002 (Rucinski 2002, 2006)",
       "shortest_contact_period_days": "about 0.22 (Rucinski 2007)"
-    }
-  },
-  "model_version": 32,
-  "o_star_primaries_15_60": {
-    "first_interaction_on_main_sequence": 0.44516457908534807,
-    "interact": 0.6866,
-    "interactions_per_system": {
-      "common envelope survived": 0.40255,
-      "main-sequence merger": 0.08515,
-      "merged inside a common envelope": 0.1576,
-      "stable transfer": 0.5414
     },
-    "merge": 0.22425,
+    "xray_binaries": 0.0
+  },
+  "galaxy_wide_massive_pairs": {
+    "galaxy_wide_expected_bound_sn_pairs": 15276105.0,
+    "galaxy_wide_expected_disrupted_sn_pairs": 287736353.0,
+    "galaxy_wide_expected_hmxb": 0.0,
+    "galaxy_wide_expected_lmxb": 9920.0,
+    "galaxy_wide_expected_xrb": 9920.0,
+    "hmxb_in_sample": 0.0,
+    "lmxb_in_sample": 1.0,
+    "massive_systems_sampled": 50000.0
+  },
+  "model_version": 37,
+  "o_star_primaries_15_60": {
+    "first_interaction_on_main_sequence": 0.4474859108541316,
+    "interact": 0.68315,
+    "interactions_per_system": {
+      "common envelope survived": 0.05975,
+      "main-sequence merger": 0.0939,
+      "merged inside a common envelope": 0.17705,
+      "stable transfer": 0.5446,
+      "supernova bound": 0.0912,
+      "supernova disrupted": 0.71245,
+      "x-ray binary": 0.00005
+    },
+    "merge": 0.2513,
+    "runaway_median_km_s": 7.605883423084369,
     "sana_2012": {
       "first_interaction_on_main_sequence": "over half",
       "interact": "0.71 ± 0.08",
       "merge": "0.20–0.30"
     },
-    "systems": 20000.0
+    "supernova_bound_share_of_sn_pairs": 0.10382276281494353,
+    "supernova_disrupted_share_of_sn_pairs": 0.8961772371850565,
+    "systems": 20000.0,
+    "xrb_share_of_o_systems": 0.00005
   },
   "within_20pc": {
     "pair_evolution_off": {
       "double_white_dwarfs": 0.36870183758150565,
       "double_white_dwarfs_wider_than_10_au": 0.22169531713100177,
-      "objects_per_system": 1.3135220497077749,
+      "objects_per_system": 1.3132385783798974,
       "sirius_like_share_of_white_dwarfs": 0.26052163604030826,
       "stars_that_gained_mass_or_merged_per_seed": 0.0,
-      "systems_per_seed": 2823.1666666666665,
+      "systems_per_seed": 2817.2083333333335,
       "systems_with_a_merger_product_per_seed": 0.0,
       "white_dwarfs_below_0_45_msun": 0.0,
       "white_dwarfs_per_seed": 140.58333333333334,
@@ -102,17 +135,17 @@
       "white_dwarfs_within_0_1_au_of_a_star_per_seed": 6.583333333333333
     },
     "pair_evolution_on": {
-      "double_white_dwarfs": 0.37701553796540604,
-      "double_white_dwarfs_wider_than_10_au": 0.22046320727059512,
-      "objects_per_system": 1.3058917291457584,
-      "sirius_like_share_of_white_dwarfs": 0.178246848431545,
-      "stars_that_gained_mass_or_merged_per_seed": 32.166666666666664,
-      "systems_per_seed": 2823.1666666666665,
-      "systems_with_a_merger_product_per_seed": 7.708333333333333,
-      "white_dwarfs_below_0_45_msun": 0.18997361477572558,
-      "white_dwarfs_per_seed": 142.125,
-      "white_dwarfs_with_a_companion": 0.5754910583406626,
-      "white_dwarfs_within_0_1_au_of_a_star_per_seed": 4.958333333333333
+      "double_white_dwarfs": 0.3748886910062333,
+      "double_white_dwarfs_wider_than_10_au": 0.21816562778272486,
+      "objects_per_system": 1.3021904071702188,
+      "sirius_like_share_of_white_dwarfs": 0.1798753339269813,
+      "stars_that_gained_mass_or_merged_per_seed": 29.416666666666668,
+      "systems_per_seed": 2817.2083333333335,
+      "systems_with_a_merger_product_per_seed": 11.5,
+      "white_dwarfs_below_0_45_msun": 0.19145146927871773,
+      "white_dwarfs_per_seed": 140.375,
+      "white_dwarfs_with_a_companion": 0.5565449688334817,
+      "white_dwarfs_within_0_1_au_of_a_star_per_seed": 3.0833333333333335
     },
     "targets": {
       "double_white_dwarfs_wider_than_10_au": "about 0.017 resolved (Toonen et al. 2017)",
