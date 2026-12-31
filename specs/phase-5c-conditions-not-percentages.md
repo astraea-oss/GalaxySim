@@ -361,6 +361,55 @@ any case.
 - *Scorecard:* unchanged.
 - *Solar System:* Earth yes; Venus and Mars no.
 
+### 5c.8 Captured moons, regular moons and bright giant rings (moon model 4, built 2026-12-31)
+
+Full design in `specs/phase-5c8-moons.md`. Replaces the remaining fixed-percentage moon rolls in
+`crates/gx_system/src/moons.rs` (`1–5` regular moons, `50%` resonant, `25%` Triton, `30%` small
+captures) and closes the 5c.4 bright-ring gap on giants.
+
+**Rules.**
+- *Regular moons and resonant chains:* circumplanetary disc between inner magnetospheric cavity
+  `r_cav ∈ [3.5, 6.0] R_p` and outer truncation `r_disc = min(0.35 R_Hill, outer_limit)`. If
+  `r_disc ≤ 1.6 r_cav`, no regular moons form (hot Jupiters). Otherwise moons pack outward up to
+  6 moons until the Canup & Ward (2006) mass budget is filled; wide discs (`r_disc ≥ 6 r_cav`) lock
+  into first-order `2:1` / `3:2` mean-motion resonances with forced eccentricity `0.004–0.009` on
+  the inner pair (Batygin & Morbidelli 2020).
+- *Triton-like captures:* binary-exchange rate `λ_triton` for cold ice giants / sub-50 M⊕ giants
+  beyond the snow line, scaling with `R_Hill / R_Hill,Neptune`, outer-belt supply and radial decay
+  (anchored to Neptune `λ = 0.30`; Agnor & Hamilton 2006). Capture clears pre-existing regular moons
+  (recorded in `lost_moons`).
+- *Small captured moons:* on non-giant worlds, `Poisson(λ_small)` (capped at 4) scaling with
+  `(R_Hill / R_Hill,Mars)² × ρ_local(belts, a_p)` anchored to Mars next to the asteroid belt
+  (`λ ≈ 1.2`; beltless Venus `≪ 0.1`). Composition is `"icy"` beyond the snow line, else `"rocky"`.
+- *Bright rings on cold giants:* in addition to late icy-moon Roche crossing (5c.4), cold giants
+  (`T_eq < 150 K`) with a surviving outer belt undergo close-pass icy planetesimal / Centaur Roche
+  disruption at rate `λ_ring` scaling with `R_roche² (1 + v_esc² / v_orb²)` anchored to Saturn
+  (`λ_ring,Saturn = 0.15` over `0.4 Gyr`; Dones 1991; Hyodo et al. 2017).
+
+**Results** (55,112 reference systems in `data/interest_reference.json`, `moon_model = 4`,
+`scorer = 4` vs `moon_model = 3`, `scorer = 3`):
+
+| Metric / trait | Moon model 3 | Moon model 4 | Notes |
+|---|---|---|---|
+| `world_galilean` (scorecard) | 0.0583 | 0.0559 | inside (closer to Python 0.0419) |
+| `world_rings` (scorecard) | 0.0000 | 0.0037 | inside, match (`0.94σ`) |
+| `bright_rings` | 1.88% (1,034) | 13.25% (7,303) | cold belted giants form young bright rings |
+| `many_moons` (excl. tiny captures) | 35.36% (19,489) | 44.05% (24,275) | wide CPDs pack 3–6 large regular moons |
+| `volcanic_moon` | 3.15% (1,735) | 18.24% (10,050) | coupled resonant chains stay close & heated |
+| `heated_icy_moon` | 0.22% (120) | 0.71% (394) | resonant forced `e` beyond `8 R_p` |
+| `retrograde_moon` | 13.94% (7,680) | 12.56% (6,924) | belt- & birth-Hill-driven Triton capture |
+| `big_moon` | 3.69% (2,032) | 2.50% (1,377) | budget split across packed chains |
+| `hz_giant_moon` | 1.09% (600) | 0.95% (523) | tighter `0.35 R_Hill` CPDs at 1 au |
+| `impact_moon` / `ringed_hz_giant` | 2.34% / 1.61% | 2.34% / 1.61% | unchanged (0-system diff) |
+
+- *Solar System checks (unit tests in `moons.rs`):* Jupiter forms a coupled resonant multi-moon
+  chain preserving `2:1` / `3:2` period ratios and rocky/icy split over 4.5 Gyr; hot Jupiter at
+  `0.05 au` forms zero regular moons and zero bright rings; Saturn with an icy outer belt has
+  `~14%` bright-ring rate vs near-zero without a belt, zero above 150 K, and age-clamped exposure
+  below `0.4 Gyr`; Neptune has `~26%` Triton capture rate, clears regular moons on capture, and
+  satisfies exact `formed.len() == moons.len() + lost_moons` accounting; Mars next to an asteroid
+  belt averages `~1.2` captured rocky small moons vs `< 0.05` on beltless Venus.
+
 ## 5. What changes in the game
 
 - Milestones 5c.3–5c.8 change planets, moons, rings and belts in existing star systems.
