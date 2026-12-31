@@ -1622,7 +1622,7 @@ fn supernovae_are_counted_by_type_about_a_quarter_thermonuclear() {
 #[test]
 fn collapse_remnants_surround_their_compact_objects_and_young_pulsars_blow_wind_nebulae() {
     let medium = shared_medium(GOLDEN_SEED);
-    let mut nebulae = 0;
+    let (mut nebulae, mut linked_group, mut departed_group) = (0, 0, 0);
     for r in medium.remnants().filter(|r| r.kind == RemnantKind::SupernovaRemnant && !r.catalogued) {
         match r.supernova_type {
             Some(SupernovaType::Thermonuclear) => assert!(r.compact_object.is_none(), "{r:?}"),
@@ -1630,7 +1630,13 @@ fn collapse_remnants_surround_their_compact_objects_and_young_pulsars_blow_wind_
                 let c = r.compact_object.expect("a collapse leaves a neutron star or black hole");
                 assert!(matches!(c.kind, Kind::NeutronStar | Kind::BlackHole), "{c:?}");
                 if r.id.as_u64() >> 56 == 1 {
-                    assert!(c.star.is_some(), "young-group remnants keep their star: {r:?}");
+                    // Single massive stars and bound SN pairs keep their star link; disrupted
+                    // binary remnants (Phase 5b.5) leave their system so `c.star` is None.
+                    if c.star.is_some() {
+                        linked_group += 1;
+                    } else {
+                        departed_group += 1;
+                    }
                 }
             }
             None => panic!("derived remnants have a type: {r:?}"),
@@ -1642,6 +1648,7 @@ fn collapse_remnants_surround_their_compact_objects_and_young_pulsars_blow_wind_
             assert!(pwn > 0.0 && pwn < r.radius_pc, "{r:?}");
         }
     }
+    assert!(linked_group > 0 && departed_group > 0, "linked {linked_group}, departed {departed_group}");
     assert!(nebulae > 0);
 }
 
